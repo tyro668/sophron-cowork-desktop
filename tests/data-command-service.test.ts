@@ -337,7 +337,7 @@ describe('DataCommandService', () => {
     });
     const fetchMock = vi.fn(async (url: string | URL, init?: RequestInit) => {
       const href = String(url);
-      if (href.endsWith('/api/personal/api-keys/token')) {
+      if (href.endsWith('/api/personal/keys/token')) {
         return jsonResponse({ success: true, data: { accessToken: 'configured-token' } });
       }
       if (href.endsWith('/api/personal/analysis/v1/spaces')) {
@@ -355,7 +355,7 @@ describe('DataCommandService', () => {
     expect(result.spaces[0]?.spaceName).toBe('Configured Space');
     expect(fetchMock).toHaveBeenNthCalledWith(
       1,
-      'http://configured.mock/api/personal/api-keys/token',
+      'http://configured.mock/api/personal/keys/token',
       expect.objectContaining({
         method: 'POST',
         headers: { 'X-API-Key': 'configured-key' },
@@ -384,7 +384,7 @@ describe('DataCommandService', () => {
     });
     const fetchMock = vi.fn(async (url: string | URL) => {
       const href = String(url);
-      if (href.endsWith('/api/personal/api-keys/token')) {
+      if (href.endsWith('/api/personal/keys/token')) {
         return jsonResponse({ success: true, data: { accessToken: 'token' } });
       }
       if (href.endsWith('/api/personal/analysis/v1/spaces')) {
@@ -404,14 +404,14 @@ describe('DataCommandService', () => {
 
     expect(fetchMock).toHaveBeenNthCalledWith(
       1,
-      'http://old.mock/api/personal/api-keys/token',
+      'http://old.mock/api/personal/keys/token',
       expect.objectContaining({
         headers: { 'X-API-Key': 'old-key' },
       })
     );
     expect(fetchMock).toHaveBeenNthCalledWith(
       3,
-      'http://new.mock/api/personal/api-keys/token',
+      'http://new.mock/api/personal/keys/token',
       expect.objectContaining({
         headers: { 'X-API-Key': 'new-key' },
       })
@@ -432,7 +432,7 @@ describe('DataCommandService', () => {
     });
     const fetchMock = vi.fn(async (url: string | URL, init?: RequestInit) => {
       const href = String(url);
-      if (href.endsWith('/api/personal/api-keys/token')) {
+      if (href.endsWith('/api/personal/keys/token')) {
         throw new Error('API key token exchange should not be called in account mode');
       }
       if (href.endsWith('/api/personal/analysis/v1/spaces')) {
@@ -497,16 +497,16 @@ describe('DataCommandService', () => {
     });
     const fetchMock = vi.fn(async (url: string | URL, init?: RequestInit) => {
       const href = String(url);
-      if (href.endsWith('/api/personal/api-keys/token')) {
+      if (href.endsWith('/api/personal/keys/token')) {
         return jsonResponse({ success: true, data: { accessToken: 'token' } });
       }
-      if (href.endsWith('/api/personal/analysis/v1/datasources')) {
+      if (href.endsWith('/api/personal/analysis/v1/sources')) {
         return jsonResponse({
           success: true,
           data: [{ datasourceId: 'datasource-auto', datasourceName: 'Auto Datasource' }],
         });
       }
-      if (href.endsWith('/api/personal/analysis/v1/imports/upload-url')) {
+      if (href.endsWith('/api/personal/analysis/v1/imports/upload/url')) {
         const body = JSON.parse(String(init?.body || '{}'));
         expect(body.datasourceId).toBe('datasource-auto');
         return jsonResponse({
@@ -541,7 +541,7 @@ describe('DataCommandService', () => {
 
     expect(result.upload.tableId).toBe('table-1');
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://configured.mock/api/personal/analysis/v1/datasources',
+      'http://configured.mock/api/personal/analysis/v1/sources',
       expect.objectContaining({ method: 'GET' })
     );
   });
@@ -562,10 +562,10 @@ describe('DataCommandService', () => {
     });
     const fetchMock = vi.fn(async (url: string | URL) => {
       const href = String(url);
-      if (href.endsWith('/api/personal/api-keys/token')) {
+      if (href.endsWith('/api/personal/keys/token')) {
         return jsonResponse({ success: true, data: { accessToken: 'token' } });
       }
-      if (href.endsWith('/api/personal/analysis/v1/datasources')) {
+      if (href.endsWith('/api/personal/analysis/v1/sources')) {
         return jsonResponse({
           success: true,
           data: [
@@ -2206,7 +2206,7 @@ describe('DataCommandService', () => {
     });
     const fetchMock = vi.fn(async (url: string | URL, init?: RequestInit) => {
       const href = String(url);
-      if (href.endsWith('/api/personal/api-keys/token')) {
+      if (href.endsWith('/api/personal/keys/token')) {
         return jsonResponse({ success: true, data: { accessToken: 'cloud-token' } });
       }
       if (href.endsWith('/api/personal/analysis/v1/tables/tbl-12345678/exports')) {
@@ -2290,7 +2290,7 @@ describe('DataCommandService', () => {
     });
     const fetchMock = vi.fn(async (url: string | URL, init?: RequestInit) => {
       const href = String(url);
-      if (href.endsWith('/api/personal/api-keys/token')) {
+      if (href.endsWith('/api/personal/keys/token')) {
         return jsonResponse({ success: true, data: { accessToken: 'cloud-token' } });
       }
       if (href.endsWith('/api/personal/analysis/v1/tables/tbl-a0440000/exports')) {

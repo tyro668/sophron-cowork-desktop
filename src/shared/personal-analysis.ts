@@ -68,7 +68,7 @@ export function getPersonalAnalysisErrorMessage(error: unknown, t: Translate): s
   if (
     normalized.includes('api key') ||
     normalized.includes('apikey') ||
-    normalized.includes('/api/personal/api-keys/token')
+    normalized.includes('/api/personal/keys/token')
   ) {
     return t('cloudData.errorApiKey');
   }

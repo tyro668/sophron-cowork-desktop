@@ -98,7 +98,7 @@ describe('cloud credential isolation', () => {
     vi.stubGlobal('fetch', fetchMock);
     await fixture(account).listCloudSpaces({ connectionMode: 'apiKey' });
     expect(account).not.toHaveBeenCalled();
-    expect(fetchMock.mock.calls[0][0]).toBe('https://key.example/api/personal/api-keys/token');
+    expect(fetchMock.mock.calls[0][0]).toBe('https://key.example/api/personal/keys/token');
     expect(fetchMock.mock.calls[1][1].headers.Authorization).toBe('Bearer key-token');
   });
 

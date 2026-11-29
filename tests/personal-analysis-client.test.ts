@@ -64,7 +64,7 @@ describe('PersonalAnalysisClient', () => {
   it('downloads the complete drive Csv without forwarding the account token to storage', async () => {
     const csv = 'id,name\n' + Array.from({ length: 120 }, (_, index) => `${index},name`).join('\n');
     const fetchMock = vi.fn(async (url: string | URL, options?: RequestInit) => {
-      if (String(url).includes('/drive-files/file%2Fid/download')) {
+      if (String(url).includes('/drive/files/file%2Fid/download')) {
         expect(options?.headers).toMatchObject({ Authorization: 'Bearer account-token' });
         return jsonResponse({
           success: true,
@@ -88,14 +88,14 @@ describe('PersonalAnalysisClient', () => {
     const fetchMock = vi.fn(async (url: string | URL) => {
       const href = String(url);
 
-      if (href.endsWith('/api/personal/api-keys/token')) {
+      if (href.endsWith('/api/personal/keys/token')) {
         return jsonResponse({
           success: true,
           data: { accessToken: 'token-1' },
         });
       }
 
-      if (href.endsWith('/api/personal/analysis/v1/datasources')) {
+      if (href.endsWith('/api/personal/analysis/v1/sources')) {
         return jsonResponse({
           success: true,
           data: [{ datasourceId: 'datasource-a', datasourceName: 'Datasource A' }],
@@ -120,7 +120,7 @@ describe('PersonalAnalysisClient', () => {
     const fetchMock = vi.fn(async (url: string | URL) => {
       const href = String(url);
 
-      if (href.endsWith('/api/personal/api-keys/token')) {
+      if (href.endsWith('/api/personal/keys/token')) {
         return jsonResponse({
           success: true,
           data: { accessToken: 'token-1' },
@@ -194,14 +194,14 @@ describe('PersonalAnalysisClient', () => {
     const fetchMock = vi.fn(async (url: string | URL, init?: RequestInit) => {
       const href = String(url);
 
-      if (href.endsWith('/api/personal/api-keys/token')) {
+      if (href.endsWith('/api/personal/keys/token')) {
         return jsonResponse({
           success: true,
           data: { accessToken: 'token-1' },
         });
       }
 
-      if (href.endsWith('/api/personal/analysis/v1/imports/upload-url')) {
+      if (href.endsWith('/api/personal/analysis/v1/imports/upload/url')) {
         expect(JSON.parse(String(init?.body))).toEqual(
           expect.objectContaining({ datasourceId: 'test-datasource' })
         );
@@ -265,13 +265,13 @@ describe('PersonalAnalysisClient', () => {
       apiKey: 'test-api-key',
     });
     const pending = expect(client.listSpaces()).rejects.toThrow(
-      'POST /api/personal/api-keys/token timed out after 30000ms'
+      'POST /api/personal/keys/token timed out after 30000ms'
     );
 
     await vi.advanceTimersByTimeAsync(30_000);
     await pending;
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://mock.local/api/personal/api-keys/token',
+      'http://mock.local/api/personal/keys/token',
       expect.objectContaining({
         method: 'POST',
         signal: expect.any(Object),
@@ -283,14 +283,14 @@ describe('PersonalAnalysisClient', () => {
     const fetchMock = vi.fn(async (url: string | URL, init?: RequestInit) => {
       const href = String(url);
 
-      if (href.endsWith('/api/personal/api-keys/token')) {
+      if (href.endsWith('/api/personal/keys/token')) {
         return jsonResponse({
           success: true,
           data: { accessToken: 'token-1' },
         });
       }
 
-      if (href.endsWith('/api/personal/analysis/v1/imports/upload-url')) {
+      if (href.endsWith('/api/personal/analysis/v1/imports/upload/url')) {
         return jsonResponse({
           success: true,
           data: {
@@ -368,14 +368,14 @@ describe('PersonalAnalysisClient', () => {
     const fetchMock = vi.fn(async (url: string | URL, init?: RequestInit) => {
       const href = String(url);
 
-      if (href.endsWith('/api/personal/api-keys/token')) {
+      if (href.endsWith('/api/personal/keys/token')) {
         return jsonResponse({
           success: true,
           data: { accessToken: 'token-1' },
         });
       }
 
-      if (href.endsWith('/api/personal/analysis/v1/imports/upload-url')) {
+      if (href.endsWith('/api/personal/analysis/v1/imports/upload/url')) {
         return jsonResponse({
           success: true,
           data: {

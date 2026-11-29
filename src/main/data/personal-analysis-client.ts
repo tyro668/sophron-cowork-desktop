@@ -89,7 +89,7 @@ export class PersonalAnalysisClient {
   }
 
   async listDatasources(): Promise<PersonalAnalysisDatasource[]> {
-    return this.apiJson<PersonalAnalysisDatasource[]>('/datasources');
+    return this.apiJson<PersonalAnalysisDatasource[]>('/sources');
   }
 
   async listProjects(spaceId: string): Promise<PersonalAnalysisProject[]> {
@@ -153,7 +153,7 @@ export class PersonalAnalysisClient {
     query.set('page', String(params.page ?? 1));
     query.set('pageSize', String(params.pageSize ?? 20));
     const result = await this.apiJson<PaginatedDriveFileApiResult | PersonalAnalysisDriveFile[]>(
-      `/spaces/${encodeURIComponent(spaceId)}/projects/${encodeURIComponent(projectId)}/drive-files?${query.toString()}`
+      `/spaces/${encodeURIComponent(spaceId)}/projects/${encodeURIComponent(projectId)}/drive/files?${query.toString()}`
     );
 
     return parsePaginatedDriveFileResult(result, params, 'Cloud drive file list API');
@@ -169,7 +169,7 @@ export class PersonalAnalysisClient {
     const result = await this.apiJson<
       PersonalAnalysisDriveFile & { sheetName?: string; rows?: unknown[][] }
     >(
-      `/spaces/${encodeURIComponent(spaceId)}/projects/${encodeURIComponent(projectId)}/drive-files/${encodeURIComponent(fileId)}${query}`
+      `/spaces/${encodeURIComponent(spaceId)}/projects/${encodeURIComponent(projectId)}/drive/files/${encodeURIComponent(fileId)}${query}`
     );
     const { rows, sheetName: resolvedSheetName, ...file } = result;
     return {
@@ -181,7 +181,7 @@ export class PersonalAnalysisClient {
 
   async downloadDriveCsv(spaceId: string, projectId: string, fileId: string): Promise<string> {
     const { downloadUrl } = await this.apiJson<{ downloadUrl: string }>(
-      `/spaces/${encodeURIComponent(spaceId)}/projects/${encodeURIComponent(projectId)}/drive-files/${encodeURIComponent(fileId)}/download`
+      `/spaces/${encodeURIComponent(spaceId)}/projects/${encodeURIComponent(projectId)}/drive/files/${encodeURIComponent(fileId)}/download`
     );
     const response = await fetchWithTimeout(downloadUrl, {}, 'Download drive Csv');
     if (!response.ok) throw new Error(`Download drive Csv failed: HTTP ${response.status}`);
@@ -203,7 +203,7 @@ export class PersonalAnalysisClient {
       throw new Error('Drive Csv sync requires fileId or outputId');
     }
     const file = await this.apiJson<PersonalAnalysisDriveFile & { created?: boolean }>(
-      `/spaces/${encodeURIComponent(spaceId)}/projects/${encodeURIComponent(projectId)}/drive-files/sync`,
+      `/spaces/${encodeURIComponent(spaceId)}/projects/${encodeURIComponent(projectId)}/drive/files/sync`,
       {
         method: 'POST',
         body: {
@@ -293,7 +293,7 @@ export class PersonalAnalysisClient {
       tableId: string;
       sheetId?: string;
       uploadUrl: string;
-    }>('/imports/upload-url', {
+    }>('/imports/upload/url', {
       method: 'POST',
       body: {
         writeMode: input.writeMode,
@@ -432,17 +432,17 @@ export class PersonalAnalysisClient {
       throw new Error('Cloud Space apiKey is not configured');
     }
     const response = await fetchWithTimeout(
-      `${this.apiOrigin}/api/personal/api-keys/token`,
+      `${this.apiOrigin}/api/personal/keys/token`,
       {
         method: 'POST',
         headers: { 'X-API-Key': this.apiKey },
       },
-      'POST /api/personal/api-keys/token'
+      'POST /api/personal/keys/token'
     );
     const tokenInfo = await parseHiResponse<{ accessToken: string }>(
       response,
       await response.text(),
-      'POST /api/personal/api-keys/token'
+      'POST /api/personal/keys/token'
     ).catch((error) => {
       if (isAuthenticationRejection(error)) this.options.onApiKeyRejected?.();
       throw error;
