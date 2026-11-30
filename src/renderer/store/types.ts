@@ -54,7 +54,12 @@ export interface ScriptEditorTarget {
 export type MainView = 'chat' | 'data' | 'cloud-space' | 'skills' | 'automation';
 export type DataWorkspaceTab = 'pipelines' | 'raw_tables' | 'result_tables' | 'cloud_space';
 
-export interface PendingDataNavigation extends DataResourceTarget {
+export interface DataElementNavigationTarget extends DataResourceTarget {
+  /** 关闭对应编辑器返回时应切回的「数据」页签（如从云空间定位进入原始表/结果表）。 */
+  returnTab?: DataWorkspaceTab;
+}
+
+export interface PendingDataNavigation extends DataElementNavigationTarget {
   nonce: number;
 }
 
@@ -195,7 +200,7 @@ export interface NavigationSlice {
   }) => void;
   closeChatScriptDialog: () => void;
   setChatScriptJob: (anchorId: string, job: ChatScriptJob | null) => void;
-  navigateToDataElement: (target: DataResourceTarget) => void;
+  navigateToDataElement: (target: DataElementNavigationTarget) => void;
   navigateToDataTab: (tab: DataWorkspaceTab) => void;
   navigateToCloudSpace: (area?: CloudSpaceSection | null) => void;
   navigateToCloudAutomationTemplate: (rawTemplate: string) => void;

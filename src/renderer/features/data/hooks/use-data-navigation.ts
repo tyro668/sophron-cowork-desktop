@@ -14,7 +14,7 @@ import { useEffect } from 'react';
 import type { TFunction } from 'i18next';
 import { useAppStore } from '../../../store';
 import { dataClient } from '../api/data-client';
-import type { CloudSpaceSection } from '../../../store/types';
+import type { CloudSpaceSection, DataWorkspaceTab } from '../../../store/types';
 import type { DataViewUi } from './use-data-view-ui';
 import type { DataDashboardState } from './use-data-dashboard';
 import type { RawTablesState } from './use-raw-tables';
@@ -29,6 +29,7 @@ export function useDataNavigation(deps: {
   preview: StoredPreviewState;
   isDataApiAvailable: boolean;
   onCloudSpaceAreaTarget?: (target: { area: CloudSpaceSection | null; nonce: number }) => void;
+  onEditorReturnTab?: (tab: DataWorkspaceTab | null) => void;
   t: TFunction;
 }) {
   const {
@@ -39,6 +40,7 @@ export function useDataNavigation(deps: {
     preview,
     isDataApiAvailable,
     onCloudSpaceAreaTarget,
+    onEditorReturnTab,
     t,
   } = deps;
   const pendingDataNavigation = useAppStore((state) => state.pendingDataNavigation);
@@ -66,6 +68,7 @@ export function useDataNavigation(deps: {
     if (!pendingDataTabNavigation) return;
     closePreview();
     resetWorkspace();
+    onEditorReturnTab?.(null);
     setPendingNavigationTab(pendingDataTabNavigation.tab);
     setLoadingTab(pendingDataTabNavigation.tab);
     setActiveTab(pendingDataTabNavigation.tab);
@@ -84,6 +87,7 @@ export function useDataNavigation(deps: {
     clearDataTabNavigation,
     closePreview,
     onCloudSpaceAreaTarget,
+    onEditorReturnTab,
     pendingDataTabNavigation,
     resetWorkspace,
     setActiveTab,
@@ -105,6 +109,7 @@ export function useDataNavigation(deps: {
       setError(null);
       closePreview();
       resetWorkspace();
+      onEditorReturnTab?.(target.returnTab ?? null);
 
       if (target.kind === 'pipeline') {
         setActiveTab('pipelines');
@@ -180,6 +185,7 @@ export function useDataNavigation(deps: {
     clearDataNavigation,
     closePreview,
     isDataApiAvailable,
+    onEditorReturnTab,
     pendingDataNavigation,
     prependResultTable,
     prependPipeline,

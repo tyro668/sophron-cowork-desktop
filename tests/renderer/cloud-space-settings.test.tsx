@@ -211,6 +211,7 @@ describe('数据 → 云空间 → 云数据源', () => {
     expect(useAppStore.getState().pendingDataNavigation).toMatchObject({
       kind: 'raw_table',
       id: 'raw-1',
+      returnTab: 'cloud_space',
     });
   });
 
@@ -591,6 +592,143 @@ describe('数据页「云空间」合并 tab', () => {
       t('cloudDatasource.title')
     );
     expect(screen.getByTestId('cloud-datasource-table-form')).toBeTruthy();
+  });
+
+  it('returns to the exact 云空间 › 云数据源 table state after locating a raw table or result table and clicking Back', async () => {
+    const rawTable = {
+      id: 'raw-1',
+      name: '销售原始表',
+      groupId: null,
+      sourcePath: '/tmp/sales.csv',
+      sourceKind: 'csv' as const,
+      inputConfig: { sourceKind: 'csv' as const },
+      fileCount: 1,
+      relatedPipelineNames: [],
+      tableName: 'tbl_raw_1',
+      rowCount: 10,
+      columnCount: 3,
+      createdAt: 1,
+      updatedAt: 1,
+    };
+    const resultTable = {
+      id: 'out-1',
+      name: '销售汇总表',
+      groupId: null,
+      sourceRawTableId: null,
+      tableName: 'tbl_out_1',
+      rowCount: 5,
+      columnCount: 2,
+      relatedPipelineNames: [],
+      relatedPipelineIds: [],
+      createdAt: 1,
+      updatedAt: 1,
+    };
+    state = makeState({
+      groups: [
+        {
+          ...group,
+          tables: [
+            ...group.tables,
+            {
+              reportName: '汇总上报',
+              kind: 'result',
+              tableId: 'out-1',
+              displayName: '销售汇总表',
+              status: 'ok',
+              nameConfirmed: true,
+              rowCount: 5,
+              columnCount: 2,
+            },
+          ],
+          entries: [
+            ...group.entries,
+            {
+              id: '汇总上报',
+              kind: 'result',
+              tableId: 'out-1',
+              displayName: '销售汇总表',
+              status: 'ok',
+            },
+          ],
+        },
+      ],
+    });
+    const data = new Proxy(
+      {},
+      {
+        get: (_target, prop: string) => {
+          if (prop === 'getDashboard') return vi.fn(async () => EMPTY_DASHBOARD);
+          if (prop === 'getAppConfig') return vi.fn(async () => ({}));
+          if (prop === 'getRawTable') return vi.fn(async () => rawTable);
+          if (prop === 'getResultTable') return vi.fn(async () => resultTable);
+          if (prop === 'listRawSources') return vi.fn(async () => []);
+          if (prop === 'listRawTables') {
+            return vi.fn(async () => ({ rawTables: [rawTable], total: 1, groupCounts: {} }));
+          }
+          if (prop === 'listSchedules') return vi.fn(async () => []);
+          if (prop === 'previewRawTable' || prop === 'previewResultTable') {
+            return vi.fn(async () => ({
+              columns: [],
+              columnTypes: [],
+              rows: [],
+              fileCount: 1,
+              limit: 100,
+              offset: 0,
+              totalRows: 0,
+            }));
+          }
+          return vi.fn(async () => []);
+        },
+        has: () => true,
+      }
+    );
+    (window as unknown as { electronAPI: unknown }).electronAPI = {
+      data,
+      cloudDatasource: api,
+    };
+
+    render(
+      <ConfirmDialogProvider>
+        <DataViewPage />
+      </ConfirmDialogProvider>
+    );
+    await screen.findByText(t('data.tabs.pipelines'));
+
+    useAppStore.getState().navigateToDataTab('cloud_space');
+    await screen.findByTestId('cloud-space-root-list');
+    fireEvent.click(screen.getByTestId('cloud-space-entry-cloud-datasource'));
+    await screen.findByTestId('cloud-datasource-detail');
+    fireEvent.click(await screen.findByText('本地文件'));
+    fireEvent.click(await screen.findByText('销售合并'));
+    await screen.findByTestId('cloud-datasource-table-form');
+
+    // Locate raw table -> RawTableEditor -> Back -> returns to 云空间 › 云数据源 with 销售合并 selected
+    fireEvent.click(screen.getByTestId('cloud-datasource-locate-table'));
+    const rawBackButton = await screen.findByText(t('data.rawTables.editor.backShort'));
+    fireEvent.click(rawBackButton);
+    await screen.findByTestId('cloud-datasource-table-form');
+    expect(screen.getByTestId('cloud-space-breadcrumb-current').textContent).toBe(
+      t('cloudDatasource.title')
+    );
+    expect(screen.getByTestId('cloud-datasource-table-form').textContent).toContain('销售原始表');
+    expect(document.querySelector('[data-fixed-tab][data-state="active"]')?.textContent).toContain(
+      t('data.tabs.cloudSpace')
+    );
+
+    // Switch to result table ref -> locate -> ResultTableEditor -> Back -> returns to 汇总上报 selected
+    fireEvent.click(await screen.findByText('汇总上报'));
+    expect(screen.getByTestId('cloud-datasource-table-form').textContent).toContain('销售汇总表');
+    fireEvent.click(screen.getByTestId('cloud-datasource-locate-table'));
+    const resultBackButton = await screen.findByText(t('data.resultTables.editor.back'));
+    fireEvent.click(resultBackButton);
+    await screen.findByTestId('cloud-datasource-table-form');
+    expect(screen.getByTestId('cloud-space-breadcrumb-current').textContent).toBe(
+      t('cloudDatasource.title')
+    );
+    expect(screen.getByTestId('cloud-datasource-table-form').textContent).toContain('销售汇总表');
+    expect(document.querySelector('[data-fixed-tab][data-state="active"]')?.textContent).toContain(
+      t('data.tabs.cloudSpace')
+    );
   });
 });
 

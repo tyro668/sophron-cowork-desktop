@@ -526,6 +526,7 @@ function TableRefForm({
                   navigateToDataElement({
                     kind: table.kind === 'result' ? 'result_table' : 'raw_table',
                     id: table.tableId,
+                    returnTab: 'cloud_space',
                   })
                 }
               >

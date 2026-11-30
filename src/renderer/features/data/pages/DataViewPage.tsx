@@ -99,6 +99,7 @@ export function DataViewPage() {
   const [cloudSpaceAreaTarget, setCloudSpaceAreaTarget] = useState<CloudSpaceAreaTarget | null>(
     null
   );
+  const [editorReturnTab, setEditorReturnTab] = useState<DataTab | null>(null);
   const [cloudSpaceMounted, setCloudSpaceMounted] = useState(false);
   const cloudSpaceSnapshotRef = useRef<CloudSpaceSnapshot | null>(null);
   useDataNavigation({
@@ -109,6 +110,7 @@ export function DataViewPage() {
     preview,
     isDataApiAvailable,
     onCloudSpaceAreaTarget: setCloudSpaceAreaTarget,
+    onEditorReturnTab: setEditorReturnTab,
     t,
   });
 
@@ -283,6 +285,19 @@ export function DataViewPage() {
     ui.loadingTab === 'result_tables' ||
     (activeTab === 'result_tables' && ui.pendingNavigationTab === 'result_tables');
 
+  const closeEditorWithReturn = useCallback(
+    (clearEditor: () => void) => {
+      clearEditor();
+      if (!editorReturnTab) return;
+      const targetTab = editorReturnTab;
+      setEditorReturnTab(null);
+      ui.setActiveTab(targetTab);
+      ui.setPendingNavigationTab(null);
+      ui.setLoadingTab(null);
+    },
+    [editorReturnTab, ui]
+  );
+
   // Inline 组织方式 change saved: the old tables are gone — land on the rebuilt source
   // (its detail page for several tables, the table editor for one).
   const handleBuildModeRebuilt = (result: DataRawSourceCreateResult) => {
@@ -382,7 +397,7 @@ export function DataViewPage() {
             runNodeStats={dashboard.runNodeStats}
             lastRunFailure={dashboard.lastRunFailure}
             autoEditTitle={editors.pipelineNameEditRequested}
-            onBack={actions.handleClosePipelineEditor}
+            onBack={() => closeEditorWithReturn(actions.handleClosePipelineEditor)}
             onRun={actions.handleRunPipeline}
             onWorkflowSaved={() => dashboard.loadDashboard({ preserveError: true })}
           />
@@ -398,7 +413,7 @@ export function DataViewPage() {
           <RawTableEditor
             rawTable={editors.editingRawTable}
             isBusy={actionId === editors.editingRawTable.id}
-            onBack={() => editors.setEditingRawTableId(null)}
+            onBack={() => closeEditorWithReturn(() => editors.setEditingRawTableId(null))}
             onRenameRawTable={actions.handleRenameRawTable}
             onChooseRawTableSource={actions.handleUpdateRawTableSource}
             onUpdateRawTableConfig={actions.handleUpdateRawTableConfig}
@@ -438,11 +453,12 @@ export function DataViewPage() {
             isRawTablesLoading={editors.outputEditorRawTablesLoading}
             isBusy={actionId === editors.editingResultTable.id}
             pipelines={dashboard.dashboard.pipelines}
-            onBack={() => editors.setEditingResultTableId(null)}
+            onBack={() => closeEditorWithReturn(() => editors.setEditingResultTableId(null))}
             onSave={actions.handleUpdateResultTable}
             onRunPipeline={actions.handleRunPipeline}
             onDelete={actions.handleDeleteResultTable}
             onOpenPipeline={(pipeline) => {
+              setEditorReturnTab(null);
               editors.setEditingResultTableId(null);
               actions.handleEditPipeline(pipeline);
             }}

@@ -55,6 +55,8 @@ export interface CloudSpaceSnapshot {
   dsSelection: CloudDatasourceSelection;
   dsCollapsedGroups: Set<string>;
   initializedCollapsed: boolean;
+  appliedAreaTargetNonce: number | null;
+  appliedDsFocusNonce: number | null;
 }
 
 export interface CloudSpacePanelProps {
@@ -100,6 +102,11 @@ export function CloudSpacePanel({
   const [logOpen, setLogOpen] = useState(false);
   const [connectingFromBadge, setConnectingFromBadge] = useState(false);
 
+  const appliedAreaTarget = useRef<number | null>(
+    snapshotRef?.current?.appliedAreaTargetNonce ?? null
+  );
+  const appliedDsFocus = useRef<number | null>(snapshotRef?.current?.appliedDsFocusNonce ?? null);
+
   useEffect(() => {
     if (!snapshotRef) return;
     snapshotRef.current = {
@@ -107,10 +114,18 @@ export function CloudSpacePanel({
       dsSelection,
       dsCollapsedGroups,
       initializedCollapsed: initializedCollapsedRef.current,
+      appliedAreaTargetNonce: appliedAreaTarget.current,
+      appliedDsFocusNonce: appliedDsFocus.current,
     };
-  }, [snapshotRef, activeArea, dsSelection, dsCollapsedGroups]);
+  }, [
+    snapshotRef,
+    activeArea,
+    dsSelection,
+    dsCollapsedGroups,
+    areaTarget?.nonce,
+    datasourceFocus?.nonce,
+  ]);
 
-  const appliedAreaTarget = useRef<number | null>(null);
   useEffect(() => {
     if (!areaTarget || appliedAreaTarget.current === areaTarget.nonce) return;
     appliedAreaTarget.current = areaTarget.nonce;
@@ -124,7 +139,6 @@ export function CloudSpacePanel({
     setDsCollapsedGroups(new Set(dsState.groups.map((g) => g.id)));
   }, [dsState]);
 
-  const appliedDsFocus = useRef<number | null>(null);
   useEffect(() => {
     if (!datasourceFocus || appliedDsFocus.current === datasourceFocus.nonce) return;
     setActiveArea('cloud_datasource');
