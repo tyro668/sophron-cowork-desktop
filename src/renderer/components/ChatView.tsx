@@ -24,6 +24,7 @@ import { BUILTIN_LLM_PROVIDER } from '../../shared/builtin-llm';
 import { ChatComposerForm } from './chat/ChatComposerForm';
 import { getAgentModelLabel } from './AgentModelSelector';
 import { ChatHeader } from './chat/ChatHeader';
+import { ChatTurnNav, type ChatTurnItem } from './chat/ChatTurnNav';
 import { MessageCard } from './MessageCard';
 import type { ChatScriptMessageInfo } from './message/ChatScriptCards';
 import { chatScriptAnchors, detectScheduleTime } from '../../shared/chat-to-script';
@@ -31,7 +32,7 @@ import type { ScriptPackageSummary } from '../../shared/automation/script-packag
 import { TaskActivity } from './message/TaskActivity';
 import { Button } from './ui';
 import type { CloudTableChatAttachment, ContentBlock, Message } from '../types';
-import { Clock, ArrowUp, ArrowDown } from 'lucide-react';
+import { Clock, ArrowDown } from 'lucide-react';
 
 const EMPTY_CLOUD_TABLE_ATTACHMENTS: CloudTableChatAttachment[] = [];
 
@@ -191,6 +192,7 @@ export function ChatView() {
     messageCount: messages.length,
     displayedMessageCount: displayedMessages.length,
     partialLength: partialMessage.length + partialThinking.length,
+    isStreaming: hasActiveTurn,
   });
 
   useEffect(() => {
@@ -377,6 +379,27 @@ export function ChatView() {
     chatScriptJobs,
   ]);
 
+  const turnNavItems = useMemo<ChatTurnItem[]>(() => {
+    const items: ChatTurnItem[] = [];
+    for (const msg of displayedMessages) {
+      if (msg.role !== 'user') continue;
+      let label = '';
+      const rawContent = msg.content as unknown;
+      if (Array.isArray(rawContent)) {
+        const textPart = (rawContent as ContentBlock[]).find((b) => b.type === 'text') as
+          { type: 'text'; text: string } | undefined;
+        label = textPart?.text?.trim() ?? '';
+      } else if (typeof rawContent === 'string') {
+        label = rawContent.trim();
+      }
+      items.push({
+        id: String(msg.id),
+        label: label.length > 60 ? `${label.slice(0, 57)}...` : label || t('messageCard.request'),
+      });
+    }
+    return items;
+  }, [displayedMessages, t]);
+
   const messageElements = useMemo(
     () =>
       displayedMessages.map((message, index) => {
@@ -393,7 +416,8 @@ export function ChatView() {
         return (
           <div
             key={message.id}
-            className={`chat-message-row ${index === 0 ? '' : startsTurn ? 'mt-6' : 'mt-3'}`}
+            data-turn-id={message.role === 'user' ? String(message.id) : undefined}
+            className={`chat-message-row ${index === 0 ? '' : startsTurn ? 'mt-7' : 'mt-3.5'}`}
           >
             <MessageCard
               message={message}
@@ -467,76 +491,72 @@ export function ChatView() {
 
   return (
     <div className="relative flex-1 flex flex-col overflow-hidden bg-transparent">
-      <ChatHeader title={activeSession.title} isElectron={isElectron} />
-
-      {showBackToTop && (
-        <div className="pointer-events-none absolute left-0 right-0 top-12 z-20 flex justify-center px-4">
-          <Button
-            variant="secondary"
-            size="icon"
-            onClick={scrollToConversationTop}
-            aria-label={t('chat.backToTop')}
-            title={t('chat.backToTop')}
-            className="pointer-events-auto mt-3 h-9 w-9 rounded-full border-border-subtle text-text-secondary shadow-soft hover:text-text-primary"
-          >
-            <ArrowUp className="h-4 w-4" />
-          </Button>
-        </div>
-      )}
-
-      {showScrollToBottom && (
-        <div className="pointer-events-none absolute bottom-[9.5rem] left-0 right-0 z-20 flex justify-center px-4">
-          <Button
-            variant="secondary"
-            size="icon"
-            onClick={scrollToConversationBottom}
-            aria-label={t('chat.scrollToBottom')}
-            title={t('chat.scrollToBottom')}
-            className="pointer-events-auto h-9 w-9 rounded-full border-border-subtle text-text-secondary shadow-soft hover:text-text-primary"
-          >
-            <ArrowDown className="h-4 w-4" />
-          </Button>
-        </div>
-      )}
+      <ChatHeader
+        title={activeSession.title}
+        isElectron={isElectron}
+        showBackToTop={showBackToTop}
+        onBackToTop={scrollToConversationTop}
+      />
 
       {/* Messages */}
-      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto">
-        <div ref={messagesContainerRef} className="w-full max-w-[980px] mx-auto py-5 px-4 lg:px-6">
-          {displayedMessages.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-28 text-text-muted space-y-3 text-center">
-              <p className="text-[11px] uppercase tracking-[0.16em] text-text-muted/80">
-                {t('common.appName')}
-              </p>
-              <p className="text-base text-text-secondary">{t('chat.startConversation')}</p>
-            </div>
-          ) : (
-            messageElements
-          )}
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <ChatTurnNav turns={turnNavItems} scrollContainerRef={scrollContainerRef} />
+        <div ref={scrollContainerRef} className="flex-1 overflow-y-auto [overflow-anchor:none]">
+          <div
+            ref={messagesContainerRef}
+            className="w-full max-w-[980px] mx-auto py-5 px-4 lg:px-6"
+          >
+            {displayedMessages.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-28 text-text-muted space-y-3 text-center">
+                <p className="text-[11px] uppercase tracking-[0.16em] text-text-muted/80">
+                  {t('common.appName')}
+                </p>
+                <p className="text-base text-text-secondary">{t('chat.startConversation')}</p>
+              </div>
+            ) : (
+              messageElements
+            )}
 
-          {showStandaloneActivity && activeSessionId && activeTurn && (
-            <TaskActivity
-              sessionId={activeSessionId}
-              activeTurnStepId={activeTurn.stepId}
-              hasStreamingText={Boolean(partialMessage.trim() || partialThinking.trim())}
-              elapsedMs={liveElapsed}
-              now={clockNow}
-            />
-          )}
+            {showStandaloneActivity && activeSessionId && activeTurn && (
+              <TaskActivity
+                sessionId={activeSessionId}
+                activeTurnStepId={activeTurn.stepId}
+                hasStreamingText={Boolean(partialMessage.trim() || partialThinking.trim())}
+                elapsedMs={liveElapsed}
+                now={clockNow}
+              />
+            )}
 
-          {/* Real-time execution timer */}
-          {!hasActiveTurn && liveElapsed > 0 && (
-            <div className="flex items-center gap-1.5 text-[11px] text-text-muted mt-1 ml-0.5">
-              <Clock className="w-3 h-3" />
-              <span>
-                {timerActive
-                  ? formatExecutionTime(liveElapsed)
-                  : t('messageCard.executionTime', { time: formatExecutionTime(liveElapsed) })}
-              </span>
-            </div>
-          )}
+            {/* Real-time execution timer */}
+            {!hasActiveTurn && liveElapsed > 0 && (
+              <div className="mt-2 flex items-center gap-1.5 font-mono text-[11px] tabular-nums text-text-muted/85">
+                <Clock className="h-3 w-3" />
+                <span>
+                  {timerActive
+                    ? formatExecutionTime(liveElapsed)
+                    : t('messageCard.executionTime', { time: formatExecutionTime(liveElapsed) })}
+                </span>
+              </div>
+            )}
 
-          <div ref={messagesEndRef} />
+            <div ref={messagesEndRef} />
+          </div>
         </div>
+
+        {showScrollToBottom && (
+          <div className="pointer-events-none absolute bottom-3 left-1/2 z-20 -translate-x-1/2">
+            <Button
+              variant="secondary"
+              size="icon"
+              onClick={scrollToConversationBottom}
+              aria-label={t('chat.scrollToBottom')}
+              title={t('chat.scrollToBottom')}
+              className="pointer-events-auto h-8 w-8 rounded-full border-border-subtle bg-surface text-text-secondary shadow-card hover:text-text-primary"
+            >
+              <ArrowDown className="h-4 w-4" />
+            </Button>
+          </div>
+        )}
       </div>
 
       <ChatComposerForm

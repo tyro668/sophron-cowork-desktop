@@ -103,9 +103,11 @@ export const ToolResultBlock = memo(function ToolResultBlock({
   );
 
   return (
-    <div className="-mx-2">
+    <div className="min-w-0">
       <button
+        type="button"
         onClick={() => setExpanded(!expanded)}
+        aria-expanded={expanded}
         className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-surface-hover/60"
       >
         <span className="flex h-4 w-4 flex-shrink-0 items-center justify-center">
@@ -134,15 +136,19 @@ export const ToolResultBlock = memo(function ToolResultBlock({
       </button>
 
       {expanded && (
-        <div className="mb-1 ml-4 mt-0.5 animate-fade-in border-l border-border-subtle pb-1 pl-3">
+        <div
+          className={`mb-2 ml-4 mt-1 animate-fade-in border-l-2 pb-1 pl-3.5 ${
+            block.isError ? 'border-error/30' : 'border-border-subtle'
+          }`}
+        >
           {preferImageOutput && hasImages && (
             <div className="space-y-1.5 py-1">
               {validImages.map((image, index) => (
-                <div key={index} className="overflow-hidden rounded-md">
+                <div key={index} className="overflow-hidden rounded-lg border border-border-subtle">
                   <img
                     src={`data:${image.mimeType};base64,${image.data}`}
                     alt={`Screenshot ${index + 1}`}
-                    className="w-full h-auto"
+                    className="h-auto w-full"
                     style={{ maxHeight: '400px', objectFit: 'contain' }}
                   />
                 </div>
@@ -151,8 +157,10 @@ export const ToolResultBlock = memo(function ToolResultBlock({
           )}
           {shouldShowOutputText && (
             <div
-              className={`max-h-[300px] overflow-y-auto whitespace-pre-wrap break-all rounded-md p-2 font-mono text-[11.5px] leading-5 ${
-                block.isError ? 'bg-error/5 text-error' : 'bg-surface-muted text-text-secondary'
+              className={`max-h-[300px] overflow-y-auto whitespace-pre-wrap break-all rounded-lg border p-2.5 font-mono text-[11.5px] leading-5 ${
+                block.isError
+                  ? 'border-error/25 bg-error/5 text-error'
+                  : 'border-border-subtle bg-[var(--code-preview-background)] text-[var(--code-preview-text)]'
               } ${preferImageOutput ? 'mt-1.5' : ''}`}
             >
               <DataLinkedText text={block.content} />
@@ -161,11 +169,11 @@ export const ToolResultBlock = memo(function ToolResultBlock({
           {!preferImageOutput && hasImages && (
             <div className="mt-1.5 space-y-1.5">
               {validImages.map((image, index) => (
-                <div key={index} className="overflow-hidden rounded-md">
+                <div key={index} className="overflow-hidden rounded-lg border border-border-subtle">
                   <img
                     src={`data:${image.mimeType};base64,${image.data}`}
                     alt={`Screenshot ${index + 1}`}
-                    className="w-full h-auto"
+                    className="h-auto w-full"
                     style={{ maxHeight: '400px', objectFit: 'contain' }}
                   />
                 </div>

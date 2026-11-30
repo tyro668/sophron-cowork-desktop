@@ -5,18 +5,27 @@ interface UseChatScrollManagerOptions {
   messageCount: number;
   displayedMessageCount: number;
   partialLength: number;
+  isStreaming?: boolean;
 }
+
+const INITIAL_SETTLE_MS = 350;
+const USER_TOGGLE_SUPPRESS_MS = 400;
 
 export function useChatScrollManager({
   activeSessionId,
   messageCount,
   displayedMessageCount,
   partialLength,
+  isStreaming = false,
 }: UseChatScrollManagerOptions) {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const isUserAtBottomRef = useRef(true);
+  const isStreamingRef = useRef(isStreaming);
+  isStreamingRef.current = isStreaming;
+  const allowResizeFollowUntilRef = useRef(0);
+  const suppressResizeFollowUntilRef = useRef(0);
   const prevMessageCountRef = useRef(0);
   const prevPartialLengthRef = useRef(0);
   const scrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -28,6 +37,17 @@ export function useChatScrollManager({
   const showScrollToBottomRef = useRef(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [showScrollToBottom, setShowScrollToBottom] = useState(false);
+
+  const cancelPendingScroll = useCallback(() => {
+    if (scrollTimeoutRef.current) {
+      clearTimeout(scrollTimeoutRef.current);
+      scrollTimeoutRef.current = null;
+    }
+    if (scrollRequestRef.current) {
+      cancelAnimationFrame(scrollRequestRef.current);
+      scrollRequestRef.current = null;
+    }
+  }, []);
 
   const updateScrollState = useCallback(() => {
     const container = scrollContainerRef.current;
@@ -88,12 +108,17 @@ export function useChatScrollManager({
     const container = scrollContainerRef.current;
     if (!container) return;
 
+    allowResizeFollowUntilRef.current = Date.now() + INITIAL_SETTLE_MS;
     isScrollingRef.current = true;
     container.scrollTo({ top: container.scrollHeight, behavior: 'auto' });
     isUserAtBottomRef.current = true;
     updateScrollState();
 
     setTimeout(() => {
+      if (Date.now() < suppressResizeFollowUntilRef.current) {
+        isScrollingRef.current = false;
+        return;
+      }
       container.scrollTo({ top: container.scrollHeight, behavior: 'auto' });
       isUserAtBottomRef.current = true;
       updateScrollState();
@@ -187,7 +212,8 @@ export function useChatScrollManager({
       return;
     }
 
-    if (isUserAtBottomRef.current) {
+    if (isUserAtBottomRef.current && Date.now() >= suppressResizeFollowUntilRef.current) {
+      allowResizeFollowUntilRef.current = Date.now() + INITIAL_SETTLE_MS;
       if (!isStreamingTick) {
         const behavior: ScrollBehavior = hasNewMessage ? 'smooth' : 'auto';
         scrollToBottom(behavior, false);
@@ -205,18 +231,54 @@ export function useChatScrollManager({
     const messagesContainer = messagesContainerRef.current;
     if (!container || !messagesContainer) return;
 
+    // Expanding/collapsing an interactive block (tool output, thinking trace, live logs)
+    // should grow downward in place instead of yanking the clicked header upward.
+    const handleDisclosureInteraction = (target: EventTarget | null) => {
+      if (!(target instanceof Element)) return;
+      const toggle = target.closest('[aria-expanded]');
+      if (!toggle) return;
+      cancelPendingScroll();
+      suppressResizeFollowUntilRef.current = Date.now() + USER_TOGGLE_SUPPRESS_MS;
+      if (toggle.getAttribute('aria-expanded') === 'false') {
+        isUserAtBottomRef.current = false;
+      }
+    };
+
+    const onPointerDown = (event: PointerEvent) => {
+      handleDisclosureInteraction(event.target);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        handleDisclosureInteraction(event.target);
+      }
+    };
+
+    messagesContainer.addEventListener('pointerdown', onPointerDown, true);
+    messagesContainer.addEventListener('keydown', onKeyDown, true);
+
     const resizeObserver = new ResizeObserver(() => {
-      if (!isScrollingRef.current && isUserAtBottomRef.current) {
+      const now = Date.now();
+      const canFollowResize =
+        !isScrollingRef.current &&
+        isUserAtBottomRef.current &&
+        now >= suppressResizeFollowUntilRef.current &&
+        (isStreamingRef.current || now <= allowResizeFollowUntilRef.current);
+
+      if (canFollowResize) {
         scrollToBottom('auto', false);
+      } else {
+        updateScrollState();
       }
     });
 
     resizeObserver.observe(messagesContainer);
 
     return () => {
+      messagesContainer.removeEventListener('pointerdown', onPointerDown, true);
+      messagesContainer.removeEventListener('keydown', onKeyDown, true);
       resizeObserver.disconnect();
     };
-  }, [scrollToBottom]);
+  }, [cancelPendingScroll, scrollToBottom, updateScrollState]);
 
   useEffect(() => {
     return () => {

@@ -33,58 +33,85 @@ function renderThinkingPreview(raw: string): React.ReactNode[] {
   return parts;
 }
 
-interface ThinkingBlockProps {
-  block: { type: 'thinking'; thinking: string };
+function extractPreviewSnippet(text: string, isStreaming?: boolean): string {
+  const lines = text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const source = isStreaming ? (lines.at(-1) ?? text.trim()) : (lines[0] ?? text.trim());
+  let preview = source.length > 96 ? `${source.substring(0, 93)}...` : source;
+  // Strip a trailing unclosed ** that truncation may have created
+  preview = preview.replace(/\*{1,2}(?:\.{3})?$/, (m) => (m.endsWith('...') ? '...' : ''));
+  return preview;
 }
 
-export const ThinkingBlock = memo(function ThinkingBlock({ block }: ThinkingBlockProps) {
+interface ThinkingBlockProps {
+  block: { type: 'thinking'; thinking: string };
+  isStreaming?: boolean;
+}
+
+export const ThinkingBlock = memo(function ThinkingBlock({
+  block,
+  isStreaming,
+}: ThinkingBlockProps) {
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const text = block.thinking || '';
   if (!text) return null;
 
-  // Preview: first ~80 chars, clean up broken ** markers from truncation
-  let preview = text.length > 80 ? text.substring(0, 77) + '...' : text;
-  // Strip a trailing unclosed ** that truncation may have created
-  preview = preview.replace(/\*{1,2}(?:\.{3})?$/, (m) => {
-    // Keep the ... suffix if present, just remove the dangling asterisks
-    return m.endsWith('...') ? '...' : '';
-  });
-  const previewNodes = renderThinkingPreview(preview);
+  const previewNodes = renderThinkingPreview(extractPreviewSnippet(text, isStreaming));
 
   return (
-    <div className="-mx-2">
+    <div className="min-w-0">
       <button
+        type="button"
         onClick={() => setExpanded(!expanded)}
-        className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-surface-hover/60"
+        aria-expanded={expanded}
+        className="group/thinking inline-flex max-w-full items-center gap-2 py-0.5 text-left transition-colors"
       >
-        <span className="flex h-4 w-4 flex-shrink-0 items-center justify-center text-text-muted">
-          <Brain className="h-3.5 w-3.5" />
+        <span
+          className={`flex h-4 w-4 flex-shrink-0 items-center justify-center ${
+            isStreaming ? 'text-accent' : 'text-text-muted'
+          }`}
+        >
+          {isStreaming ? (
+            <span className="stream-pulse h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
+          ) : (
+            <Brain className="h-3.5 w-3.5" />
+          )}
         </span>
-        <span className="flex-shrink-0 text-[12px] font-medium text-text-muted">
-          {t('messageCard.thinking')}
+        <span
+          className={`flex-shrink-0 text-[13px] ${
+            isStreaming
+              ? 'stream-shimmer-text font-medium text-text-primary'
+              : 'text-text-secondary group-hover/thinking:text-text-primary'
+          }`}
+        >
+          {isStreaming ? t('messageCard.thinkingActive') : t('messageCard.thinking')}
         </span>
         {!expanded && (
-          <span className="min-w-0 flex-1 truncate text-[12px] italic text-text-muted/70">
-            {previewNodes}
-          </span>
+          <span className="min-w-0 truncate text-[12.5px] text-text-muted/70">{previewNodes}</span>
         )}
         <ChevronRight
-          className={`ml-auto h-3.5 w-3.5 flex-shrink-0 text-text-muted transition-transform ${
-            expanded ? 'rotate-90' : ''
+          className={`h-3.5 w-3.5 flex-shrink-0 text-text-muted/70 transition-all ${
+            expanded ? 'rotate-90 opacity-100' : 'opacity-0 group-hover/thinking:opacity-100'
           }`}
         />
       </button>
 
       {expanded && (
-        <div className="mb-1 ml-4 mt-0.5 animate-fade-in border-l border-border-subtle pb-1 pl-3">
-          <div className="prose-chat max-w-none text-[13px] leading-relaxed text-text-secondary">
+        <div
+          className={`mb-1.5 ml-2 mt-1.5 animate-fade-in border-l pb-0.5 pl-3.5 ${
+            isStreaming ? 'border-accent/40' : 'border-border-subtle'
+          }`}
+        >
+          <div className="prose-chat max-w-none text-[12.5px] leading-relaxed text-text-secondary">
             <PanelErrorBoundary
               name="ThinkingMarkdown"
               fallback={<div className="whitespace-pre-wrap">{text}</div>}
             >
               <Suspense fallback={<div className="whitespace-pre-wrap">{text}</div>}>
-                <MessageMarkdown normalizedText={text} />
+                <MessageMarkdown normalizedText={text} isStreaming={isStreaming} />
               </Suspense>
             </PanelErrorBoundary>
           </div>

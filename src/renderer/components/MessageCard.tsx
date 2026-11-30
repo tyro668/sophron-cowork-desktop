@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Copy, Check, Clock, PencilLine, RotateCcw, Wand2, XCircle } from 'lucide-react';
 import type { Message, ContentBlock, ToolUseContent, ToolResultContent } from '../types';
 import { ContentBlockView } from './message/ContentBlockView';
+import { ToolActivityGroup } from './message/ToolActivityGroup';
 import { DataObjectCards, extractDataObjects } from './message/DataObjectCards';
 import { ChatScriptCards, type ChatScriptMessageInfo } from './message/ChatScriptCards';
 
@@ -22,6 +23,33 @@ interface MessageCardProps {
   sessionTitle?: string;
   /** Open the 转成脚本 confirm dialog for this turn. */
   onConvertToScript?: () => void;
+}
+
+type AssistantRenderItem =
+  | { kind: 'block'; block: ContentBlock; key: string; isActivity: boolean }
+  | { kind: 'tool_group'; blocks: ToolUseContent[]; key: string; isActivity: true };
+
+function isGroupableToolUse(block: ContentBlock): block is ToolUseContent {
+  return (
+    block.type === 'tool_use' &&
+    (block as ToolUseContent).name !== 'AskUserQuestion' &&
+    (block as ToolUseContent).name !== 'TodoWrite'
+  );
+}
+
+function isActivityBlock(block: ContentBlock): boolean {
+  return block.type === 'thinking' || block.type === 'tool_use' || block.type === 'tool_result';
+}
+
+function formatMessageTimestamp(timestamp?: number): string {
+  if (!timestamp || !Number.isFinite(timestamp)) return '';
+  const date = new Date(timestamp);
+  if (Number.isNaN(date.getTime())) return '';
+  const month = date.getMonth() + 1;
+  const day = date.getDate();
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${month}/${day} ${hours}:${minutes}`;
 }
 
 export const MessageCard = memo(function MessageCard({
@@ -96,11 +124,55 @@ export const MessageCard = memo(function MessageCard({
     }
   };
 
+  const assistantItems = useMemo<AssistantRenderItem[]>(() => {
+    const items: AssistantRenderItem[] = [];
+    let pendingTools: ToolUseContent[] = [];
+
+    const flushTools = () => {
+      if (pendingTools.length === 0) return;
+      items.push({
+        kind: 'tool_group',
+        blocks: pendingTools,
+        key: `tool-group-${pendingTools[0].id}`,
+        isActivity: true,
+      });
+      pendingTools = [];
+    };
+
+    contentBlocks.forEach((block, index) => {
+      if (
+        block.type === 'tool_result' &&
+        mergedResultIds.has((block as ToolResultContent).toolUseId)
+      ) {
+        return;
+      }
+      if (isGroupableToolUse(block)) {
+        pendingTools.push(block);
+        return;
+      }
+      flushTools();
+      items.push({
+        kind: 'block',
+        block,
+        key: 'id' in block ? (block as { id: string }).id : `block-${block.type}-${index}`,
+        isActivity: isActivityBlock(block),
+      });
+    });
+
+    flushTools();
+    return items;
+  }, [contentBlocks, mergedResultIds]);
+
+  const formattedTimestamp = useMemo(
+    () => formatMessageTimestamp(message.timestamp),
+    [message.timestamp]
+  );
+
   return (
     <div className="animate-fade-in">
       {isUser ? (
         // User message - right-aligned flat tinted bubble in the conversation flow.
-        <div className="group flex items-start justify-end gap-2">
+        <div className="group flex flex-col items-end">
           <div
             className={`message-user max-w-[min(44rem,88%)] min-w-0 space-y-2 break-words px-4 py-2.5 text-[14px] leading-6 ${
               isQueued ? 'opacity-70 border-dashed' : ''
@@ -133,7 +205,7 @@ export const MessageCard = memo(function MessageCard({
               ))
             )}
           </div>
-          <div className="mt-1.5 flex flex-shrink-0 flex-col gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+          <div className="mt-1 flex items-center justify-end gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
             <MessageActionButton onClick={handleCopy} title={t('messageCard.copyMessage')}>
               {copied ? <Check className="h-3 w-3 text-success" /> : <Copy className="h-3 w-3" />}
             </MessageActionButton>
@@ -156,61 +228,83 @@ export const MessageCard = memo(function MessageCard({
           </div>
         </div>
       ) : (
-        // Assistant message — no bubble, direct content.
-        <div className="space-y-1.5">
-          {contentBlocks.map((block, index) => {
-            // Skip tool_result blocks that are merged into their tool_use card
-            if (
-              block.type === 'tool_result' &&
-              mergedResultIds.has((block as ToolResultContent).toolUseId)
-            ) {
-              return null;
-            }
+        // Assistant message — flat Codex-style flow: quiet grouped activity rows, airy prose.
+        <div className="min-w-0">
+          {assistantItems.map((item, visibleIndex) => {
+            const prevItem = visibleIndex > 0 ? assistantItems[visibleIndex - 1] : null;
+            const spacingClass =
+              visibleIndex === 0 ? '' : item.isActivity && prevItem?.isActivity ? 'mt-1.5' : 'mt-3';
             return (
-              <ContentBlockView
-                key={'id' in block ? (block as { id: string }).id : `block-${block.type}-${index}`}
-                block={block}
-                isUser={isUser}
-                isStreaming={isStreaming}
-                allBlocks={contentBlocks}
-                message={message}
-              />
+              <div key={item.key} className={spacingClass}>
+                {item.kind === 'tool_group' ? (
+                  <ToolActivityGroup
+                    blocks={item.blocks}
+                    allBlocks={contentBlocks}
+                    message={message}
+                  />
+                ) : (
+                  <ContentBlockView
+                    block={item.block}
+                    isUser={isUser}
+                    isStreaming={isStreaming}
+                    allBlocks={contentBlocks}
+                    message={message}
+                  />
+                )}
+              </div>
             );
           })}
-          <DataObjectCards objects={dataObjects} />
+          {dataObjects.length > 0 && (
+            <div className="mt-3">
+              <DataObjectCards objects={dataObjects} />
+            </div>
+          )}
           {chatScript && !isStreaming && (
-            <ChatScriptCards info={chatScript} sessionTitle={sessionTitle ?? ''} />
+            <div className="mt-3">
+              <ChatScriptCards info={chatScript} sessionTitle={sessionTitle ?? ''} />
+            </div>
           )}
           {onRegenerate && !isStreaming && (
-            <div className="flex items-center gap-1 pt-1 text-xs text-text-muted">
+            <div className="mt-3 flex items-center gap-1 text-text-muted">
               <button
                 type="button"
                 onClick={handleCopy}
-                className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 hover:bg-surface-hover hover:text-text-primary"
+                title={copied ? t('messageCard.copied') : t('messageCard.copy')}
+                aria-label={copied ? t('messageCard.copied') : t('messageCard.copy')}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors hover:bg-surface-hover hover:text-text-primary"
               >
-                {copied ? <Check className="h-3 w-3 text-success" /> : <Copy className="h-3 w-3" />}
-                {t('messageCard.copy')}
+                {copied ? (
+                  <Check className="h-3.5 w-3.5 text-success" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
               </button>
               <button
                 type="button"
                 onClick={onRegenerate}
-                className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 hover:bg-surface-hover hover:text-text-primary"
+                title={t('messageCard.regenerate')}
+                aria-label={t('messageCard.regenerate')}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors hover:bg-surface-hover hover:text-text-primary"
               >
-                <RotateCcw className="h-3 w-3" />
-                {t('messageCard.regenerate')}
+                <RotateCcw className="h-3.5 w-3.5" />
               </button>
               {chatScript?.entry && onConvertToScript && (
                 <button
                   type="button"
                   data-testid="chat-script-entry"
                   onClick={onConvertToScript}
-                  className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-accent hover:bg-accent-muted"
+                  className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs text-accent transition-colors hover:bg-accent-muted"
                 >
-                  <Wand2 className="h-3 w-3" />
+                  <Wand2 className="h-3.5 w-3.5" />
                   {chatScript.entry === 'reconvert'
                     ? t('chatScript.reconvert')
                     : t('chatScript.convert')}
                 </button>
+              )}
+              {formattedTimestamp && (
+                <span className="ml-1 text-[12px] tabular-nums text-text-muted/75">
+                  {formattedTimestamp}
+                </span>
               )}
             </div>
           )}

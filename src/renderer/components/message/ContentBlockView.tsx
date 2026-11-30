@@ -235,7 +235,7 @@ export const ContentBlockView = memo(function ContentBlockView({
           }
           return (
             <code
-              className="prose-accent-inline px-1.5 py-0.5 rounded bg-surface-muted font-mono text-sm"
+              className="prose-accent-inline rounded-md border border-border-subtle/80 bg-surface-muted px-1.5 py-0.5 font-mono text-[12.5px]"
               {...props}
             >
               {children}
@@ -253,15 +253,15 @@ export const ContentBlockView = memo(function ContentBlockView({
       },
       table({ children }: { children?: React.ReactNode }) {
         return (
-          <div className="overflow-x-auto my-3">
-            <table className="min-w-full border-collapse">{children}</table>
+          <div className="my-3 overflow-x-auto rounded-lg border border-border-subtle">
+            <table className="min-w-full border-collapse text-left">{children}</table>
           </div>
         );
       },
       th({ children, style }: { children?: React.ReactNode; style?: React.CSSProperties }) {
         return (
           <th
-            className="border border-border px-3 py-2 text-sm font-medium text-text-primary bg-surface-muted"
+            className="border-b border-r border-border-subtle bg-surface-muted px-3 py-2 text-[12px] font-medium text-text-secondary last:border-r-0"
             style={style}
           >
             {children}
@@ -270,7 +270,10 @@ export const ContentBlockView = memo(function ContentBlockView({
       },
       td({ children, style }: { children?: React.ReactNode; style?: React.CSSProperties }) {
         return (
-          <td className="border border-border px-3 py-2 text-sm text-text-primary" style={style}>
+          <td
+            className="border-b border-r border-border-subtle/70 px-3 py-2 text-[13px] text-text-primary last:border-r-0"
+            style={style}
+          >
             {children}
           </td>
         );
@@ -316,7 +319,9 @@ export const ContentBlockView = memo(function ContentBlockView({
         return (
           <p className="text-text-primary whitespace-pre-wrap break-words text-left">
             {text}
-            {isStreaming && <span className="inline-block w-2 h-4 bg-accent ml-1 animate-pulse" />}
+            {isStreaming && (
+              <span className="stream-caret ml-1 inline-block h-[1.05em] w-[2px] rounded-full bg-accent-text align-[-0.16em]" />
+            )}
           </p>
         );
       }
@@ -438,7 +443,12 @@ export const ContentBlockView = memo(function ContentBlockView({
       );
 
     case 'thinking':
-      return <ThinkingBlock block={block as { type: 'thinking'; thinking: string }} />;
+      return (
+        <ThinkingBlock
+          block={block as { type: 'thinking'; thinking: string }}
+          isStreaming={isStreaming}
+        />
+      );
 
     default:
       return null;

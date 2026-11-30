@@ -45,19 +45,31 @@ export const CodeBlock = memo(function CodeBlock({ language, children }: CodeBlo
   };
 
   return (
-    <div className="group my-3 overflow-hidden rounded-lg border border-border-subtle bg-surface-muted">
-      <div className="flex h-7 items-center justify-between border-b border-border-subtle/70 px-3">
-        <span className="font-mono text-[11px] lowercase text-text-muted">{language}</span>
+    <div className="group my-3 overflow-hidden rounded-lg border border-border-subtle bg-[var(--code-preview-background)]">
+      <div className="flex h-8 items-center justify-between border-b border-border-subtle bg-[var(--code-preview-gutter-background)] px-3">
+        <span className="font-mono text-[11px] font-medium lowercase text-text-muted">
+          {language}
+        </span>
         <button
           type="button"
           onClick={handleCopy}
-          title={t('messageCard.copyCode')}
-          className="flex h-5 w-5 items-center justify-center rounded text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
+          title={copied ? t('messageCard.copied') : t('messageCard.copyCode')}
+          className="inline-flex h-6 items-center gap-1 rounded px-1.5 text-[11px] text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
         >
-          {copied ? <Check className="h-3 w-3 text-success" /> : <Copy className="h-3 w-3" />}
+          {copied ? (
+            <>
+              <Check className="h-3 w-3 text-success" />
+              <span className="text-success">{t('messageCard.copied')}</span>
+            </>
+          ) : (
+            <>
+              <Copy className="h-3 w-3" />
+              <span>{t('messageCard.copy')}</span>
+            </>
+          )}
         </button>
       </div>
-      <pre className="code-block overflow-x-auto rounded-none border-0 bg-transparent p-3.5 text-[12.5px] leading-5">
+      <pre className="code-block overflow-x-auto rounded-none border-0 bg-transparent px-3.5 py-3 text-[12.5px] leading-[1.55] text-[var(--code-preview-text)]">
         {highlightedHtml ? (
           // highlight.js sanitizes and escapes input before injecting span tokens
           <code dangerouslySetInnerHTML={{ __html: highlightedHtml }} />

@@ -146,7 +146,7 @@ export function ChatComposerForm({
               className="min-h-[58px] max-h-[200px] flex-1 resize-none overflow-y-auto border-none bg-transparent text-[14px] leading-6 text-text-primary outline-none placeholder:text-text-muted/85 sm:min-h-[68px]"
             />
 
-            <div className="mt-2 flex items-center justify-between gap-2 border-t border-border-subtle/60 pt-2">
+            <div className="mt-2 flex items-center justify-between gap-2 pt-1.5">
               <div className="flex min-w-0 items-center gap-1">
                 <button
                   type="button"
@@ -167,8 +167,6 @@ export function ChatComposerForm({
                 >
                   <AtSign className="h-4 w-4" />
                 </button>
-
-                <span className="mx-0.5 h-3.5 w-px bg-border-subtle" aria-hidden="true" />
 
                 <PermissionPolicySelector
                   open={showPermissionMenu}
@@ -202,7 +200,7 @@ export function ChatComposerForm({
                   <button
                     type="button"
                     onClick={onStop}
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border-muted bg-surface-active text-text-primary transition-colors hover:bg-surface-hover"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border-muted bg-surface-active text-text-primary transition-colors hover:bg-surface-hover"
                     title={t('chat.stop')}
                   >
                     <Square className="h-2.5 w-2.5" fill="currentColor" />
@@ -219,10 +217,10 @@ export function ChatComposerForm({
                     !hasSelectedModel ||
                     isSubmitting
                   }
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground shadow-soft transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-surface-active disabled:text-text-muted disabled:shadow-none"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground shadow-soft transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-surface-active disabled:text-text-muted disabled:shadow-none"
                   title={t('chat.sendMessage')}
                 >
-                  <ArrowUp className="h-3.5 w-3.5" strokeWidth={2.25} />
+                  <ArrowUp className="h-4 w-4" strokeWidth={2.25} />
                 </button>
               </div>
             </div>

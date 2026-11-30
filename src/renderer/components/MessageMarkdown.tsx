@@ -46,7 +46,7 @@ export const MessageMarkdown = memo(function MessageMarkdown({
   components,
 }: MessageMarkdownProps) {
   return (
-    <div className="prose-chat max-w-none text-text-primary">
+    <div className={`prose-chat max-w-none text-text-primary ${isStreaming ? 'is-streaming' : ''}`}>
       <ReactMarkdown
         remarkPlugins={
           REMARK_PLUGINS as unknown as Parameters<typeof ReactMarkdown>[0]['remarkPlugins']
@@ -58,7 +58,6 @@ export const MessageMarkdown = memo(function MessageMarkdown({
       >
         {normalizedText}
       </ReactMarkdown>
-      {isStreaming && <span className="inline-block w-2 h-4 bg-accent ml-1 animate-pulse" />}
     </div>
   );
 });

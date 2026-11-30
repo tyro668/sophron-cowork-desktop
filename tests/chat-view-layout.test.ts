@@ -44,11 +44,13 @@ describe('ChatView layout', () => {
     expect(source).not.toContain('tracking-[0.08em] uppercase text-text-muted');
   });
 
-  it('renders a floating back-to-top trigger below the conversation title', () => {
-    const source = readChatView();
-    expect(source).toContain("t('chat.backToTop')");
-    expect(source).toContain('top-12 z-20 flex justify-center');
-    expect(source).toContain('onClick={scrollToConversationTop}');
+  it('renders a non-overlapping back-to-top trigger in the header bar', () => {
+    const viewSource = readChatView();
+    const headerSource = readChatHeader();
+    expect(viewSource).toContain('showBackToTop={showBackToTop}');
+    expect(viewSource).toContain('onBackToTop={scrollToConversationTop}');
+    expect(headerSource).toContain("t('chat.backToTop')");
+    expect(headerSource).toContain('onClick={onBackToTop}');
   });
 
   it('defines back-to-top text in the chat i18n namespace', () => {
