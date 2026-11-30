@@ -58,12 +58,16 @@ export const createNavigationSlice: AppSliceCreator<NavigationSlice> = (set) => 
       pendingDataTabNavigation: { tab, nonce: ++dataTabNavigationSeq },
     }),
 
-  navigateToCloudData: () =>
+  navigateToCloudSpace: (area) =>
     set({
       mainView: 'data',
       activeSessionId: null,
       showSettings: false,
-      pendingDataTabNavigation: { tab: 'cloud_analysis', nonce: ++dataTabNavigationSeq },
+      pendingDataTabNavigation: {
+        tab: 'cloud_space',
+        ...(area !== undefined ? { cloudSpaceArea: area } : {}),
+        nonce: ++dataTabNavigationSeq,
+      },
     }),
 
   navigateToCloudAutomationTemplate: (rawTemplate) =>

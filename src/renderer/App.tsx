@@ -45,8 +45,8 @@ const SettingsPanel = lazy(() =>
 const DataView = lazy(() =>
   import('./components/DataView').then((module) => ({ default: module.DataView }))
 );
-const CloudDataView = lazy(() =>
-  import('./components/CloudDataView').then((module) => ({ default: module.CloudDataView }))
+const CloudSpaceView = lazy(() =>
+  import('./components/CloudSpaceView').then((module) => ({ default: module.CloudSpaceView }))
 );
 const SkillsView = lazy(() =>
   import('./components/SkillsView').then((module) => ({ default: module.SkillsView }))
@@ -73,7 +73,7 @@ function ContextPanelFallback() {
   );
 }
 
-type KeepAliveMainRouteId = 'chat' | 'data' | 'cloud-data' | 'skills' | 'automation';
+type KeepAliveMainRouteId = 'chat' | 'data' | 'cloud-space' | 'skills' | 'automation';
 type MainPanelRouteId = KeepAliveMainRouteId | 'settings';
 type ActiveMainRouteId = MainPanelRouteId | 'welcome';
 
@@ -82,7 +82,7 @@ const isMacPlatform = typeof window !== 'undefined' && window.electronAPI?.platf
 const KEEP_ALIVE_MAIN_ROUTES = new Set<KeepAliveMainRouteId>([
   'chat',
   'data',
-  'cloud-data',
+  'cloud-space',
   'skills',
   'automation',
 ]);
@@ -276,11 +276,11 @@ function App() {
       element: <DataView />,
     },
     {
-      id: 'cloud-data' as MainPanelRouteId,
-      name: 'CloudDataView',
-      resetKey: 'cloud-data',
-      mounted: activeMainRouteId === 'cloud-data' || mountedMainRouteIds.has('cloud-data'),
-      element: <CloudDataView />,
+      id: 'cloud-space' as MainPanelRouteId,
+      name: 'CloudSpaceView',
+      resetKey: 'cloud-space',
+      mounted: activeMainRouteId === 'cloud-space' || mountedMainRouteIds.has('cloud-space'),
+      element: <CloudSpaceView />,
     },
   ];
 

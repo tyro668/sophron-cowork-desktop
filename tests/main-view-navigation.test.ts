@@ -77,7 +77,7 @@ describe('main workspace navigation', () => {
     const navBridgeSource = fs.readFileSync(storeNavBridgePath, 'utf8');
 
     expect(typesSource).toContain(
-      "export type MainView = 'chat' | 'data' | 'cloud-data' | 'skills' | 'automation';"
+      "export type MainView = 'chat' | 'data' | 'cloud-space' | 'skills' | 'automation';"
     );
     expect(navBridgeSource).toContain('__navigate');
   });

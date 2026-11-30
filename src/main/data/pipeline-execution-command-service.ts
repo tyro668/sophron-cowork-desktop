@@ -11,7 +11,7 @@ import {
   type UploadDataTableToCloudCommand,
   type UploadDataTableToCloudResult,
 } from './data-command-types';
-import { CloudAnalysisCommandService } from './cloud-analysis-command-service';
+import { AnalysisSpaceCommandService } from './analysis-space-command-service';
 import { AutomationInputResolver } from './automation-input-resolver';
 import { DataCommandLockCoordinator } from './data-command-lock-coordinator';
 import { DataCommandResources } from './data-command-resources';
@@ -46,7 +46,7 @@ export class PipelineExecutionCommandService {
     private readonly preview: WorkflowPreviewService,
     private readonly inputResolver: AutomationInputResolver,
     private readonly outputResolver: GeneratedOutputResolver,
-    private readonly cloudAnalysis: CloudAnalysisCommandService,
+    private readonly analysisSpace: AnalysisSpaceCommandService,
     private readonly options: PipelineExecutionCommandServiceOptions = {}
   ) {}
 
@@ -237,7 +237,7 @@ export class PipelineExecutionCommandService {
         const uploadStartedAt = Date.now();
         uploaded = await (
           this.options.uploadDataTableToCloud ??
-          ((command) => this.cloudAnalysis.uploadDataTableToCloud(command))
+          ((command) => this.analysisSpace.uploadDataTableToCloud(command))
         )({
           tableKind: 'result',
           id: resultTable.id,
@@ -304,7 +304,7 @@ export class PipelineExecutionCommandService {
       normalizeOptionalName(input.output.projectId) ??
       normalizeOptionalName(input.source.projectId);
     if (!spaceId || !projectId) return undefined;
-    const projects = await this.cloudAnalysis.listCloudProjects({ spaceId });
+    const projects = await this.analysisSpace.listCloudProjects({ spaceId });
     return projects.projects.find((project) => project.projectId === projectId)?.folderId;
   }
 }

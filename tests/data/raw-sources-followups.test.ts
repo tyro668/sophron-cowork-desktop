@@ -16,7 +16,7 @@ import {
   ReferencedTableSource,
   resolveTableRef,
   type CloudTableStorePort,
-} from '../../src/main/features/cloud-connection/referenced-source';
+} from '../../src/main/features/cloud-datasource/referenced-source';
 
 const tempRoots: string[] = [];
 const stores: DataPipelineStore[] = [];

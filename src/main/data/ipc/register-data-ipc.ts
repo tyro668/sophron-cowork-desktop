@@ -1,5 +1,5 @@
 import { registerRawSourcesIpc } from './raw-sources-ipc';
-import { registerCloudAnalysisIpc } from './cloud-analysis-ipc';
+import { registerAnalysisSpaceIpc } from './analysis-space-ipc';
 import { registerDataGroupsIpc } from './data-groups-ipc';
 import { registerDataPipelinesIpc } from './data-pipelines-ipc';
 import { registerRawTablesIpc } from './raw-tables-ipc';
@@ -12,5 +12,5 @@ export function registerDataIpcHandlers(context: DataIpcContext): void {
   registerRawTablesIpc(context);
   registerRawSourcesIpc(() => context.requireDataPipelineStore().rawSources, context.logError);
   registerResultTablesIpc(context);
-  registerCloudAnalysisIpc(context);
+  registerAnalysisSpaceIpc(context);
 }

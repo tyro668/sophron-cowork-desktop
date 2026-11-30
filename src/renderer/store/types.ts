@@ -51,16 +51,18 @@ export interface ScriptEditorTarget {
   nonce: number;
 }
 
-export type MainView = 'chat' | 'data' | 'cloud-data' | 'skills' | 'automation';
-export type DataWorkspaceTab =
-  'pipelines' | 'raw_tables' | 'result_tables' | 'cloud_analysis' | 'cloud_connection';
+export type MainView = 'chat' | 'data' | 'cloud-space' | 'skills' | 'automation';
+export type DataWorkspaceTab = 'pipelines' | 'raw_tables' | 'result_tables' | 'cloud_space';
 
 export interface PendingDataNavigation extends DataResourceTarget {
   nonce: number;
 }
 
+export type CloudSpaceSection = 'analysis_space' | 'cloud_datasource';
+
 export interface PendingDataTabNavigation {
   tab: DataWorkspaceTab;
+  cloudSpaceArea?: CloudSpaceSection | null;
   nonce: number;
 }
 
@@ -195,7 +197,7 @@ export interface NavigationSlice {
   setChatScriptJob: (anchorId: string, job: ChatScriptJob | null) => void;
   navigateToDataElement: (target: DataResourceTarget) => void;
   navigateToDataTab: (tab: DataWorkspaceTab) => void;
-  navigateToCloudData: () => void;
+  navigateToCloudSpace: (area?: CloudSpaceSection | null) => void;
   navigateToCloudAutomationTemplate: (rawTemplate: string) => void;
   navigateToTableAutomation: (target: PendingTableAutomationNavigation) => void;
   clearDataNavigation: (nonce?: number) => void;

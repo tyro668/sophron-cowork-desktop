@@ -38,7 +38,7 @@ import { MemoryService } from '../memory/memory-service';
 import { startNavServer } from '../nav-server';
 import { remoteConfigStore } from '../remote/remote-config-store';
 import { remoteManager, type AgentExecutor } from '../remote/remote-manager';
-import { startCloudConnection } from '../features/cloud-connection/runtime';
+import { startCloudDatasource } from '../features/cloud-datasource/runtime';
 import { SessionManager } from '../session/session-manager';
 import { PluginCatalogService } from '../skills/plugin-catalog-service';
 import { PluginRuntimeService } from '../skills/plugin-runtime-service';
@@ -407,9 +407,9 @@ export async function bootstrap(): Promise<void> {
   };
   remoteManager.setAgentExecutor(agentExecutor);
 
-  // 云连接（本地宝）：配置有效且自动连接（默认开启）时在启动时连接云端
+  // 云数据源（本地宝）：配置有效且自动连接（默认开启）时在启动时连接云端
   try {
-    startCloudConnection();
+    startCloudDatasource();
   } catch (error) {
     logError('[App] Failed to start cloud connection:', error);
   }

@@ -1,5 +1,5 @@
 /**
- * Optional post-delete hook (registered by 云连接 at runtime) so deleting a raw
+ * Optional post-delete hook (registered by 云数据源 at runtime) so deleting a raw
  * table can prune stale refs. applyRefs then unpublishes them by omission.
  */
 type RawTableDeletedHook = (tableIds: string[]) => Promise<void>;

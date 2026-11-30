@@ -169,12 +169,12 @@ import type {
 } from './index';
 import type { WorkflowPlanDiagnostic } from '../workflow-plan';
 import type {
-  CloudConnectionActionResult,
-  CloudConnectionGroupInput,
-  CloudConnectionState,
-  CloudConnectionTableRefInput,
-  CloudConnectionTablePreview,
-} from './cloud-connection';
+  CloudDatasourceActionResult,
+  CloudDatasourceGroupInput,
+  CloudDatasourceState,
+  CloudDatasourceTableRefInput,
+  CloudDatasourceTablePreview,
+} from './cloud-datasource';
 
 export interface ElectronApi {
   send: (event: ClientEvent) => void;
@@ -689,31 +689,31 @@ export interface ElectronApi {
     listInjections: (limit?: number) => Promise<MemoryInjectionRecord[]>;
     setEnabled: (enabled: boolean) => Promise<{ success: boolean; enabled: boolean }>;
   };
-  cloudConnection: {
-    getState: () => Promise<CloudConnectionState>;
-    importConfig: () => Promise<CloudConnectionActionResult>;
-    clearConfig: () => Promise<CloudConnectionActionResult>;
-    connect: () => Promise<CloudConnectionActionResult>;
-    disconnect: () => Promise<CloudConnectionActionResult>;
-    setAutoConnect: (enabled: boolean) => Promise<CloudConnectionActionResult>;
-    addGroup: (input: CloudConnectionGroupInput) => Promise<CloudConnectionActionResult>;
+  cloudDatasource: {
+    getState: () => Promise<CloudDatasourceState>;
+    importConfig: () => Promise<CloudDatasourceActionResult>;
+    clearConfig: () => Promise<CloudDatasourceActionResult>;
+    connect: () => Promise<CloudDatasourceActionResult>;
+    disconnect: () => Promise<CloudDatasourceActionResult>;
+    setAutoConnect: (enabled: boolean) => Promise<CloudDatasourceActionResult>;
+    addGroup: (input: CloudDatasourceGroupInput) => Promise<CloudDatasourceActionResult>;
     updateGroup: (
       id: string,
-      input: CloudConnectionGroupInput
-    ) => Promise<CloudConnectionActionResult>;
-    deleteGroup: (id: string) => Promise<CloudConnectionActionResult>;
+      input: CloudDatasourceGroupInput
+    ) => Promise<CloudDatasourceActionResult>;
+    deleteGroup: (id: string) => Promise<CloudDatasourceActionResult>;
     addTableRefs: (
       groupId: string,
-      refs: CloudConnectionTableRefInput[]
-    ) => Promise<CloudConnectionActionResult>;
+      refs: CloudDatasourceTableRefInput[]
+    ) => Promise<CloudDatasourceActionResult>;
     updateTableRef: (
       groupId: string,
       reportName: string,
       input: { reportName: string }
-    ) => Promise<CloudConnectionActionResult>;
-    deleteTable: (groupId: string, reportName: string) => Promise<CloudConnectionActionResult>;
-    refreshTables: (groupId?: string) => Promise<CloudConnectionActionResult>;
-    previewTable: (groupId: string, reportName: string) => Promise<CloudConnectionTablePreview>;
-    onState: (callback: (state: CloudConnectionState) => void) => () => void;
+    ) => Promise<CloudDatasourceActionResult>;
+    deleteTable: (groupId: string, reportName: string) => Promise<CloudDatasourceActionResult>;
+    refreshTables: (groupId?: string) => Promise<CloudDatasourceActionResult>;
+    previewTable: (groupId: string, reportName: string) => Promise<CloudDatasourceTablePreview>;
+    onState: (callback: (state: CloudDatasourceState) => void) => () => void;
   };
 }

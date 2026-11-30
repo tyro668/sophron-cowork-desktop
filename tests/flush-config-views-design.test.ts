@@ -24,9 +24,9 @@ describe('config / detail views use the flush group variant', () => {
     expect(read('src/renderer/components/settings/schedule/AutomationDetailView.tsx')).toContain(
       'ui-config-flush'
     );
-    expect(read('src/renderer/components/data-view/cloud-connection-datasource.tsx')).toContain(
-      'configFlushBodyClass'
-    );
+    expect(
+      read('src/renderer/components/data-view/cloud-datasource/cloud-datasource-forms.tsx')
+    ).toContain('configFlushBodyClass');
     expect(read('src/renderer/components/data-view/data-view-styles.ts')).toContain(
       "export const configFlushBodyClass = 'ui-config-flush min-h-0 flex-1 overflow-auto bg-surface'"
     );
@@ -51,8 +51,8 @@ describe('config / detail views use the flush group variant', () => {
     expect(read('src/renderer/components/data-view/raw-source-wizard/shared.tsx')).toContain(
       "export const groupClass = 'ui-group ui-form-flush !mx-0 !mb-2 !mt-0 bg-surface'"
     );
-    expect(read('src/renderer/components/data-view/cloud-connection-datasource.tsx')).not.toContain(
-      'groupClass'
-    );
+    expect(
+      read('src/renderer/components/data-view/cloud-datasource/cloud-datasource-forms.tsx')
+    ).not.toContain('groupClass');
   });
 });

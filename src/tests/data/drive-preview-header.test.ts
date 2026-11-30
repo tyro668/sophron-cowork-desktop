@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { detectDriveFileHeader } from '../../main/data/drive-preview-header';
-import { driveFilePreviewToDataPreview } from '../../main/data/cloud-analysis-command-service';
+import { driveFilePreviewToDataPreview } from '../../main/data/analysis-space-command-service';
 
 const title = '华东大区 2026年9月 门店销售月报';
 const note = '制表：华东区运营部    单位：元';

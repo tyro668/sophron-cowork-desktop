@@ -272,7 +272,7 @@ export function RawTableTreeSelect({
                   <Table2 className="h-5 w-5 text-text-muted" />
                   <p className="text-[12.5px] text-text-muted">
                     {query.trim()
-                      ? t('cloudConnection.ds.pickerEmptySearch')
+                      ? t('cloudDatasource.ds.pickerEmptySearch')
                       : t('data.rawTables.empty')}
                   </p>
                 </div>

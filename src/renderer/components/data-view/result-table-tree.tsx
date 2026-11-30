@@ -1,6 +1,6 @@
 /**
  * Reusable grouped result-table list (user folders).
- * Used by the 结果表 page (`variant="page"`) and the 云连接 table-picker dialog
+ * Used by the 结果表 page (`variant="page"`) and the 云数据源 table-picker dialog
  * (`variant="picker"`).
  */
 import { useMemo, useState } from 'react';
@@ -142,7 +142,7 @@ export function ResultTableTree({
               </div>
               {isDisabled && (
                 <span className="flex-shrink-0 border border-border-subtle bg-surface-muted px-1.5 py-0.5 text-[11px] font-medium text-text-secondary">
-                  {t('cloudConnection.ds.pickerReferenced')}
+                  {t('cloudDatasource.ds.pickerReferenced')}
                 </span>
               )}
             </div>
@@ -201,7 +201,7 @@ export function ResultTableTree({
           onSelectedIdsChange={onSelectedIdsChange}
           selectionMode={selectionMode === 'single' ? 'single' : 'multi'}
           leafTestId="result-table-tree-row"
-          referencedLabel={t('cloudConnection.ds.pickerReferenced')}
+          referencedLabel={t('cloudDatasource.ds.pickerReferenced')}
         />
       </div>
     );

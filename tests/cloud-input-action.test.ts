@@ -7,7 +7,7 @@ import {
   type DataPipelineStore,
 } from '../src/main/data/data-pipeline-store';
 import { RawTablesCommandService } from '../src/main/data/raw-tables-command-service';
-import { CloudAnalysisCommandService } from '../src/main/data/cloud-analysis-command-service';
+import { AnalysisSpaceCommandService } from '../src/main/data/analysis-space-command-service';
 import { cloudInputSyncSchema } from '../src/shared/automation/cloud-sync';
 import { registerCloudSyncAction } from '../src/main/automation/cloud-sync-action';
 import {
@@ -60,7 +60,7 @@ async function cloudMirrorOf(rawTableId: string) {
 
 function service(cloudImportDir?: string) {
   const input = new RawTablesCommandService(store, {} as never);
-  return new CloudAnalysisCommandService(
+  return new AnalysisSpaceCommandService(
     store,
     () => ({ apiOrigin: 'https://example.com', apiKey: 'key', updatedAt: 0 }),
     {

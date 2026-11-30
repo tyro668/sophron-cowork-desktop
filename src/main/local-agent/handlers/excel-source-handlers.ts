@@ -19,7 +19,7 @@ import { isPreviewFetch, WriteType, type FetchBean } from '../types';
 import { createS3SourceData, parseFetchBean } from './table-content-s3-dispatch';
 import { toSourceTableJson, type LocalExcelSource } from '../excel/local-excel-source';
 
-/** 云端取数只依赖这些方法；云连接引用源与 LocalExcelSource 都满足。 */
+/** 云端取数只依赖这些方法；云数据源引用源与 LocalExcelSource 都满足。 */
 export type CloudReportSource = Pick<
   LocalExcelSource,
   | 'sourceName'

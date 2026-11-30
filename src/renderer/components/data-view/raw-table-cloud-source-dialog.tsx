@@ -63,8 +63,8 @@ export function RawTableCloudSourceDialog({
             value={tableKind}
             placeholder={t('schedule.cloudInput.sourceKind')}
             options={[
-              { value: 'analysis', label: t('cloudData.kindAnalysis') },
-              { value: 'base', label: t('cloudData.kindBase') },
+              { value: 'analysis', label: t('analysisSpace.kindAnalysis') },
+              { value: 'base', label: t('analysisSpace.kindBase') },
             ]}
             onChange={(value) =>
               setSource((current) => ({

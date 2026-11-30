@@ -266,7 +266,7 @@ export function ResultTableTreeSelect({
                   <UploadCloud className="h-5 w-5 text-text-muted" />
                   <p className="text-[12.5px] text-text-muted">
                     {query.trim()
-                      ? t('cloudConnection.ds.pickerEmptySearch')
+                      ? t('cloudDatasource.ds.pickerEmptySearch')
                       : t('data.resultTables.empty')}
                   </p>
                 </div>

@@ -7,7 +7,7 @@
  *
  * 运行：node scripts/local-agent-smoke.mjs <config.yaml> [秒数，默认 20，最多 30]
  *
- * `--excel <样例文件>` 模式（云连接冒烟，最多 60 秒）：
+ * `--excel <样例文件>` 模式（云数据源冒烟，最多 60 秒）：
  * - 只把这个样例文件作为一个独立数据源注册（source/all systemStarted + agent_cmd cdcTables）；
  * - 只应答这个数据源的 table_structure / table_rowcount / table_content_s3 预览，
  *   其它数据源的请求忽略不回；
@@ -26,7 +26,8 @@ export async function runSmoke(rawArgv: string[]): Promise<number> {
   const excelIdx = argv.indexOf('--excel');
   const excelFile = excelIdx >= 0 ? argv.splice(excelIdx, 2)[1] : undefined;
   const sourceIdx = argv.indexOf('--source');
-  const excelSourceName = sourceIdx >= 0 ? argv.splice(sourceIdx, 2)[1] : '九思助理云连接冒烟测试';
+  const excelSourceName =
+    sourceIdx >= 0 ? argv.splice(sourceIdx, 2)[1] : '九思助理云数据源冒烟测试';
   const configPath = argv[0];
   if (!configPath || (excelIdx >= 0 && !excelFile)) {
     console.error(

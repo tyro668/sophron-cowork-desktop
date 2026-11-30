@@ -26,8 +26,8 @@ export function installWindowNavBridge(store: UseBoundStore<StoreApi<AppState>>)
       state.setShowSettings(false);
       state.setMainView('data');
       state.setActiveSession(null);
-    } else if (page === 'cloud-data') {
-      state.navigateToCloudData();
+    } else if (page === 'cloud-space') {
+      state.navigateToCloudSpace();
     } else if (page === 'skills') {
       state.setShowSettings(false);
       state.setMainView('skills');

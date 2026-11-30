@@ -9,8 +9,7 @@ import {
   Globe,
   Keyboard,
   BrainCircuit,
-  Database,
-  Link2,
+  Cloud,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useWindowSize } from '../hooks/useWindowSize';
@@ -22,8 +21,7 @@ import { SettingsConnectors } from './settings/SettingsConnectors';
 import { SettingsGeneral } from './settings/SettingsGeneral';
 import { SettingsLogs } from './settings/SettingsLogs';
 import { SettingsMemory } from './settings/SettingsMemory';
-import { SettingsPersonalAnalysis } from './settings/SettingsPersonalAnalysis';
-import { SettingsCloudConnection } from './settings/SettingsCloudConnection';
+import { SettingsCloudSpace } from './settings/SettingsCloudSpace';
 import { SettingsShortcuts } from './settings/SettingsShortcuts';
 
 interface SettingsPanelProps {
@@ -33,8 +31,7 @@ interface SettingsPanelProps {
     | 'sandbox'
     | 'connectors'
     | 'memory'
-    | 'personal-analysis'
-    | 'cloud-connection'
+    | 'cloud-space'
     | 'remote'
     | 'logs'
     | 'general'
@@ -46,8 +43,7 @@ type TabId =
   | 'sandbox'
   | 'connectors'
   | 'memory'
-  | 'personal-analysis'
-  | 'cloud-connection'
+  | 'cloud-space'
   | 'remote'
   | 'logs'
   | 'general'
@@ -58,8 +54,7 @@ const VALID_TABS = new Set<TabId>([
   'sandbox',
   'connectors',
   'memory',
-  'personal-analysis',
-  'cloud-connection',
+  'cloud-space',
   'remote',
   'logs',
   'general',
@@ -114,16 +109,10 @@ export function SettingsPanel({ onClose, initialTab = 'api' }: SettingsPanelProp
       icon: BrainCircuit,
     },
     {
-      id: 'personal-analysis' as TabId,
+      id: 'cloud-space' as TabId,
       group: 'data',
-      label: t('settings.personalAnalysis', 'Cloud Space'),
-      icon: Database,
-    },
-    {
-      id: 'cloud-connection' as TabId,
-      group: 'data',
-      label: t('settings.cloudConnection', 'Cloud Connection'),
-      icon: Link2,
+      label: t('settings.cloudSpace', 'Cloud Space'),
+      icon: Cloud,
     },
     {
       id: 'remote' as TabId,
@@ -243,11 +232,8 @@ export function SettingsPanel({ onClose, initialTab = 'api' }: SettingsPanelProp
                 <div className={activeTab === 'memory' ? 'h-full' : 'hidden'}>
                   {viewedTabs.has('memory') && <SettingsMemory />}
                 </div>
-                <div className={activeTab === 'personal-analysis' ? '' : 'hidden'}>
-                  {viewedTabs.has('personal-analysis') && <SettingsPersonalAnalysis />}
-                </div>
-                <div className={activeTab === 'cloud-connection' ? '' : 'hidden'}>
-                  {viewedTabs.has('cloud-connection') && <SettingsCloudConnection />}
+                <div className={activeTab === 'cloud-space' ? '' : 'hidden'}>
+                  {viewedTabs.has('cloud-space') && <SettingsCloudSpace />}
                 </div>
                 <div className={activeTab === 'remote' ? '' : 'hidden'}>
                   {viewedTabs.has('remote') && (

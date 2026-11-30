@@ -23,7 +23,7 @@ import { registerAutomationIpc } from './automation/ipc';
 import { registerScriptPackageIpc } from './automation/script-ipc';
 import { registerScheduleIpc } from './schedule/ipc';
 import { registerMemoryIpc } from './memory/ipc';
-import { registerCloudConnectionIpc } from './cloud-connection/ipc';
+import { registerCloudDatasourceIpc } from './cloud-datasource/ipc';
 
 export function registerAllIpc(): void {
   registerSessionIpc(appContext);
@@ -43,5 +43,5 @@ export function registerAllIpc(): void {
   registerScriptPackageIpc();
   registerScheduleIpc();
   registerMemoryIpc();
-  registerCloudConnectionIpc();
+  registerCloudDatasourceIpc();
 }

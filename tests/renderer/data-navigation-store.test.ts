@@ -73,8 +73,8 @@ describe('data navigation store', () => {
     w.__navigate!('skills');
     expect(useAppStore.getState().mainView).toBe('skills');
 
-    w.__navigate!('cloud-data');
-    expect(useAppStore.getState().pendingDataTabNavigation?.tab).toBe('cloud_analysis');
+    w.__navigate!('cloud-space');
+    expect(useAppStore.getState().pendingDataTabNavigation?.tab).toBe('cloud_space');
 
     // Unknown session ids are rejected without disturbing navigation state.
     expect(w.__navigate!('session', undefined, 'missing_session')).toBe(false);

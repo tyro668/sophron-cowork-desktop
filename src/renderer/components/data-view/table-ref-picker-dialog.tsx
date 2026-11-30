@@ -1,19 +1,19 @@
 /**
- * Modal for choosing raw / result tables to reference from 云连接.
+ * Modal for choosing raw / result tables to reference from 云数据源.
  * Each side uses the reusable grouped tree so folder/source hierarchy is preserved.
  */
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2, Plus, Search, Table2, X } from 'lucide-react';
 import type {
-  CloudConnectionGroup,
+  CloudDatasourceGroup,
   DataGroup,
   DataRawSource,
   DataRawTable,
   DataResultTable,
 } from '../../types';
 import { dataClient } from '../../features/data/api/data-client';
-import { errorText } from '../../features/cloud-connection/hooks/use-cloud-connection';
+import { errorText } from '../../features/cloud-datasource/hooks/use-cloud-datasource';
 import { Button, Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitle, cn } from '../ui';
 import { ResultTableTree } from './result-table-tree';
 import { RawTableTree, childDisplayName } from './raw-table-tree';
@@ -37,7 +37,7 @@ export function TableRefPickerDialog({
   onCreateRawTable,
 }: {
   open: boolean;
-  group: CloudConnectionGroup;
+  group: CloudDatasourceGroup;
   busy: boolean;
   onOpenChange: (open: boolean) => void;
   onSave: (refs: TableRefPick[]) => Promise<boolean>;
@@ -199,16 +199,16 @@ export function TableRefPickerDialog({
       open={open}
       onOpenChange={onOpenChange}
       busy={saving || busy}
-      ariaLabel={t('cloudConnection.ds.pickerTitle')}
+      ariaLabel={t('cloudDatasource.ds.pickerTitle')}
       className="flex h-[min(40rem,86vh)] w-[min(52rem,92vw)] max-w-[min(52rem,92vw)] flex-col gap-0 overflow-hidden rounded-none border-border-subtle p-0 shadow-elevated"
     >
       <div
         className="flex min-h-0 flex-1 flex-col overflow-hidden bg-surface"
-        data-testid="cloud-connection-table-picker"
+        data-testid="cloud-datasource-table-picker"
       >
         <DialogHeader className="flex h-12 flex-shrink-0 flex-row items-center justify-between border-b border-border-subtle px-4 py-0">
           <DialogTitle className="text-[14px] font-semibold text-text-primary">
-            {t('cloudConnection.ds.pickerTitle')}
+            {t('cloudDatasource.ds.pickerTitle')}
           </DialogTitle>
           <Button
             variant="ghost"
@@ -217,7 +217,7 @@ export function TableRefPickerDialog({
             className="text-text-muted hover:bg-accent-muted hover:text-accent"
             title={t('common.close')}
             aria-label={t('common.close')}
-            data-testid="cloud-connection-picker-close"
+            data-testid="cloud-datasource-picker-close"
           >
             <X className="h-4 w-4" />
           </Button>
@@ -226,7 +226,7 @@ export function TableRefPickerDialog({
           <div
             className="grid h-10 w-full grid-cols-2 border border-border-subtle bg-surface-muted"
             role="tablist"
-            aria-label={t('cloudConnection.ds.pickerTitle')}
+            aria-label={t('cloudDatasource.ds.pickerTitle')}
           >
             {(['raw', 'result'] as const).map((value) => {
               const active = tab === value;
@@ -247,8 +247,8 @@ export function TableRefPickerDialog({
                   )}
                 >
                   {value === 'raw'
-                    ? t('cloudConnection.ds.pickerRaw')
-                    : t('cloudConnection.ds.pickerResult')}
+                    ? t('cloudDatasource.ds.pickerRaw')
+                    : t('cloudDatasource.ds.pickerResult')}
                   <span
                     className={cn(
                       'inline-flex h-5 min-w-[1.25rem] items-center justify-center px-1.5 text-[11px] tabular-nums',
@@ -268,9 +268,9 @@ export function TableRefPickerDialog({
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder={t('cloudConnection.ds.pickerSearch')}
+              placeholder={t('cloudDatasource.ds.pickerSearch')}
               className="h-10 w-full border border-border-subtle bg-background pl-9 pr-3 text-[13px] text-text-primary outline-none placeholder:text-text-muted focus:border-accent"
-              data-testid="cloud-connection-picker-search"
+              data-testid="cloud-datasource-picker-search"
             />
           </div>
         </div>
@@ -285,36 +285,36 @@ export function TableRefPickerDialog({
           ) : visibleEmpty ? (
             <div
               className="flex h-full flex-col items-center justify-center gap-3 px-6 py-10 text-center"
-              data-testid="cloud-connection-picker-empty"
+              data-testid="cloud-datasource-picker-empty"
             >
               <Table2 className="h-6 w-6 text-text-muted" />
               <div className="space-y-1">
                 <p className="text-[14px] font-semibold text-text-primary">
                   {isSearchEmpty
-                    ? t('cloudConnection.ds.pickerEmptySearch')
-                    : t('cloudConnection.ds.pickerEmptyTitle')}
+                    ? t('cloudDatasource.ds.pickerEmptySearch')
+                    : t('cloudDatasource.ds.pickerEmptyTitle')}
                 </p>
                 <p className="max-w-sm text-[13px] text-text-muted">
                   {isSearchEmpty
-                    ? t('cloudConnection.ds.pickerEmptySearchHint')
-                    : t('cloudConnection.ds.pickerEmpty')}
+                    ? t('cloudDatasource.ds.pickerEmptySearchHint')
+                    : t('cloudDatasource.ds.pickerEmpty')}
                 </p>
               </div>
               {tab === 'raw' && !isSearchEmpty && (
                 <Button
                   variant="secondary"
                   className="rounded-none"
-                  data-testid="cloud-connection-create-raw-table-empty"
+                  data-testid="cloud-datasource-create-raw-table-empty"
                   onClick={onCreateRawTable}
                   disabled={!onCreateRawTable}
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  {t('cloudConnection.ds.createRawTable')}
+                  {t('cloudDatasource.ds.createRawTable')}
                 </Button>
               )}
             </div>
           ) : tab === 'raw' ? (
-            <div data-testid="cloud-connection-picker-list">
+            <div data-testid="cloud-datasource-picker-list">
               <RawTableTree
                 variant="picker"
                 rawTables={filteredRaw}
@@ -327,7 +327,7 @@ export function TableRefPickerDialog({
               />
             </div>
           ) : (
-            <div data-testid="cloud-connection-picker-list">
+            <div data-testid="cloud-datasource-picker-list">
               <ResultTableTree
                 variant="picker"
                 resultTables={filteredResult}
@@ -344,9 +344,9 @@ export function TableRefPickerDialog({
           <div className="flex min-w-0 flex-1 items-center gap-3">
             <span
               className="flex-shrink-0 text-[13px] text-text-secondary"
-              data-testid="cloud-connection-picker-selected"
+              data-testid="cloud-datasource-picker-selected"
             >
-              {t('cloudConnection.ds.pickerSelected', { count: picked.size })}
+              {t('cloudDatasource.ds.pickerSelected', { count: picked.size })}
             </span>
             {selectedItems.length > 0 && (
               <div className="flex min-w-0 flex-wrap items-center gap-1.5 overflow-hidden">
@@ -377,12 +377,12 @@ export function TableRefPickerDialog({
               <Button
                 variant="ghost"
                 className="ml-auto flex-shrink-0 rounded-none text-accent hover:bg-accent-muted hover:text-accent"
-                data-testid="cloud-connection-create-raw-table"
+                data-testid="cloud-datasource-create-raw-table"
                 onClick={onCreateRawTable}
                 disabled={!onCreateRawTable}
               >
                 <Plus className="h-3.5 w-3.5" />
-                {t('cloudConnection.ds.createRawTable')}
+                {t('cloudDatasource.ds.createRawTable')}
               </Button>
             )}
           </div>
@@ -397,12 +397,12 @@ export function TableRefPickerDialog({
             <Button
               variant="primary"
               className="rounded-none"
-              data-testid="cloud-connection-save-table"
+              data-testid="cloud-datasource-save-table"
               disabled={picked.size === 0 || saving || busy}
               loading={saving}
               onClick={() => void handleSave()}
             >
-              {t('cloudConnection.ds.pickerAdd')}
+              {t('cloudDatasource.ds.pickerAdd')}
             </Button>
           </div>
         </DialogFooter>

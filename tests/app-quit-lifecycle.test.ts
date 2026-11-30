@@ -20,7 +20,7 @@ vi.mock('../src/main/agent/ai-runs', () => ({ abortAllAiRuns: () => 0 }));
 vi.mock('../src/main/automation/script-packages/background-repairs', () => ({
   backgroundRepairs: { stop: vi.fn() },
 }));
-vi.mock('../src/main/features/cloud-connection/runtime', () => ({ stopCloudConnection: vi.fn() }));
+vi.mock('../src/main/features/cloud-datasource/runtime', () => ({ stopCloudDatasource: vi.fn() }));
 vi.mock('../src/main/remote/remote-manager', () => ({ remoteManager: { stop: vi.fn() } }));
 vi.mock('../src/main/sandbox/lima-sync', () => ({
   LimaSync: { cleanupAllSessions: vi.fn(async () => {}) },

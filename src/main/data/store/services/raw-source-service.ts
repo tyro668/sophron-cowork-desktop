@@ -510,7 +510,7 @@ export class RawSourceService {
 
   /**
    * Point a saved local source at a new file / folder, then rematerialize with refreshSource.
-   * Table ids stay stable so result tables, automations and 云连接 refs keep working.
+   * Table ids stay stable so result tables, automations and 云数据源 refs keep working.
    * Schema differences follow the existing refresh / updateRawTable path (the source's
    * schemaStrategy, typically align_by_name with null fill) — no rebuild and no extra confirm.
    * Added, missing and suspected-rename members use the same refresh result / dialog as 刷新.

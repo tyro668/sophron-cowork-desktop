@@ -1,6 +1,6 @@
 /**
  * Reusable grouped raw-table list (user folders + multi-member sources).
- * Used by the 原始表 page (`variant="page"`) and the 云连接 table-picker dialog
+ * Used by the 原始表 page (`variant="page"`) and the 云数据源 table-picker dialog
  * (`variant="picker"`).
  */
 import { useMemo, useRef, useState, type MutableRefObject } from 'react';
@@ -386,7 +386,7 @@ export function RawTableTree({
           selectionMode={selectionMode === 'single' ? 'single' : 'multi'}
           leafTestId="raw-table-tree-row"
           sourceTestId="raw-source-group-row"
-          referencedLabel={t('cloudConnection.ds.pickerReferenced')}
+          referencedLabel={t('cloudDatasource.ds.pickerReferenced')}
         />
       </div>
     );
@@ -538,7 +538,7 @@ function renderPickerTableRow(
           <div className="min-w-0 flex-1 truncate font-medium text-text-primary">{name}</div>
           {isDisabled && (
             <span className="flex-shrink-0 border border-border-subtle bg-surface-muted px-1.5 py-0.5 text-[11px] font-medium text-text-secondary">
-              {ctx.t('cloudConnection.ds.pickerReferenced')}
+              {ctx.t('cloudDatasource.ds.pickerReferenced')}
             </span>
           )}
         </div>

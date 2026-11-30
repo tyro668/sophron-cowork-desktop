@@ -3,7 +3,7 @@ import { app, BrowserWindow } from 'electron';
 import { closeDatabase } from '../db/database';
 import { stopLmbpGateway } from '../config/lmbp-gateway';
 import { stopNavServer } from '../nav-server';
-import { stopCloudConnection } from '../features/cloud-connection/runtime';
+import { stopCloudDatasource } from '../features/cloud-datasource/runtime';
 import { remoteManager } from '../remote/remote-manager';
 import { shutdownSandbox } from '../sandbox/sandbox-adapter';
 import { SandboxSync } from '../sandbox/sandbox-sync';
@@ -42,9 +42,9 @@ async function cleanupAppResources(): Promise<void> {
   appContext.tray?.destroy();
   appContext.tray = null;
 
-  // 断开云连接（本地宝）
+  // 断开云数据源（本地宝）
   try {
-    stopCloudConnection();
+    stopCloudDatasource();
   } catch (error) {
     logError('[App] Error stopping cloud connection:', error);
   }

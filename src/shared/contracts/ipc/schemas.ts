@@ -295,10 +295,10 @@ const wecomChannelConfig = z.looseObject({
   defaultGroupSettings,
 });
 
-const cloudConnectionGroupInput = z.object({
+const cloudDatasourceGroupInput = z.object({
   sourceName: z.string().max(100),
 });
-const cloudConnectionTableRefInput = z.object({
+const cloudDatasourceTableRefInput = z.object({
   reportName: z.string().max(200).optional(),
   kind: z.enum(['raw', 'result']),
   tableId: z.string().min(1).max(200),
@@ -696,25 +696,25 @@ export const IPC_INPUT_SCHEMAS = {
   'schedule.delete': [str],
   'schedule.toggle': [str, bool],
   'schedule.runNow': [str],
-  // cloud connection（云连接 / 本地宝）
-  'cloudConnection.getState': [],
-  'cloudConnection.importConfig': [],
-  'cloudConnection.clearConfig': [],
-  'cloudConnection.connect': [],
-  'cloudConnection.disconnect': [],
-  'cloudConnection.setAutoConnect': [bool],
-  'cloudConnection.addGroup': [cloudConnectionGroupInput],
-  'cloudConnection.updateGroup': [z.string().min(1), cloudConnectionGroupInput],
-  'cloudConnection.deleteGroup': [z.string().min(1)],
-  'cloudConnection.addTableRefs': [z.string().min(1), z.array(cloudConnectionTableRefInput).min(1)],
-  'cloudConnection.updateTableRef': [
+  // cloud datasource（云数据源 / 本地宝）
+  'cloudDatasource.getState': [],
+  'cloudDatasource.importConfig': [],
+  'cloudDatasource.clearConfig': [],
+  'cloudDatasource.connect': [],
+  'cloudDatasource.disconnect': [],
+  'cloudDatasource.setAutoConnect': [bool],
+  'cloudDatasource.addGroup': [cloudDatasourceGroupInput],
+  'cloudDatasource.updateGroup': [z.string().min(1), cloudDatasourceGroupInput],
+  'cloudDatasource.deleteGroup': [z.string().min(1)],
+  'cloudDatasource.addTableRefs': [z.string().min(1), z.array(cloudDatasourceTableRefInput).min(1)],
+  'cloudDatasource.updateTableRef': [
     z.string().min(1),
     z.string().min(1),
     z.object({ reportName: z.string().min(1).max(200) }),
   ],
-  'cloudConnection.deleteTable': [z.string().min(1), z.string().min(1)],
-  'cloudConnection.refreshTables': [z.string().min(1).optional()],
-  'cloudConnection.previewTable': [z.string().min(1), z.string().min(1)],
+  'cloudDatasource.deleteTable': [z.string().min(1), z.string().min(1)],
+  'cloudDatasource.refreshTables': [z.string().min(1).optional()],
+  'cloudDatasource.previewTable': [z.string().min(1), z.string().min(1)],
   // memory
   'memory.getOverview': [strOpt],
   'memory.search': [

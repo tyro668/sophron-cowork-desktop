@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CloudAnalysisCommandService } from '../src/main/data/cloud-analysis-command-service';
+import { AnalysisSpaceCommandService } from '../src/main/data/analysis-space-command-service';
 import type { DataPipelineStore } from '../src/main/data/data-pipeline-store';
 import { PersonalAnalysisClient } from '../src/main/data/personal-analysis-client';
 
@@ -11,7 +11,7 @@ function fixture(
   resolveAccount = vi.fn(),
   config = { apiOrigin: 'https://key.example', apiKey: 'fixed-key', updatedAt: 0 }
 ) {
-  return new CloudAnalysisCommandService({} as DataPipelineStore, () => config, {
+  return new AnalysisSpaceCommandService({} as DataPipelineStore, () => config, {
     createRawTable: vi.fn(),
     getPersonalAnalysisConnection: resolveAccount,
   });
@@ -72,7 +72,7 @@ describe('cloud credential isolation', () => {
       .mockResolvedValue({ apiOrigin: 'https://account.example', accessToken: 'account-token' });
     const fetchMock = vi.fn().mockResolvedValueOnce(denied()).mockResolvedValueOnce(ok([]));
     vi.stubGlobal('fetch', fetchMock);
-    const service = new CloudAnalysisCommandService({} as DataPipelineStore, () => config, {
+    const service = new AnalysisSpaceCommandService({} as DataPipelineStore, () => config, {
       createRawTable: vi.fn(),
       getPersonalAnalysisConnection: account,
       onPersonalAnalysisKeyRejected: () => {

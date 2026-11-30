@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { CloudAnalysisCommandService } from '../src/main/data/cloud-analysis-command-service';
+import { AnalysisSpaceCommandService } from '../src/main/data/analysis-space-command-service';
 import type { DataPipelineStore } from '../src/main/data/data-pipeline-store';
 import type { DataCommandService } from '../src/main/data/data-command-service';
 import { registerCloudSyncAction } from '../src/main/automation/cloud-sync-action';
@@ -123,7 +123,7 @@ describe('automation cloud output action', () => {
       getResultTableRecord: async () => ({ id: 'out', name: 'result' }),
       exportRawTableCsv: async () => ({ csv: 'id\n1', name: 'result' }),
     } as unknown as DataPipelineStore;
-    const service = new CloudAnalysisCommandService(
+    const service = new AnalysisSpaceCommandService(
       store,
       () => ({ apiOrigin: 'https://example.com', apiKey: 'key', updatedAt: 0 }),
       { createRawTable: vi.fn() }
@@ -201,7 +201,7 @@ describe('automation cloud output action', () => {
   });
 });
 function outputService(csv = 'id\n1') {
-  return new CloudAnalysisCommandService(
+  return new AnalysisSpaceCommandService(
     {
       getResultTableRecord: async () => ({ id: 'out', name: 'result' }),
       exportRawTableCsv: async () => ({ csv, name: 'result' }),

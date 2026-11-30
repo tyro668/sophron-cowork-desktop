@@ -6,7 +6,7 @@ describe('cloud authorization error messages', () => {
     'identifies server outages: %s',
     (message) => {
       expect(getPersonalAnalysisErrorMessage(new Error(message), t)).toBe(
-        'cloudData.serverUnavailable'
+        'analysisSpace.serverUnavailable'
       );
     }
   );
@@ -16,13 +16,15 @@ describe('cloud authorization error messages', () => {
     'Please sign in before accessing cloud analysis',
     'Refresh token 无效',
   ])('does not ask account users to configure an API key: %s', (message) => {
-    expect(getPersonalAnalysisErrorMessage(new Error(message), t)).toBe('cloudData.errorAuth');
+    expect(getPersonalAnalysisErrorMessage(new Error(message), t)).toBe('analysisSpace.errorAuth');
   });
   it.each([
     'API Key 无效或已过期',
     'POST /api/personal/keys/token failed: HTTP 401',
     'Cloud Space apiKey is not configured',
   ])('identifies API key failures: %s', (message) => {
-    expect(getPersonalAnalysisErrorMessage(new Error(message), t)).toBe('cloudData.errorApiKey');
+    expect(getPersonalAnalysisErrorMessage(new Error(message), t)).toBe(
+      'analysisSpace.errorApiKey'
+    );
   });
 });

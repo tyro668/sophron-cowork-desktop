@@ -6,7 +6,7 @@ import {
   type RawTableResult,
   type UpdateRawTableCommand,
 } from './data-command-types';
-import { CloudAnalysisCommandService } from './cloud-analysis-command-service';
+import { AnalysisSpaceCommandService } from './analysis-space-command-service';
 import { DataCommandLockCoordinator } from './data-command-lock-coordinator';
 import { DataCommandResources } from './data-command-resources';
 import { WorkflowPreviewService } from './workflow-preview-service';
@@ -37,7 +37,7 @@ export class AutomationInputResolver {
     private readonly locks: DataCommandLockCoordinator,
     private readonly preview: WorkflowPreviewService,
     private readonly rawTables: AutomationRawTableCommands,
-    private readonly cloudAnalysis: CloudAnalysisCommandService
+    private readonly analysisSpace: AnalysisSpaceCommandService
   ) {}
 
   async prepareGeneratedPipelineInput(
@@ -111,7 +111,7 @@ export class AutomationInputResolver {
         return result;
       }
       const downloadStartedAt = Date.now();
-      const downloaded = await this.cloudAnalysis.previewCloudTable({ tableId, limit: 50 });
+      const downloaded = await this.analysisSpace.previewCloudTable({ tableId, limit: 50 });
       const downloadDurationMs = Date.now() - downloadStartedAt;
       const contentHash = source.contentHash || (await hashFile(downloaded.downloadedFilePath));
       if (

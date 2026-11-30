@@ -16,17 +16,22 @@ describe('fixed equal tab width', () => {
   });
   it('is applied to data top tabs, cloud tree and cloud bottom tabs', () => {
     const page = readFileSync('src/renderer/features/data/pages/DataViewPage.tsx', 'utf8');
-    const cloudSidebar = readFileSync(
-      'src/renderer/components/data-view/cloud-analysis/CloudSpaceSidebar.tsx',
+    const analysisSidebar = readFileSync(
+      'src/renderer/components/data-view/analysis-space/AnalysisSpaceSidebar.tsx',
       'utf8'
     );
-    const cloudList = readFileSync(
-      'src/renderer/components/data-view/cloud-analysis/CloudContentList.tsx',
+    const datasourceSidebar = readFileSync(
+      'src/renderer/components/data-view/cloud-datasource/CloudDatasourceSidebar.tsx',
+      'utf8'
+    );
+    const analysisSpaceList = readFileSync(
+      'src/renderer/components/data-view/analysis-space/AnalysisSpaceContentList.tsx',
       'utf8'
     );
     expect(page).toContain('className={fixedUnderlineTabTriggerClass}');
-    expect(cloudSidebar).toContain('style={{ width: fixedTabGroupWidth(3) }}');
-    expect(cloudList).toContain('${fixedTabWidthClass}');
+    expect(analysisSidebar).toContain('style={{ width: fixedTabGroupWidth(3) }}');
+    expect(datasourceSidebar).toContain('style={{ width: fixedTabGroupWidth(3) }}');
+    expect(analysisSpaceList).toContain('${fixedTabWidthClass}');
   });
 });
 

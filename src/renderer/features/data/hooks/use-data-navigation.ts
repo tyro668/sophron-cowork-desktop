@@ -14,6 +14,7 @@ import { useEffect } from 'react';
 import type { TFunction } from 'i18next';
 import { useAppStore } from '../../../store';
 import { dataClient } from '../api/data-client';
+import type { CloudSpaceSection } from '../../../store/types';
 import type { DataViewUi } from './use-data-view-ui';
 import type { DataDashboardState } from './use-data-dashboard';
 import type { RawTablesState } from './use-raw-tables';
@@ -27,9 +28,19 @@ export function useDataNavigation(deps: {
   editors: DataViewEditors;
   preview: StoredPreviewState;
   isDataApiAvailable: boolean;
+  onCloudSpaceAreaTarget?: (target: { area: CloudSpaceSection | null; nonce: number }) => void;
   t: TFunction;
 }) {
-  const { ui, dashboard, rawTables, editors, preview, isDataApiAvailable, t } = deps;
+  const {
+    ui,
+    dashboard,
+    rawTables,
+    editors,
+    preview,
+    isDataApiAvailable,
+    onCloudSpaceAreaTarget,
+    t,
+  } = deps;
   const pendingDataNavigation = useAppStore((state) => state.pendingDataNavigation);
   const pendingDataTabNavigation = useAppStore((state) => state.pendingDataTabNavigation);
   const clearDataNavigation = useAppStore((state) => state.clearDataNavigation);
@@ -59,10 +70,20 @@ export function useDataNavigation(deps: {
     setLoadingTab(pendingDataTabNavigation.tab);
     setActiveTab(pendingDataTabNavigation.tab);
     setSearchQuery('');
+    if (
+      pendingDataTabNavigation.tab === 'cloud_space' &&
+      pendingDataTabNavigation.cloudSpaceArea !== undefined
+    ) {
+      onCloudSpaceAreaTarget?.({
+        area: pendingDataTabNavigation.cloudSpaceArea,
+        nonce: pendingDataTabNavigation.nonce,
+      });
+    }
     clearDataTabNavigation(pendingDataTabNavigation.nonce);
   }, [
     clearDataTabNavigation,
     closePreview,
+    onCloudSpaceAreaTarget,
     pendingDataTabNavigation,
     resetWorkspace,
     setActiveTab,

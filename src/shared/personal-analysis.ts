@@ -59,10 +59,10 @@ export function validatePersonalAnalysisConnection(
 export function getPersonalAnalysisErrorMessage(error: unknown, t: Translate): string {
   const message = error instanceof Error ? error.message : String(error);
   const normalized = message.toLowerCase();
-  if (isPersonalAnalysisServerError(error)) return t('cloudData.serverUnavailable');
+  if (isPersonalAnalysisServerError(error)) return t('analysisSpace.serverUnavailable');
 
   if (normalized.includes('timeout') || normalized.includes('timed out')) {
-    return t('cloudData.errorTimeout');
+    return t('analysisSpace.errorTimeout');
   }
 
   if (
@@ -70,7 +70,7 @@ export function getPersonalAnalysisErrorMessage(error: unknown, t: Translate): s
     normalized.includes('apikey') ||
     normalized.includes('/api/personal/keys/token')
   ) {
-    return t('cloudData.errorApiKey');
+    return t('analysisSpace.errorApiKey');
   }
 
   if (
@@ -81,11 +81,11 @@ export function getPersonalAnalysisErrorMessage(error: unknown, t: Translate): s
     normalized.includes('please sign in') ||
     normalized.includes('refresh token')
   ) {
-    return t('cloudData.errorAuth');
+    return t('analysisSpace.errorAuth');
   }
 
   if (normalized.includes('403') || normalized.includes('forbidden')) {
-    return t('cloudData.errorPermission');
+    return t('analysisSpace.errorPermission');
   }
 
   if (
@@ -95,10 +95,10 @@ export function getPersonalAnalysisErrorMessage(error: unknown, t: Translate): s
     normalized.includes('failed to fetch') ||
     normalized.includes('fetch failed')
   ) {
-    return t('cloudData.errorNetwork');
+    return t('analysisSpace.errorNetwork');
   }
 
-  return message || t('cloudData.errorUnknown');
+  return message || t('analysisSpace.errorUnknown');
 }
 
 export function hasPersonalAnalysisConnection(

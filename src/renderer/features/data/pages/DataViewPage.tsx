@@ -9,11 +9,13 @@ import { useDataWorkspaceActivation } from '../hooks/use-data-workspace-activati
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { showToast } from '../../../utils/toast';
-import { cloudConnectionClient } from '../../cloud-connection/api/cloud-connection-client';
+import { cloudDatasourceClient } from '../../cloud-datasource/api/cloud-datasource-client';
 import { useConfirmDialog } from '../../../components/ConfirmDialog';
-import { CloudAnalysisPanel } from '../../../components/data-view/cloud-analysis';
-import { CloudConnectionPanel } from '../../../components/data-view/cloud-connection';
-import type { CloudConnectionFocus } from '../../../components/data-view/cloud-connection-datasource';
+import {
+  CloudSpacePanel,
+  type CloudDatasourceFocus,
+  type CloudSpaceAreaTarget,
+} from '../../../components/data-view/cloud-space';
 import { PipelineEditor, PipelinesPanel } from '../../../components/data-view/data-pipelines';
 import {
   RawTableEditor,
@@ -93,6 +95,9 @@ export function DataViewPage() {
     t,
     confirmDelete,
   });
+  const [cloudSpaceAreaTarget, setCloudSpaceAreaTarget] = useState<CloudSpaceAreaTarget | null>(
+    null
+  );
   useDataNavigation({
     ui,
     dashboard,
@@ -100,6 +105,7 @@ export function DataViewPage() {
     editors,
     preview,
     isDataApiAvailable,
+    onCloudSpaceAreaTarget: setCloudSpaceAreaTarget,
     t,
   });
 
@@ -111,7 +117,7 @@ export function DataViewPage() {
   } | null>(null);
   const sourceWizardRef = useRef(sourceWizard);
   sourceWizardRef.current = sourceWizard;
-  const [cloudFocus, setCloudFocus] = useState<CloudConnectionFocus | null>(null);
+  const [datasourceFocus, setDatasourceFocus] = useState<CloudDatasourceFocus | null>(null);
   const [rawSources, setRawSources] = useState<DataRawSource[]>([]);
   const [openSourceId, setOpenSourceId] = useState<string | null>(null);
   const [openSourceTableId, setOpenSourceTableId] = useState<string | null>(null);
@@ -298,10 +304,10 @@ export function DataViewPage() {
               const groupId = sourceWizardRef.current?.bindToGroupId;
               setSourceWizard(null);
               if (groupId) {
-                ui.setActiveTab('cloud_connection');
+                ui.setActiveTab('cloud_space');
                 ui.setPendingNavigationTab(null);
                 ui.setLoadingTab(null);
-                setCloudFocus({ nonce: Date.now(), groupId, showPicker: true });
+                setDatasourceFocus({ nonce: Date.now(), groupId, showPicker: true });
               }
             }}
             onOpenCloud={() => {
@@ -326,7 +332,7 @@ export function DataViewPage() {
                 }));
                 if (refs.length > 0) {
                   try {
-                    const bindResult = await cloudConnectionClient.addTableRefs(groupId, refs);
+                    const bindResult = await cloudDatasourceClient.addTableRefs(groupId, refs);
                     if (!bindResult.success && bindResult.error) {
                       showToast('error', bindResult.error);
                     }
@@ -335,10 +341,10 @@ export function DataViewPage() {
                   }
                 }
                 setSourceWizard(null);
-                ui.setActiveTab('cloud_connection');
+                ui.setActiveTab('cloud_space');
                 ui.setPendingNavigationTab(null);
                 ui.setLoadingTab(null);
-                setCloudFocus({
+                setDatasourceFocus({
                   nonce: Date.now(),
                   groupId,
                   tableId: result.tables[0]?.id,
@@ -449,8 +455,7 @@ export function DataViewPage() {
                           ['pipelines', 'data.tabs.pipelines'],
                           ['raw_tables', 'data.tabs.rawTables'],
                           ['result_tables', 'data.tabs.resultTables'],
-                          ['cloud_analysis', 'data.tabs.cloudAnalysis'],
-                          ['cloud_connection', 'data.tabs.cloudConnection'],
+                          ['cloud_space', 'data.tabs.cloudSpace'],
                         ] as const
                       ).map(([value, key]) => (
                         <TabsTrigger
@@ -576,16 +581,14 @@ export function DataViewPage() {
                       onDeleteGroup={(group) => actions.handleDeleteGroup('result', group)}
                     />
                   </TabsContent>
-                  <TabsContent value="cloud_analysis" className="min-h-0 flex-1 bg-transparent">
-                    <CloudAnalysisPanel />
-                  </TabsContent>
                   <TabsContent
-                    value="cloud_connection"
+                    value="cloud_space"
                     className="flex min-h-0 flex-1 flex-col bg-transparent"
                   >
-                    <CloudConnectionPanel
+                    <CloudSpacePanel
                       onCreateRawTable={(groupId) => setSourceWizard({ bindToGroupId: groupId })}
-                      initialFocus={cloudFocus}
+                      datasourceFocus={datasourceFocus}
+                      areaTarget={cloudSpaceAreaTarget}
                     />
                   </TabsContent>
                 </Tabs>

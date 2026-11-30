@@ -65,7 +65,7 @@ export function CloudConnectionRow({ compact = false }: { compact?: boolean } = 
             type="button"
             className="ui-accent-cell w-[120px] flex-shrink-0 border-l border-border-subtle"
             onClick={() => {
-              setSettingsTab('personal-analysis');
+              setSettingsTab('cloud-space');
               setShowSettings(true);
             }}
           >

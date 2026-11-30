@@ -1,0 +1,534 @@
+/**
+ * 数据 → 云空间：顶部面包屑栏钻取导航。
+ * - 根级（云空间）：并列展示「分析空间」与「云数据源」入口；
+ * - 钻取后（云空间 › 分析空间 / 云空间 › 云数据源）：完整展开对应视图，点击面包屑「云空间」返回根级。
+ */
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
+import { useTranslation } from 'react-i18next';
+import { ChevronRight, Database, Link2, Loader2 } from 'lucide-react';
+
+import { isCloudDatasourceBadgeClickable } from '../../../shared/contracts';
+import { cloudDatasourceClient } from '../../features/cloud-datasource/api/cloud-datasource-client';
+import {
+  useCloudDatasource,
+  waitForCloudDatasourceResult,
+} from '../../features/cloud-datasource/hooks/use-cloud-datasource';
+import { showToast } from '../../utils/toast';
+import { Badge } from '../ui';
+import { RawTablePreviewDialog } from './raw-tables';
+import { AnalysisSpaceContentList } from './analysis-space/AnalysisSpaceContentList';
+import { AnalysisSpaceSidebar } from './analysis-space/AnalysisSpaceSidebar';
+import { AnalysisSpaceUnconnectedState } from './analysis-space/AnalysisSpaceUnconnectedState';
+import { useAnalysisSpace } from './analysis-space/use-analysis-space';
+import type { AnalysisSpaceFocusTarget } from './analysis-space/helpers';
+import {
+  CloudDatasourceDetail,
+  CloudDatasourceUnconfiguredState,
+  type CloudDatasourceFocus,
+  type CloudDatasourceSelection,
+} from './cloud-datasource/cloud-datasource-forms';
+import { CloudDatasourceSidebar } from './cloud-datasource/CloudDatasourceSidebar';
+import {
+  CloudDatasourceLogDialog,
+  CloudDatasourceStatusBadge,
+  useOpenCloudSpaceSettings,
+} from './cloud-datasource/cloud-datasource-status';
+
+export type { AnalysisSpaceFocusTarget, CloudDatasourceFocus };
+
+export type CloudSpaceArea = 'analysis_space' | 'cloud_datasource';
+
+export interface CloudSpaceAreaTarget {
+  area: CloudSpaceArea | null;
+  nonce: number;
+}
+
+export interface CloudSpacePanelProps {
+  analysisFocusTarget?: AnalysisSpaceFocusTarget | null;
+  datasourceFocus?: CloudDatasourceFocus | null;
+  areaTarget?: CloudSpaceAreaTarget | null;
+  initialArea?: CloudSpaceArea | null;
+  onCreateRawTable?: (groupId: string) => void;
+}
+
+export function CloudSpacePanel({
+  analysisFocusTarget,
+  datasourceFocus,
+  areaTarget,
+  initialArea = null,
+  onCreateRawTable,
+}: CloudSpacePanelProps) {
+  const { t } = useTranslation();
+  const openSettings = useOpenCloudSpaceSettings();
+
+  const [activeArea, setActiveArea] = useState<CloudSpaceArea | null>(initialArea);
+
+  const analysis = useAnalysisSpace({
+    focusTarget: analysisFocusTarget,
+    onFocusActivated: useCallback(() => {
+      setActiveArea('analysis_space');
+    }, []),
+  });
+
+  const { state: dsState, busy: dsBusy, run: dsRun } = useCloudDatasource();
+  const [dsSelection, setDsSelection] = useState<CloudDatasourceSelection>({ kind: 'none' });
+  const [dsCollapsedGroups, setDsCollapsedGroups] = useState<Set<string>>(new Set());
+  const initializedCollapsedRef = useRef(false);
+  const [logOpen, setLogOpen] = useState(false);
+  const [connectingFromBadge, setConnectingFromBadge] = useState(false);
+
+  const appliedAreaTarget = useRef<number | null>(null);
+  useEffect(() => {
+    if (!areaTarget || appliedAreaTarget.current === areaTarget.nonce) return;
+    appliedAreaTarget.current = areaTarget.nonce;
+    setActiveArea(areaTarget.area);
+  }, [areaTarget]);
+
+  // 首次加载云数据源分组时默认折叠各分组。
+  useEffect(() => {
+    if (!dsState || initializedCollapsedRef.current) return;
+    initializedCollapsedRef.current = true;
+    setDsCollapsedGroups(new Set(dsState.groups.map((g) => g.id)));
+  }, [dsState]);
+
+  const appliedDsFocus = useRef<number | null>(null);
+  useEffect(() => {
+    if (!datasourceFocus || appliedDsFocus.current === datasourceFocus.nonce) return;
+    setActiveArea('cloud_datasource');
+    const group = dsState?.groups.find((g) => g.id === datasourceFocus.groupId);
+    if (!group) return;
+    setDsCollapsedGroups((current) => {
+      if (!current.has(group.id)) return current;
+      const next = new Set(current);
+      next.delete(group.id);
+      return next;
+    });
+    if (datasourceFocus.tableId) {
+      const table = group.tables.find(
+        (tb) => tb.kind === 'raw' && tb.tableId === datasourceFocus.tableId
+      );
+      if (!table) return;
+      appliedDsFocus.current = datasourceFocus.nonce;
+      setDsSelection({ kind: 'table', groupId: group.id, reportName: table.reportName });
+      return;
+    }
+    appliedDsFocus.current = datasourceFocus.nonce;
+    setDsSelection(
+      datasourceFocus.showPicker
+        ? { kind: 'newTable', groupId: group.id }
+        : { kind: 'group', groupId: group.id }
+    );
+  }, [datasourceFocus, dsState?.groups]);
+
+  useEffect(() => {
+    if (!dsState || dsSelection.kind === 'none' || dsSelection.kind === 'newGroup') return;
+    const group = dsState.groups.find((g) => g.id === dsSelection.groupId);
+    if (!group) setDsSelection({ kind: 'none' });
+    else if (
+      dsSelection.kind === 'table' &&
+      !group.tables.some((tb) => tb.reportName === dsSelection.reportName)
+    ) {
+      setDsSelection({ kind: 'group', groupId: group.id });
+    }
+  }, [dsState, dsSelection]);
+
+  const onDatasourceBadgeClick = useCallback(async () => {
+    if (!dsState || !isCloudDatasourceBadgeClickable(dsState) || connectingFromBadge) return;
+    setConnectingFromBadge(true);
+    try {
+      const started = await dsRun('connect', cloudDatasourceClient.connect);
+      if (!started) {
+        openSettings();
+        return;
+      }
+      const result = await waitForCloudDatasourceResult();
+      if (result.ok) return;
+      if (result.error) showToast('error', result.error);
+      openSettings();
+    } finally {
+      setConnectingFromBadge(false);
+    }
+  }, [dsState, connectingFromBadge, dsRun, openSettings]);
+
+  const toggleDatasourceGroup = (groupId: string) => {
+    setDsCollapsedGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(groupId)) next.delete(groupId);
+      else next.add(groupId);
+      return next;
+    });
+  };
+
+  const datasourceStatusBadge = dsState ? (
+    <CloudDatasourceStatusBadge
+      state={dsState}
+      connecting={connectingFromBadge}
+      onClick={() => void onDatasourceBadgeClick()}
+    />
+  ) : null;
+
+  const onEntryKeyDown = (area: CloudSpaceArea) => (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      setActiveArea(area);
+    }
+  };
+
+  const datasourceTableCount = dsState
+    ? dsState.groups.reduce(
+        (total, group) =>
+          total + (group.entries.length > 0 ? group.entries.length : group.tables.length),
+        0
+      )
+    : 0;
+
+  const datasourceServerText = dsState?.config
+    ? `${dsState.config.protocol}://${dsState.config.host}:${dsState.config.port}${dsState.config.path ?? ''}`
+    : null;
+
+  const renderDrilledHeader = (current: string, badge?: ReactNode) => (
+    <div
+      className="flex h-12 flex-shrink-0 items-center justify-between border-b border-border-subtle bg-surface px-3"
+      data-testid="cloud-space-breadcrumb"
+    >
+      <div className="flex min-w-0 items-center gap-1.5">
+        <nav aria-label={t('cloudSpace.title')} className="flex min-w-0 items-center text-xs">
+          <button
+            type="button"
+            onClick={() => setActiveArea(null)}
+            data-testid="cloud-space-breadcrumb-root"
+            className="flex-shrink-0 font-normal text-text-muted transition-colors hover:text-accent"
+          >
+            {t('cloudSpace.title')}
+          </button>
+          <ChevronRight aria-hidden className="mx-1 h-3.5 w-3.5 flex-shrink-0 text-text-muted" />
+          <span
+            aria-current="page"
+            data-testid="cloud-space-breadcrumb-current"
+            title={current}
+            className="min-w-0 truncate font-semibold text-text-primary"
+          >
+            {current}
+          </span>
+        </nav>
+        {badge}
+      </div>
+    </div>
+  );
+
+  return (
+    <div
+      className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-transparent"
+      data-testid="cloud-space-panel"
+    >
+      {activeArea === null ? (
+        <div
+          className="min-h-0 flex-1 overflow-auto bg-background p-3"
+          data-testid="cloud-space-root-list"
+        >
+          <div className="flex flex-col gap-3">
+            <div
+              role="button"
+              tabIndex={0}
+              data-testid="cloud-space-entry-analysis-space"
+              onClick={() => setActiveArea('analysis_space')}
+              onKeyDown={onEntryKeyDown('analysis_space')}
+              className="group cursor-pointer overflow-hidden rounded-[6px] border border-border-subtle bg-surface transition-colors hover:border-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            >
+              <div className="flex h-11 items-center justify-between gap-2 border-b border-border-subtle bg-surface-muted px-3.5">
+                <div className="flex min-w-0 items-center gap-2">
+                  <Database className="h-4 w-4 flex-shrink-0 text-accent-text" />
+                  <span className="truncate text-[13px] font-semibold text-text-primary">
+                    {t('analysisSpace.title')}
+                  </span>
+                </div>
+                <div className="flex flex-shrink-0 items-center gap-2">
+                  {analysis.serverUnavailable ? (
+                    <Badge tone="error" data-testid="analysis-space-mode-badge">
+                      {t('analysisSpace.serverUnavailableBadge')}
+                    </Badge>
+                  ) : analysis.isConnected ? (
+                    <Badge
+                      tone={analysis.usesStoredConnection ? 'accent' : 'success'}
+                      data-testid="analysis-space-mode-badge"
+                    >
+                      {t(
+                        analysis.usesStoredConnection
+                          ? 'analysisSpace.apiModeBadge'
+                          : 'analysisSpace.accountModeBadge'
+                      )}
+                    </Badge>
+                  ) : (
+                    <Badge tone="default" data-testid="analysis-space-mode-badge">
+                      {t('analysisSpace.notConnected')}
+                    </Badge>
+                  )}
+                  <ChevronRight className="h-4 w-4 text-text-muted transition-colors group-hover:text-accent" />
+                </div>
+              </div>
+              <div className="ui-form-flush">
+                <div className="ui-form-row">
+                  <span className="ui-form-label items-center">
+                    {t('cloudSpace.fields.spaces')}
+                  </span>
+                  <div className="ui-form-value">
+                    <span className="ui-flush-text tabular-nums text-text-primary">
+                      {analysis.isConnected && !analysis.serverUnavailable
+                        ? t('cloudSpace.analysisSpaceCount', { count: analysis.spaces.length })
+                        : '—'}
+                    </span>
+                  </div>
+                </div>
+                <div className="ui-form-row">
+                  <span className="ui-form-label items-center">
+                    {t('cloudSpace.fields.connection')}
+                  </span>
+                  <div className="ui-form-value">
+                    <span
+                      className={`ui-flush-text truncate ${
+                        analysis.isConnected ? 'font-mono text-text-secondary' : 'text-text-muted'
+                      }`}
+                    >
+                      {analysis.connectionLabel}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div
+              role="button"
+              tabIndex={0}
+              data-testid="cloud-space-entry-cloud-datasource"
+              onClick={() => setActiveArea('cloud_datasource')}
+              onKeyDown={onEntryKeyDown('cloud_datasource')}
+              className="group cursor-pointer overflow-hidden rounded-[6px] border border-border-subtle bg-surface transition-colors hover:border-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            >
+              <div className="flex h-11 items-center justify-between gap-2 border-b border-border-subtle bg-surface-muted px-3.5">
+                <div className="flex min-w-0 items-center gap-2">
+                  <Link2 className="h-4 w-4 flex-shrink-0 text-accent-text" />
+                  <span className="truncate text-[13px] font-semibold text-text-primary">
+                    {t('cloudDatasource.title')}
+                  </span>
+                </div>
+                <div className="flex flex-shrink-0 items-center gap-2">
+                  {dsState ? (
+                    dsState.configured ? (
+                      datasourceStatusBadge
+                    ) : (
+                      <Badge tone="default" data-testid="cloud-datasource-status">
+                        {t('cloudDatasource.status.idle')}
+                      </Badge>
+                    )
+                  ) : null}
+                  <ChevronRight className="h-4 w-4 text-text-muted transition-colors group-hover:text-accent" />
+                </div>
+              </div>
+              <div className="ui-form-flush">
+                <div className="ui-form-row">
+                  <span className="ui-form-label items-center">
+                    {t('cloudSpace.fields.groups')}
+                  </span>
+                  <div className="ui-form-value">
+                    <span className="ui-flush-text tabular-nums text-text-primary">
+                      {dsState?.configured
+                        ? `${t('cloudSpace.datasourceGroupCount', { count: dsState.groups.length })} · ${t('cloudSpace.datasourceTableCount', { count: datasourceTableCount })}`
+                        : '—'}
+                    </span>
+                  </div>
+                </div>
+                <div className="ui-form-row">
+                  <span className="ui-form-label items-center">
+                    {t('cloudDatasource.fields.server')}
+                  </span>
+                  <div className="ui-form-value">
+                    <span
+                      className={`ui-flush-text truncate ${
+                        datasourceServerText ? 'font-mono text-text-secondary' : 'text-text-muted'
+                      }`}
+                    >
+                      {datasourceServerText ?? t('cloudDatasource.notConfigured')}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : activeArea === 'analysis_space' ? (
+        analysis.serverUnavailable || !analysis.isConnected ? (
+          <>
+            {renderDrilledHeader(
+              t('analysisSpace.title'),
+              <Badge
+                tone={analysis.serverUnavailable ? 'error' : 'default'}
+                data-testid="analysis-space-mode-badge"
+              >
+                {t(
+                  analysis.serverUnavailable
+                    ? 'analysisSpace.serverUnavailableBadge'
+                    : 'analysisSpace.notConnected'
+                )}
+              </Badge>
+            )}
+            <AnalysisSpaceUnconnectedState
+              serverUnavailable={analysis.serverUnavailable}
+              retryingConnection={analysis.retryingConnection}
+              loadingCatalog={analysis.loadingCatalog}
+              loginBusy={analysis.loginBusy}
+              onRetryConnection={() => void analysis.retryConnection()}
+              onLogin={() => void analysis.handleLogin()}
+              onOpenSettings={openSettings}
+            />
+          </>
+        ) : (
+          <div className="glass-table ui-table-flush flex min-h-0 flex-1 flex-col">
+            <div className="flex min-h-0 flex-1">
+              <AnalysisSpaceSidebar
+                usesStoredConnection={analysis.usesStoredConnection}
+                loadingCatalog={analysis.loadingCatalog}
+                spaces={analysis.spaces}
+                projectsBySpace={analysis.projectsBySpace}
+                expandedSpaceIds={analysis.expandedSpaceIds}
+                loadingProjectsBySpace={analysis.loadingProjectsBySpace}
+                selectedProject={analysis.selectedProject}
+                loadingTables={analysis.loadingTables}
+                loadingDriveFiles={analysis.loadingDriveFiles}
+                onBackToRoot={() => setActiveArea(null)}
+                onRefreshCatalog={() => void analysis.loadCatalog({ forceRefresh: true })}
+                onOpenSettings={openSettings}
+                onToggleSpace={analysis.toggleSpace}
+                onSelectProject={analysis.selectProject}
+                onRefreshProject={analysis.refreshProjectTables}
+              />
+              <AnalysisSpaceContentList
+                listTab={analysis.listTab}
+                onListTabChange={analysis.setListTab}
+                selectedProject={analysis.selectedProject}
+                selectedProjectRecord={analysis.selectedProjectRecord}
+                showListLocator={analysis.showListLocator}
+                showTableLocator={analysis.showTableLocator}
+                showFileLocator={analysis.showFileLocator}
+                tables={analysis.tables}
+                tablePageInfo={analysis.tablePageInfo}
+                loadingTables={analysis.loadingTables}
+                loadingMoreTables={analysis.loadingMoreTables}
+                selectedTables={analysis.selectedTables}
+                selectedTableIdSet={analysis.selectedTableIdSet}
+                singleSelectedTable={analysis.singleSelectedTable}
+                allVisibleTablesSelected={analysis.allVisibleTablesSelected}
+                focusedTableId={analysis.focusedTableId}
+                driveFiles={analysis.driveFiles}
+                driveFilePageInfo={analysis.driveFilePageInfo}
+                loadingDriveFiles={analysis.loadingDriveFiles}
+                loadingMoreDriveFiles={analysis.loadingMoreDriveFiles}
+                selectedFiles={analysis.selectedFiles}
+                selectedFileIdSet={analysis.selectedFileIdSet}
+                singleSelectedFile={analysis.singleSelectedFile}
+                allVisibleFilesSelected={analysis.allVisibleFilesSelected}
+                batchSelectMode={analysis.batchSelectMode}
+                importingTableId={analysis.importingTableId}
+                addingToChat={analysis.addingToChat}
+                onStartProjectLookup={analysis.startProjectLookup}
+                onLoadMoreTables={analysis.loadMoreTables}
+                onLoadMoreFiles={analysis.loadMoreFiles}
+                onToggleBatchSelectMode={analysis.toggleBatchSelectMode}
+                onPreviewFile={(file) => void analysis.previewFile(file)}
+                onPreviewTable={(table) => void analysis.previewTable(table, 1)}
+                onImportTable={(table) => void analysis.importTable(table)}
+                onScheduleTableSync={analysis.scheduleTableSync}
+                onAddSelectedTablesToChat={() => void analysis.addSelectedTablesToChat()}
+                onToggleAllVisibleFiles={analysis.toggleAllVisibleFiles}
+                onSelectFileRow={analysis.handleFileRowSelect}
+                onToggleAllVisibleTables={analysis.toggleAllVisibleTables}
+                onSelectTableRow={analysis.handleTableRowSelect}
+              />
+            </div>
+          </div>
+        )
+      ) : !dsState ? (
+        <>
+          {renderDrilledHeader(t('cloudDatasource.title'))}
+          <div className="flex min-h-0 flex-1 items-center justify-center text-xs text-text-muted">
+            <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+          </div>
+        </>
+      ) : !dsState.configured ? (
+        <>
+          {renderDrilledHeader(
+            t('cloudDatasource.title'),
+            <Badge tone="default" data-testid="cloud-datasource-status">
+              {t('cloudDatasource.status.idle')}
+            </Badge>
+          )}
+          <CloudDatasourceUnconfiguredState onOpenSettings={openSettings} />
+        </>
+      ) : (
+        <div className="glass-table ui-table-flush flex min-h-0 flex-1 flex-col">
+          <div className="flex min-h-0 flex-1">
+            <CloudDatasourceSidebar
+              state={dsState}
+              busy={dsBusy}
+              run={dsRun}
+              selection={dsSelection}
+              collapsedGroups={dsCollapsedGroups}
+              statusBadge={datasourceStatusBadge}
+              onBackToRoot={() => setActiveArea(null)}
+              onAddGroup={() => setDsSelection({ kind: 'newGroup' })}
+              onToggleGroup={toggleDatasourceGroup}
+              onSelectGroup={(groupId) => {
+                setDsSelection({ kind: 'group', groupId });
+                setDsCollapsedGroups((prev) => {
+                  const next = new Set(prev);
+                  next.delete(groupId);
+                  return next;
+                });
+              }}
+              onSelectTable={(groupId, reportName) => {
+                setDsSelection({ kind: 'table', groupId, reportName });
+              }}
+              onOpenSettings={openSettings}
+              onOpenLog={() => setLogOpen(true)}
+            />
+            <CloudDatasourceDetail
+              state={dsState}
+              busy={dsBusy}
+              run={dsRun}
+              selection={dsSelection}
+              onSelect={setDsSelection}
+              onCreateRawTable={onCreateRawTable}
+            />
+          </div>
+        </div>
+      )}
+
+      {analysis.preview && !analysis.serverUnavailable && (
+        <RawTablePreviewDialog
+          tableKind="raw"
+          title={analysis.preview.name}
+          preview={analysis.preview.data}
+          isLoading={analysis.preview.loading}
+          error={analysis.preview.error}
+          currentPage={analysis.previewPage}
+          onPageChange={(page) => {
+            if (analysis.preview?.kind === 'table' && analysis.preview.table) {
+              void analysis.previewTable(analysis.preview.table, page);
+            }
+          }}
+          onClose={analysis.closePreview}
+        />
+      )}
+
+      {dsState && (
+        <CloudDatasourceLogDialog open={logOpen} state={dsState} onOpenChange={setLogOpen} />
+      )}
+    </div>
+  );
+}

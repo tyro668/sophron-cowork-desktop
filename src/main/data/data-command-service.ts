@@ -86,7 +86,7 @@ import {
 import { configStore } from '../config/config-store';
 import { RawTablesCommandService } from './raw-tables-command-service';
 import { ResultTablesCommandService } from './result-tables-command-service';
-import { CloudAnalysisCommandService } from './cloud-analysis-command-service';
+import { AnalysisSpaceCommandService } from './analysis-space-command-service';
 import { DataCommandLockCoordinator } from './data-command-lock-coordinator';
 import { DataCommandResources } from './data-command-resources';
 import { WorkflowPreviewService } from './workflow-preview-service';
@@ -117,7 +117,7 @@ export interface DataCommandServiceOptions {
 export class DataCommandService {
   private readonly rawTables: RawTablesCommandService;
   private readonly resultTables: ResultTablesCommandService;
-  private readonly cloudAnalysis: CloudAnalysisCommandService;
+  private readonly analysisSpace: AnalysisSpaceCommandService;
   private readonly pipelines: PipelineCommandService;
   private readonly workflowAuthoring: WorkflowAuthoringCommandService;
   private readonly generatedPipelines: GeneratedPipelineCommandService;
@@ -134,7 +134,7 @@ export class DataCommandService {
   ) {
     this.rawTables = new RawTablesCommandService(store, normalizerProjectGenerator);
     this.resultTables = new ResultTablesCommandService(store);
-    this.cloudAnalysis = new CloudAnalysisCommandService(store, getPersonalAnalysisConfig, {
+    this.analysisSpace = new AnalysisSpaceCommandService(store, getPersonalAnalysisConfig, {
       getPersonalAnalysisConnection: options.getPersonalAnalysisConnection,
       onPersonalAnalysisKeyRejected: options.onPersonalAnalysisKeyRejected,
       createRawTable: (input) => this.createRawTable(input),
@@ -159,7 +159,7 @@ export class DataCommandService {
         createRawTable: (input) => this.createRawTable(input),
         updateRawTable: (input) => this.updateRawTable(input),
       },
-      this.cloudAnalysis
+      this.analysisSpace
     );
     const outputResolver = new GeneratedOutputResolver(store, this.resources, {
       createResultTable: (input) => this.createResultTable(input),
@@ -192,7 +192,7 @@ export class DataCommandService {
       this.preview,
       inputResolver,
       outputResolver,
-      this.cloudAnalysis,
+      this.analysisSpace,
       {
         onPipelineCompleted: options.onPipelineCompleted,
         uploadDataTableToCloud: (input) => this.uploadDataTableToCloud(input),
@@ -297,53 +297,53 @@ export class DataCommandService {
   }
 
   async listCloudSpaces(input: ListCloudSpacesCommand = {}): Promise<ListCloudSpacesResult> {
-    return this.cloudAnalysis.listCloudSpaces(input);
+    return this.analysisSpace.listCloudSpaces(input);
   }
 
   async listCloudProjects(input: ListCloudProjectsCommand): Promise<ListCloudProjectsResult> {
-    return this.cloudAnalysis.listCloudProjects(input);
+    return this.analysisSpace.listCloudProjects(input);
   }
 
   async listCloudTables(input: ListCloudTablesCommand): Promise<ListCloudTablesResult> {
-    return this.cloudAnalysis.listCloudTables(input);
+    return this.analysisSpace.listCloudTables(input);
   }
 
   async searchCloudTables(input: SearchCloudTablesCommand): Promise<SearchCloudTablesResult> {
-    return this.cloudAnalysis.searchCloudTables(input);
+    return this.analysisSpace.searchCloudTables(input);
   }
 
   async importCloudRawTable(input: ImportCloudTableCommand): Promise<ImportCloudTableResult> {
-    return this.cloudAnalysis.importCloudRawTable(input);
+    return this.analysisSpace.importCloudRawTable(input);
   }
 
   async refreshCloudRawTable(
     input: RefreshCloudRawTableCommand
   ): Promise<RefreshCloudRawTableResult> {
-    return this.cloudAnalysis.refreshCloudRawTable(input);
+    return this.analysisSpace.refreshCloudRawTable(input);
   }
 
   async previewCloudTable(input: PreviewCloudTableCommand): Promise<PreviewCloudTableResult> {
-    return this.cloudAnalysis.previewCloudTable(input);
+    return this.analysisSpace.previewCloudTable(input);
   }
 
   async uploadDataTableToCloud(
     input: UploadDataTableToCloudCommand
   ): Promise<UploadDataTableToCloudResult> {
-    return this.cloudAnalysis.uploadDataTableToCloud(input);
+    return this.analysisSpace.uploadDataTableToCloud(input);
   }
 
   async listCloudDriveFiles(input: ListCloudDriveFilesCommand): Promise<ListCloudDriveFilesResult> {
-    return this.cloudAnalysis.listCloudDriveFiles(input);
+    return this.analysisSpace.listCloudDriveFiles(input);
   }
 
   async previewCloudDriveFile(
     input: PreviewCloudDriveFileCommand
   ): Promise<PreviewCloudDriveFileResult> {
-    return this.cloudAnalysis.previewCloudDriveFile(input);
+    return this.analysisSpace.previewCloudDriveFile(input);
   }
 
   syncRawTableFromCloud(config: CloudInputSyncConfig, syncKey: string) {
-    return this.cloudAnalysis.syncRawTableFromCloud(config, syncKey);
+    return this.analysisSpace.syncRawTableFromCloud(config, syncKey);
   }
 
   syncResultTableToCloud(
@@ -352,7 +352,7 @@ export class DataCommandService {
     syncKey?: string,
     beforeWrite?: (version: number) => void
   ) {
-    return this.cloudAnalysis.syncResultTableToCloud(resultTableId, config, syncKey, beforeWrite);
+    return this.analysisSpace.syncResultTableToCloud(resultTableId, config, syncKey, beforeWrite);
   }
 
   async listPipelines(input: ListRawTablesInput = {}): Promise<ListPipelinesResult> {
