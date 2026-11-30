@@ -8,6 +8,7 @@ import {
   useActivePartialContent,
   useActiveTurn,
   usePendingTurns,
+  useQueuedTurns,
   useActiveExecutionClock,
   useAppConfig,
 } from '../store/selectors';
@@ -45,6 +46,7 @@ export function ChatView() {
   const { partialMessage, partialThinking } = useActivePartialContent();
   const activeTurn = useActiveTurn();
   const pendingTurns = usePendingTurns();
+  const queuedTurns = useQueuedTurns();
   const executionClock = useActiveExecutionClock();
   const appConfig = useAppConfig();
   const setGlobalNotice = useAppStore((s) => s.setGlobalNotice);
@@ -62,7 +64,16 @@ export function ChatView() {
   );
   const removeCloudTableFromChat = useAppStore((s) => s.removeCloudTableFromChat);
   const clearCloudTablesFromChat = useAppStore((s) => s.clearCloudTablesFromChat);
-  const { continueSession, stopSession, isElectron } = useIPC();
+  const {
+    continueSession,
+    getQueuedTurns,
+    setQueuedTurnMode,
+    updateQueuedTurn,
+    reorderQueuedTurn,
+    removeQueuedTurn,
+    stopSession,
+    isElectron,
+  } = useIPC();
   const [prompt, setPrompt] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const notifyImageProcessError = useCallback(() => {
@@ -116,17 +127,28 @@ export function ChatView() {
   });
 
   const displayedMessages = useMemo(() => {
-    if (!activeSessionId) return messages;
+    const queuedMessageIds = new Set(queuedTurns.map((item) => item.messageId));
+    const visibleMessages = messages.filter(
+      (message) => message.localStatus !== 'queued' && !queuedMessageIds.has(message.id)
+    );
+    if (!activeSessionId) return visibleMessages;
     // While a turn is active, keep a pending assistant reply slot anchored to
     // the turn's user message — it hosts streamed content and the activity
     // indicator so the loading state reads as part of the reply.
-    if (!activeTurn?.userMessageId) return messages;
-    const anchorIndex = messages.findIndex((message) => message.id === activeTurn.userMessageId);
-    if (anchorIndex === -1) return messages;
+    if (!activeTurn?.userMessageId) return visibleMessages;
+    const anchorIndex = visibleMessages.findIndex(
+      (message) => message.id === activeTurn.userMessageId
+    );
+    if (anchorIndex === -1) return visibleMessages;
 
     let insertIndex = anchorIndex + 1;
-    while (insertIndex < messages.length) {
-      if (messages[insertIndex].role === 'user') break;
+    while (insertIndex < visibleMessages.length) {
+      if (
+        visibleMessages[insertIndex].role === 'user' &&
+        pendingTurns.includes(visibleMessages[insertIndex].id)
+      ) {
+        break;
+      }
       insertIndex += 1;
     }
 
@@ -146,8 +168,20 @@ export function ChatView() {
       timestamp: Date.now(),
     };
 
-    return [...messages.slice(0, insertIndex), streamingMessage, ...messages.slice(insertIndex)];
-  }, [activeSessionId, activeTurn?.userMessageId, messages, partialMessage, partialThinking]);
+    return [
+      ...visibleMessages.slice(0, insertIndex),
+      streamingMessage,
+      ...visibleMessages.slice(insertIndex),
+    ];
+  }, [
+    activeSessionId,
+    activeTurn?.userMessageId,
+    messages,
+    partialMessage,
+    partialThinking,
+    pendingTurns,
+    queuedTurns,
+  ]);
 
   // Format execution time for display
   const formatExecutionTime = useCallback((ms: number): string => {
@@ -197,7 +231,10 @@ export function ChatView() {
 
   useEffect(() => {
     textareaRef.current?.focus();
-  }, [activeSessionId]);
+    if (activeSessionId && isElectron) {
+      void getQueuedTurns(activeSessionId);
+    }
+  }, [activeSessionId, getQueuedTurns, isElectron]);
 
   const removeCloudTable = (index: number) => {
     if (!activeSessionId) return;
@@ -582,6 +619,7 @@ export function ChatView() {
         pastedImages={pastedImages}
         attachedFiles={attachedFiles}
         attachedCloudTables={attachedCloudTables}
+        queuedTurns={queuedTurns}
         showPermissionMenu={showPermissionMenu}
         showModelMenu={showModelMenu}
         textareaRef={textareaRef}
@@ -596,6 +634,34 @@ export function ChatView() {
         onRemoveImage={removeImage}
         onRemoveFile={removeFile}
         onRemoveCloudTable={removeCloudTable}
+        onQueueSetMode={
+          activeSessionId
+            ? async (turnId, mode) => {
+                await setQueuedTurnMode(activeSessionId, turnId, mode);
+              }
+            : undefined
+        }
+        onQueueUpdate={
+          activeSessionId
+            ? async (turnId, nextPrompt) => {
+                await updateQueuedTurn(activeSessionId, turnId, nextPrompt);
+              }
+            : undefined
+        }
+        onQueueReorder={
+          activeSessionId
+            ? async (turnId, direction) => {
+                await reorderQueuedTurn(activeSessionId, turnId, direction);
+              }
+            : undefined
+        }
+        onQueueRemove={
+          activeSessionId
+            ? async (turnId) => {
+                await removeQueuedTurn(activeSessionId, turnId);
+              }
+            : undefined
+        }
         onPermissionMenuOpenChange={handlePermissionMenuOpenChange}
         onModelMenuOpenChange={(open) => {
           setShowModelMenu(open);

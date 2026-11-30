@@ -82,6 +82,7 @@ export interface AgentRunBridgeDeps {
   usedSyntheticModel: boolean;
   onLoopGuardAbort: () => void;
   onTimeoutAbort: () => void;
+  onUserMessageStart?: (text: string) => void;
 }
 
 export class AgentRunEventBridge {
@@ -320,7 +321,8 @@ export class AgentRunEventBridge {
           log(`[AgentRunner] Event: ${event.type} → ${updateType}`);
         }
       } else if (event.type === 'message_start') {
-        if ((event.message as { role?: string }).role === 'assistant') {
+        const messageRole = (event.message as { role?: string }).role;
+        if (messageRole === 'assistant') {
           this.streamedText = '';
           this.thinkParser = new ThinkTagStreamParser();
           this.protocolGuard.reset();
@@ -328,6 +330,26 @@ export class AgentRunEventBridge {
           this.currentMessageToolCallIds = new Set<string>();
           this.ctx.modelClock.startedAt = Date.now();
           this.ctx.evaluationMetrics.modelCallCount += 1;
+        } else if (messageRole === 'user' && this.ctx.onUserMessageStart) {
+          const rawContent = (event.message as { content?: unknown }).content;
+          const userText =
+            typeof rawContent === 'string'
+              ? rawContent
+              : Array.isArray(rawContent)
+                ? rawContent
+                    .filter(
+                      (block): block is { type: 'text'; text: string } =>
+                        typeof block === 'object' &&
+                        block !== null &&
+                        (block as { type?: string }).type === 'text' &&
+                        typeof (block as { text?: unknown }).text === 'string'
+                    )
+                    .map((block) => block.text)
+                    .join('')
+                : '';
+          if (userText) {
+            this.ctx.onUserMessageStart(userText);
+          }
         }
         log(
           '[AgentRunner] Event: message_start',

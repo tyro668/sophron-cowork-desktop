@@ -135,6 +135,7 @@ export function registerSessionIpc(context: SessionIpcContext): void {
             event.payload.prompt,
             event.payload.content,
             {
+              messageId: event.payload.messageId,
               selectedSkillNames: event.payload.selectedSkillNames,
               modelConfigSetId: event.payload.modelConfigSetId?.trim() || undefined,
               permissionPolicy:
@@ -145,6 +146,34 @@ export function registerSessionIpc(context: SessionIpcContext): void {
             }
           );
           return;
+
+        case 'session.queue.get':
+          return sessionManager.getQueuedTurns(event.payload.sessionId);
+
+        case 'session.queue.setMode':
+          return sessionManager.setQueuedTurnMode(
+            event.payload.sessionId,
+            event.payload.turnId,
+            event.payload.mode
+          );
+
+        case 'session.queue.update':
+          return sessionManager.updateQueuedTurn(
+            event.payload.sessionId,
+            event.payload.turnId,
+            event.payload.prompt,
+            event.payload.content
+          );
+
+        case 'session.queue.reorder':
+          return sessionManager.reorderQueuedTurn(
+            event.payload.sessionId,
+            event.payload.turnId,
+            event.payload.direction
+          );
+
+        case 'session.queue.remove':
+          return sessionManager.removeQueuedTurn(event.payload.sessionId, event.payload.turnId);
 
         case 'session.stop':
           return sessionManager.stopSession(event.payload.sessionId);

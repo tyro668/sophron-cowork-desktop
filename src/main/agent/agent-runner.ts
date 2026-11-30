@@ -38,6 +38,7 @@ import {
 } from '@earendil-works/pi-coding-agent';
 import type {
   AssistantMessage as PiAssistantMessage,
+  ImageContent as PiImageContent,
   Message as PiMessage,
 } from '@earendil-works/pi-ai';
 import type { SessionTurnOutcome } from '../session/session-turn';
@@ -165,6 +166,14 @@ interface AgentRunOptions {
  *   ANTHROPIC_AUTH_TOKEN=your_openrouter_api_key
  *   ANTHROPIC_API_KEY="" (must be empty)
  */
+export interface PendingSteerEntry {
+  turnId: string;
+  messageId: string;
+  text: string;
+  images?: PiImageContent[];
+  onConsumed: () => void;
+}
+
 export class AgentRunner {
   private readonly database?: DatabaseInstance;
   private sendToRenderer: (event: ServerEvent) => void;
@@ -186,6 +195,8 @@ export class AgentRunner {
   private mcpManager?: MCPManager;
   private extensionManager?: AgentRuntimeExtensionManager;
   private activeControllers: Map<string, AbortController> = new Map();
+  private activePiSessions: Map<string, PiAgentSession> = new Map();
+  private pendingSteers: Map<string, PendingSteerEntry[]> = new Map();
   private activeTurnIds: Map<string, string> = new Map();
   private activeEvaluationMetrics: Map<string, TraceEvaluationMetrics> = new Map();
   private activeEventBridges = new Map<string, AgentRunEventBridge>();
@@ -1432,9 +1443,13 @@ This is an isolated sandbox environment. Use ${VIRTUAL_WORKSPACE_PATH} as the ro
         onTimeoutAbort: () => {
           abortedByTimeout = true;
         },
+        onUserMessageStart: (userText) => {
+          this.consumePendingSteer(session.id, userText);
+        },
       });
       const unsubscribe = eventBridge.subscribe();
       this.activeEventBridges.set(session.id, eventBridge);
+      this.activePiSessions.set(session.id, piSession);
       const unbindCancellation = bindAgentRunCancellation(piSession, controller.signal);
 
       // Execute the prompt — unsubscribe in finally to prevent event listener leak
@@ -1457,6 +1472,7 @@ This is an isolated sandbox environment. Use ${VIRTUAL_WORKSPACE_PATH} as the ro
         }
         if (currentUser?.role === 'user')
           piSession.sessionManager.appendCustomEntry(APP_TURN_ENTRY, currentUser.id);
+        this.flushPendingSteersToSession(session.id, piSession);
         const promptResult = await piSession.prompt(prompt, { images });
         controller.signal.throwIfAborted();
         // Backstop: surface a held-back attempt error if no agent_end flushed it.
@@ -1526,6 +1542,8 @@ This is an isolated sandbox environment. Use ${VIRTUAL_WORKSPACE_PATH} as the ro
         }
       } finally {
         unbindCancellation();
+        this.activePiSessions.delete(session.id);
+        this.pendingSteers.delete(session.id);
         this.activeEventBridges.delete(session.id);
         if (modelClock.startedAt) {
           evaluationMetrics.modelDurationMs += Date.now() - modelClock.startedAt;
@@ -1738,8 +1756,69 @@ This is an isolated sandbox environment. Use ${VIRTUAL_WORKSPACE_PATH} as the ro
   }
 
   cancel(sessionId: string): void {
+    this.clearSteeringQueue(sessionId);
     const controller = this.activeControllers.get(sessionId);
     if (controller) controller.abort();
+  }
+
+  /** Replace the active run's unconsumed steering queue with the given ordered entries. */
+  syncSteeringQueue(sessionId: string, entries: PendingSteerEntry[]): boolean {
+    if (entries.length === 0) {
+      this.pendingSteers.delete(sessionId);
+    } else {
+      this.pendingSteers.set(sessionId, [...entries]);
+    }
+    const piSession = this.activePiSessions.get(sessionId);
+    if (!piSession) return false;
+    this.flushPendingSteersToSession(sessionId, piSession);
+    return true;
+  }
+
+  clearSteeringQueue(sessionId: string): void {
+    this.pendingSteers.delete(sessionId);
+    const piSession = this.activePiSessions.get(sessionId);
+    if (piSession && typeof piSession.clearQueue === 'function') {
+      try {
+        piSession.clearQueue();
+      } catch (err) {
+        logWarn('[AgentRunner] clearQueue failed:', err);
+      }
+    }
+  }
+
+  private flushPendingSteersToSession(sessionId: string, piSession: PiAgentSession): void {
+    if (typeof piSession.clearQueue === 'function') {
+      try {
+        piSession.clearQueue();
+      } catch (err) {
+        logWarn('[AgentRunner] clearQueue before steer sync failed:', err);
+      }
+    }
+    const entries = this.pendingSteers.get(sessionId);
+    if (!entries || entries.length === 0) return;
+    for (const entry of entries) {
+      if (typeof piSession.steer === 'function') {
+        Promise.resolve(piSession.steer(entry.text, entry.images)).catch((err) => {
+          logWarn('[AgentRunner] piSession.steer failed:', err);
+        });
+      }
+    }
+  }
+
+  private consumePendingSteer(sessionId: string, userText: string): void {
+    const entries = this.pendingSteers.get(sessionId);
+    if (!entries || entries.length === 0) return;
+    const matchIndex = entries.findIndex((entry) => entry.text === userText);
+    if (matchIndex === -1) return;
+    const [consumed] = entries.splice(matchIndex, 1);
+    if (entries.length === 0) {
+      this.pendingSteers.delete(sessionId);
+    }
+    try {
+      consumed.onConsumed();
+    } catch (err) {
+      logWarn('[AgentRunner] onConsumed callback failed:', err);
+    }
   }
 
   private sendTraceStep(sessionId: string, step: TraceStep): void {

@@ -6,6 +6,7 @@ const DEFAULT_SESSION_STATE: SessionState = {
   partialMessage: '',
   partialThinking: '',
   pendingTurns: [],
+  queuedTurns: [],
   activeTurn: null,
   executionClock: { startAt: null, endAt: null },
   traceSteps: [],
@@ -144,8 +145,38 @@ export const createSessionSlice: AppSliceCreator<SessionSlice> = (set, get) => (
       let updatedPendingTurns = ss.pendingTurns;
 
       if (message.role === 'user') {
-        updatedMessages = [...messages, message];
-        updatedPendingTurns = [...ss.pendingTurns, message.id];
+        const existingIndex = messages.findIndex((item) => item.id === message.id);
+        if (existingIndex !== -1) {
+          // A steered/promoted user message moves out of the queue into the active conversation flow.
+          const withoutExisting = messages.filter((item) => item.id !== message.id);
+          const promoted = { ...message, localStatus: undefined };
+          const activeTurn = ss.activeTurn;
+          if (activeTurn?.userMessageId) {
+            const anchorIndex = withoutExisting.findIndex(
+              (item) => item.id === activeTurn.userMessageId
+            );
+            if (anchorIndex >= 0) {
+              let insertIndex = anchorIndex + 1;
+              while (insertIndex < withoutExisting.length) {
+                if (withoutExisting[insertIndex].localStatus === 'queued') break;
+                insertIndex += 1;
+              }
+              updatedMessages = [
+                ...withoutExisting.slice(0, insertIndex),
+                promoted,
+                ...withoutExisting.slice(insertIndex),
+              ];
+            } else {
+              updatedMessages = [...withoutExisting, promoted];
+            }
+          } else {
+            updatedMessages = [...withoutExisting, promoted];
+          }
+          updatedPendingTurns = ss.pendingTurns.filter((id) => id !== message.id);
+        } else {
+          updatedMessages = [...messages, message];
+          updatedPendingTurns = [...ss.pendingTurns, message.id];
+        }
       } else {
         const activeTurn = ss.activeTurn;
         if (activeTurn?.userMessageId) {
@@ -153,7 +184,13 @@ export const createSessionSlice: AppSliceCreator<SessionSlice> = (set, get) => (
           if (anchorIndex >= 0) {
             let insertIndex = anchorIndex + 1;
             while (insertIndex < messages.length) {
-              if (messages[insertIndex].role === 'user') break;
+              if (messages[insertIndex].localStatus === 'queued') break;
+              if (
+                messages[insertIndex].role === 'user' &&
+                ss.pendingTurns.includes(messages[insertIndex].id)
+              ) {
+                break;
+              }
               insertIndex += 1;
             }
             updatedMessages = [
@@ -319,8 +356,65 @@ export const createSessionSlice: AppSliceCreator<SessionSlice> = (set, get) => (
 
   clearPendingTurns: (sessionId) =>
     set((state) => ({
-      sessionStates: patchSession(state.sessionStates, sessionId, { pendingTurns: [] }),
+      sessionStates: patchSession(state.sessionStates, sessionId, {
+        pendingTurns: [],
+        queuedTurns: [],
+      }),
     })),
+
+  setQueuedTurns: (sessionId, items) =>
+    set((state) => {
+      const ss = getSession(state.sessionStates, sessionId);
+      const itemByMessageId = new Map(items.map((item) => [item.messageId, item]));
+      // Keep local message content in sync with edited queued turns.
+      let messagesChanged = false;
+      const updatedMessages = ss.messages.map((message) => {
+        const match = itemByMessageId.get(message.id);
+        if (!match) return message;
+        messagesChanged = true;
+        return { ...message, content: match.content, localStatus: 'queued' as const };
+      });
+      // Ensure any recovered/synced queued turn also has a message placeholder so activateNextTurn works.
+      const existingIds = new Set(updatedMessages.map((m) => m.id));
+      for (const item of items) {
+        if (!existingIds.has(item.messageId)) {
+          messagesChanged = true;
+          updatedMessages.push({
+            id: item.messageId,
+            sessionId,
+            role: 'user',
+            content: item.content,
+            timestamp: item.createdAt,
+            localStatus: 'queued',
+          });
+        }
+      }
+      // Preserve any already-claimed pending ID at the head while matching queue order for remaining IDs.
+      const queuedIds = items.map((item) => item.messageId);
+      const queuedIdSet = new Set(queuedIds);
+      const leadingPending = ss.pendingTurns.filter((id) => !queuedIdSet.has(id));
+      const updatedPendingTurns = [...leadingPending, ...queuedIds];
+
+      return {
+        sessionStates: patchSession(state.sessionStates, sessionId, {
+          queuedTurns: items,
+          pendingTurns: updatedPendingTurns,
+          ...(messagesChanged ? { messages: updatedMessages } : {}),
+        }),
+      };
+    }),
+
+  removeQueuedMessage: (sessionId, messageId) =>
+    set((state) => {
+      const ss = getSession(state.sessionStates, sessionId);
+      return {
+        sessionStates: patchSession(state.sessionStates, sessionId, {
+          messages: ss.messages.filter((m) => m.id !== messageId),
+          pendingTurns: ss.pendingTurns.filter((id) => id !== messageId),
+          queuedTurns: ss.queuedTurns.filter((item) => item.messageId !== messageId),
+        }),
+      };
+    }),
 
   clearQueuedMessages: (sessionId) =>
     set((state) => {

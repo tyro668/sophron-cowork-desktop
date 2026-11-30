@@ -119,6 +119,72 @@ export class SessionTurnStore {
       .run(JSON.stringify(content), messageId);
   }
 
+  updateQueuedPrompt(
+    turnId: string,
+    messageId: string,
+    prompt: string,
+    content: ContentBlock[]
+  ): boolean {
+    return this.db.transaction(() => {
+      const updated = this.db
+        .prepare("UPDATE session_turns SET prompt=? WHERE turn_id=? AND status='queued'")
+        .run(prompt, turnId);
+      if (updated.changes !== 1) return false;
+      this.db
+        .prepare('UPDATE messages SET content=? WHERE id=?')
+        .run(JSON.stringify(content), messageId);
+      return true;
+    })();
+  }
+
+  removeQueuedTurn(turnId: string, messageId: string): boolean {
+    return this.db.transaction(() => {
+      const cancelled = this.db
+        .prepare("UPDATE session_turns SET status='cancelled' WHERE turn_id=? AND status='queued'")
+        .run(turnId);
+      if (cancelled.changes !== 1) return false;
+      this.db.prepare('DELETE FROM messages WHERE id=?').run(messageId);
+      return true;
+    })();
+  }
+
+  reorderQueuedTurns(sessionId: string, orderedTurnIds: string[]): void {
+    if (orderedTurnIds.length < 2) return;
+    this.db.transaction(() => {
+      const rows = this.db
+        .prepare(
+          "SELECT sequence, turn_id FROM session_turns WHERE session_id=? AND status='queued' ORDER BY sequence"
+        )
+        .all(sessionId) as Array<{ sequence: number; turn_id: string }>;
+      const queuedSet = new Set(rows.map((row) => row.turn_id));
+      const validOrder = orderedTurnIds.filter((id) => queuedSet.has(id));
+      if (validOrder.length !== rows.length) return;
+      const sortedSequences = rows.map((row) => row.sequence);
+      const updateSequence = this.db.prepare('UPDATE session_turns SET sequence=? WHERE turn_id=?');
+      // Two-pass assignment avoids PRIMARY KEY collisions on sequence.
+      validOrder.forEach((turnId, index) => updateSequence.run(-(index + 1), turnId));
+      validOrder.forEach((turnId, index) => updateSequence.run(sortedSequences[index], turnId));
+    })();
+  }
+
+  markTurnSteered(
+    turnId: string,
+    activeTurnId: string,
+    messageId: string,
+    deliveredAt: number
+  ): boolean {
+    return this.db.transaction(() => {
+      const updated = this.db
+        .prepare("UPDATE session_turns SET status='succeeded' WHERE turn_id=? AND status='queued'")
+        .run(turnId);
+      if (updated.changes !== 1) return false;
+      this.db
+        .prepare('UPDATE messages SET turn_id=?, timestamp=? WHERE id=?')
+        .run(activeTurnId, deliveredAt, messageId);
+      return true;
+    })();
+  }
+
   recover(): AcceptedTurn[] {
     if (this.db.pragma('query_only', { simple: true })) return [];
     return this.db.transaction(() => {

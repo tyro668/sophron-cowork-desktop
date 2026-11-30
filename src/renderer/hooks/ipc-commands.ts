@@ -5,6 +5,8 @@ import type {
   Message,
   PermissionResult,
   Project,
+  QueuedTurn,
+  QueuedTurnMode,
   Session,
   TraceStep,
 } from '../types';
@@ -174,8 +176,12 @@ async function continueSession(
   const hasActiveTurn = Boolean(ss?.activeTurn);
   const hasPending = (ss?.pendingTurns?.length ?? 0) > 0;
   const shouldQueue = isSessionRunning || hasActiveTurn || hasPending;
+  const messageId =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `msg-user-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const userMessage: Message = {
-    id: `msg-user-${Date.now()}`,
+    id: messageId,
     sessionId,
     role: 'user',
     content,
@@ -184,6 +190,20 @@ async function continueSession(
   };
   store.addMessage(sessionId, userMessage);
   store.startExecutionClock(sessionId, userMessage.timestamp);
+  if (shouldQueue) {
+    const existingQueued = useAppStore.getState().sessionStates[sessionId]?.queuedTurns ?? [];
+    store.setQueuedTurns(sessionId, [
+      ...existingQueued,
+      {
+        turnId: messageId,
+        messageId,
+        prompt,
+        content,
+        mode: 'queue',
+        createdAt: userMessage.timestamp,
+      },
+    ]);
+  }
 
   if (!isElectron) {
     store.updateSession(sessionId, { status: 'running' });
@@ -219,6 +239,7 @@ async function continueSession(
       payload: {
         sessionId,
         prompt,
+        messageId,
         permissionPolicy: store.settings.permissionPolicy,
         content,
         selectedSkillNames: options?.selectedSkillNames,
@@ -234,6 +255,131 @@ async function continueSession(
       messageKey: e instanceof Error ? undefined : 'chat.startFailed',
     });
   }
+}
+
+async function getQueuedTurns(sessionId: string): Promise<QueuedTurn[]> {
+  if (!isElectron) {
+    return useAppStore.getState().sessionStates[sessionId]?.queuedTurns ?? [];
+  }
+  const items = await invoke<QueuedTurn[] | null>({
+    type: 'session.queue.get',
+    payload: { sessionId },
+  });
+  const normalized = Array.isArray(items) ? items : [];
+  useAppStore.getState().setQueuedTurns(sessionId, normalized);
+  return normalized;
+}
+
+async function setQueuedTurnMode(
+  sessionId: string,
+  turnId: string,
+  mode: QueuedTurnMode
+): Promise<{ ok: boolean; items: QueuedTurn[] }> {
+  const store = useAppStore.getState();
+  if (!isElectron) {
+    const current = store.sessionStates[sessionId]?.queuedTurns ?? [];
+    const next = current.map((item) => (item.turnId === turnId ? { ...item, mode } : item));
+    store.setQueuedTurns(sessionId, next);
+    return { ok: true, items: next };
+  }
+  const result = await invoke<{ ok: boolean; items: QueuedTurn[] } | null>({
+    type: 'session.queue.setMode',
+    payload: { sessionId, turnId, mode },
+  });
+  if (result?.items) {
+    store.setQueuedTurns(sessionId, result.items);
+  }
+  return result ?? { ok: false, items: [] };
+}
+
+async function updateQueuedTurn(
+  sessionId: string,
+  turnId: string,
+  prompt: string,
+  content?: ContentBlock[]
+): Promise<{ ok: boolean; items: QueuedTurn[] }> {
+  const store = useAppStore.getState();
+  if (!isElectron) {
+    const current = store.sessionStates[sessionId]?.queuedTurns ?? [];
+    const next = current.map((item) =>
+      item.turnId === turnId
+        ? {
+            ...item,
+            prompt,
+            content: content ?? [
+              { type: 'text' as const, text: prompt },
+              ...item.content.filter((b) => b.type !== 'text'),
+            ],
+          }
+        : item
+    );
+    store.setQueuedTurns(sessionId, next);
+    return { ok: true, items: next };
+  }
+  const result = await invoke<{ ok: boolean; items: QueuedTurn[] } | null>({
+    type: 'session.queue.update',
+    payload: { sessionId, turnId, prompt, content },
+  });
+  if (result?.items) {
+    store.setQueuedTurns(sessionId, result.items);
+  }
+  return result ?? { ok: false, items: [] };
+}
+
+async function reorderQueuedTurn(
+  sessionId: string,
+  turnId: string,
+  direction: 'up' | 'down' | 'top'
+): Promise<{ ok: boolean; items: QueuedTurn[] }> {
+  const store = useAppStore.getState();
+  if (!isElectron) {
+    const current = [...(store.sessionStates[sessionId]?.queuedTurns ?? [])];
+    const index = current.findIndex((item) => item.turnId === turnId);
+    if (index === -1) return { ok: false, items: current };
+    const target =
+      direction === 'top'
+        ? 0
+        : direction === 'up'
+          ? Math.max(0, index - 1)
+          : Math.min(current.length - 1, index + 1);
+    const [moved] = current.splice(index, 1);
+    current.splice(target, 0, moved);
+    store.setQueuedTurns(sessionId, current);
+    return { ok: true, items: current };
+  }
+  const result = await invoke<{ ok: boolean; items: QueuedTurn[] } | null>({
+    type: 'session.queue.reorder',
+    payload: { sessionId, turnId, direction },
+  });
+  if (result?.items) {
+    store.setQueuedTurns(sessionId, result.items);
+  }
+  return result ?? { ok: false, items: [] };
+}
+
+async function removeQueuedTurn(
+  sessionId: string,
+  turnId: string
+): Promise<{ ok: boolean; items: QueuedTurn[] }> {
+  const store = useAppStore.getState();
+  const existing = store.sessionStates[sessionId]?.queuedTurns.find(
+    (item) => item.turnId === turnId
+  );
+  if (existing) {
+    store.removeQueuedMessage(sessionId, existing.messageId);
+  }
+  if (!isElectron) {
+    const remaining = useAppStore.getState().sessionStates[sessionId]?.queuedTurns ?? [];
+    return { ok: Boolean(existing), items: remaining };
+  }
+  const result = await invoke<{ ok: boolean; items: QueuedTurn[] } | null>({
+    type: 'session.queue.remove',
+    payload: { sessionId, turnId },
+  });
+  if (result?.items) {
+    store.setQueuedTurns(sessionId, result.items);
+  }
+  return result ?? { ok: false, items: [] };
 }
 
 function stopSession(sessionId: string): void {
@@ -476,6 +622,11 @@ export const ipcCommands = {
   invoke,
   startSession,
   continueSession,
+  getQueuedTurns,
+  setQueuedTurnMode,
+  updateQueuedTurn,
+  reorderQueuedTurn,
+  removeQueuedTurn,
   stopSession,
   deleteSession,
   renameSession,

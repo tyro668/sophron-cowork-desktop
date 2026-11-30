@@ -10,6 +10,8 @@ import type {
   PermissionRequest,
   PermissionResult,
   Project,
+  QueuedTurn,
+  QueuedTurnMode,
   Session,
   SessionStatus,
   SudoPasswordRequest,
@@ -38,11 +40,29 @@ export type ClientEvent =
       payload: {
         sessionId: string;
         prompt: string;
+        messageId?: string;
         permissionPolicy?: PermissionPolicyId;
         content?: ContentBlock[];
         selectedSkillNames?: string[];
         modelConfigSetId?: string;
       };
+    }
+  | { type: 'session.queue.get'; payload: { sessionId: string } }
+  | {
+      type: 'session.queue.setMode';
+      payload: { sessionId: string; turnId: string; mode: QueuedTurnMode };
+    }
+  | {
+      type: 'session.queue.update';
+      payload: { sessionId: string; turnId: string; prompt: string; content?: ContentBlock[] };
+    }
+  | {
+      type: 'session.queue.reorder';
+      payload: { sessionId: string; turnId: string; direction: 'up' | 'down' | 'top' };
+    }
+  | {
+      type: 'session.queue.remove';
+      payload: { sessionId: string; turnId: string };
     }
   | { type: 'session.stop'; payload: { sessionId: string } }
   | { type: 'session.delete'; payload: { sessionId: string } }
@@ -125,6 +145,10 @@ export type ServerEvent =
   | {
       type: 'session.status';
       payload: { sessionId: string; status: SessionStatus; error?: string };
+    }
+  | {
+      type: 'session.queue.updated';
+      payload: { sessionId: string; items: QueuedTurn[] };
     }
   | { type: 'session.update'; payload: { sessionId: string; updates: Partial<Session> } }
   | { type: 'session.list'; payload: { sessions: Session[]; projects?: Project[] } }

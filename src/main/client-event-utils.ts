@@ -9,6 +9,11 @@ export function eventRequiresSessionManager(event: ClientEvent): event is Sessio
   switch (event.type) {
     case 'session.start':
     case 'session.continue':
+    case 'session.queue.get':
+    case 'session.queue.setMode':
+    case 'session.queue.update':
+    case 'session.queue.reorder':
+    case 'session.queue.remove':
     case 'session.stop':
     case 'session.delete':
     case 'session.rename':

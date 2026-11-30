@@ -3,6 +3,11 @@ import type { ClientEvent } from '../shared/contracts';
 export const ALLOWED_CLIENT_EVENT_TYPES = [
   'session.start',
   'session.continue',
+  'session.queue.get',
+  'session.queue.setMode',
+  'session.queue.update',
+  'session.queue.reorder',
+  'session.queue.remove',
   'session.stop',
   'session.delete',
   'session.rename',

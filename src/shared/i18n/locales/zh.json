@@ -3566,7 +3566,26 @@
     "skillMenuCount": "{{count}} 项",
     "modelGroupCurrent": "当前使用",
     "manageModels": "管理模型配置…",
-    "imageProcessFailed": "图片处理失败，请重试或换一张图片"
+    "imageProcessFailed": "图片处理失败，请重试或换一张图片",
+    "queuePlaceholder": "继续输入以加入队列，支持引导、排队或编辑...",
+    "queue": {
+      "title": "待执行队列 ({{count}})",
+      "hint": "支持引导当前任务、调整排队或编辑",
+      "modeQueue": "排队",
+      "modeSteer": "引导中",
+      "actionSteer": "引导",
+      "actionQueue": "排队",
+      "actionEdit": "编辑",
+      "actionRemove": "移出队列",
+      "actionMoveUp": "上移",
+      "actionMoveDown": "下移",
+      "steerTooltip": "在当前步骤完成后立即引导 Agent",
+      "queueTooltip": "切回顺序排队，等当前任务完成后执行",
+      "save": "保存",
+      "cancel": "取消",
+      "attachments_one": "{{count}} 个附件",
+      "attachments_other": "{{count}} 个附件"
+    }
   },
   "context": {
     "progress": "进度",

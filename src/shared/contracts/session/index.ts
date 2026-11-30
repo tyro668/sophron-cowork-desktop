@@ -45,6 +45,17 @@ export interface Session {
 
 export type SessionStatus = 'idle' | 'running' | 'completed' | 'error';
 
+export type QueuedTurnMode = 'queue' | 'steer';
+
+export interface QueuedTurn {
+  turnId: string;
+  messageId: string;
+  prompt: string;
+  content: ContentBlock[];
+  mode: QueuedTurnMode;
+  createdAt: number;
+}
+
 export interface MountedPath {
   virtual: string;
   real: string;

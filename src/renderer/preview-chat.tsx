@@ -187,6 +187,7 @@ useAppStore.setState({
       partialMessage: '',
       partialThinking: '',
       pendingTurns: [],
+      queuedTurns: [],
       activeTurn: { stepId: 'step-1', userMessageId: 'u1' },
       executionClock: { startAt: Date.now() - 12000, endAt: null },
       traceSteps: [

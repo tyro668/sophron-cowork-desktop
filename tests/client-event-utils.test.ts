@@ -8,6 +8,16 @@ function makeEvent(type: ClientEvent['type']): ClientEvent {
       return { type, payload: { title: 'Hello', prompt: 'World' } };
     case 'session.continue':
       return { type, payload: { sessionId: 'session-1', prompt: 'Next' } };
+    case 'session.queue.get':
+      return { type, payload: { sessionId: 'session-1' } };
+    case 'session.queue.setMode':
+      return { type, payload: { sessionId: 'session-1', turnId: 'turn-1', mode: 'steer' } };
+    case 'session.queue.update':
+      return { type, payload: { sessionId: 'session-1', turnId: 'turn-1', prompt: 'Edited' } };
+    case 'session.queue.reorder':
+      return { type, payload: { sessionId: 'session-1', turnId: 'turn-1', direction: 'up' } };
+    case 'session.queue.remove':
+      return { type, payload: { sessionId: 'session-1', turnId: 'turn-1' } };
     case 'session.stop':
     case 'session.delete':
     case 'session.getMessages':
@@ -53,6 +63,11 @@ describe('eventRequiresSessionManager', () => {
     const requiredTypes: ClientEvent['type'][] = [
       'session.start',
       'session.continue',
+      'session.queue.get',
+      'session.queue.setMode',
+      'session.queue.update',
+      'session.queue.reorder',
+      'session.queue.remove',
       'session.stop',
       'session.delete',
       'session.rename',

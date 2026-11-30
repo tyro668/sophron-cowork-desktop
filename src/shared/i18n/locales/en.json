@@ -3566,7 +3566,26 @@
     "skillMenuCount": "{{count}} items",
     "modelGroupCurrent": "Current",
     "manageModels": "Manage model configs…",
-    "imageProcessFailed": "Failed to process image. Please try again."
+    "imageProcessFailed": "Failed to process image. Please try again.",
+    "queuePlaceholder": "Type a follow-up to queue — steer, reorder, or edit anytime...",
+    "queue": {
+      "title": "Queued ({{count}})",
+      "hint": "Steer the active run, reorder, or edit",
+      "modeQueue": "Queued",
+      "modeSteer": "Steering",
+      "actionSteer": "Steer",
+      "actionQueue": "Queue",
+      "actionEdit": "Edit",
+      "actionRemove": "Remove from queue",
+      "actionMoveUp": "Move up",
+      "actionMoveDown": "Move down",
+      "steerTooltip": "Deliver this guidance after the current step",
+      "queueTooltip": "Move back to sequential queue after this turn finishes",
+      "save": "Save",
+      "cancel": "Cancel",
+      "attachments_one": "{{count}} attachment",
+      "attachments_other": "{{count}} attachments"
+    }
   },
   "context": {
     "progress": "Progress",

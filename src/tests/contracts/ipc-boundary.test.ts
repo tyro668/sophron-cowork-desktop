@@ -49,8 +49,19 @@ describe('clientEventSchema', () => {
       { type: 'session.continue', payload: { sessionId: 's', prompt: 'p' } },
       {
         type: 'session.continue',
-        payload: { sessionId: 's', prompt: 'p', permissionPolicy: 'default' },
+        payload: { sessionId: 's', prompt: 'p', messageId: 'm1', permissionPolicy: 'default' },
       },
+      { type: 'session.queue.get', payload: { sessionId: 's' } },
+      { type: 'session.queue.setMode', payload: { sessionId: 's', turnId: 't1', mode: 'steer' } },
+      {
+        type: 'session.queue.update',
+        payload: { sessionId: 's', turnId: 't1', prompt: 'updated' },
+      },
+      {
+        type: 'session.queue.reorder',
+        payload: { sessionId: 's', turnId: 't1', direction: 'up' },
+      },
+      { type: 'session.queue.remove', payload: { sessionId: 's', turnId: 't1' } },
       { type: 'session.stop', payload: { sessionId: 's' } },
       { type: 'session.delete', payload: { sessionId: 's' } },
       { type: 'session.batchDelete', payload: { sessionIds: ['a', 'b'] } },

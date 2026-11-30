@@ -93,6 +93,7 @@ const sessionStartPayload = z.looseObject({
 const sessionContinuePayload = z.looseObject({
   sessionId: str,
   prompt: str,
+  messageId: strOpt,
   permissionPolicy: z.enum(['default', 'auto_review', 'full_access']).optional(),
   content: z.array(contentBlock).optional(),
   selectedSkillNames: z.array(str).optional(),
@@ -102,6 +103,39 @@ const sessionContinuePayload = z.looseObject({
 export const clientEventSchema = z.discriminatedUnion('type', [
   z.looseObject({ type: z.literal('session.start'), payload: sessionStartPayload }),
   z.looseObject({ type: z.literal('session.continue'), payload: sessionContinuePayload }),
+  z.looseObject({
+    type: z.literal('session.queue.get'),
+    payload: z.looseObject({ sessionId: str }),
+  }),
+  z.looseObject({
+    type: z.literal('session.queue.setMode'),
+    payload: z.looseObject({
+      sessionId: str,
+      turnId: str,
+      mode: z.enum(['queue', 'steer']),
+    }),
+  }),
+  z.looseObject({
+    type: z.literal('session.queue.update'),
+    payload: z.looseObject({
+      sessionId: str,
+      turnId: str,
+      prompt: str,
+      content: z.array(contentBlock).optional(),
+    }),
+  }),
+  z.looseObject({
+    type: z.literal('session.queue.reorder'),
+    payload: z.looseObject({
+      sessionId: str,
+      turnId: str,
+      direction: z.enum(['up', 'down', 'top']),
+    }),
+  }),
+  z.looseObject({
+    type: z.literal('session.queue.remove'),
+    payload: z.looseObject({ sessionId: str, turnId: str }),
+  }),
   z.looseObject({ type: z.literal('session.stop'), payload: z.looseObject({ sessionId: str }) }),
   z.looseObject({ type: z.literal('session.delete'), payload: z.looseObject({ sessionId: str }) }),
   z.looseObject({

@@ -4,6 +4,7 @@ import type { ChatScriptLaunch } from '../../shared/chat-to-script';
 import type {
   Session,
   Message,
+  QueuedTurn,
   TraceStep,
   Project,
   PermissionRequest,
@@ -126,6 +127,7 @@ export interface SessionState {
   partialMessage: string;
   partialThinking: string;
   pendingTurns: string[];
+  queuedTurns: QueuedTurn[];
   activeTurn: { stepId: string; userMessageId: string } | null;
   executionClock: SessionExecutionClock;
   traceSteps: TraceStep[];
@@ -164,6 +166,8 @@ export interface SessionSlice {
   updateActiveTurnStep: (sessionId: string, stepId: string) => void;
   clearActiveTurn: (sessionId: string, stepId?: string) => void;
   clearPendingTurns: (sessionId: string) => void;
+  setQueuedTurns: (sessionId: string, items: QueuedTurn[]) => void;
+  removeQueuedMessage: (sessionId: string, messageId: string) => void;
   clearQueuedMessages: (sessionId: string) => void;
   cancelQueuedMessages: (sessionId: string) => void;
 

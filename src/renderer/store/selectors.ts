@@ -16,11 +16,12 @@
 
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from './index';
-import type { Session, Message, TraceStep, Settings, AppConfig } from '../types';
+import type { Session, Message, QueuedTurn, TraceStep, Settings, AppConfig } from '../types';
 import type { GlobalNotice, MainView, SessionExecutionClock } from './index';
 
 const EMPTY_MESSAGES: Message[] = [];
 const EMPTY_STRING_LIST: string[] = [];
+const EMPTY_QUEUED_TURNS: QueuedTurn[] = [];
 const EMPTY_TRACE_STEPS: TraceStep[] = [];
 
 // ---------------------------------------------------------------------------
@@ -127,6 +128,15 @@ export function usePendingTurns(): string[] {
     s.activeSessionId
       ? (s.sessionStates[s.activeSessionId]?.pendingTurns ?? EMPTY_STRING_LIST)
       : EMPTY_STRING_LIST
+  );
+}
+
+/** Returns the queued follow-up turns for the active session. */
+export function useQueuedTurns(): QueuedTurn[] {
+  return useAppStore((s) =>
+    s.activeSessionId
+      ? (s.sessionStates[s.activeSessionId]?.queuedTurns ?? EMPTY_QUEUED_TURNS)
+      : EMPTY_QUEUED_TURNS
   );
 }
 

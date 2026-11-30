@@ -3,12 +3,13 @@ import { ArrowUp, AtSign, Plus, Square } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { AttachedFile, PastedImage } from '../../hooks/useComposerAttachments';
 import type { useSkillMentions } from '../../hooks/useSkillMentions';
-import type { AppConfig, CloudTableChatAttachment } from '../../types';
+import type { AppConfig, CloudTableChatAttachment, QueuedTurn, QueuedTurnMode } from '../../types';
 import { handleNewlineShortcut } from '../../utils/composer-keys';
 import { AgentModelSelector } from '../AgentModelSelector';
 import { ComposerAttachmentBar } from '../ComposerAttachmentBar';
 import { PermissionPolicySelector } from '../PermissionPolicySelector';
 import { SelectedSkillChips, SkillMentionMenu } from '../SkillMentionPicker';
+import { QueuedTurnsTray } from './QueuedTurnsTray';
 
 interface ChatComposerFormProps {
   prompt: string;
@@ -22,6 +23,7 @@ interface ChatComposerFormProps {
   pastedImages: PastedImage[];
   attachedFiles: AttachedFile[];
   attachedCloudTables: CloudTableChatAttachment[];
+  queuedTurns?: QueuedTurn[];
   showPermissionMenu: boolean;
   showModelMenu: boolean;
   textareaRef: RefObject<HTMLTextAreaElement>;
@@ -36,6 +38,10 @@ interface ChatComposerFormProps {
   onRemoveImage: (index: number) => void;
   onRemoveFile: (index: number) => void;
   onRemoveCloudTable: (index: number) => void;
+  onQueueSetMode?: (turnId: string, mode: QueuedTurnMode) => void | Promise<void>;
+  onQueueUpdate?: (turnId: string, prompt: string) => void | Promise<void>;
+  onQueueReorder?: (turnId: string, direction: 'up' | 'down' | 'top') => void | Promise<void>;
+  onQueueRemove?: (turnId: string) => void | Promise<void>;
   onPermissionMenuOpenChange: (open: boolean) => void;
   onModelMenuOpenChange: (open: boolean) => void;
   onModelButtonClick: () => void;
@@ -55,6 +61,7 @@ export function ChatComposerForm({
   pastedImages,
   attachedFiles,
   attachedCloudTables,
+  queuedTurns = [],
   showPermissionMenu,
   showModelMenu,
   textareaRef,
@@ -69,6 +76,10 @@ export function ChatComposerForm({
   onRemoveImage,
   onRemoveFile,
   onRemoveCloudTable,
+  onQueueSetMode,
+  onQueueUpdate,
+  onQueueReorder,
+  onQueueRemove,
   onPermissionMenuOpenChange,
   onModelMenuOpenChange,
   onModelButtonClick,
@@ -87,6 +98,20 @@ export function ChatComposerForm({
           onDrop={onDrop}
           className="relative w-full"
         >
+          {queuedTurns.length > 0 &&
+            onQueueSetMode &&
+            onQueueUpdate &&
+            onQueueReorder &&
+            onQueueRemove && (
+              <QueuedTurnsTray
+                items={queuedTurns}
+                onSetMode={onQueueSetMode}
+                onUpdate={onQueueUpdate}
+                onReorder={onQueueReorder}
+                onRemove={onQueueRemove}
+              />
+            )}
+
           <ComposerAttachmentBar
             pastedImages={pastedImages}
             attachedFiles={attachedFiles}
@@ -140,7 +165,7 @@ export function ChatComposerForm({
                   onSubmit();
                 }
               }}
-              placeholder={t('chat.typeMessage')}
+              placeholder={canStop ? t('chat.queuePlaceholder') : t('chat.typeMessage')}
               disabled={isSubmitting}
               rows={2}
               className="min-h-[58px] max-h-[200px] flex-1 resize-none overflow-y-auto border-none bg-transparent text-[14px] leading-6 text-text-primary outline-none placeholder:text-text-muted/85 sm:min-h-[68px]"

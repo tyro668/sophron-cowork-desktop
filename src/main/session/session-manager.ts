@@ -25,6 +25,8 @@ import type {
   FileAttachmentContent,
   CloudTableAttachmentContent,
   AgentRuntimeConfig,
+  QueuedTurn,
+  QueuedTurnMode,
 } from '../../shared/contracts';
 import type {
   DatabaseInstance,
@@ -41,7 +43,8 @@ import {
   reinitializeSandbox,
 } from '../sandbox/sandbox-adapter';
 import { SandboxSync } from '../sandbox/sandbox-sync';
-import { AgentRunner } from '../agent/agent-runner';
+import { AgentRunner, type PendingSteerEntry } from '../agent/agent-runner';
+import { toPiImageContent } from '../agent/agent-protocol-safety';
 import { configStore } from '../config/config-store';
 import { MCPManager } from '../mcp/mcp-manager';
 import { mcpConfigStore } from '../mcp/mcp-config-store';
@@ -87,6 +90,8 @@ interface AgentRunnerLike {
     options: QueuedTurnOptions
   ): Promise<SessionTurnOutcome>;
   cancel(sessionId: string): void;
+  syncSteeringQueue?(sessionId: string, entries: PendingSteerEntry[]): boolean;
+  clearSteeringQueue?(sessionId: string): void;
   clearSdkSession?(sessionId: string): void;
   clearAllSdkSessions?(): void;
   invalidateSkillsSetup?(): void;
@@ -98,15 +103,18 @@ interface QueuedTurnOptions extends TurnSettings {
   messageId: string;
 }
 
+interface PendingQueueItem {
+  prompt: string;
+  content: ContentBlock[];
+  mode: QueuedTurnMode;
+  recovered: boolean;
+  runtimeConfig?: AgentRuntimeConfig;
+  options: QueuedTurnOptions;
+  finish: (outcome: SessionTurnOutcome) => void;
+}
+
 interface SessionPromptQueue {
-  pending: Array<{
-    prompt: string;
-    content?: ContentBlock[];
-    recovered: boolean;
-    runtimeConfig?: AgentRuntimeConfig;
-    options: QueuedTurnOptions;
-    finish: (outcome: SessionTurnOutcome) => void;
-  }>;
+  pending: PendingQueueItem[];
   activeTurnId?: string;
   controller: AbortController;
   idleWaiters: Set<() => void>;
@@ -505,7 +513,7 @@ export class SessionManager {
     sessionId: string,
     prompt: string,
     content?: ContentBlock[],
-    options?: TurnSettings
+    options?: TurnSettings & { messageId?: string }
   ): Promise<SessionTurn> {
     log('[SessionManager] Continuing session:', sessionId);
 
@@ -515,6 +523,245 @@ export class SessionManager {
     }
 
     return this.enqueuePrompt(session, prompt, content, options);
+  }
+
+  getQueuedTurns(sessionId: string): QueuedTurn[] {
+    const queue = this.promptQueues.get(sessionId);
+    if (!queue) return [];
+    return queue.pending.map((item) => ({
+      turnId: item.options.turnId,
+      messageId: item.options.messageId,
+      prompt: item.prompt,
+      content: item.content,
+      mode: item.mode,
+      createdAt: item.options.acceptedAt,
+    }));
+  }
+
+  private broadcastQueue(sessionId: string): void {
+    this.sendToRenderer({
+      type: 'session.queue.updated',
+      payload: {
+        sessionId,
+        items: this.getQueuedTurns(sessionId),
+      },
+    });
+  }
+
+  private async prepareSteerPayload(
+    session: Session,
+    item: PendingQueueItem
+  ): Promise<{
+    text: string;
+    images?: Array<{ type: 'image'; data: string; mimeType: string }>;
+  }> {
+    let messageContent: ContentBlock[] =
+      item.content.length > 0 ? item.content : [{ type: 'text', text: item.prompt } as TextContent];
+    messageContent = await this.processFileAttachments(session, messageContent);
+    item.content = messageContent;
+    this.turnStore.updateContent(item.options.messageId, messageContent);
+
+    let enhancedPrompt = item.prompt;
+    const fileAttachments = messageContent.filter(
+      (block) => block.type === 'file_attachment'
+    ) as FileAttachmentContent[];
+    if (fileAttachments.length > 0) {
+      enhancedPrompt = `${enhancedPrompt}\n\n${buildFileAttachmentPrompt(fileAttachments)}`;
+    }
+    const cloudTableAttachments = messageContent.filter(
+      (block) => block.type === 'cloud_table_attachment'
+    ) as CloudTableAttachmentContent[];
+    if (cloudTableAttachments.length > 0) {
+      const cloudTableContext = cloudTableAttachments
+        .flatMap((block) => block.tables)
+        .filter(Boolean);
+      if (cloudTableContext.length > 0) {
+        enhancedPrompt = `${enhancedPrompt}\n\n${this.formatCloudTableContext(cloudTableContext)}`;
+      }
+    }
+
+    const images = messageContent
+      .filter((block): block is Extract<ContentBlock, { type: 'image' }> => block.type === 'image')
+      .map((block) => toPiImageContent(block))
+      .filter((img): img is NonNullable<typeof img> => img !== null);
+
+    return {
+      text: enhancedPrompt.trim() || item.prompt,
+      images: images.length > 0 ? images : undefined,
+    };
+  }
+
+  private async syncActiveSteering(sessionId: string): Promise<void> {
+    const queue = this.promptQueues.get(sessionId);
+    if (!queue) {
+      this.agentRunner.clearSteeringQueue?.(sessionId);
+      return;
+    }
+    const steerItems = queue.pending.filter((item) => item.mode === 'steer');
+    if (steerItems.length === 0) {
+      this.agentRunner.syncSteeringQueue?.(sessionId, []);
+      return;
+    }
+    const session = this.loadSession(sessionId);
+    if (!session) return;
+
+    const entries: PendingSteerEntry[] = [];
+    for (const item of steerItems) {
+      // Skip if the item was removed or claimed while preparing attachments.
+      if (!queue.pending.includes(item)) continue;
+      const payload = await this.prepareSteerPayload(session, item);
+      if (!queue.pending.includes(item) || item.mode !== 'steer') continue;
+      entries.push({
+        turnId: item.options.turnId,
+        messageId: item.options.messageId,
+        text: payload.text,
+        images: payload.images,
+        onConsumed: () => {
+          const idx = queue.pending.indexOf(item);
+          if (idx === -1) return;
+          queue.pending.splice(idx, 1);
+          const deliveredAt = Date.now();
+          if (queue.activeTurnId) {
+            this.turnStore.markTurnSteered(
+              item.options.turnId,
+              queue.activeTurnId,
+              item.options.messageId,
+              deliveredAt
+            );
+          } else {
+            this.turnStore.finish(item.options.turnId, { status: 'succeeded' });
+          }
+          this.messageCache.delete(sessionId);
+          item.finish({ status: 'succeeded' });
+          this.sendToRenderer({
+            type: 'stream.message',
+            payload: {
+              sessionId,
+              message: {
+                id: item.options.messageId,
+                sessionId,
+                role: 'user',
+                content: item.content,
+                timestamp: deliveredAt,
+              },
+            },
+          });
+          this.broadcastQueue(sessionId);
+        },
+      });
+    }
+    this.agentRunner.syncSteeringQueue?.(sessionId, entries);
+  }
+
+  async setQueuedTurnMode(
+    sessionId: string,
+    turnId: string,
+    mode: QueuedTurnMode
+  ): Promise<{ ok: boolean; items: QueuedTurn[] }> {
+    const queue = this.promptQueues.get(sessionId);
+    const item = queue?.pending.find((entry) => entry.options.turnId === turnId);
+    if (!queue || !item) {
+      return { ok: false, items: this.getQueuedTurns(sessionId) };
+    }
+    item.mode = mode;
+    this.broadcastQueue(sessionId);
+    await this.syncActiveSteering(sessionId);
+    return { ok: true, items: this.getQueuedTurns(sessionId) };
+  }
+
+  async updateQueuedTurn(
+    sessionId: string,
+    turnId: string,
+    prompt: string,
+    content?: ContentBlock[]
+  ): Promise<{ ok: boolean; items: QueuedTurn[] }> {
+    const queue = this.promptQueues.get(sessionId);
+    const item = queue?.pending.find((entry) => entry.options.turnId === turnId);
+    if (!queue || !item) {
+      return { ok: false, items: this.getQueuedTurns(sessionId) };
+    }
+    const nextPrompt = prompt.trim();
+    const existingNonText = item.content.filter((block) => block.type !== 'text');
+    const nextContent: ContentBlock[] =
+      content && content.length > 0
+        ? content
+        : nextPrompt
+          ? [{ type: 'text', text: nextPrompt }, ...existingNonText]
+          : existingNonText;
+    if (nextContent.length === 0) {
+      return { ok: false, items: this.getQueuedTurns(sessionId) };
+    }
+
+    const updated = this.turnStore.updateQueuedPrompt(
+      turnId,
+      item.options.messageId,
+      nextPrompt,
+      nextContent
+    );
+    if (!updated) {
+      return { ok: false, items: this.getQueuedTurns(sessionId) };
+    }
+    item.prompt = nextPrompt;
+    item.content = nextContent;
+    this.messageCache.delete(sessionId);
+    this.broadcastQueue(sessionId);
+    if (item.mode === 'steer') {
+      await this.syncActiveSteering(sessionId);
+    }
+    return { ok: true, items: this.getQueuedTurns(sessionId) };
+  }
+
+  reorderQueuedTurn(
+    sessionId: string,
+    turnId: string,
+    direction: 'up' | 'down' | 'top'
+  ): { ok: boolean; items: QueuedTurn[] } {
+    const queue = this.promptQueues.get(sessionId);
+    if (!queue || queue.pending.length < 2) {
+      return { ok: false, items: this.getQueuedTurns(sessionId) };
+    }
+    const index = queue.pending.findIndex((entry) => entry.options.turnId === turnId);
+    if (index === -1) {
+      return { ok: false, items: this.getQueuedTurns(sessionId) };
+    }
+    let targetIndex = index;
+    if (direction === 'top') targetIndex = 0;
+    else if (direction === 'up') targetIndex = Math.max(0, index - 1);
+    else if (direction === 'down') targetIndex = Math.min(queue.pending.length - 1, index + 1);
+    if (targetIndex === index) {
+      return { ok: true, items: this.getQueuedTurns(sessionId) };
+    }
+    const [moved] = queue.pending.splice(index, 1);
+    queue.pending.splice(targetIndex, 0, moved);
+    this.turnStore.reorderQueuedTurns(
+      sessionId,
+      queue.pending.map((entry) => entry.options.turnId)
+    );
+    this.broadcastQueue(sessionId);
+    if (queue.pending.some((entry) => entry.mode === 'steer')) {
+      void this.syncActiveSteering(sessionId);
+    }
+    return { ok: true, items: this.getQueuedTurns(sessionId) };
+  }
+
+  removeQueuedTurn(sessionId: string, turnId: string): { ok: boolean; items: QueuedTurn[] } {
+    const queue = this.promptQueues.get(sessionId);
+    if (!queue) {
+      return { ok: false, items: [] };
+    }
+    const index = queue.pending.findIndex((entry) => entry.options.turnId === turnId);
+    if (index === -1) {
+      return { ok: false, items: this.getQueuedTurns(sessionId) };
+    }
+    const [removed] = queue.pending.splice(index, 1);
+    this.turnStore.removeQueuedTurn(turnId, removed.options.messageId);
+    this.messageCache.delete(sessionId);
+    removed.finish({ status: 'cancelled' });
+    this.broadcastQueue(sessionId);
+    if (removed.mode === 'steer') {
+      void this.syncActiveSteering(sessionId);
+    }
+    return { ok: true, items: this.getQueuedTurns(sessionId) };
   }
 
   /**
@@ -1015,7 +1262,7 @@ export class SessionManager {
     session: Session,
     prompt: string,
     content?: ContentBlock[],
-    options?: TurnSettings,
+    options?: TurnSettings & { messageId?: string },
     saveSession?: () => void,
     runtimeConfig?: AgentRuntimeConfig
   ): SessionTurn {
@@ -1038,7 +1285,7 @@ export class SessionManager {
     const accepted = {
       acceptedAt: Date.now(),
       turnId: uuidv4(),
-      messageId: uuidv4(),
+      messageId: options?.messageId?.trim() || uuidv4(),
       sessionId: session.id,
       prompt,
       content: content?.length ? content : [{ type: 'text' as const, text: prompt }],
@@ -1059,9 +1306,10 @@ export class SessionManager {
     if (settings.denyPermissionRequests) this.unattendedSessions.add(sessionId);
     if (settings.suppressCompletionNotification)
       this.suppressedCompletionNotifications.add(sessionId);
-    const item = {
+    const item: PendingQueueItem = {
       prompt,
       content,
+      mode: 'queue',
       recovered,
       runtimeConfig,
       options: { ...settings, acceptedAt: accepted.acceptedAt, turnId, messageId },
@@ -1070,6 +1318,7 @@ export class SessionManager {
     const activeQueue = this.promptQueues.get(sessionId);
     if (activeQueue) {
       activeQueue.pending.push(item);
+      this.broadcastQueue(sessionId);
       return turn;
     }
     const queue: SessionPromptQueue = {
@@ -1105,6 +1354,7 @@ export class SessionManager {
     try {
       this.updateSessionStatus(sessionId, 'running');
       for (let item = queue.pending.shift(); item; item = queue.pending.shift()) {
+        this.broadcastQueue(sessionId);
         try {
           if (queue.controller.signal.aborted) queue.controller = new AbortController();
           if (item.recovered) {
@@ -1121,6 +1371,10 @@ export class SessionManager {
             continue;
           }
           queue.activeTurnId = item.options.turnId;
+          // If any remaining items were already switched to steer mode, prepare them for this run.
+          if (queue.pending.some((pendingItem) => pendingItem.mode === 'steer')) {
+            void this.syncActiveSteering(sessionId);
+          }
           const session = this.loadSession(sessionId);
           if (!session) throw new Error(`Session not found: ${sessionId}`);
           const outcome = await this.processPrompt(
@@ -1153,6 +1407,7 @@ export class SessionManager {
         this.settleTurn(item, failure);
       }
       this.promptQueues.delete(sessionId);
+      this.broadcastQueue(sessionId);
       try {
         this.updateSessionStatus(sessionId, 'idle');
         if (!queue.controller.signal.aborted) this.notifySessionCompleted(sessionId);
@@ -1180,9 +1435,11 @@ export class SessionManager {
       for (const item of queue.pending.splice(0)) {
         item.finish({ status: 'cancelled' });
       }
+      this.broadcastQueue(sessionId);
       queue.controller.abort();
     }
     this.suppressedCompletionNotifications.delete(sessionId);
+    this.agentRunner.clearSteeringQueue?.(sessionId);
     this.agentRunner.cancel(sessionId);
     for (const entry of this.pendingPermissions.values()) {
       if (entry.sessionId === sessionId) entry.resolve('deny');

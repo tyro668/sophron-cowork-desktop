@@ -167,6 +167,10 @@ function handleServerEvent(event: ServerEvent, batchers: StreamBatchers): void {
       }
       break;
 
+    case 'session.queue.updated':
+      store.setQueuedTurns(event.payload.sessionId, event.payload.items);
+      break;
+
     case 'session.update':
       store.updateSession(event.payload.sessionId, event.payload.updates);
       break;
