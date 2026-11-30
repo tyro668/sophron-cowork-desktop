@@ -32,7 +32,7 @@ import type { ScriptPackageSummary } from '../../shared/automation/script-packag
 import { TaskActivity } from './message/TaskActivity';
 import { Button } from './ui';
 import type { CloudTableChatAttachment, ContentBlock, Message } from '../types';
-import { Clock, ArrowDown } from 'lucide-react';
+import { Clock, ArrowUp, ArrowDown } from 'lucide-react';
 
 const EMPTY_CLOUD_TABLE_ATTACHMENTS: CloudTableChatAttachment[] = [];
 
@@ -491,16 +491,27 @@ export function ChatView() {
 
   return (
     <div className="relative flex-1 flex flex-col overflow-hidden bg-transparent">
-      <ChatHeader
-        title={activeSession.title}
-        isElectron={isElectron}
-        showBackToTop={showBackToTop}
-        onBackToTop={scrollToConversationTop}
-      />
+      <ChatHeader title={activeSession.title} isElectron={isElectron} />
 
       {/* Messages */}
       <div className="relative flex min-h-0 flex-1 flex-col">
         <ChatTurnNav turns={turnNavItems} scrollContainerRef={scrollContainerRef} />
+
+        {showBackToTop && (
+          <div className="pointer-events-none absolute left-1/2 top-3 z-20 -translate-x-1/2">
+            <Button
+              variant="secondary"
+              size="icon"
+              onClick={scrollToConversationTop}
+              aria-label={t('chat.backToTop')}
+              title={t('chat.backToTop')}
+              className="pointer-events-auto h-8 w-8 rounded-full border-border-subtle bg-surface text-text-secondary shadow-card hover:text-text-primary"
+            >
+              <ArrowUp className="h-4 w-4" />
+            </Button>
+          </div>
+        )}
+
         <div ref={scrollContainerRef} className="flex-1 overflow-y-auto [overflow-anchor:none]">
           <div
             ref={messagesContainerRef}

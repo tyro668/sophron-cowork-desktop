@@ -44,13 +44,16 @@ describe('ChatView layout', () => {
     expect(source).not.toContain('tracking-[0.08em] uppercase text-text-muted');
   });
 
-  it('renders a non-overlapping back-to-top trigger in the header bar', () => {
+  it('renders symmetric back-to-top and scroll-to-bottom triggers at top and bottom of the message area', () => {
     const viewSource = readChatView();
     const headerSource = readChatHeader();
-    expect(viewSource).toContain('showBackToTop={showBackToTop}');
-    expect(viewSource).toContain('onBackToTop={scrollToConversationTop}');
-    expect(headerSource).toContain("t('chat.backToTop')");
-    expect(headerSource).toContain('onClick={onBackToTop}');
+    expect(viewSource).toContain("t('chat.backToTop')");
+    expect(viewSource).toContain("t('chat.scrollToBottom')");
+    expect(viewSource).toContain('left-1/2 top-3 z-20 -translate-x-1/2');
+    expect(viewSource).toContain('bottom-3 left-1/2 z-20 -translate-x-1/2');
+    expect(viewSource).toContain('onClick={scrollToConversationTop}');
+    expect(viewSource).toContain('onClick={scrollToConversationBottom}');
+    expect(headerSource).not.toContain("t('chat.backToTop')");
   });
 
   it('defines back-to-top text in the chat i18n namespace', () => {
