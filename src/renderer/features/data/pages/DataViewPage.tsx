@@ -15,6 +15,7 @@ import {
   CloudSpacePanel,
   type CloudDatasourceFocus,
   type CloudSpaceAreaTarget,
+  type CloudSpaceSnapshot,
 } from '../../../components/data-view/cloud-space';
 import { PipelineEditor, PipelinesPanel } from '../../../components/data-view/data-pipelines';
 import {
@@ -98,6 +99,8 @@ export function DataViewPage() {
   const [cloudSpaceAreaTarget, setCloudSpaceAreaTarget] = useState<CloudSpaceAreaTarget | null>(
     null
   );
+  const [cloudSpaceMounted, setCloudSpaceMounted] = useState(false);
+  const cloudSpaceSnapshotRef = useRef<CloudSpaceSnapshot | null>(null);
   useDataNavigation({
     ui,
     dashboard,
@@ -110,6 +113,11 @@ export function DataViewPage() {
   });
 
   const { activeTab, searchQuery, error, actionId } = ui;
+  useEffect(() => {
+    if (activeTab === 'cloud_space') {
+      setCloudSpaceMounted(true);
+    }
+  }, [activeTab]);
   const navigateToAutomation = useAppStore((state) => state.navigateToTableAutomation);
   const [sourceWizard, setSourceWizard] = useState<{
     rebuild?: { source: DataRawSource; buildMode: DataRawSourceBuildMode };
@@ -583,12 +591,18 @@ export function DataViewPage() {
                   </TabsContent>
                   <TabsContent
                     value="cloud_space"
-                    className="flex min-h-0 flex-1 flex-col bg-transparent"
+                    forceMount={cloudSpaceMounted}
+                    className={
+                      activeTab === 'cloud_space'
+                        ? 'flex min-h-0 flex-1 flex-col bg-transparent'
+                        : 'hidden'
+                    }
                   >
                     <CloudSpacePanel
                       onCreateRawTable={(groupId) => setSourceWizard({ bindToGroupId: groupId })}
                       datasourceFocus={datasourceFocus}
                       areaTarget={cloudSpaceAreaTarget}
+                      snapshotRef={cloudSpaceSnapshotRef}
                     />
                   </TabsContent>
                 </Tabs>

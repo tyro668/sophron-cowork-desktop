@@ -50,11 +50,20 @@ export interface CloudSpaceAreaTarget {
   nonce: number;
 }
 
+export interface CloudSpaceSnapshot {
+  activeArea: CloudSpaceArea | null;
+  dsSelection: CloudDatasourceSelection;
+  dsCollapsedGroups: Set<string>;
+  initializedCollapsed: boolean;
+}
+
 export interface CloudSpacePanelProps {
   analysisFocusTarget?: AnalysisSpaceFocusTarget | null;
   datasourceFocus?: CloudDatasourceFocus | null;
   areaTarget?: CloudSpaceAreaTarget | null;
   initialArea?: CloudSpaceArea | null;
+  /** 可选快照引用：在父级因打开全屏编辑器而临时卸载面板时保留当前子视图与选中状态。 */
+  snapshotRef?: { current: CloudSpaceSnapshot | null };
   onCreateRawTable?: (groupId: string) => void;
 }
 
@@ -63,12 +72,15 @@ export function CloudSpacePanel({
   datasourceFocus,
   areaTarget,
   initialArea = null,
+  snapshotRef,
   onCreateRawTable,
 }: CloudSpacePanelProps) {
   const { t } = useTranslation();
   const openSettings = useOpenCloudSpaceSettings();
 
-  const [activeArea, setActiveArea] = useState<CloudSpaceArea | null>(initialArea);
+  const [activeArea, setActiveArea] = useState<CloudSpaceArea | null>(
+    () => snapshotRef?.current?.activeArea ?? initialArea
+  );
 
   const analysis = useAnalysisSpace({
     focusTarget: analysisFocusTarget,
@@ -78,11 +90,25 @@ export function CloudSpacePanel({
   });
 
   const { state: dsState, busy: dsBusy, run: dsRun } = useCloudDatasource();
-  const [dsSelection, setDsSelection] = useState<CloudDatasourceSelection>({ kind: 'none' });
-  const [dsCollapsedGroups, setDsCollapsedGroups] = useState<Set<string>>(new Set());
-  const initializedCollapsedRef = useRef(false);
+  const [dsSelection, setDsSelection] = useState<CloudDatasourceSelection>(
+    () => snapshotRef?.current?.dsSelection ?? { kind: 'none' }
+  );
+  const [dsCollapsedGroups, setDsCollapsedGroups] = useState<Set<string>>(
+    () => new Set(snapshotRef?.current?.dsCollapsedGroups ?? [])
+  );
+  const initializedCollapsedRef = useRef(snapshotRef?.current?.initializedCollapsed ?? false);
   const [logOpen, setLogOpen] = useState(false);
   const [connectingFromBadge, setConnectingFromBadge] = useState(false);
+
+  useEffect(() => {
+    if (!snapshotRef) return;
+    snapshotRef.current = {
+      activeArea,
+      dsSelection,
+      dsCollapsedGroups,
+      initializedCollapsed: initializedCollapsedRef.current,
+    };
+  }, [snapshotRef, activeArea, dsSelection, dsCollapsedGroups]);
 
   const appliedAreaTarget = useRef<number | null>(null);
   useEffect(() => {

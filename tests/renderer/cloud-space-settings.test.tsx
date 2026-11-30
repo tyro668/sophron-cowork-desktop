@@ -556,6 +556,42 @@ describe('数据页「云空间」合并 tab', () => {
     const active = document.querySelector('[data-fixed-tab][data-state="active"]');
     expect(active?.textContent).toContain(t('data.tabs.cloudSpace'));
   });
+
+  it('preserves 云空间 subview and selection when switching to another tab and back', async () => {
+    setupDataBridge();
+    render(
+      <ConfirmDialogProvider>
+        <DataViewPage />
+      </ConfirmDialogProvider>
+    );
+    await screen.findByText(t('data.tabs.pipelines'));
+
+    useAppStore.getState().navigateToDataTab('cloud_space');
+    await screen.findByTestId('cloud-space-root-list');
+    fireEvent.click(screen.getByTestId('cloud-space-entry-cloud-datasource'));
+    await screen.findByTestId('cloud-datasource-detail');
+    fireEvent.click(await screen.findByText('本地文件'));
+    fireEvent.click(await screen.findByText('销售合并'));
+    await screen.findByTestId('cloud-datasource-table-form');
+
+    // Switch to another tab, then switch back to 云空间
+    fireEvent.click(screen.getByRole('tab', { name: t('data.tabs.pipelines') }));
+    await waitFor(() => {
+      const panel = screen.getByTestId('cloud-space-panel').closest('[role="tabpanel"]');
+      expect(panel?.getAttribute('hidden')).not.toBeNull();
+    });
+
+    fireEvent.click(screen.getByRole('tab', { name: t('data.tabs.cloudSpace') }));
+    await waitFor(() => {
+      const panel = screen.getByTestId('cloud-space-panel').closest('[role="tabpanel"]');
+      expect(panel?.getAttribute('hidden')).toBeNull();
+    });
+    expect(screen.queryByTestId('cloud-space-root-list')).toBeNull();
+    expect(screen.getByTestId('cloud-space-breadcrumb-current').textContent).toBe(
+      t('cloudDatasource.title')
+    );
+    expect(screen.getByTestId('cloud-datasource-table-form')).toBeTruthy();
+  });
 });
 
 describe('云数据源：新建原始表并自动引用', () => {
