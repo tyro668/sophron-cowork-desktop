@@ -1,4 +1,5 @@
 import './pi-oauth-runtime';
+import { createLmbpStream } from './lmbp-stream';
 import { mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { dirname } from 'path';
 import { join } from 'path';
@@ -119,7 +120,8 @@ export async function getProviderApiKey(providerId: string): Promise<string | un
 
 export async function createSessionModelRuntime(
   modelProvider: string,
-  apiKey?: string
+  apiKey?: string,
+  onLmbpActivity?: (signal: AbortSignal) => void
 ): Promise<ModelRuntime> {
   if (!apiKey || modelProvider === 'openai-codex') return getSharedModelRuntime();
 
@@ -128,7 +130,12 @@ export async function createSessionModelRuntime(
     credentials: sharedCredentials,
     refreshOnCreate: false,
   });
-  if (!runtime.getProvider(modelProvider)) {
+  if (modelProvider === 'lmbp' && onLmbpActivity) {
+    runtime.registerProvider(modelProvider, {
+      api: 'anthropic-messages',
+      streamSimple: createLmbpStream(onLmbpActivity),
+    });
+  } else if (!runtime.getProvider(modelProvider)) {
     runtime.registerProvider(modelProvider, { name: modelProvider });
   }
   await runtime.setRuntimeApiKey(modelProvider, apiKey);

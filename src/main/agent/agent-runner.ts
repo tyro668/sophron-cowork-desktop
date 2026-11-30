@@ -1268,7 +1268,9 @@ This is an isolated sandbox environment. Use ${VIRTUAL_WORKSPACE_PATH} as the ro
         const { session: newPiSession } = await createAgentSession({
           model: piModel,
           thinkingLevel,
-          modelRuntime: await createSessionModelRuntime(piModel.provider, apiKey),
+          modelRuntime: await createSessionModelRuntime(piModel.provider, apiKey, (signal) => {
+            this.activeEventBridges.get(session.id)?.recordLmbpStreamActivity(signal);
+          }),
           customTools,
           sessionManager: piSessionManager,
           settingsManager: PiSettingsManager.inMemory({

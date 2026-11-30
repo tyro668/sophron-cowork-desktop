@@ -230,7 +230,12 @@ export class AgentRunEventBridge {
     }
   };
 
-  // Activity-based timeout: reset the 5-min timer whenever the SDK sends events
+  // Only the foreground request can renew this run's watchdog. A cached SDK
+  // session can also issue background requests with their own abort signals.
+  recordLmbpStreamActivity(signal: AbortSignal): void {
+    if (!signal.aborted && signal === this.ctx.piSession.agent.signal) this.resetActivityTimeout();
+  }
+
   PROMPT_TIMEOUT_MS = 5 * 60 * 1000; // 5 minutes
   activityTimeoutId: ReturnType<typeof setTimeout> | undefined;
   private permissionWaitCount = 0;
