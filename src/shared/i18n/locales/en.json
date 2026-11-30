@@ -84,6 +84,8 @@
     "projectDirectory": "Projects",
     "noProjectsYet": "No projects added yet",
     "newProject": "New project",
+    "deleteProject": "Remove project {{name}}",
+    "removeEmptyProjectConfirm": "Remove project {{name}}? Local files on disk will not be deleted.",
     "createProjectTitle": "Create project",
     "projectNameLabel": "Project name",
     "projectNamePlaceholder": "Project name",

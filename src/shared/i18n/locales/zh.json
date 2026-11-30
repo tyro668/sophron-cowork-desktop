@@ -84,6 +84,8 @@
     "projectDirectory": "已有项目",
     "noProjectsYet": "暂无已添加的项目",
     "newProject": "新建项目",
+    "deleteProject": "移除项目 {{name}}",
+    "removeEmptyProjectConfirm": "移除项目 {{name}}？不会删除本地文件夹中的文件。",
     "createProjectTitle": "创建项目",
     "projectNameLabel": "项目名称",
     "projectNamePlaceholder": "项目名称",

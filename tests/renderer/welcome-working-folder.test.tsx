@@ -9,6 +9,8 @@ import i18n from './i18n-test';
 
 const ipcMocks = vi.hoisted(() => ({
   createProject: vi.fn(),
+  deleteProject: vi.fn(),
+  batchDeleteSessions: vi.fn(),
   selectFolders: vi.fn(),
   setWorkingDirPath: vi.fn(),
   startSession: vi.fn(),
@@ -17,6 +19,8 @@ const ipcMocks = vi.hoisted(() => ({
 vi.mock('../../src/renderer/hooks/useIPC', () => ({
   useIPC: () => ({
     createProject: ipcMocks.createProject,
+    deleteProject: ipcMocks.deleteProject,
+    batchDeleteSessions: ipcMocks.batchDeleteSessions,
     selectFolders: ipcMocks.selectFolders,
     setWorkingDirPath: ipcMocks.setWorkingDirPath,
     startSession: ipcMocks.startSession,
@@ -151,6 +155,42 @@ describe('new pipeline project folder', () => {
     const betaItem = await screen.findByRole('menuitem', { name: 'beta' });
     fireEvent.click(betaItem);
     expect(ipcMocks.setWorkingDirPath).toHaveBeenCalledWith('/tmp/beta');
+  });
+
+  it('allows deleting an existing empty project directly from the project picker', async () => {
+    ipcMocks.deleteProject.mockResolvedValue(undefined);
+    useAppStore.setState({
+      workingDir: '/tmp/alpha',
+      sessions: [],
+      projects: [
+        {
+          id: 'p1',
+          name: 'Alpha',
+          cwd: '/tmp/alpha',
+          createdAt: 1,
+          updatedAt: 2,
+        },
+        {
+          id: 'p-stale',
+          name: null,
+          cwd: '/tmp/sophron-vision-chat-D6WCQ8',
+          createdAt: 1,
+          updatedAt: 1,
+        },
+      ],
+    });
+
+    render(<WelcomeView />);
+    const trigger = screen.getByRole('button', { name: 'Alpha' });
+    fireEvent.keyDown(trigger, { key: 'Enter' });
+
+    const deleteButton = await screen.findByRole('button', {
+      name: i18n.t('welcome.deleteProject', { name: 'sophron-vision-chat-D6WCQ8' }),
+    });
+    fireEvent.click(deleteButton);
+
+    await waitFor(() => expect(ipcMocks.deleteProject).toHaveBeenCalledWith('p-stale'));
+    expect(ipcMocks.setWorkingDirPath).not.toHaveBeenCalled();
   });
 
   it('treats legacy internal DefaultWorkingDir as unset and prompts for a real project', () => {

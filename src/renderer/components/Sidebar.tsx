@@ -420,8 +420,10 @@ export function Sidebar({ forceCollapsed = false }: { forceCollapsed?: boolean }
   const handleRemoveProject = useCallback(
     (group: SessionProjectGroup) => {
       const sessionIds = group.sessions.map((session) => session.id);
-      if (sessionIds.length === 0) return;
-      batchDeleteSessions(sessionIds);
+      if (sessionIds.length === 0 && !group.projectId) return;
+      if (sessionIds.length > 0) {
+        batchDeleteSessions(sessionIds);
+      }
       setProjectNames((current) => {
         const next = { ...current };
         delete next[group.key];

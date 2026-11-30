@@ -17,6 +17,7 @@ import { normalizeWorkspacePath } from '../utils/sidebar-project-groups';
 import { BUILTIN_LLM_PROVIDER } from '../../shared/builtin-llm';
 import { AgentModelSelector, getAgentModelLabel } from './AgentModelSelector';
 import { ComposerAttachmentBar } from './ComposerAttachmentBar';
+import { useOptionalConfirmDialog } from './ConfirmDialog';
 import { CreateProjectDialog } from './CreateProjectDialog';
 import { PermissionPolicySelector } from './PermissionPolicySelector';
 import { SelectedSkillChips, SkillMentionMenu } from './SkillMentionPicker';
@@ -40,6 +41,7 @@ import {
   ChevronDown,
   Folder,
   AtSign,
+  Trash2,
 } from 'lucide-react';
 
 const EMPTY_WELCOME_CLOUD_TABLE_ATTACHMENTS: CloudTableChatAttachment[] = [];
@@ -51,11 +53,22 @@ export function WelcomeView() {
   const isComposingRef = useRef(false);
   const [showModelMenu, setShowModelMenu] = useState(false);
   const [showPermissionMenu, setShowPermissionMenu] = useState(false);
+  const [showProjectMenu, setShowProjectMenu] = useState(false);
   const [showCreateProjectDialog, setShowCreateProjectDialog] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const { startSession, createProject, selectFolders, setWorkingDirPath, isElectron } = useIPC();
+  const {
+    startSession,
+    createProject,
+    deleteProject,
+    batchDeleteSessions,
+    selectFolders,
+    setWorkingDirPath,
+    isElectron,
+  } = useIPC();
+  const confirmDialog = useOptionalConfirmDialog();
   const workingDir = useAppStore((state) => state.workingDir);
   const projects = useAppStore((state) => state.projects);
+  const sessions = useAppStore((state) => state.sessions);
   const setGlobalNotice = useAppStore((state) => state.setGlobalNotice);
   const isConfigured = useAppStore((state) => state.isConfigured);
   const appConfig = useAppStore((state) => state.appConfig);
@@ -169,6 +182,43 @@ export function WelcomeView() {
             ? `${t('welcome.selectWorkingFolderFailed')}: ${error.message}`
             : t('welcome.selectWorkingFolderFailed'),
       });
+    }
+  };
+
+  const handleDeleteProject = async (project: { id: string; cwd: string; label: string }) => {
+    setShowProjectMenu(false);
+    const projectPathKey = normalizeWorkspacePath(project.cwd, rendererPlatform);
+    const relatedSessionIds = sessions
+      .filter(
+        (session) =>
+          session.projectId === project.id ||
+          (projectPathKey &&
+            normalizeWorkspacePath(session.cwd, rendererPlatform) === projectPathKey)
+      )
+      .map((session) => session.id);
+
+    if (confirmDialog) {
+      const confirmed = await confirmDialog.confirmDelete({
+        title: t('sidebar.removeProject'),
+        message:
+          relatedSessionIds.length > 0
+            ? t('sidebar.removeProjectConfirm', {
+                name: project.label,
+                count: relatedSessionIds.length,
+              })
+            : t('welcome.removeEmptyProjectConfirm', { name: project.label }),
+        confirmLabel: t('common.delete'),
+      });
+      if (!confirmed) return;
+    }
+
+    if (relatedSessionIds.length > 0) {
+      batchDeleteSessions(relatedSessionIds);
+    }
+    try {
+      await deleteProject(project.id);
+    } catch (error) {
+      console.error('[WelcomeView] Failed to delete project:', error);
     }
   };
 
@@ -422,7 +472,7 @@ export function WelcomeView() {
                 buttonClassName="composer-flat-pill inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[12.5px] font-medium"
               />
 
-              <DropdownMenu>
+              <DropdownMenu open={showProjectMenu} onOpenChange={setShowProjectMenu}>
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
@@ -442,32 +492,49 @@ export function WelcomeView() {
                     <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-65 transition-transform duration-150 group-data-[state=open]:rotate-180" />
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent side="top" align="start" sideOffset={6} className="w-64">
+                <DropdownMenuContent side="top" align="start" sideOffset={6} className="w-72">
                   <DropdownMenuLabel className="px-2.5 pb-1 pt-1 text-[11px] font-medium text-text-muted">
                     {t('welcome.projectDirectory')}
                   </DropdownMenuLabel>
                   {projectOptions.length > 0 ? (
                     <div className="scrollbar-hover max-h-56 space-y-0.5 overflow-y-auto">
                       {projectOptions.map((project) => (
-                        <DropdownMenuItem
+                        <div
                           key={project.id}
-                          title={project.folders.join('\n')}
-                          onSelect={() => void handleSelectProjectDir(project.cwd)}
-                          className={`text-[12.5px] ${
-                            project.active ? 'bg-accent-muted font-medium text-accent' : ''
-                          }`}
+                          className="group/project-row flex items-center gap-0.5 rounded-md"
                         >
-                          <Folder className="mr-2 h-3.5 w-3.5 shrink-0 text-text-muted" />
-                          <span className="min-w-0 flex-1 truncate">{project.label}</span>
-                          {project.folders.length > 1 && (
-                            <span className="ml-1.5 shrink-0 text-[11px] tabular-nums text-text-muted">
-                              {project.folders.length}
-                            </span>
-                          )}
-                          {project.active && (
-                            <Check className="ml-2 h-3.5 w-3.5 shrink-0 text-accent" />
-                          )}
-                        </DropdownMenuItem>
+                          <DropdownMenuItem
+                            title={project.folders.join('\n')}
+                            onSelect={() => void handleSelectProjectDir(project.cwd)}
+                            className={`min-w-0 flex-1 text-[12.5px] ${
+                              project.active ? 'bg-accent-muted font-medium text-accent' : ''
+                            }`}
+                          >
+                            <Folder className="mr-2 h-3.5 w-3.5 shrink-0 text-text-muted" />
+                            <span className="min-w-0 flex-1 truncate">{project.label}</span>
+                            {project.folders.length > 1 && (
+                              <span className="ml-1.5 shrink-0 text-[11px] tabular-nums text-text-muted">
+                                {project.folders.length}
+                              </span>
+                            )}
+                            {project.active && (
+                              <Check className="ml-2 h-3.5 w-3.5 shrink-0 text-accent" />
+                            )}
+                          </DropdownMenuItem>
+                          <button
+                            type="button"
+                            onClick={(event) => {
+                              event.preventDefault();
+                              event.stopPropagation();
+                              void handleDeleteProject(project);
+                            }}
+                            aria-label={t('welcome.deleteProject', { name: project.label })}
+                            title={t('sidebar.removeProject')}
+                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-text-muted opacity-0 transition-opacity hover:bg-error/10 hover:text-error group-hover/project-row:opacity-100 focus-visible:opacity-100"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
                       ))}
                     </div>
                   ) : (

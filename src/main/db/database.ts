@@ -10,8 +10,18 @@ import type { AutomationTableBinding } from '../../shared/automation/types';
 
 import Database from 'better-sqlite3';
 import { app } from 'electron';
-import { join } from 'path';
-import { existsSync, mkdirSync, statSync, renameSync, openSync, readSync, closeSync } from 'fs';
+import { tmpdir } from 'os';
+import { join, resolve } from 'path';
+import {
+  existsSync,
+  mkdirSync,
+  statSync,
+  renameSync,
+  openSync,
+  readSync,
+  closeSync,
+  realpathSync,
+} from 'fs';
 import { randomUUID } from 'crypto';
 import { log, logError, logWarn } from '../utils/logger';
 import { SCRIPT_VERSIONS_TABLE_SQL } from '../automation/script-packages/version-store';
@@ -974,6 +984,49 @@ export function migrateMainSchema(database: Database.Database): void {
   }
 }
 
+function isInsideTempDirectory(candidatePath: string): boolean {
+  const normalizedCandidate = normalizeProjectPathKey(resolve(candidatePath));
+  const rawRoots = [tmpdir(), '/tmp', '/private/tmp'];
+  try {
+    rawRoots.push(realpathSync(tmpdir()));
+  } catch {
+    // Ignore if tmpdir cannot be resolved via realpath.
+  }
+  const tempRoots = rawRoots.map((dir) => normalizeProjectPathKey(resolve(dir)));
+  return tempRoots.some(
+    (root) => normalizedCandidate.length > root.length && normalizedCandidate.startsWith(`${root}/`)
+  );
+}
+
+/**
+ * Remove unnamed, zero-session projects pointing to deleted temporary directories
+ * (e.g. leftovers from automated smoke/vision runs) so they do not linger in the project picker.
+ */
+function pruneOrphanedTempProjects(rawDb: Database.Database): void {
+  if (rawDb.pragma('query_only', { simple: true })) return;
+  try {
+    const candidates = rawDb
+      .prepare(
+        `SELECT p.id, p.cwd
+         FROM projects p
+         WHERE (p.name IS NULL OR TRIM(p.name) = '')
+           AND NOT EXISTS (SELECT 1 FROM sessions s WHERE s.project_id = p.id)`
+      )
+      .all() as Array<{ id: string; cwd: string }>;
+    const staleIds = candidates
+      .filter((row) => row.cwd && isInsideTempDirectory(row.cwd) && !existsSync(row.cwd))
+      .map((row) => row.id);
+    if (staleIds.length === 0) return;
+    const deleteStmt = rawDb.prepare('DELETE FROM projects WHERE id = ?');
+    rawDb.transaction(() => {
+      for (const id of staleIds) deleteStmt.run(id);
+    })();
+    log('[Database] Pruned orphaned temp projects:', staleIds.length);
+  } catch (error) {
+    logWarn('[Database] Failed to prune orphaned temp projects:', error);
+  }
+}
+
 function validateIdentifier(name: string): string {
   if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name)) {
     throw new Error(`Invalid SQL identifier: ${name}`);
@@ -1050,6 +1103,7 @@ export function openDatabase(dbPath: string): DatabaseInstance {
   // Apply versioned schema migrations (read-only open when the on-disk
   // schema is newer than this build)
   migrateMainSchema(rawDb);
+  pruneOrphanedTempProjects(rawDb);
 
   // Prepare statements for better performance
   const insertSession = rawDb.prepare(`
