@@ -29,13 +29,7 @@ export function sortByFromStrategy(strategy: number): SortBy {
   if (strategy === TableSourceStrategy.APPEND_BY_NATURAL_ORDER_FILE_NAME) return 'natural';
   if (strategy === TableSourceStrategy.APPEND_BY_MODIFY_TIME) return 'mtime';
   if (strategy === TableSourceStrategy.APPEND_BY_CREATE_TIME) return 'ctime';
-  if (
-    strategy === TableSourceStrategy.APPEND_BY_FILE_NAME ||
-    strategy === TableSourceStrategy.APPEND
-  ) {
-    return 'name';
-  }
-  return 'name';
+  return 'locale';
 }
 
 export function toExcelTableConfig(input: LegacyCloudDatasourceTableConfig): ExcelTableConfig {

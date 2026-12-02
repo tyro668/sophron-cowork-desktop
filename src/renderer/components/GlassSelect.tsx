@@ -33,6 +33,7 @@ interface GlassSelectProps {
   disabled?: boolean;
   triggerIcon?: ReactNode;
   triggerClassName?: string;
+  triggerTestId?: string;
   contentClassName?: string;
   side?: Select.SelectContentProps['side'];
   align?: Select.SelectContentProps['align'];
@@ -58,6 +59,7 @@ export function GlassSelect({
   disabled = false,
   triggerIcon,
   triggerClassName,
+  triggerTestId,
   contentClassName,
   side = 'bottom',
   align = 'start',
@@ -99,6 +101,7 @@ export function GlassSelect({
     >
       <Select.Trigger
         aria-label={ariaLabel}
+        data-testid={triggerTestId}
         className={cn(selectTriggerClass, 'min-w-0', triggerClassName)}
       >
         {triggerIcon}

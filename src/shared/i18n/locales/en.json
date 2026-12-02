@@ -2435,9 +2435,8 @@
         "recursiveOff": "This folder only",
         "sortBy": "File order",
         "sort": {
-          "locale": "Name (locale)",
-          "name": "Name (Java order)",
-          "natural": "Natural order (file2 before file10)",
+          "locale": "File name (locale)",
+          "natural": "File name (natural order)",
           "mtime": "Modified time",
           "ctime": "Created time"
         },

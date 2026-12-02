@@ -1659,6 +1659,8 @@ export function RawTableEditorWorkbench({
                           label: t(`data.rawSources.modes.${mode}`),
                         }))}
                         disabled={isBusy}
+                        triggerClassName="w-full justify-between text-text-primary disabled:opacity-60"
+                        contentClassName="w-[var(--radix-select-trigger-width)]"
                       />
                     </RawTableConfigRow>
                   )}

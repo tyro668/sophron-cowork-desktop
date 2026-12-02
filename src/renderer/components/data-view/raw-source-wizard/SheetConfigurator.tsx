@@ -1,6 +1,7 @@
 import { Table2 } from 'lucide-react';
 import type { DataRawSourceScan } from '../../../types';
-import { cellInputClass, groupClass, InfoTip, SELECT_CHEVRON, Toggle, type Tr } from './shared';
+import { GlassSelect } from '../../GlassSelect';
+import { cellInputClass, groupClass, InfoTip, Toggle, type Tr } from './shared';
 
 export function SheetConfigurator(props: {
   tr: Tr;
@@ -196,27 +197,27 @@ export function SheetConfigurator(props: {
                       )}
                     </td>
                   )}
-                  <td className="border-r border-border-subtle p-0">
-                    <select
-                      value={props.headerRows[sheet.name] ?? ''}
+                  <td className="ui-flush-split border-r border-border-subtle p-0">
+                    <GlassSelect
+                      value={String(props.headerRows[sheet.name] ?? '')}
                       disabled={!active}
-                      aria-label={tr('excel.headerRow')}
-                      onChange={(event) =>
+                      ariaLabel={tr('excel.headerRow')}
+                      onValueChange={(value) =>
                         props.setHeaderRows({
                           ...props.headerRows,
-                          [sheet.name]: event.target.value ? Number(event.target.value) : undefined,
+                          [sheet.name]: value ? Number(value) : undefined,
                         })
                       }
-                      className={`${cellInputClass} cursor-pointer appearance-none bg-[length:12px] bg-[right_10px_center] bg-no-repeat pr-7`}
-                      style={{ backgroundImage: SELECT_CHEVRON }}
-                    >
-                      <option value="">{tr('excel.headerAuto')}</option>
-                      {[1, 2, 3, 4, 5].map((row) => (
-                        <option key={row} value={row}>
-                          {tr('excel.headerManual', { row })}
-                        </option>
-                      ))}
-                    </select>
+                      options={[
+                        { value: '', label: tr('excel.headerAuto') },
+                        ...[1, 2, 3, 4, 5].map((row) => ({
+                          value: String(row),
+                          label: tr('excel.headerManual', { row }),
+                        })),
+                      ]}
+                      triggerClassName="w-full justify-between text-text-primary disabled:opacity-60"
+                      contentClassName="w-[var(--radix-select-trigger-width)]"
+                    />
                   </td>
                   <td className="px-2.5 text-right tabular-nums text-text-muted">
                     {sheet.empty

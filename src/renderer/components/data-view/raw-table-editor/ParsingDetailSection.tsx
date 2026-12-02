@@ -1,16 +1,17 @@
 import { Minus, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type {
-  DataColumnTypeInfo,
-  DataRawFolderSchemaStrategy,
-  DataRawFolderSortBy,
-  DataRawSystemFields,
-  DataRawTableConfig,
-  DataRawTableCsvConfig,
-  DataRawTableExcelConfig,
-  DataRawTableFolderConfig,
-  DataRawTableSourceKind,
-} from '../../../types';
+import {
+  RAW_FOLDER_SORT_VALUES,
+  type DataRawFolderSchemaStrategy,
+  type DataRawFolderSortBy,
+  type DataRawSystemFields,
+  type DataRawTableConfig,
+  type DataRawTableCsvConfig,
+  type DataRawTableExcelConfig,
+  type DataRawTableFolderConfig,
+  type DataRawTableSourceKind,
+} from '../../../../shared/contracts';
+import type { DataColumnTypeInfo } from '../../../types';
 import { GlassSelect } from '../../GlassSelect';
 import { ColumnTypeOverridesEditor, RawTableConfigRow } from '../ColumnTypeOverridesEditor';
 import { cellInputClass, OptionLabelWithTip, Toggle } from '../raw-source-wizard/shared';
@@ -181,9 +182,10 @@ export function ParsingDetailSection({
           <div>
             <RawTableConfigRow label={t('data.rawSources.folder.strategy')}>
               <div className="flex min-w-0 flex-1 items-stretch text-[12.5px]">
-                <div className="w-[140px] flex-none border-r border-border-subtle">
+                <div className="ui-flush-split flex w-[140px] flex-none border-r border-border-subtle">
                   <GlassSelect
                     ariaLabel={t('data.rawSources.folder.strategy')}
+                    triggerTestId="raw-table-folder-sheet-by"
                     value={folderConfig.sheetSelector?.by ?? 'index'}
                     disabled={disabled || folderConfig.sheetStrategy === 'all'}
                     onValueChange={(value) => {
@@ -357,7 +359,12 @@ export function ParsingDetailSection({
           <RawTableConfigRow label={t('data.rawSources.importOptions.sortBy')}>
             <GlassSelect
               ariaLabel={t('data.rawSources.importOptions.sortBy')}
-              value={folderConfig.sortBy ?? 'locale'}
+              value={
+                folderConfig.sortBy &&
+                (RAW_FOLDER_SORT_VALUES as readonly string[]).includes(folderConfig.sortBy)
+                  ? folderConfig.sortBy
+                  : 'locale'
+              }
               disabled={disabled}
               onValueChange={(value) =>
                 onUpdateConfig({
@@ -365,7 +372,7 @@ export function ParsingDetailSection({
                   sortBy: value as DataRawFolderSortBy,
                 })
               }
-              options={(['locale', 'name', 'natural', 'mtime', 'ctime'] as const).map((value) => ({
+              options={RAW_FOLDER_SORT_VALUES.map((value) => ({
                 value,
                 label: t(`data.rawSources.importOptions.sort.${value}`),
               }))}

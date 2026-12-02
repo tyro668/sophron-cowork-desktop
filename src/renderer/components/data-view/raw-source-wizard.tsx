@@ -16,21 +16,23 @@ import {
   Layers,
   Table2,
 } from 'lucide-react';
-import type {
-  DataCreateRawSourceInput,
-  DataRawSheetSelector,
-  DataRawSource,
-  DataRawSourceBuildMode,
-  DataRawSourceCreateResult,
-  DataRawSourceRebuildImpact,
-  DataRawSourceScan,
-} from '../../types';
+import {
+  RAW_FOLDER_SORT_VALUES,
+  type DataCreateRawSourceInput,
+  type DataRawFolderSortBy,
+  type DataRawSheetSelector,
+  type DataRawSource,
+  type DataRawSourceBuildMode,
+  type DataRawSourceCreateResult,
+  type DataRawSourceRebuildImpact,
+  type DataRawSourceScan,
+} from '../../../shared/contracts';
 import { dataClient } from '../../features/data/api/data-client';
 import { formatDataErrorMessage } from '../../features/data/model/errors';
+import { GlassSelect } from '../GlassSelect';
 import { RebuildConfirmDialog } from './raw-source-rebuild-dialog';
 import {
   cellInputClass,
-  cellSelectClass,
   ConfigTabBar,
   ConfigTitleBar,
   type FileRange,
@@ -41,7 +43,6 @@ import {
   panelClass,
   primaryButton,
   secondaryButton,
-  SELECT_CHEVRON,
   SourceCard,
   SourceGroup,
   SourceSummary,
@@ -60,15 +61,7 @@ import {
   SheetStrategyRow,
 } from './raw-source-wizard/FolderAndOptionsPanels';
 
-export {
-  cellSelectClass,
-  formatScanTime,
-  groupClass,
-  SELECT_CHEVRON,
-  stemOf,
-  titleCellClass,
-  Toggle,
-};
+export { formatScanTime, groupClass, stemOf, titleCellClass, Toggle };
 
 export interface RawSourceWizardProps {
   onBack: () => void;
@@ -129,9 +122,12 @@ export function RawSourceWizard({
   const [selectorIndex, setSelectorIndex] = useState(1);
   const [fileRange, setFileRange] = useState<FileRange>('excel_csv');
   const [recursive, setRecursive] = useState(rebuild?.source.config.recursive !== false);
-  const [sortBy, setSortBy] = useState<'locale' | 'name' | 'natural' | 'mtime' | 'ctime'>(
-    rebuild?.source.config.sortBy ?? 'locale'
-  );
+  const [sortBy, setSortBy] = useState<DataRawFolderSortBy>(() => {
+    const initial = rebuild?.source.config.sortBy;
+    return initial && (RAW_FOLDER_SORT_VALUES as readonly string[]).includes(initial)
+      ? initial
+      : 'locale';
+  });
   const [schemaStrategy, setSchemaStrategy] = useState(
     rebuild?.source.config.schemaStrategy ?? 'align_by_name'
   );
@@ -515,19 +511,26 @@ export function RawSourceWizard({
             <div className="ui-form-row">
               <div className="ui-form-label items-center">{tr('mode.fileType')}</div>
               <div className="ui-form-value !flex-row items-stretch">
-                <select
-                  value={fileRange}
-                  onChange={(event) => setFileRange(event.target.value as FileRange)}
-                  className={`${cellSelectClass} w-[220px] flex-none`}
-                  style={{ backgroundImage: SELECT_CHEVRON }}
-                  data-testid="raw-source-file-range"
+                <div
+                  className={`ui-flush-split flex ${
+                    effectiveMode === 'folder_per_file'
+                      ? 'w-[220px] flex-none border-r border-border-subtle'
+                      : 'min-w-0 flex-1'
+                  }`}
                 >
-                  {(['excel_csv', 'excel', 'csv'] as const).map((value) => (
-                    <option key={value} value={value}>
-                      {tr(`mode.fileRange.${value}`)}
-                    </option>
-                  ))}
-                </select>
+                  <GlassSelect
+                    ariaLabel={tr('mode.fileType')}
+                    triggerTestId="raw-source-file-range"
+                    value={fileRange}
+                    onValueChange={(value) => setFileRange(value as FileRange)}
+                    options={(['excel_csv', 'excel', 'csv'] as const).map((value) => ({
+                      value,
+                      label: tr(`mode.fileRange.${value}`),
+                    }))}
+                    triggerClassName="w-full justify-between text-text-primary"
+                    contentClassName="w-[var(--radix-select-trigger-width)]"
+                  />
+                </div>
                 {effectiveMode === 'folder_per_file' && (
                   <div className="ml-auto flex items-center px-2.5">
                     <Toggle

@@ -34,6 +34,7 @@ import type {
 import { dataClient } from '../../features/data/api/data-client';
 import { showToast } from '../../utils/toast';
 import { GlassDataGridPreview } from '../GlassDataGridPreview';
+import { GlassSelect } from '../GlassSelect';
 import { useRawSourceRefresh } from './raw-source-refresh-dialog';
 import { useInlineModeChange } from './raw-source-mode-change';
 import {
@@ -42,13 +43,7 @@ import {
   FolderSourceOptionsSection,
   isFolderOptionsDirty,
 } from './raw-source-folder-options';
-import {
-  SELECT_CHEVRON,
-  Toggle,
-  cellSelectClass,
-  stemOf,
-  titleCellClass,
-} from './raw-source-wizard';
+import { Toggle, stemOf, titleCellClass } from './raw-source-wizard';
 import {
   DataMoreMenu,
   RAW_TABLE_PREVIEW_PAGE_SIZE,
@@ -346,24 +341,19 @@ export function RawSourceDetail({
             <div className="ui-form-row !pr-0">
               <div className={label}>{tr('detail.buildMode')}</div>
               <div className="ui-form-value !flex-row items-stretch">
-                <select
-                  value={modeChange.value}
-                  onChange={(event) =>
-                    modeChange.choose(event.target.value as DataRawSourceBuildMode)
-                  }
+                <GlassSelect
+                  ariaLabel={tr('detail.buildMode')}
+                  triggerTestId="raw-source-build-mode"
+                  value={modeChange.value ?? source.buildMode}
                   disabled={modesForSource(source).length < 2}
-                  data-testid="raw-source-build-mode"
-                  className={`${cellSelectClass} min-w-0 flex-1 disabled:cursor-default disabled:hover:bg-transparent`}
-                  style={{
-                    backgroundImage: modesForSource(source).length < 2 ? undefined : SELECT_CHEVRON,
-                  }}
-                >
-                  {modesForSource(source).map((mode) => (
-                    <option key={mode} value={mode}>
-                      {tr(`modes.${mode}`)}
-                    </option>
-                  ))}
-                </select>
+                  onValueChange={(value) => modeChange.choose(value as DataRawSourceBuildMode)}
+                  options={modesForSource(source).map((mode) => ({
+                    value: mode,
+                    label: tr(`modes.${mode}`),
+                  }))}
+                  triggerClassName="min-w-0 flex-1 justify-between text-text-primary disabled:cursor-default disabled:opacity-60"
+                  contentClassName="w-[var(--radix-select-trigger-width)]"
+                />
                 {modesForSource(source).length > 1 && (
                   <div className="flex w-[128px] flex-shrink-0 items-center justify-center whitespace-nowrap border-l border-border-subtle text-[12px] text-text-muted">
                     {tr('detail.rebuildHint')}

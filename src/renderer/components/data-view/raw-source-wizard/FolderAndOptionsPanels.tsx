@@ -1,20 +1,21 @@
 import { Check, Minus, Plus, Table2 } from 'lucide-react';
-import type {
-  DataRawFolderMergeReport,
-  DataRawSourceCreateResult,
-  DataRawSourceFileScan,
-  DataRawSourceScan,
-} from '../../../types';
+import {
+  RAW_FOLDER_SORT_VALUES,
+  type DataRawFolderMergeReport,
+  type DataRawFolderSortBy,
+  type DataRawSourceCreateResult,
+  type DataRawSourceFileScan,
+  type DataRawSourceScan,
+} from '../../../../shared/contracts';
+import { GlassSelect } from '../../GlassSelect';
 import {
   cellInputClass,
-  cellSelectClass,
   groupClass,
   NameField,
   OptionLabelWithTip,
   panelClass,
   primaryButton,
   secondaryButton,
-  SELECT_CHEVRON,
   stemOf,
   Toggle,
   type Tr,
@@ -37,17 +38,20 @@ export function SheetStrategyRow(props: {
     <div className="ui-form-row" data-testid="raw-source-sheet-strategy">
       <div className="ui-form-label items-center">{tr('folder.strategy')}</div>
       <div className="ui-form-value !flex-row items-stretch text-[12.5px]">
-        <select
-          value={by}
-          onChange={(event) => props.setBy(event.target.value as 'name' | 'index')}
-          aria-label={tr('folder.strategy')}
-          className={`${cellSelectClass} w-[140px] flex-none border-r border-border-subtle`}
-          style={{ backgroundImage: SELECT_CHEVRON }}
-          data-testid="raw-source-selector-by"
-        >
-          <option value="name">{tr('folder.byName')}</option>
-          <option value="index">{tr('folder.byIndex')}</option>
-        </select>
+        <div className="ui-flush-split flex w-[140px] flex-none border-r border-border-subtle">
+          <GlassSelect
+            ariaLabel={tr('folder.strategy')}
+            triggerTestId="raw-source-selector-by"
+            value={by}
+            onValueChange={(value) => props.setBy(value === 'name' ? 'name' : 'index')}
+            options={[
+              { value: 'name', label: tr('folder.byName') },
+              { value: 'index', label: tr('folder.byIndex') },
+            ]}
+            triggerClassName="w-full justify-between text-text-primary"
+            contentClassName="w-[var(--radix-select-trigger-width)]"
+          />
+        </div>
         {by === 'name' ? (
           <input
             value={props.name}
@@ -286,24 +290,22 @@ export function FolderPerFileTable(props: {
                 <td className="truncate px-2 text-text-primary">{key}</td>
                 <td className="px-2">
                   {file.sheetNames.length > 1 ? (
-                    <select
+                    <GlassSelect
                       value={override ?? ''}
-                      onChange={(event) => {
+                      onValueChange={(value) => {
                         const next = { ...props.overrides };
-                        if (event.target.value) next[key] = event.target.value;
+                        if (value) next[key] = value;
                         else delete next[key];
                         props.setOverrides(next);
                       }}
-                      data-testid={`raw-source-override-${key}`}
-                      className="h-7 max-w-[10rem] rounded-md border border-border-subtle bg-surface px-1.5"
-                    >
-                      <option value="">{file.usedSheet ?? tr('folder.pickSheet')}</option>
-                      {file.sheetNames.map((sheet) => (
-                        <option key={sheet} value={sheet}>
-                          {sheet}
-                        </option>
-                      ))}
-                    </select>
+                      triggerTestId={`raw-source-override-${key}`}
+                      options={[
+                        { value: '', label: file.usedSheet ?? tr('folder.pickSheet') },
+                        ...file.sheetNames.map((sheet) => ({ value: sheet, label: sheet })),
+                      ]}
+                      triggerClassName="h-7 max-w-[10rem] justify-between px-2 text-[12.5px] text-text-primary"
+                      contentClassName="w-[var(--radix-select-trigger-width)]"
+                    />
                   ) : (
                     <span className="text-text-secondary">{file.usedSheet ?? '—'}</span>
                   )}
@@ -441,8 +443,8 @@ export function ImportOptionsPanel(props: {
   kind: 'folder' | 'excel';
   recursive: boolean;
   setRecursive: (value: boolean) => void;
-  sortBy: 'locale' | 'name' | 'natural' | 'mtime' | 'ctime';
-  setSortBy: (value: 'locale' | 'name' | 'natural' | 'mtime' | 'ctime') => void;
+  sortBy: DataRawFolderSortBy;
+  setSortBy: (value: DataRawFolderSortBy) => void;
   schemaStrategy: string;
   setSchemaStrategy: (value: 'align_by_name' | 'align_by_index') => void;
   sheetAll: boolean;
@@ -484,34 +486,37 @@ export function ImportOptionsPanel(props: {
           <div className="ui-form-row">
             <div className="ui-form-label items-center">{tr('importOptions.sortBy')}</div>
             <div className="ui-form-value">
-              <select
+              <GlassSelect
+                ariaLabel={tr('importOptions.sortBy')}
+                triggerTestId="raw-source-sort-by"
                 value={props.sortBy}
-                onChange={(event) => props.setSortBy(event.target.value as typeof props.sortBy)}
-                className={cellSelectClass}
-                data-testid="raw-source-sort-by"
-              >
-                {(['locale', 'name', 'natural', 'mtime', 'ctime'] as const).map((value) => (
-                  <option key={value} value={value}>
-                    {tr(`importOptions.sort.${value}`)}
-                  </option>
-                ))}
-              </select>
+                onValueChange={(value) => props.setSortBy(value as typeof props.sortBy)}
+                options={RAW_FOLDER_SORT_VALUES.map((value) => ({
+                  value,
+                  label: tr(`importOptions.sort.${value}`),
+                }))}
+                triggerClassName="w-full justify-between text-text-primary"
+                contentClassName="w-[var(--radix-select-trigger-width)]"
+              />
             </div>
           </div>
           <div className="ui-form-row">
             <div className="ui-form-label items-center">{tr('importOptions.schema')}</div>
             <div className="ui-form-value">
-              <select
+              <GlassSelect
+                ariaLabel={tr('importOptions.schema')}
+                triggerTestId="raw-source-schema-strategy"
                 value={props.schemaStrategy}
-                onChange={(event) =>
-                  props.setSchemaStrategy(event.target.value as 'align_by_name' | 'align_by_index')
+                onValueChange={(value) =>
+                  props.setSchemaStrategy(value as 'align_by_name' | 'align_by_index')
                 }
-                className={cellSelectClass}
-                data-testid="raw-source-schema-strategy"
-              >
-                <option value="align_by_name">{tr('importOptions.schemaName')}</option>
-                <option value="align_by_index">{tr('importOptions.schemaIndex')}</option>
-              </select>
+                options={[
+                  { value: 'align_by_name', label: tr('importOptions.schemaName') },
+                  { value: 'align_by_index', label: tr('importOptions.schemaIndex') },
+                ]}
+                triggerClassName="w-full justify-between text-text-primary"
+                contentClassName="w-[var(--radix-select-trigger-width)]"
+              />
             </div>
           </div>
           <div className="ui-form-row">
@@ -534,50 +539,62 @@ export function ImportOptionsPanel(props: {
           <div className="ui-form-row">
             <div className="ui-form-label items-center">{tr('importOptions.header')}</div>
             <div className="ui-form-value !flex-row items-stretch">
-              <select
-                value={props.folderHeaderMode}
-                onChange={(event) =>
-                  props.setFolderHeaderMode(event.target.value as 'auto' | 'manual')
-                }
-                className={cellSelectClass}
-                data-testid="raw-source-folder-header-mode"
+              <div
+                className={`ui-flush-split grid flex-1 ${
+                  props.folderHeaderMode === 'manual' ? 'grid-cols-[minmax(0,1fr)_5rem]' : ''
+                }`}
               >
-                <option value="auto">{tr('importOptions.headerAuto')}</option>
-                <option value="manual">{tr('importOptions.headerManual')}</option>
-              </select>
-              {props.folderHeaderMode === 'manual' && (
-                <div className="w-20 flex-shrink-0 border-l border-border-subtle">
-                  <input
-                    type="number"
-                    min={1}
-                    value={props.folderHeaderRow}
-                    onChange={(event) =>
-                      props.setFolderHeaderRow(Math.max(1, Number(event.target.value) || 1))
-                    }
-                    className="h-full w-full bg-transparent px-2 text-[13px] outline-none"
-                    data-testid="raw-source-folder-header-row"
-                  />
-                </div>
-              )}
+                <GlassSelect
+                  ariaLabel={tr('importOptions.header')}
+                  triggerTestId="raw-source-folder-header-mode"
+                  value={props.folderHeaderMode}
+                  onValueChange={(value) =>
+                    props.setFolderHeaderMode(value as 'auto' | 'manual')
+                  }
+                  options={[
+                    { value: 'auto', label: tr('importOptions.headerAuto') },
+                    { value: 'manual', label: tr('importOptions.headerManual') },
+                  ]}
+                  triggerClassName="w-full justify-between text-text-primary"
+                  contentClassName="w-[var(--radix-select-trigger-width)]"
+                />
+                {props.folderHeaderMode === 'manual' && (
+                  <div className="border-l border-border-subtle">
+                    <input
+                      type="number"
+                      min={1}
+                      value={props.folderHeaderRow}
+                      onChange={(event) =>
+                        props.setFolderHeaderRow(Math.max(1, Number(event.target.value) || 1))
+                      }
+                      className="h-full min-h-[35px] w-full bg-transparent px-2 text-[12.5px] outline-none hover:bg-surface-hover focus:bg-surface-hover"
+                      data-testid="raw-source-folder-header-row"
+                    />
+                  </div>
+                )}
+              </div>
             </div>
           </div>
           <div className="ui-form-row">
             <div className="ui-form-label items-center">{tr('importOptions.systemFields')}</div>
             <div className="ui-form-value">
-              <select
+              <GlassSelect
+                ariaLabel={tr('importOptions.systemFields')}
+                triggerTestId="raw-source-system-fields"
                 value={props.systemFields}
-                onChange={(event) =>
+                onValueChange={(value) =>
                   props.setSystemFields(
-                    event.target.value as 'none' | 'source_file' | 'local_agent'
+                    value as 'none' | 'source_file' | 'local_agent'
                   )
                 }
-                className={cellSelectClass}
-                data-testid="raw-source-system-fields"
-              >
-                <option value="source_file">{tr('importOptions.systemSourceFile')}</option>
-                <option value="local_agent">{tr('importOptions.systemLocalAgent')}</option>
-                <option value="none">{tr('importOptions.systemNone')}</option>
-              </select>
+                options={[
+                  { value: 'source_file', label: tr('importOptions.systemSourceFile') },
+                  { value: 'local_agent', label: tr('importOptions.systemLocalAgent') },
+                  { value: 'none', label: tr('importOptions.systemNone') },
+                ]}
+                triggerClassName="w-full justify-between text-text-primary"
+                contentClassName="w-[var(--radix-select-trigger-width)]"
+              />
             </div>
           </div>
         </>

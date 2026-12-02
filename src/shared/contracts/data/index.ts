@@ -421,8 +421,9 @@ export interface DataRawTableCloudConfig {
   dataProcessing?: DataRawTableProcessingConfig;
 }
 
-/** How folder-merge files are ordered. `locale` is the historic localeCompare behavior. */
-export type DataRawFolderSortBy = 'locale' | 'name' | 'natural' | 'mtime' | 'ctime';
+/** How folder-merge files are ordered. `locale` is the default localeCompare behavior. */
+export const RAW_FOLDER_SORT_VALUES = ['locale', 'natural', 'mtime', 'ctime'] as const;
+export type DataRawFolderSortBy = (typeof RAW_FOLDER_SORT_VALUES)[number];
 
 /** Name-align (UNION BY NAME) or Java IndexMerge (columns by position). */
 export type DataRawFolderSchemaStrategy = 'align_by_name' | 'align_by_index';

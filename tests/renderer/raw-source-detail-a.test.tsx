@@ -183,11 +183,17 @@ describe('RawSourceDetail (方案 A)', () => {
       });
     });
 
+    async function pickBuildMode(optionName: RegExp | string) {
+      const trigger = screen.getByTestId('raw-source-build-mode');
+      expect(trigger.getAttribute('role')).toBe('combobox');
+      fireEvent.keyDown(trigger, { key: 'Enter' });
+      const option = await screen.findByRole('option', { name: optionName });
+      fireEvent.click(option);
+    }
+
     it('stays on the page, shows the new options with 保存 / 取消, and 取消 restores', async () => {
       const h = renderDetail();
-      fireEvent.change(screen.getByTestId('raw-source-build-mode'), {
-        target: { value: 'excel_single' },
-      });
+      await pickBuildMode(/选择一个 Sheet，单张表|One sheet, single table/i);
       expect(screen.getByTestId('raw-source-detail')).toBeTruthy();
       expect(screen.getByTestId('raw-source-mode-change-hint').textContent).toContain('改为');
       expect(screen.queryByTestId('raw-source-detail-tables')).toBeNull();
@@ -198,8 +204,8 @@ describe('RawSourceDetail (方案 A)', () => {
       fireEvent.click(screen.getByTestId('raw-source-mode-cancel'));
       expect(screen.queryByTestId('raw-source-mode-change')).toBeNull();
       expect(screen.getByTestId('raw-source-detail-tables')).toBeTruthy();
-      expect((screen.getByTestId('raw-source-build-mode') as HTMLSelectElement).value).toBe(
-        'excel_per_sheet'
+      expect(screen.getByTestId('raw-source-build-mode').textContent).toMatch(
+        /每个 Sheet 一张表|One table per sheet/i
       );
       expect(client.rebuildRawSource).not.toHaveBeenCalled();
       expect(h.onRebuilt).not.toHaveBeenCalled();
@@ -207,10 +213,9 @@ describe('RawSourceDetail (方案 A)', () => {
 
     it('picking the original mode again also cancels', async () => {
       renderDetail();
-      const select = screen.getByTestId('raw-source-build-mode');
-      fireEvent.change(select, { target: { value: 'excel_single' } });
+      await pickBuildMode(/选择一个 Sheet，单张表|One sheet, single table/i);
       expect(screen.getByTestId('raw-source-mode-change')).toBeTruthy();
-      fireEvent.change(select, { target: { value: 'excel_per_sheet' } });
+      await pickBuildMode(/每个 Sheet 一张表|One table per sheet/i);
       expect(screen.queryByTestId('raw-source-mode-change')).toBeNull();
     });
 
@@ -218,9 +223,7 @@ describe('RawSourceDetail (方案 A)', () => {
       const result = { source: { id: 's1' }, tables: [{ id: 'n1' }], skipped: [] };
       client.rebuildRawSource.mockResolvedValue(result);
       const h = renderDetail();
-      fireEvent.change(screen.getByTestId('raw-source-build-mode'), {
-        target: { value: 'excel_single' },
-      });
+      await pickBuildMode(/选择一个 Sheet，单张表|One sheet, single table/i);
       const save = screen.getByTestId('raw-source-mode-save') as HTMLButtonElement;
       await waitFor(() => expect(save.disabled).toBe(false));
       fireEvent.click(save);
@@ -444,6 +447,9 @@ describe('RawSourceDetail (方案 A)', () => {
         { onChanged }
       );
       expect(screen.getByTestId('raw-source-folder-options')).toBeTruthy();
+      const sheetByTrigger = screen.getByTestId('raw-source-folder-sheet-by');
+      expect(sheetByTrigger.getAttribute('role')).toBe('combobox');
+      expect(sheetByTrigger.parentElement?.className).toContain('ui-flush-split');
       expect(screen.queryByTestId('raw-source-save-config')).toBeNull();
 
       fireEvent.click(screen.getByTestId('raw-source-folder-recursive'));
@@ -478,6 +484,9 @@ describe('RawSourceDetail (方案 A)', () => {
         />
       );
       expect(screen.getByTestId('raw-table-folder-options')).toBeTruthy();
+      const tableSheetByTrigger = screen.getByTestId('raw-table-folder-sheet-by');
+      expect(tableSheetByTrigger.getAttribute('role')).toBe('combobox');
+      expect(tableSheetByTrigger.parentElement?.className).toContain('ui-flush-split');
       expect(screen.getByTestId('raw-table-folder-sheet-index')).toBeTruthy();
       expect(screen.getByTestId('raw-table-folder-sheet-all-tip')).toBeTruthy();
       expect(screen.getByTestId('raw-table-folder-all-text-tip')).toBeTruthy();

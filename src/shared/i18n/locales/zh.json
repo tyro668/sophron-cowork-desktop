@@ -2435,9 +2435,8 @@
         "recursiveOff": "仅当前目录",
         "sortBy": "文件排序",
         "sort": {
-          "locale": "名称（本地规则）",
-          "name": "名称（Java 字典序）",
-          "natural": "自然序（file2 在 file10 前）",
+          "locale": "文件名（本地规则）",
+          "natural": "文件名（自然顺序）",
           "mtime": "修改时间",
           "ctime": "创建时间"
         },

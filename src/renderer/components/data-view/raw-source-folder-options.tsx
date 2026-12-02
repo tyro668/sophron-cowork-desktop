@@ -1,15 +1,22 @@
 import { Minus, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type {
-  DataRawFolderSchemaStrategy,
-  DataRawFolderSortBy,
-  DataRawSource,
-  DataRawSystemFields,
-  DataRawTableFolderConfig,
-  DataUpdateRawSourceConfigInput,
-} from '../../types';
+import {
+  RAW_FOLDER_SORT_VALUES,
+  type DataRawFolderSchemaStrategy,
+  type DataRawFolderSortBy,
+  type DataRawSource,
+  type DataRawSystemFields,
+  type DataRawTableFolderConfig,
+  type DataUpdateRawSourceConfigInput,
+} from '../../../shared/contracts';
 import { GlassSelect } from '../GlassSelect';
 import { cellInputClass, OptionLabelWithTip, Toggle } from './raw-source-wizard/shared';
+
+function resolveFolderSortBy(value: unknown): DataRawFolderSortBy {
+  return typeof value === 'string' && (RAW_FOLDER_SORT_VALUES as readonly string[]).includes(value)
+    ? (value as DataRawFolderSortBy)
+    : 'locale';
+}
 
 export interface FolderSourceOptionsDraft {
   fileRange: DataRawTableFolderConfig['fileRange'];
@@ -36,7 +43,7 @@ export function folderOptionsFromSource(source: DataRawSource): FolderSourceOpti
     sheetName: selector?.by === 'name' ? selector.name : '',
     sheetIndex: selector?.by === 'index' ? selector.index : 1,
     recursive: cfg.recursive !== false,
-    sortBy: cfg.sortBy ?? 'locale',
+    sortBy: resolveFolderSortBy(cfg.sortBy),
     schemaStrategy: cfg.schemaStrategy ?? 'align_by_name',
     sheetAll: cfg.sheetStrategy === 'all',
     headerMode: cfg.headerMode === 'manual' ? 'manual' : 'auto',
@@ -123,9 +130,10 @@ export function FolderSourceOptionsSection({
       <div className="ui-form-row !pr-0">
         <div className="ui-form-label items-center">{tr('folder.strategy')}</div>
         <div className="ui-form-value !flex-row items-stretch text-[12.5px]">
-          <div className="w-[140px] flex-none border-r border-border-subtle">
+          <div className="ui-flush-split flex w-[140px] flex-none border-r border-border-subtle">
             <GlassSelect
               ariaLabel={tr('folder.strategy')}
+              triggerTestId="raw-source-folder-sheet-by"
               value={draft.sheetBy}
               disabled={sheetDisabled}
               onValueChange={(value) =>
@@ -245,12 +253,10 @@ export function FolderSourceOptionsSection({
                 onValueChange={(value) =>
                   onChange({ ...draft, sortBy: value as DataRawFolderSortBy })
                 }
-                options={(['locale', 'name', 'natural', 'mtime', 'ctime'] as const).map(
-                  (value) => ({
-                    value,
-                    label: tr(`importOptions.sort.${value}`),
-                  })
-                )}
+                options={RAW_FOLDER_SORT_VALUES.map((value) => ({
+                  value,
+                  label: tr(`importOptions.sort.${value}`),
+                }))}
                 triggerClassName="w-full justify-between text-text-primary disabled:opacity-60"
                 contentClassName="w-[var(--radix-select-trigger-width)]"
               />

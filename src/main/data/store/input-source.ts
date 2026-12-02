@@ -25,7 +25,7 @@ import type {
 } from '../../../shared/contracts';
 import { isDataFieldType, type DataFieldType } from '../../../shared/data-field-types';
 import { decryptOfficeFile } from '../../local-agent/excel/office-crypto';
-import { javaCompare, naturalOrderCompare } from '../../local-agent/excel/natural-order';
+import { naturalOrderCompare } from '../../local-agent/excel/natural-order';
 import { isRecord, quoteIdentifier, stringArray } from '../operators';
 
 /** 本地宝兼容系统列，与 `SYSTEM_FIELD_NAMES.zh` 一致。 */
@@ -355,7 +355,7 @@ export function normalizeSchemaStrategy(value: unknown): DataRawFolderSchemaStra
 }
 
 export function normalizeSortBy(value: unknown): DataRawFolderSortBy {
-  if (value === 'name' || value === 'natural' || value === 'mtime' || value === 'ctime') {
+  if (value === 'natural' || value === 'mtime' || value === 'ctime') {
     return value;
   }
   return 'locale';
@@ -922,11 +922,12 @@ export function sortImportableFiles(files: string[], sortBy: DataRawFolderSortBy
     return { filePath, name, mtime, ctime };
   });
   decorated.sort((a, b) => {
+    const fallbackByLocale = () =>
+      a.name.localeCompare(b.name) || a.filePath.localeCompare(b.filePath);
     if (sortBy === 'natural') return naturalOrderCompare(a.filePath, b.filePath);
-    if (sortBy === 'name') return javaCompare(a.filePath, b.filePath);
-    if (sortBy === 'mtime') return a.mtime - b.mtime || javaCompare(a.filePath, b.filePath);
-    if (sortBy === 'ctime') return a.ctime - b.ctime || javaCompare(a.filePath, b.filePath);
-    return a.name.localeCompare(b.name) || a.filePath.localeCompare(b.filePath);
+    if (sortBy === 'mtime') return a.mtime - b.mtime || fallbackByLocale();
+    if (sortBy === 'ctime') return a.ctime - b.ctime || fallbackByLocale();
+    return fallbackByLocale();
   });
   return decorated.map((item) => item.filePath);
 }

@@ -48,7 +48,7 @@ describe('listImportableFiles', () => {
     writeCsv(path.join(root, 'file2.csv'), [['a'], ['2']]);
     writeCsv(path.join(root, 'sub', 'nested.csv'), [['a'], ['3']]);
 
-    const shallow = listImportableFiles(root, 'excel_csv', { recursive: false, sortBy: 'name' });
+    const shallow = listImportableFiles(root, 'excel_csv', { recursive: false, sortBy: 'locale' });
     expect(shallow.map((p) => path.basename(p))).toEqual(['file10.csv', 'file2.csv']);
 
     const nested = listImportableFiles(root, 'excel_csv', { recursive: true, sortBy: 'natural' });
@@ -144,6 +144,11 @@ describe('sortByFromStrategy / planAutoTableImports', () => {
       }),
     ]);
     expect(sortByFromStrategy(TableSourceStrategy.APPEND_BY_MODIFY_TIME)).toBe('mtime');
+    expect(sortByFromStrategy(TableSourceStrategy.APPEND_BY_CREATE_TIME)).toBe('ctime');
+    expect(sortByFromStrategy(TableSourceStrategy.APPEND_BY_NATURAL_ORDER_FILE_NAME)).toBe(
+      'natural'
+    );
+    expect(sortByFromStrategy(TableSourceStrategy.APPEND_BY_FILE_NAME)).toBe('locale');
   });
 });
 
