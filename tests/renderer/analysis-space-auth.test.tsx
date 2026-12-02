@@ -12,6 +12,7 @@ vi.mock('../../src/renderer/components/data-view/raw-tables', () => ({
 const listCloudSpaces = vi.fn();
 const listCloudProjects = vi.fn();
 const listCloudTables = vi.fn();
+const searchCloudTables = vi.fn();
 const listCloudDriveFiles = vi.fn();
 
 beforeEach(() => {
@@ -23,12 +24,25 @@ beforeEach(() => {
     desktopAuthStatus: { authenticated: false, updatedAt: 1 },
   });
   (window as { electronAPI?: unknown }).electronAPI = {
-    data: { listCloudSpaces, listCloudProjects, listCloudTables, listCloudDriveFiles },
+    data: {
+      listCloudSpaces,
+      listCloudProjects,
+      listCloudTables,
+      searchCloudTables,
+      listCloudDriveFiles,
+    },
     auth: { login: vi.fn() },
   };
   listCloudSpaces.mockResolvedValue({ spaces: [{ spaceId: 's1', spaceName: 'Private space' }] });
   listCloudProjects.mockResolvedValue({ projects: [] });
   listCloudTables.mockResolvedValue({
+    tables: [],
+    page: 1,
+    pageSize: 10,
+    total: 0,
+    hasMore: false,
+  });
+  searchCloudTables.mockResolvedValue({
     tables: [],
     page: 1,
     pageSize: 10,
@@ -248,5 +262,102 @@ describe('cloud analysis account gate', () => {
     expect(listShell.querySelector('table')?.className).toContain('data-list-table-fill');
     expect(screen.getByTestId('data-list-filler')).toBeTruthy();
     expect(screen.getByText('月度销售表')).toBeTruthy();
+  });
+
+  it('renders a search row in the left sidebar header and searches tables globally or within the selected project', async () => {
+    listCloudProjects.mockResolvedValue({
+      projects: [
+        { projectId: 'p1', projectName: '经营分析项目' },
+        { projectId: 'p2', projectName: '财务项目' },
+      ],
+    });
+    const allTables = [
+      {
+        tableId: 't1',
+        tableName: '月度销售表',
+        spaceId: 's1',
+        projectId: 'p1',
+        kind: 'analysis' as const,
+        rowCount: 120,
+        updatedAt: '2026-01-01T00:00:00Z',
+      },
+      {
+        tableId: 't2',
+        tableName: '库存明细表',
+        spaceId: 's1',
+        projectId: 'p1',
+        kind: 'base' as const,
+        rowCount: 80,
+        updatedAt: '2026-01-02T00:00:00Z',
+      },
+    ];
+    const filterByKeyword = async (payload: { keyword?: string }) => {
+      const keyword = (payload.keyword ?? '').trim().toLowerCase();
+      const matched = keyword
+        ? allTables.filter((tb) => tb.tableName.toLowerCase().includes(keyword))
+        : allTables;
+      return {
+        tables: matched,
+        page: 1,
+        pageSize: 10,
+        total: matched.length,
+        hasMore: false,
+      };
+    };
+    listCloudTables.mockImplementation(filterByKeyword);
+    searchCloudTables.mockImplementation(filterByKeyword);
+
+    signIn();
+    render(<CloudSpacePanel initialArea="analysis_space" />);
+
+    await screen.findByText('Private space');
+    const sidebar = screen.getByTestId('analysis-space-tree');
+    const searchInput = screen.getByTestId('analysis-space-table-search') as HTMLInputElement;
+    expect(sidebar.contains(searchInput)).toBe(true);
+    expect(searchInput.placeholder).toBe(i18n.t('analysisSpace.searchTablesPlaceholder'));
+
+    // Global table search before any project is selected
+    fireEvent.change(searchInput, { target: { value: '月度' } });
+    await waitFor(() =>
+      expect(searchCloudTables).toHaveBeenCalledWith(
+        expect.objectContaining({
+          keyword: '月度',
+          matchField: 'table',
+        })
+      )
+    );
+    await screen.findByText('月度销售表');
+    expect(screen.queryByText('库存明细表')).toBeNull();
+
+    // Clearing global search returns to the project locator empty state
+    fireEvent.change(searchInput, { target: { value: '' } });
+    await screen.findByText(i18n.t('analysisSpace.locateTitle'));
+
+    // Selecting a project and searching filters project tables via listCloudTables
+    fireEvent.click(screen.getByText('Private space'));
+    fireEvent.click(await screen.findByText('经营分析项目'));
+
+    await screen.findByText('月度销售表');
+    expect(screen.getByText('库存明细表')).toBeTruthy();
+
+    fireEvent.change(searchInput, { target: { value: '库存' } });
+    await waitFor(() =>
+      expect(listCloudTables).toHaveBeenCalledWith(
+        expect.objectContaining({
+          spaceId: 's1',
+          projectId: 'p1',
+          keyword: '库存',
+        })
+      )
+    );
+    await waitFor(() => expect(screen.queryByText('月度销售表')).toBeNull());
+    expect(screen.getByText('库存明细表')).toBeTruthy();
+
+    fireEvent.change(searchInput, { target: { value: '不存在的表' } });
+    await screen.findByText(i18n.t('analysisSpace.noMatchingTables'));
+
+    fireEvent.change(searchInput, { target: { value: '' } });
+    await screen.findByText('月度销售表');
+    expect(screen.getByText('库存明细表')).toBeTruthy();
   });
 });

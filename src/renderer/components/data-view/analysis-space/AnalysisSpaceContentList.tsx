@@ -75,6 +75,7 @@ interface AnalysisSpaceContentListProps {
   showTableLocator: boolean;
   showFileLocator: boolean;
   tables: PersonalAnalysisTable[];
+  tableSearchQuery: string;
   tablePageInfo: PagedPageInfo;
   loadingTables: boolean;
   loadingMoreTables: boolean;
@@ -118,6 +119,7 @@ export function AnalysisSpaceContentList({
   showTableLocator,
   showFileLocator,
   tables,
+  tableSearchQuery,
   tablePageInfo,
   loadingTables,
   loadingMoreTables,
@@ -226,7 +228,7 @@ export function AnalysisSpaceContentList({
             </div>
           )}
         </div>
-        {selectedProject && (
+        {!showListLocator && (
           <div className="flex flex-shrink-0 items-stretch">
             <HeaderAction
               testId="analysis-space-preview"
@@ -428,7 +430,13 @@ export function AnalysisSpaceContentList({
             ) : loadingTables ? (
               <LoadingState label={t('analysisSpace.loadingTables')} />
             ) : tables.length === 0 ? (
-              <EmptyState label={t('analysisSpace.noTables')} />
+              <EmptyState
+                label={t(
+                  tableSearchQuery.trim()
+                    ? 'analysisSpace.noMatchingTables'
+                    : 'analysisSpace.noTables'
+                )}
+              />
             ) : (
               <DataListTable
                 testId="cloud-table-list-table"
@@ -533,25 +541,27 @@ export function AnalysisSpaceContentList({
             )}
           </div>
           <div className="flex h-12 flex-shrink-0 items-stretch border-t border-border-subtle bg-surface">
-            {(['tables', 'files'] as const).map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => onListTabChange(tab)}
-                title={t(tab === 'tables' ? 'analysisSpace.tablesTab' : 'analysisSpace.filesTab')}
-                data-fixed-tab
-                className={`relative flex h-full items-center border-r border-border-subtle text-xs font-medium transition-colors ${fixedTabWidthClass} ${
-                  listTab === tab
-                    ? 'bg-accent-muted text-accent'
-                    : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
-                }`}
-              >
-                {listTab === tab && <span className="absolute inset-x-0 top-0 h-0.5 bg-accent" />}
-                <span className="truncate">
-                  {t(tab === 'tables' ? 'analysisSpace.tablesTab' : 'analysisSpace.filesTab')}
-                </span>
-              </button>
-            ))}
+            {(selectedProject ? (['tables', 'files'] as const) : (['tables'] as const)).map(
+              (tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => onListTabChange(tab)}
+                  title={t(tab === 'tables' ? 'analysisSpace.tablesTab' : 'analysisSpace.filesTab')}
+                  data-fixed-tab
+                  className={`relative flex h-full items-center border-r border-border-subtle text-xs font-medium transition-colors ${fixedTabWidthClass} ${
+                    listTab === tab
+                      ? 'bg-accent-muted text-accent'
+                      : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
+                  }`}
+                >
+                  {listTab === tab && <span className="absolute inset-x-0 top-0 h-0.5 bg-accent" />}
+                  <span className="truncate">
+                    {t(tab === 'tables' ? 'analysisSpace.tablesTab' : 'analysisSpace.filesTab')}
+                  </span>
+                </button>
+              )
+            )}
           </div>
         </>
       )}

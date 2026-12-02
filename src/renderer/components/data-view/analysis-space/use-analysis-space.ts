@@ -25,6 +25,7 @@ import {
   CLOUD_TABLE_PAGE_SIZE,
   EMPTY_TABLE_PAGE_INFO,
   PROJECT_CACHE_KEYWORD_PROBE,
+  TABLE_SEARCH_DEBOUNCE_MS,
   isResourceNotFoundError,
   type AnalysisSpaceConnection,
   type AnalysisSpaceFocusTarget,
@@ -65,6 +66,7 @@ export function useAnalysisSpace({
   const [selectedProject, setSelectedProject] = useState<SelectedProject | null>(null);
   const [listTab, setListTab] = useState<ListTab>('tables');
   const [tables, setTables] = useState<PersonalAnalysisTable[]>([]);
+  const [tableSearchQuery, setTableSearchQuery] = useState('');
   const [tableLookupStarted, setTableLookupStarted] = useState(false);
   const [driveFiles, setDriveFiles] = useState<PersonalAnalysisDriveFile[]>([]);
   const [driveFileLookupStarted, setDriveFileLookupStarted] = useState(false);
@@ -98,6 +100,8 @@ export function useAnalysisSpace({
   const selectedProjectRef = useRef<SelectedProject | null>(null);
   const expandedSpaceIdsRef = useRef<string[]>([]);
   const tableLookupStartedRef = useRef(false);
+  const tableSearchQueryRef = useRef('');
+  const tableSearchTimerRef = useRef<number | null>(null);
   const driveFileLookupStartedRef = useRef(false);
   const tablesRef = useRef<PersonalAnalysisTable[]>([]);
   const driveFilesRef = useRef<PersonalAnalysisDriveFile[]>([]);
@@ -313,11 +317,21 @@ export function useAnalysisSpace({
     [clearFileResults]
   );
 
+  const clearTableSearchTimer = useCallback(() => {
+    if (tableSearchTimerRef.current !== null) {
+      window.clearTimeout(tableSearchTimerRef.current);
+      tableSearchTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => () => clearTableSearchTimer(), [clearTableSearchTimer]);
+
   const getProjectListCacheKey = useCallback(
     (
       target: SelectedProject,
       connection: AnalysisSpaceConnection = connectionPayload,
-      kind: 'tables' | 'files' = 'tables'
+      kind: 'tables' | 'files' = 'tables',
+      keyword = ''
     ) =>
       [
         usesDesktopAuthConnection ? 'account' : 'api-key',
@@ -326,6 +340,7 @@ export function useAnalysisSpace({
         target.spaceId,
         target.projectId,
         kind,
+        keyword.trim().toLowerCase(),
         CLOUD_TABLE_PAGE_SIZE,
       ].join(':'),
     [connectionPayload, storedConnection.updatedAt, usesDesktopAuthConnection]
@@ -431,13 +446,67 @@ export function useAnalysisSpace({
     [applyDriveFiles, clearFileResults]
   );
 
+  const getGlobalTableCacheKey = useCallback(
+    (connection: AnalysisSpaceConnection = connectionPayload, keyword = '') =>
+      [
+        usesDesktopAuthConnection ? 'account' : 'api-key',
+        connection.apiOrigin || '',
+        storedConnection.updatedAt ?? '',
+        'global',
+        keyword.trim().toLowerCase(),
+        CLOUD_TABLE_PAGE_SIZE,
+      ].join(':'),
+    [connectionPayload, storedConnection.updatedAt, usesDesktopAuthConnection]
+  );
+
+  const searchGlobalTables = useCallback(
+    async (
+      connection: AnalysisSpaceConnection = connectionPayload,
+      options: TableQueryOptions = {}
+    ) => {
+      const keyword = (options.keyword ?? tableSearchQueryRef.current).trim();
+      if (!keyword || !dataClient.has('searchCloudTables')) return;
+      const cacheKey = getGlobalTableCacheKey(connection, keyword);
+      await runPagedQuery({
+        lane: tableLane,
+        cacheKey,
+        options,
+        fetchItems: async ({ page }) => {
+          const result = await dataClient.searchCloudTables({
+            ...connection,
+            keyword,
+            matchField: 'table',
+            page,
+            pageSize: CLOUD_TABLE_PAGE_SIZE,
+            sortBy: 'updatedAt',
+            sortOrder: 'desc',
+          });
+          return {
+            items: result.tables,
+            page: result.page,
+            pageSize: result.pageSize,
+            total: result.total,
+            hasMore: result.hasMore,
+          };
+        },
+        onResourceNotFound: () => {
+          tableLookupStartedRef.current = false;
+          setTableLookupStarted(false);
+          clearTableResults();
+        },
+      });
+    },
+    [clearTableResults, connectionPayload, getGlobalTableCacheKey, runPagedQuery, tableLane]
+  );
+
   const loadTables = useCallback(
     async (
       target: SelectedProject,
       connection: AnalysisSpaceConnection = connectionPayload,
       options: TableQueryOptions = {}
     ) => {
-      const cacheKey = getProjectListCacheKey(target, connection, 'tables');
+      const keyword = (options.keyword ?? tableSearchQueryRef.current).trim();
+      const cacheKey = getProjectListCacheKey(target, connection, 'tables', keyword);
       await runPagedQuery({
         lane: tableLane,
         cacheKey,
@@ -447,7 +516,7 @@ export function useAnalysisSpace({
             ...connection,
             spaceId: target.spaceId,
             projectId: target.projectId,
-            keyword: '',
+            keyword,
             page,
             pageSize: CLOUD_TABLE_PAGE_SIZE,
             sortBy: 'updatedAt',
@@ -664,6 +733,15 @@ export function useAnalysisSpace({
             void loadTables(preservedSelectedProject, connection, {
               forceRefresh: true,
             });
+          } else if (
+            viewSnapshot.tableLookupStarted &&
+            !preservedSelectedProject &&
+            tableSearchQueryRef.current.trim()
+          ) {
+            void searchGlobalTables(connection, {
+              forceRefresh: true,
+              keyword: tableSearchQueryRef.current,
+            });
           }
           if (viewSnapshot.driveFileLookupStarted && preservedSelectedProject) {
             void loadDriveFiles(preservedSelectedProject, connection, {
@@ -699,12 +777,16 @@ export function useAnalysisSpace({
       loadTables,
       resetFileResults,
       resetTableResults,
+      searchGlobalTables,
       setNotice,
       t,
     ]
   );
 
   const resetConnectionState = useCallback(() => {
+    clearTableSearchTimer();
+    tableSearchQueryRef.current = '';
+    setTableSearchQuery('');
     setSpaces([]);
     setProjectsBySpace({});
     setExpandedSpaceIds([]);
@@ -715,7 +797,7 @@ export function useAnalysisSpace({
     setDriveFileLookupStarted(false);
     resetTableResults({ cancelRequests: true });
     resetFileResults({ cancelRequests: true });
-  }, [resetFileResults, resetTableResults]);
+  }, [clearTableSearchTimer, resetFileResults, resetTableResults]);
 
   useEffect(() => {
     previewRequestSeq.current += 1;
@@ -762,6 +844,10 @@ export function useAnalysisSpace({
 
   const selectProject = useCallback(
     (target: SelectedProject) => {
+      clearTableSearchTimer();
+      if (tableSearchQueryRef.current.trim()) {
+        setListTab('tables');
+      }
       setSelectedProject(target);
       setFocusedTableId(null);
       setSelectedTableIds([]);
@@ -770,16 +856,26 @@ export function useAnalysisSpace({
       resetFileResults({ cancelRequests: true });
       setTableLookupStarted(true);
       setDriveFileLookupStarted(true);
-      void loadTables(target, connectionPayload);
+      void loadTables(target, connectionPayload, { keyword: tableSearchQueryRef.current });
       void loadDriveFiles(target, connectionPayload);
     },
-    [connectionPayload, loadDriveFiles, loadTables, resetFileResults, resetTableResults]
+    [
+      clearTableSearchTimer,
+      connectionPayload,
+      loadDriveFiles,
+      loadTables,
+      resetFileResults,
+      resetTableResults,
+    ]
   );
 
   useEffect(() => {
     if (!focusTarget || focusTarget.nonce === handledFocusNonce.current) return;
     handledFocusNonce.current = focusTarget.nonce;
     onFocusActivated?.();
+    clearTableSearchTimer();
+    tableSearchQueryRef.current = '';
+    setTableSearchQuery('');
     const target = { spaceId: focusTarget.spaceId, projectId: focusTarget.projectId };
     setExpandedSpaceIds((current) =>
       current.includes(target.spaceId) ? current : [...current, target.spaceId]
@@ -792,11 +888,12 @@ export function useAnalysisSpace({
     resetTableResults({ cancelRequests: true });
     resetFileResults({ cancelRequests: true });
     setTableLookupStarted(true);
-    void loadTables(target, connectionPayload);
+    void loadTables(target, connectionPayload, { keyword: '' });
     setFocusedTableId(focusTarget.tableId);
   }, [
     focusTarget,
     onFocusActivated,
+    clearTableSearchTimer,
     connectionPayload,
     loadProjectsForSpace,
     loadTables,
@@ -831,12 +928,18 @@ export function useAnalysisSpace({
   );
 
   const startProjectLookup = useCallback(() => {
+    clearTableSearchTimer();
     setTableLookupStarted(true);
     setDriveFileLookupStarted(true);
-  }, []);
+    const target = selectedProjectRef.current;
+    if (!target || !connectionPayload.apiOrigin) return;
+    void loadTables(target, connectionPayload, { keyword: tableSearchQueryRef.current });
+    void loadDriveFiles(target, connectionPayload);
+  }, [clearTableSearchTimer, connectionPayload, loadDriveFiles, loadTables]);
 
   const refreshProjectTables = useCallback(
     (target: SelectedProject) => {
+      clearTableSearchTimer();
       const isActiveProject =
         selectedProjectRef.current?.spaceId === target.spaceId &&
         selectedProjectRef.current?.projectId === target.projectId;
@@ -844,10 +947,15 @@ export function useAnalysisSpace({
       if (isActiveProject) {
         setTableLookupStarted(true);
         setDriveFileLookupStarted(true);
-        void loadTables(target, connectionPayload, { forceRefresh: true });
+        void loadTables(target, connectionPayload, {
+          forceRefresh: true,
+          keyword: tableSearchQueryRef.current,
+        });
         void loadDriveFiles(target, connectionPayload, { forceRefresh: true });
         return;
       }
+      tableSearchQueryRef.current = '';
+      setTableSearchQuery('');
       setSelectedProject(target);
       setSelectedTableIds([]);
       setSelectedFileIds([]);
@@ -855,8 +963,11 @@ export function useAnalysisSpace({
       resetFileResults({ cancelRequests: true });
       setTableLookupStarted(true);
       setDriveFileLookupStarted(true);
+      void loadTables(target, connectionPayload, { forceRefresh: true, keyword: '' });
+      void loadDriveFiles(target, connectionPayload, { forceRefresh: true });
     },
     [
+      clearTableSearchTimer,
       connectionPayload,
       evictProjectListCaches,
       loadDriveFiles,
@@ -866,40 +977,78 @@ export function useAnalysisSpace({
     ]
   );
 
-  useEffect(() => {
-    if (!tableLookupStarted || !selectedProject) return;
-    if (!connectionPayload.apiOrigin) return;
+  const handleTableSearchChange = useCallback(
+    (nextQuery: string) => {
+      clearTableSearchTimer();
+      tableSearchQueryRef.current = nextQuery;
+      setTableSearchQuery(nextQuery);
+      setFocusedTableId(null);
+      setSelectedTableIds([]);
+      tableRequestSeq.current += 1;
 
-    const timeout = window.setTimeout(() => {
-      void loadTables(selectedProject, connectionPayload);
-    }, 250);
+      if (!connectionPayload.apiOrigin) return;
+      const trimmed = nextQuery.trim();
+      const target = selectedProjectRef.current;
 
-    return () => window.clearTimeout(timeout);
-  }, [connectionPayload, loadTables, selectedProject, tableLookupStarted]);
+      if (!trimmed) {
+        if (target && tableLookupStartedRef.current) {
+          void loadTables(target, connectionPayload, { keyword: '' });
+        } else if (!target) {
+          tableLookupStartedRef.current = false;
+          setTableLookupStarted(false);
+          resetTableResults({ cancelRequests: true });
+        }
+        return;
+      }
 
-  useEffect(() => {
-    if (!driveFileLookupStarted || !selectedProject) return;
-    if (!connectionPayload.apiOrigin) return;
+      setListTab('tables');
 
-    const timeout = window.setTimeout(() => {
-      void loadDriveFiles(selectedProject, connectionPayload);
-    }, 250);
+      if (!target) {
+        if (!dataClient.has('searchCloudTables')) return;
+        tableLookupStartedRef.current = true;
+        setTableLookupStarted(true);
+      } else if (!tableLookupStartedRef.current) {
+        tableLookupStartedRef.current = true;
+        setTableLookupStarted(true);
+      }
 
-    return () => window.clearTimeout(timeout);
-  }, [connectionPayload, driveFileLookupStarted, loadDriveFiles, selectedProject]);
+      tableSearchTimerRef.current = window.setTimeout(() => {
+        tableSearchTimerRef.current = null;
+        if (!connectionPayload.apiOrigin) return;
+        const activeTarget = selectedProjectRef.current;
+        if (activeTarget) {
+          void loadTables(activeTarget, connectionPayload, { keyword: nextQuery });
+        } else {
+          void searchGlobalTables(connectionPayload, { keyword: nextQuery });
+        }
+      }, TABLE_SEARCH_DEBOUNCE_MS);
+    },
+    [clearTableSearchTimer, connectionPayload, loadTables, resetTableResults, searchGlobalTables]
+  );
 
   const loadMoreTables = useCallback(() => {
     if (loadingTables || loadingMoreTables || !tablePageInfo.hasMore) return;
-    if (!selectedProject) return;
-    void loadTables(selectedProject, connectionPayload, {
-      append: true,
-      page: tablePageInfo.page + 1,
-    });
+    if (selectedProject) {
+      void loadTables(selectedProject, connectionPayload, {
+        append: true,
+        page: tablePageInfo.page + 1,
+        keyword: tableSearchQueryRef.current,
+      });
+      return;
+    }
+    if (tableSearchQueryRef.current.trim()) {
+      void searchGlobalTables(connectionPayload, {
+        append: true,
+        page: tablePageInfo.page + 1,
+        keyword: tableSearchQueryRef.current,
+      });
+    }
   }, [
     connectionPayload,
     loadTables,
     loadingMoreTables,
     loadingTables,
+    searchGlobalTables,
     selectedProject,
     tablePageInfo.hasMore,
     tablePageInfo.page,
@@ -1202,7 +1351,9 @@ export function useAnalysisSpace({
     [batchSelectMode]
   );
 
-  const showTableLocator = !selectedProject || !tableLookupStarted;
+  const hasGlobalTableSearch =
+    !selectedProject && Boolean(tableSearchQuery.trim()) && tableLookupStarted;
+  const showTableLocator = (!selectedProject && !hasGlobalTableSearch) || !tableLookupStarted;
   const showFileLocator = !selectedProject || !driveFileLookupStarted;
   const showListLocator = showTableLocator && showFileLocator;
 
@@ -1249,6 +1400,7 @@ export function useAnalysisSpace({
     listTab,
     setListTab,
     tables,
+    tableSearchQuery,
     tablePageInfo,
     loadingTables,
     loadingMoreTables,
@@ -1281,6 +1433,7 @@ export function useAnalysisSpace({
     selectProject,
     refreshProjectTables,
     startProjectLookup,
+    handleTableSearchChange,
     loadMoreTables,
     loadMoreFiles,
     toggleBatchSelectMode,

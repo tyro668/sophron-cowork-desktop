@@ -43,6 +43,7 @@ export interface NoticeState {
 
 export const CLOUD_TABLE_PAGE_SIZE = 10;
 export const CLOUD_PREVIEW_PAGE_SIZE = 20;
+export const TABLE_SEARCH_DEBOUNCE_MS = 250;
 export const PROJECT_CACHE_KEYWORD_PROBE = '\u0000cache-probe\u0000';
 
 export type ListTab = 'tables' | 'files';
@@ -84,6 +85,7 @@ export interface PagedLane<T> {
 
 export interface TableQueryOptions {
   forceRefresh?: boolean;
+  keyword?: string;
   page?: number;
   append?: boolean;
 }

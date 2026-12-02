@@ -14,7 +14,7 @@ import { useTranslation } from 'react-i18next';
 import type { PersonalAnalysisProject, PersonalAnalysisSpace } from '../../../types';
 import { GlassDropdownMenu, GlassMenuItem } from '../../GlassDropdownMenu';
 import { Badge } from '../../ui/badge';
-import { fixedTabGroupWidth } from '../shared';
+import { DataTableSearch, fixedTabGroupWidth, flatToolbarRowClass } from '../shared';
 import type { SelectedProject } from './helpers';
 
 interface AnalysisSpaceSidebarProps {
@@ -25,9 +25,11 @@ interface AnalysisSpaceSidebarProps {
   expandedSpaceIds: string[];
   loadingProjectsBySpace: Record<string, boolean>;
   selectedProject: SelectedProject | null;
+  tableSearchQuery: string;
   loadingTables: boolean;
   loadingDriveFiles: boolean;
   onBackToRoot: () => void;
+  onTableSearchChange: (value: string) => void;
   onRefreshCatalog: () => void;
   onOpenSettings: () => void;
   onToggleSpace: (spaceId: string) => void;
@@ -43,9 +45,11 @@ export function AnalysisSpaceSidebar({
   expandedSpaceIds,
   loadingProjectsBySpace,
   selectedProject,
+  tableSearchQuery,
   loadingTables,
   loadingDriveFiles,
   onBackToRoot,
+  onTableSearchChange,
   onRefreshCatalog,
   onOpenSettings,
   onToggleSpace,
@@ -129,6 +133,17 @@ export function AnalysisSpaceSidebar({
           </GlassMenuItem>
         </GlassDropdownMenu>
       </div>
+
+      <div className={flatToolbarRowClass} data-testid="analysis-space-table-search-row">
+        <DataTableSearch
+          value={tableSearchQuery}
+          onChange={onTableSearchChange}
+          placeholder={t('analysisSpace.searchTablesPlaceholder')}
+          className="min-w-0 border-l-0"
+          testId="analysis-space-table-search"
+        />
+      </div>
+
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
         {spaces.length === 0 && !loadingCatalog ? (
           <div className="px-2 py-6 text-[13px] text-text-muted">

@@ -1104,3 +1104,77 @@ describe('云数据源状态徽标', () => {
     expect(api.connect).not.toHaveBeenCalled();
   });
 });
+
+describe('云数据源：表搜索框过滤逻辑', () => {
+  it('filters tables across groups, auto-expands matched groups, and restores collapsed state when cleared', async () => {
+    state = makeState({
+      groups: [
+        group,
+        {
+          id: 'g2',
+          sourceName: '财务组',
+          tables: [
+            {
+              reportName: '预算汇总',
+              kind: 'result',
+              tableId: 'out-1',
+              displayName: '年度预算明细',
+              status: 'ok',
+              nameConfirmed: true,
+              rowCount: 20,
+              columnCount: 4,
+            },
+            {
+              reportName: '进阶加工测试',
+              kind: 'raw',
+              tableId: 'raw-2',
+              displayName: '进阶加工测试',
+              status: 'ok',
+              nameConfirmed: true,
+              rowCount: 15,
+              columnCount: 3,
+            },
+          ],
+          entries: [],
+          entriesStatus: 'ready',
+        },
+      ],
+    });
+
+    render(<CloudSpacePanel initialArea="cloud_datasource" />);
+    const searchInput = (await screen.findByTestId(
+      'cloud-datasource-table-search'
+    )) as HTMLInputElement;
+    expect(searchInput.placeholder).toBe(t('cloudDatasource.ds.searchTablesPlaceholder'));
+
+    // Groups start collapsed by default
+    expect(screen.getByText('本地文件')).toBeTruthy();
+    expect(screen.getByText('财务组')).toBeTruthy();
+    expect(screen.queryByText('销售合并')).toBeNull();
+    expect(screen.queryByText('预算汇总')).toBeNull();
+
+    // Searching by reportName auto-expands only matching group and shows matched table
+    fireEvent.change(searchInput, { target: { value: '进阶' } });
+    expect(screen.queryByText('本地文件')).toBeNull();
+    expect(screen.getByText('财务组')).toBeTruthy();
+    expect(screen.getByText('进阶加工测试')).toBeTruthy();
+    expect(screen.queryByText('预算汇总')).toBeNull();
+
+    // Searching by source displayName also matches
+    fireEvent.change(searchInput, { target: { value: '销售原始表' } });
+    expect(screen.getByText('本地文件')).toBeTruthy();
+    expect(screen.getByText('销售合并')).toBeTruthy();
+    expect(screen.queryByText('财务组')).toBeNull();
+
+    // Unmatched query shows empty search state
+    fireEvent.change(searchInput, { target: { value: '不存在的表' } });
+    expect(screen.getByText(t('cloudDatasource.ds.noMatchingTables'))).toBeTruthy();
+
+    // Clearing restores both groups in their collapsed state
+    fireEvent.change(searchInput, { target: { value: '' } });
+    expect(screen.getByText('本地文件')).toBeTruthy();
+    expect(screen.getByText('财务组')).toBeTruthy();
+    expect(screen.queryByText('销售合并')).toBeNull();
+    expect(screen.queryByText('预算汇总')).toBeNull();
+  });
+});

@@ -21,7 +21,7 @@ import {
   GlassMenuSub,
 } from '../GlassDropdownMenu';
 import { GlassSelect } from '../GlassSelect';
-import { Button, Input } from '../ui';
+import { Button, Input, cn } from '../ui';
 
 export { getVisiblePageNumbers } from '../../utils/pagination';
 export * from './data-view-styles';
@@ -83,21 +83,27 @@ export function DataTableSearch({
   value,
   placeholder,
   disabled,
+  className,
+  testId,
   onChange,
 }: {
   value: string;
   placeholder: string;
   disabled?: boolean;
+  className?: string;
+  testId?: string;
   onChange: (value: string) => void;
 }) {
   return (
-    <div className="relative min-w-[12rem] flex-1 border-l border-border-subtle">
-      <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted" />
+    <div className={cn('relative min-w-[12rem] flex-1 border-l border-border-subtle', className)}>
+      <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted" />
       <Input
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
+        aria-label={placeholder}
         disabled={disabled}
+        data-testid={testId}
         className="h-full rounded-none border-0 bg-transparent pl-8 pr-3 text-xs font-medium text-text-secondary shadow-none focus:ring-0 focus-visible:ring-0"
       />
     </div>

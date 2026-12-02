@@ -21,13 +21,19 @@ import type {
   CloudDatasourceGroup,
   CloudDatasourceRefStatus,
   CloudDatasourceState,
+  CloudDatasourceTableRef,
 } from '../../../../shared/contracts';
 import { isCloudDatasourceRefNameConfirmed } from '../../../../shared/contracts';
 import { cloudDatasourceClient } from '../../../features/cloud-datasource/api/cloud-datasource-client';
 import { isLiveStatus } from '../../../features/cloud-datasource/hooks/use-cloud-datasource';
 import { GlassDropdownMenu, GlassMenuItem, GlassMenuSeparator } from '../../GlassDropdownMenu';
 import { Badge, cn } from '../../ui';
-import { fixedTabGroupWidth } from '../shared';
+import {
+  DataTableSearch,
+  fixedTabGroupWidth,
+  flatToolbarRowClass,
+  isMatchingSearchText,
+} from '../shared';
 import type { CloudDatasourceRun, CloudDatasourceSelection } from './cloud-datasource-forms';
 
 function statusLabel(t: (key: string) => string, status: CloudDatasourceRefStatus) {
@@ -45,14 +51,46 @@ function statusTone(status: CloudDatasourceRefStatus): 'success' | 'error' | 'wa
   return 'default';
 }
 
+function getGroupTableCount(group: CloudDatasourceGroup): number {
+  return group.entries.length > 0 ? group.entries.length : group.tables.length;
+}
+
+function isMatchingDatasourceTable(table: CloudDatasourceTableRef, query: string): boolean {
+  return (
+    isMatchingSearchText(table.reportName, query) ||
+    Boolean(table.displayName && isMatchingSearchText(table.displayName, query))
+  );
+}
+
+function filterDatasourceGroupsByTableQuery(
+  groups: CloudDatasourceGroup[],
+  query: string
+): Array<{ group: CloudDatasourceGroup; tables: CloudDatasourceTableRef[]; count: number }> {
+  if (!query.trim()) {
+    return groups.map((group) => ({
+      group,
+      tables: group.tables,
+      count: getGroupTableCount(group),
+    }));
+  }
+  return groups
+    .map((group) => {
+      const tables = group.tables.filter((table) => isMatchingDatasourceTable(table, query));
+      return { group, tables, count: tables.length };
+    })
+    .filter((entry) => entry.tables.length > 0);
+}
+
 export function CloudDatasourceSidebar({
   state,
   busy,
   run,
   selection,
+  searchQuery,
   collapsedGroups,
   statusBadge,
   onBackToRoot,
+  onSearchChange,
   onAddGroup,
   onToggleGroup,
   onSelectGroup,
@@ -64,9 +102,11 @@ export function CloudDatasourceSidebar({
   busy: string | null;
   run: CloudDatasourceRun;
   selection: CloudDatasourceSelection;
+  searchQuery: string;
   collapsedGroups: Set<string>;
   statusBadge: ReactNode;
   onBackToRoot: () => void;
+  onSearchChange: (value: string) => void;
   onAddGroup: () => void;
   onToggleGroup: (groupId: string) => void;
   onSelectGroup: (groupId: string) => void;
@@ -76,9 +116,8 @@ export function CloudDatasourceSidebar({
 }) {
   const { t } = useTranslation();
   const live = isLiveStatus(state);
-
-  const tableCount = (group: CloudDatasourceGroup) =>
-    group.entries.length > 0 ? group.entries.length : group.tables.length;
+  const hasSearchQuery = searchQuery.trim().length > 0;
+  const visibleGroups = filterDatasourceGroupsByTableQuery(state.groups, searchQuery);
 
   return (
     <aside
@@ -182,15 +221,29 @@ export function CloudDatasourceSidebar({
         </div>
       </div>
 
+      <div className={flatToolbarRowClass} data-testid="cloud-datasource-table-search-row">
+        <DataTableSearch
+          value={searchQuery}
+          onChange={onSearchChange}
+          placeholder={t('cloudDatasource.ds.searchTablesPlaceholder')}
+          className="min-w-0 border-l-0"
+          testId="cloud-datasource-table-search"
+        />
+      </div>
+
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
-        {state.groups.length === 0 ? (
+        {state.groups.length === 0 && !hasSearchQuery ? (
           <div className="px-2 py-6 text-[13px] text-text-muted">
             {t('cloudDatasource.ds.emptyGroups')}
           </div>
+        ) : visibleGroups.length === 0 ? (
+          <div className="px-2 py-6 text-[13px] text-text-muted">
+            {t('cloudDatasource.ds.noMatchingTables')}
+          </div>
         ) : (
           <div className="space-y-3">
-            {state.groups.map((group) => {
-              const open = !collapsedGroups.has(group.id);
+            {visibleGroups.map(({ group, tables, count }) => {
+              const open = hasSearchQuery || !collapsedGroups.has(group.id);
               const groupActive = selection.kind === 'group' && selection.groupId === group.id;
               return (
                 <section key={group.id} className="space-y-1">
@@ -216,17 +269,17 @@ export function CloudDatasourceSidebar({
                     <span className="min-w-0 flex-1 truncate text-[12px] font-semibold text-text-primary">
                       {group.sourceName}
                     </span>
-                    {group.entriesStatus === 'pending' ? (
+                    {!hasSearchQuery && group.entriesStatus === 'pending' ? (
                       <Loader2 className="h-3.5 w-3.5 flex-shrink-0 animate-spin text-text-muted" />
                     ) : (
                       <span className="flex-shrink-0 text-[11px] font-medium text-text-muted">
-                        {t('cloudDatasource.ds.tableCount', { count: tableCount(group) })}
+                        {t('cloudDatasource.ds.tableCount', { count })}
                       </span>
                     )}
                   </button>
                   {open && (
                     <div className="ml-[21px] space-y-0.5 border-l border-border-subtle pl-2">
-                      {group.tables.map((table) => {
+                      {tables.map((table) => {
                         const tableActive =
                           selection.kind === 'table' &&
                           selection.groupId === group.id &&

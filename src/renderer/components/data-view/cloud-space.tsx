@@ -53,6 +53,7 @@ export interface CloudSpaceAreaTarget {
 export interface CloudSpaceSnapshot {
   activeArea: CloudSpaceArea | null;
   dsSelection: CloudDatasourceSelection;
+  dsSearchQuery: string;
   dsCollapsedGroups: Set<string>;
   initializedCollapsed: boolean;
   appliedAreaTargetNonce: number | null;
@@ -95,6 +96,9 @@ export function CloudSpacePanel({
   const [dsSelection, setDsSelection] = useState<CloudDatasourceSelection>(
     () => snapshotRef?.current?.dsSelection ?? { kind: 'none' }
   );
+  const [dsSearchQuery, setDsSearchQuery] = useState(
+    () => snapshotRef?.current?.dsSearchQuery ?? ''
+  );
   const [dsCollapsedGroups, setDsCollapsedGroups] = useState<Set<string>>(
     () => new Set(snapshotRef?.current?.dsCollapsedGroups ?? [])
   );
@@ -112,6 +116,7 @@ export function CloudSpacePanel({
     snapshotRef.current = {
       activeArea,
       dsSelection,
+      dsSearchQuery,
       dsCollapsedGroups,
       initializedCollapsed: initializedCollapsedRef.current,
       appliedAreaTargetNonce: appliedAreaTarget.current,
@@ -121,6 +126,7 @@ export function CloudSpacePanel({
     snapshotRef,
     activeArea,
     dsSelection,
+    dsSearchQuery,
     dsCollapsedGroups,
     areaTarget?.nonce,
     datasourceFocus?.nonce,
@@ -439,9 +445,11 @@ export function CloudSpacePanel({
                 expandedSpaceIds={analysis.expandedSpaceIds}
                 loadingProjectsBySpace={analysis.loadingProjectsBySpace}
                 selectedProject={analysis.selectedProject}
+                tableSearchQuery={analysis.tableSearchQuery}
                 loadingTables={analysis.loadingTables}
                 loadingDriveFiles={analysis.loadingDriveFiles}
                 onBackToRoot={() => setActiveArea(null)}
+                onTableSearchChange={analysis.handleTableSearchChange}
                 onRefreshCatalog={() => void analysis.loadCatalog({ forceRefresh: true })}
                 onOpenSettings={openSettings}
                 onToggleSpace={analysis.toggleSpace}
@@ -457,6 +465,7 @@ export function CloudSpacePanel({
                 showTableLocator={analysis.showTableLocator}
                 showFileLocator={analysis.showFileLocator}
                 tables={analysis.tables}
+                tableSearchQuery={analysis.tableSearchQuery}
                 tablePageInfo={analysis.tablePageInfo}
                 loadingTables={analysis.loadingTables}
                 loadingMoreTables={analysis.loadingMoreTables}
@@ -518,9 +527,11 @@ export function CloudSpacePanel({
               busy={dsBusy}
               run={dsRun}
               selection={dsSelection}
+              searchQuery={dsSearchQuery}
               collapsedGroups={dsCollapsedGroups}
               statusBadge={datasourceStatusBadge}
               onBackToRoot={() => setActiveArea(null)}
+              onSearchChange={setDsSearchQuery}
               onAddGroup={() => setDsSelection({ kind: 'newGroup' })}
               onToggleGroup={toggleDatasourceGroup}
               onSelectGroup={(groupId) => {

@@ -971,8 +971,29 @@ export const IPC_INPUT_SCHEMAS = {
   'data.deleteRawSource': [str],
   'data.listCloudSpaces': [personalAnalysisConnection.optional()],
   'data.listCloudProjects': [personalAnalysisConnection.extend({ spaceId: str })],
-  'data.listCloudTables': [personalAnalysisConnection.extend({ spaceId: str, projectId: str })],
-  'data.searchCloudTables': [personalAnalysisConnection.extend({ keyword: str })],
+  'data.listCloudTables': [
+    personalAnalysisConnection.extend({
+      spaceId: str,
+      projectId: str,
+      keyword: strOpt,
+      page: numOpt,
+      pageSize: numOpt,
+      sortBy: strOpt,
+      sortOrder: z.enum(['asc', 'desc']).optional(),
+    }),
+  ],
+  'data.searchCloudTables': [
+    personalAnalysisConnection.extend({
+      keyword: str,
+      spaceId: strOpt,
+      projectId: strOpt,
+      matchField: z.enum(['table', 'field', 'all']).optional(),
+      page: numOpt,
+      pageSize: numOpt,
+      sortBy: strOpt,
+      sortOrder: z.enum(['asc', 'desc']).optional(),
+    }),
+  ],
   'data.previewCloudTable': [
     personalAnalysisConnection.extend({ tableId: str, limit: numOpt, offset: numOpt }),
   ],
