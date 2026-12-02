@@ -112,6 +112,7 @@
   },
   "mainNav": {
     "label": "主导航",
+    "tasks": "任务",
     "data": "数据",
     "cloudSpace": "云空间",
     "skills": "技能",
@@ -2501,7 +2502,9 @@
       "redo": "重做（加工画布）",
       "deleteNode": "删除选中的节点（加工画布）",
       "escape": "关闭弹窗 · 拒绝权限请求",
-      "newTask": "新建任务"
+      "newTask": "新建任务",
+      "searchTasks": "搜索任务与对话",
+      "openSettings": "打开设置"
     }
   },
   "personalAnalysis": {
@@ -3448,6 +3451,9 @@
     "noTasks": "暂无任务",
     "noTasksHint": "新建一个任务，继续构建、调研或编辑文件。",
     "search": "搜索对话...",
+    "searchModalTitle": "搜索任务与对话",
+    "searchModalPlaceholder": "搜索任务标题、项目或对话内容...",
+    "searchNoResults": "未找到匹配的任务或对话",
     "deleteAll": "删除所有对话",
     "localTasks": "这些任务在本地运行，不会在设备间同步。",
     "apiConfigured": "API 已配置",
@@ -3469,6 +3475,7 @@
     "cancelProjectRename": "取消重命名",
     "removeProjectConfirm": "移除 {{name}} 并删除 {{count}} 个任务？此操作无法撤销。",
     "confirmRemoveProject": "移除",
+    "personalSettings": "个人设置",
     "settings": "设置",
     "themeToggle": "切换主题",
     "login": "登录",

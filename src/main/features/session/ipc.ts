@@ -211,6 +211,9 @@ export function registerSessionIpc(context: SessionIpcContext): void {
           return sessions;
         }
 
+        case 'session.search':
+          return sessionManager.searchSessions(event.payload.query, event.payload.limit);
+
         case 'session.getMessages':
           return sessionManager.getMessages(event.payload.sessionId);
 

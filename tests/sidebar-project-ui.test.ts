@@ -7,9 +7,9 @@ const sidebarStoragePath = path.resolve(
   process.cwd(),
   'src/renderer/components/sidebar/sidebar-storage.ts'
 );
-const sidebarFooterPath = path.resolve(
+const activityRailPath = path.resolve(
   process.cwd(),
-  'src/renderer/components/sidebar/SidebarFooter.tsx'
+  'src/renderer/components/sidebar/SidebarActivityRail.tsx'
 );
 
 describe('Sidebar project UI hierarchy', () => {
@@ -24,12 +24,12 @@ describe('Sidebar project UI hierarchy', () => {
     expect(source).not.toContain('border-l border-border-subtle/70');
   });
 
-  it('renders the project section title as static text', () => {
+  it('renders the project section title as static text with inline batch-manage action', () => {
     const source = fs.readFileSync(sidebarPath, 'utf8');
 
     expect(source).toContain("t('sidebar.projectsTitle')");
     expect(source).toContain('text-[11.5px] font-semibold leading-5 text-text-muted');
-    expect(source).toContain('flex h-7 mt-2 items-center px-3.5');
+    expect(source).toContain('flex h-7 mt-2 items-center justify-between pl-3.5 pr-2.5');
     expect(source).not.toContain("isMac ? 'mb-2 px-3'");
     expect(source).not.toContain(
       '<ListChecks className="h-4 w-4 flex-shrink-0" />\n          <span>{t(\'mainNav.tasks\')}</span>'
@@ -64,16 +64,15 @@ describe('Sidebar project UI hierarchy', () => {
   });
 });
 
-describe('Sidebar option C (no horizontal dividers)', () => {
+describe('Sidebar Codex activity rail + task panel (no horizontal dividers)', () => {
   const src = fs.readFileSync(sidebarPath, 'utf8');
-  const footerSrc = fs.readFileSync(sidebarFooterPath, 'utf8');
-  it('has no row/section dividers except the one above the bottom bar', () => {
-    expect(src).toContain("const navItemShape = 'mx-2.5 h-9 px-2.5';");
-    expect(src).toContain("'mx-2.5 mt-2.5 flex h-[34px] items-stretch'");
-    expect(src).toContain("'mx-2.5 mt-2 flex h-[30px] items-stretch bg-surface-active/60'");
+  const railSrc = fs.readFileSync(activityRailPath, 'utf8');
+
+  it('separates narrow vertical rail and task panel cleanly without horizontal row dividers', () => {
+    expect(src).toContain("'mx-2.5 mt-2 flex h-[34px] items-stretch'");
     expect(src).not.toContain("className={'border-b border-border-subtle bg-surface'}");
     expect(src).not.toContain("'flex h-12 items-stretch border-b border-border-subtle'");
-    expect(src).toContain('shadow-[inset_2px_0_0_var(--color-accent)]');
-    expect(footerSrc).toContain('<div className="border-t border-border-subtle">');
+    expect(railSrc).toContain('border-r border-border-subtle');
+    expect(railSrc).not.toMatch(/(?:^|\s)border-b(?:\s|$)/);
   });
 });

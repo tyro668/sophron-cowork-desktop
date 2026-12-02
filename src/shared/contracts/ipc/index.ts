@@ -19,6 +19,13 @@ import type {
 } from '../session';
 import type { SkillsStorageChangeEvent } from '../skills';
 
+export interface SessionSearchMatch {
+  sessionId: string;
+  snippet?: string;
+  matchedIn: 'title' | 'message';
+  matchedAt: number;
+}
+
 // IPC Event types
 export type ClientEvent =
   | {
@@ -70,6 +77,7 @@ export type ClientEvent =
   | { type: 'session.duplicate'; payload: { sessionId: string; titleSuffix?: string } }
   | { type: 'session.batchDelete'; payload: { sessionIds: string[] } }
   | { type: 'session.list'; payload: Record<string, never> }
+  | { type: 'session.search'; payload: { query: string; limit?: number } }
   | { type: 'session.getMessages'; payload: { sessionId: string } }
   | { type: 'session.getTraceSteps'; payload: { sessionId: string } }
   | { type: 'project.create'; payload: { folders: string[]; name?: string | null } }

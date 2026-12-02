@@ -1,3 +1,7 @@
+import {
+  buildMatchSnippet,
+  extractPlainTextFromBlocks,
+} from '../../shared/session-search-utils';
 import { useAppStore } from '../store';
 import type {
   ClientEvent,
@@ -8,6 +12,7 @@ import type {
   QueuedTurn,
   QueuedTurnMode,
   Session,
+  SessionSearchMatch,
   TraceStep,
 } from '../types';
 import i18n from '../i18n/config';
@@ -522,6 +527,56 @@ async function deleteProject(projectId: string): Promise<void> {
   }
 }
 
+async function searchSessions(query: string, limit = 40): Promise<SessionSearchMatch[]> {
+  const normalizedQuery = query.trim().toLowerCase();
+  if (!normalizedQuery) {
+    return [];
+  }
+  if (!isElectron) {
+    const state = useAppStore.getState();
+    const matches: SessionSearchMatch[] = [];
+    for (const session of state.sessions) {
+      const titleHit =
+        session.title.toLowerCase().includes(normalizedQuery) ||
+        (session.projectName ?? '').toLowerCase().includes(normalizedQuery) ||
+        (session.cwd ?? '').toLowerCase().includes(normalizedQuery);
+      let snippet: string | undefined;
+      let messageMatchedAt = session.updatedAt;
+      const messages = state.sessionStates[session.id]?.messages ?? [];
+      for (let i = messages.length - 1; i >= 0; i -= 1) {
+        const msg = messages[i];
+        if (msg.role !== 'user' && msg.role !== 'assistant') continue;
+        const plain = extractPlainTextFromBlocks(msg.content);
+        const found = buildMatchSnippet(plain, normalizedQuery);
+        if (found) {
+          snippet = found;
+          messageMatchedAt = msg.timestamp;
+          break;
+        }
+      }
+      if (titleHit || snippet) {
+        matches.push({
+          sessionId: session.id,
+          snippet,
+          matchedIn: titleHit ? 'title' : 'message',
+          matchedAt: titleHit ? session.updatedAt : messageMatchedAt,
+        });
+      }
+    }
+    return matches
+      .sort((a, b) => {
+        if (a.matchedIn !== b.matchedIn) return a.matchedIn === 'title' ? -1 : 1;
+        return b.matchedAt - a.matchedAt;
+      })
+      .slice(0, limit);
+  }
+  const results = await invoke<SessionSearchMatch[]>({
+    type: 'session.search',
+    payload: { query, limit },
+  });
+  return results || [];
+}
+
 async function getSessionMessages(sessionId: string): Promise<Message[]> {
   if (!isElectron) {
     debugIpc('[useIPC] Browser mode - no persistent messages');
@@ -636,6 +691,7 @@ export const ipcCommands = {
   renameProject,
   deleteProject,
   listSessions,
+  searchSessions,
   getSessionMessages,
   getSessionTraceSteps,
   respondToPermission,

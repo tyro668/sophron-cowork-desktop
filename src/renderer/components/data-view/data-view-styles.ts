@@ -24,7 +24,7 @@ export const fixedUnderlineTabTriggerClass = `${underlineTabTriggerClass} ${fixe
  * trigger underline sits on. Keeps tab height/spacing identical across pages.
  */
 export const underlineTabBarClass =
-  'flex h-12 flex-shrink-0 items-stretch border-b border-border-subtle px-0';
+  'flex h-12 flex-shrink-0 items-stretch border-b border-border-subtle bg-background-secondary px-0';
 export const underlineTabListClass =
   'inline-flex h-full items-stretch gap-0 rounded-none border-0 bg-transparent p-0';
 
@@ -61,7 +61,7 @@ export const toolbarPrimaryCellClass =
  * (h-12) to avoid a vertical shift when drilling into an editor.
  */
 export const editorHeaderRowClass =
-  'flex h-12 flex-shrink-0 items-center gap-2.5 border-b border-border-subtle px-3';
+  'flex h-12 flex-shrink-0 items-center gap-2.5 border-b border-border-subtle bg-background-secondary px-3';
 
 /** Config / detail body: child `.ui-group` cards become edge-to-edge sections. */
 export const configFlushBodyClass = 'ui-config-flush min-h-0 flex-1 overflow-auto bg-surface';

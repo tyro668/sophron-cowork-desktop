@@ -79,6 +79,9 @@ export function Dialog({
     const onKeyDown = (event: KeyboardEvent) => {
       if (!isTopmost()) return;
       if (event.key === 'Escape') {
+        if (document.querySelector('[data-radix-popper-content-wrapper]')) {
+          return;
+        }
         if (closeOnEscapeRef.current) {
           event.preventDefault();
           requestCloseRef.current();

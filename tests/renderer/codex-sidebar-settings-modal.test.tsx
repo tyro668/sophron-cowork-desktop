@@ -1,0 +1,214 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { ConfirmDialogProvider } from '../../src/renderer/components/ConfirmDialog';
+import {
+  Sidebar,
+  isOpenSettingsShortcut,
+  isSearchTasksShortcut,
+} from '../../src/renderer/components/Sidebar';
+import { Titlebar } from '../../src/renderer/components/Titlebar';
+import { SettingsPanel } from '../../src/renderer/components/SettingsPanel';
+import { Dialog } from '../../src/renderer/components/ui';
+import { desktopClient } from '../../src/renderer/features/desktop/api/desktop-client';
+import { useAppStore } from '../../src/renderer/store';
+import '../../src/renderer/i18n/config';
+
+beforeEach(() => {
+  vi.spyOn(desktopClient, 'platform').mockReturnValue('darwin');
+  useAppStore.setState({
+    mainView: 'chat',
+    sidebarCollapsed: false,
+    showSettings: false,
+    settingsTab: null,
+    scriptEditor: null,
+    activeSessionId: 'sess-1',
+    sessions: [
+      {
+        id: 'sess-1',
+        title: '验证导航改版',
+        status: 'idle',
+        cwd: '/workspace/demo',
+        createdAt: 1,
+        updatedAt: 2,
+      },
+      {
+        id: 'sess-2',
+        title: '周报自动化',
+        status: 'idle',
+        cwd: '/workspace/analytics',
+        createdAt: 3,
+        updatedAt: 4,
+      },
+    ],
+    sessionStates: {
+      'sess-2': {
+        messages: [
+          {
+            id: 'msg-2',
+            sessionId: 'sess-2',
+            role: 'assistant',
+            content: [{ type: 'text', text: '已生成季度销售异常归因报告并导出结果表。' }],
+            timestamp: 10,
+          },
+        ],
+        traceSteps: [],
+        activeTurn: null,
+        pendingTurns: [],
+        queuedTurns: [],
+        partialMessage: '',
+        partialThinking: '',
+        executionClock: { startAt: null, endAt: null },
+        liveToolOutputs: {},
+      },
+    },
+    projects: [],
+    isConfigured: true,
+    desktopAuthStatus: {
+      authenticated: true,
+      connectionStatus: 'connected',
+      user: {
+        userId: 'u-1',
+        username: 'richer',
+        displayName: 'richer ji',
+      },
+      aiCredits: {
+        availableCredits: 1280,
+      },
+    },
+  });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+describe('Codex activity rail, search modal & Settings modal layout', () => {
+  it('macOS: completely collapses the task panel without extra flow columns and opens search modal on click', async () => {
+    render(
+      <ConfirmDialogProvider>
+        <Sidebar />
+      </ConfirmDialogProvider>
+    );
+
+    const sidebarEl = screen.getByTestId('app-sidebar');
+    const topRow = screen.getByTestId('mac-sidebar-titlebar-row');
+    const macToggle = screen.getByTestId('mac-task-sidebar-toggle');
+    const macSearch = screen.getByTestId('mac-task-search-toggle');
+
+    expect(topRow.contains(macToggle)).toBe(true);
+    expect(topRow.contains(macSearch)).toBe(true);
+    expect(screen.getByTestId('sidebar-task-panel')).toBeTruthy();
+
+    // Collapsing completely removes the secondary task panel so only the single activity rail column stays in flow
+    fireEvent.click(macToggle);
+    expect(useAppStore.getState().sidebarCollapsed).toBe(true);
+    expect(screen.queryByTestId('sidebar-task-panel')).toBeNull();
+    // Only in-flow child (besides absolute controls/edgeHandle) is sidebar-activity-rail
+    const rail = sidebarEl.querySelector('[data-testid="sidebar-activity-rail"]') as HTMLElement;
+    expect(rail).toBeTruthy();
+    expect(rail.className).toContain('bg-background-secondary');
+    expect(screen.getByTestId('mac-sidebar-rail-drag-row').className).toContain(
+      'bg-background-secondary'
+    );
+    expect(screen.getByTestId('rail-personal-settings-trigger').textContent).toContain('RJ');
+    expect(topRow.className).toContain('absolute');
+    expect(topRow.className).toContain('w-max');
+
+    // Clicking search opens the Search Modal Dialog and searches both titles and message content
+    fireEvent.click(screen.getByTestId('mac-task-search-toggle'));
+    const dialogInput = await screen.findByTestId('sidebar-search-dialog-input');
+    expect(screen.getByTestId('sidebar-search-dialog')).toBeTruthy();
+
+    // Search for a phrase that ONLY exists inside sess-2's assistant message body
+    fireEvent.change(dialogInput, { target: { value: '季度销售异常归因' } });
+
+    await waitFor(() => {
+      expect(screen.getByText('周报自动化')).toBeTruthy();
+      expect(screen.getByText(/季度销售异常归因/)).toBeTruthy();
+    });
+
+    // Pressing Enter jumps to the matched session and closes the search modal
+    fireEvent.keyDown(dialogInput, { key: 'Enter' });
+    await waitFor(() => {
+      expect(useAppStore.getState().activeSessionId).toBe('sess-2');
+      expect(screen.queryByTestId('sidebar-search-dialog')).toBeNull();
+    });
+  });
+
+  it('Windows/Linux: integrates task pane toggle and search modal trigger into the system Titlebar', async () => {
+    vi.spyOn(desktopClient, 'platform').mockReturnValue('win32');
+
+    render(
+      <ConfirmDialogProvider>
+        <Titlebar />
+        <Sidebar />
+      </ConfirmDialogProvider>
+    );
+
+    const winToggle = screen.getByTestId('win-task-sidebar-toggle');
+    const winSearch = screen.getByTestId('win-task-search-toggle');
+    expect(winToggle.closest('#titlebar-brand-slot')).toBeTruthy();
+    expect(winSearch.closest('#titlebar-brand-slot')).toBeTruthy();
+
+    fireEvent.click(winSearch);
+    expect(await screen.findByTestId('sidebar-search-dialog')).toBeTruthy();
+  });
+
+  it('opens personal settings menu with account info, theme, settings (⌘,), and logout', async () => {
+    render(
+      <ConfirmDialogProvider>
+        <Sidebar />
+      </ConfirmDialogProvider>
+    );
+
+    const trigger = screen.getByTestId('rail-personal-settings-trigger');
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+    fireEvent.click(trigger);
+
+    const menu = await screen.findByTestId('sidebar-personal-menu');
+    expect(menu.textContent).toContain('richer ji');
+    expect(menu.textContent).toContain('1,280');
+    expect(menu.textContent).toContain('⌘,');
+
+    const settingsItem = screen.getByRole('menuitem', { name: /设置|Settings/i });
+    fireEvent.click(settingsItem);
+
+    expect(useAppStore.getState().showSettings).toBe(true);
+    expect(useAppStore.getState().mainView).toBe('chat');
+    expect(screen.getByTestId('sidebar-task-panel')).toBeTruthy();
+  });
+
+  it('supports Cmd+, / Ctrl+, for settings and Cmd+K / Ctrl+K for search', () => {
+    const base = {
+      metaKey: false,
+      ctrlKey: false,
+      shiftKey: false,
+      altKey: false,
+      repeat: false,
+    };
+    expect(isOpenSettingsShortcut({ ...base, key: ',', metaKey: true }, true)).toBe(true);
+    expect(isOpenSettingsShortcut({ ...base, key: ',', ctrlKey: true }, false)).toBe(true);
+    expect(isSearchTasksShortcut({ ...base, key: 'k', metaKey: true }, true)).toBe(true);
+    expect(isSearchTasksShortcut({ ...base, key: 'K', ctrlKey: true }, false)).toBe(true);
+    expect(isSearchTasksShortcut({ ...base, key: 'k', metaKey: true, shiftKey: true }, true)).toBe(
+      false
+    );
+  });
+
+  it('renders SettingsPanel inside a modal dialog and includes the 技能 tab', () => {
+    const onClose = vi.fn();
+    render(
+      <ConfirmDialogProvider>
+        <Dialog open={true} onOpenChange={() => onClose()} ariaLabel="Settings">
+          <SettingsPanel onClose={onClose} initialTab="skills" />
+        </Dialog>
+      </ConfirmDialogProvider>
+    );
+
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(screen.getByTestId('settings-modal-panel')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^技能$|^Skills$/i })).toBeTruthy();
+  });
+});

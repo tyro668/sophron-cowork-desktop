@@ -21,11 +21,11 @@ function readSourceTree(directory: string): string[] {
 const settingsPanelContent = [settingsPanelSource, ...readSourceTree(settingsDir)].join('\n');
 
 describe('Skills page plugin browse entry', () => {
-  it('keeps skills out of the settings tab list', () => {
-    expect(settingsPanelSource).not.toContain("id: 'skills' as TabId");
-    expect(settingsPanelSource).not.toContain("t('settings.skills')");
-    expect(settingsPanelSource).not.toContain('import { SettingsSkills }');
-    expect(settingsPanelSource).not.toContain('<SettingsSkills');
+  it('includes skills in the settings modal tab list', () => {
+    expect(settingsPanelSource).toContain("id: 'skills' as TabId");
+    expect(settingsPanelSource).toContain("t('settings.skills')");
+    expect(settingsPanelSource).toContain("import { SettingsSkills } from './settings/SettingsSkills';");
+    expect(settingsPanelSource).toContain("<SettingsSkills isActive={activeTab === 'skills'} />");
   });
 
   it('uses the data-workspace table and detail layout', () => {

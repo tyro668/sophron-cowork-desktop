@@ -112,6 +112,7 @@
   },
   "mainNav": {
     "label": "Main navigation",
+    "tasks": "Tasks",
     "data": "Data",
     "cloudSpace": "Cloud Space",
     "skills": "Skills",
@@ -2501,7 +2502,9 @@
       "redo": "Redo (pipeline canvas)",
       "deleteNode": "Delete selected nodes (pipeline canvas)",
       "escape": "Close dialog · deny permission request",
-      "newTask": "New task"
+      "newTask": "New task",
+      "searchTasks": "Search tasks & conversations",
+      "openSettings": "Open settings"
     }
   },
   "personalAnalysis": {
@@ -3448,6 +3451,9 @@
     "noTasks": "No tasks yet",
     "noTasksHint": "Create a new task to begin building, researching, or editing files.",
     "search": "Search conversations...",
+    "searchModalTitle": "Search tasks and conversations",
+    "searchModalPlaceholder": "Search task titles, projects, or message content...",
+    "searchNoResults": "No matching tasks or conversations",
     "deleteAll": "Delete all conversations",
     "localTasks": "These tasks run locally and aren't synced across devices.",
     "apiConfigured": "API Configured",
@@ -3469,6 +3475,7 @@
     "cancelProjectRename": "Cancel rename",
     "removeProjectConfirm": "Remove {{name}} and delete {{count}} task(s)? This cannot be undone.",
     "confirmRemoveProject": "Remove",
+    "personalSettings": "Personal settings",
     "settings": "Settings",
     "themeToggle": "Toggle theme",
     "login": "Sign in",

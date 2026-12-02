@@ -152,6 +152,13 @@ export const clientEventSchema = z.discriminatedUnion('type', [
   }),
   z.looseObject({ type: z.literal('session.list'), payload: obj }),
   z.looseObject({
+    type: z.literal('session.search'),
+    payload: z.looseObject({
+      query: str,
+      limit: num.optional(),
+    }),
+  }),
+  z.looseObject({
     type: z.literal('session.getMessages'),
     payload: z.looseObject({ sessionId: str }),
   }),

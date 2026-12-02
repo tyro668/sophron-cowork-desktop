@@ -4,12 +4,12 @@ import { formatIpcError } from '../utils/ipc-error';
 import { authClient } from '../features/auth/api/auth-client';
 import { automationClient } from '../features/automation/api/automation-client';
 import { updateClient } from '../features/update/api/update-client';
-import { SidebarAuthAccountMenu, SidebarAuthAvatar } from './sidebar/SidebarAuthAvatarAndMenu';
+import { SidebarActivityRail } from './sidebar/SidebarActivityRail';
+import { SidebarAuthAvatar, SidebarPersonalMenu } from './sidebar/SidebarAuthAvatarAndMenu';
 import { SidebarBatchSelectBar } from './sidebar/SidebarBatchSelectBar';
-import { SidebarCollapsedRail } from './sidebar/SidebarCollapsedRail';
-import { SidebarFooter } from './sidebar/SidebarFooter';
 import { SidebarLoginDialog } from './sidebar/SidebarLoginDialog';
 import { SidebarRenameDialog } from './sidebar/SidebarRenameDialog';
+import { SidebarSearchDialog } from './sidebar/SidebarSearchDialog';
 import {
   readStoredPinnedSessions,
   readStoredProjectExpansion,
@@ -26,14 +26,8 @@ import { useAppStore } from '../store';
 import { useIPC } from '../hooks/useIPC';
 import {
   Trash2,
-  Moon,
-  Sun,
-  Monitor,
   Search as SearchIcon,
   Plus,
-  Layers,
-  Package,
-  Clock3,
   ListChecks,
   Check,
   MoreHorizontal,
@@ -42,6 +36,9 @@ import {
   FolderOpen,
   ArrowLeftToLine,
   ArrowRightFromLine,
+  PanelLeft,
+  PanelLeftClose,
+  PanelLeftOpen,
   X,
   Pin,
   PinOff,
@@ -61,7 +58,7 @@ import {
 
 const SIDEBAR_EDGE_DRAG_THRESHOLD = 56;
 
-export function Sidebar({ forceCollapsed = false }: { forceCollapsed?: boolean }) {
+export function Sidebar() {
   const { t } = useTranslation();
   const sessions = useAppStore((s) => s.sessions);
   const projects = useAppStore((s) => s.projects);
@@ -74,10 +71,9 @@ export function Sidebar({ forceCollapsed = false }: { forceCollapsed?: boolean }
   const setTraceSteps = useAppStore((s) => s.setTraceSteps);
   const updateSettings = useAppStore((s) => s.updateSettings);
   const isConfigured = useAppStore((s) => s.isConfigured);
-  const preferredSidebarCollapsed = useAppStore((s) => s.sidebarCollapsed);
-  const sidebarCollapsed = forceCollapsed || preferredSidebarCollapsed;
+  const sidebarCollapsed = useAppStore((s) => s.sidebarCollapsed);
   const toggleSidebar = useAppStore((s) => s.toggleSidebar);
-  const showSettings = useAppStore((s) => s.showSettings);
+  const scriptEditor = useAppStore((s) => s.scriptEditor);
   const setShowSettings = useAppStore((s) => s.setShowSettings);
   const desktopAuthStatus = useAppStore((s) => s.desktopAuthStatus);
   const setDesktopAuthStatus = useAppStore((s) => s.setDesktopAuthStatus);
@@ -89,6 +85,7 @@ export function Sidebar({ forceCollapsed = false }: { forceCollapsed?: boolean }
     batchDeleteSessions,
     renameProject,
     deleteProject,
+    searchSessions,
     getSessionMessages,
     getSessionTraceSteps,
     setWorkingDirPath,
@@ -106,7 +103,7 @@ export function Sidebar({ forceCollapsed = false }: { forceCollapsed?: boolean }
       .catch(() => null)
       .then((anchor) => setScriptTurnBySession((current) => ({ ...current, [sessionId]: anchor })));
   }, []);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [isSearchDialogOpen, setIsSearchDialogOpen] = useState(false);
   const [isSelectMode, setIsSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -127,10 +124,15 @@ export function Sidebar({ forceCollapsed = false }: { forceCollapsed?: boolean }
   const [loginDialogHidden, setLoginDialogHidden] = useState(false);
   const isLogoutBusy = authBusyMode === 'logout';
 
-  const normalizedQuery = useMemo(() => searchQuery.trim().toLowerCase(), [searchQuery]);
   const rendererPlatform = desktopClient.platform();
   const isMac = rendererPlatform === 'darwin';
   const titlebarBrandSlot = useTitlebarBrandSlot();
+
+  const isTasksPageActive = mainView === 'chat';
+  const isAutomationPageActive = mainView === 'automation';
+  const isDataPageActive = mainView === 'data' || mainView === 'cloud-space';
+  const isTaskPanelOpen = isTasksPageActive && !sidebarCollapsed;
+  const showTaskToolbarControls = isTasksPageActive && !scriptEditor;
 
   const persistedProjectNames = useMemo(() => {
     return buildProjectNameLookup(projects, rendererPlatform);
@@ -145,22 +147,30 @@ export function Sidebar({ forceCollapsed = false }: { forceCollapsed?: boolean }
         noWorkspaceLabel: t('sidebar.noWorkspaceProject'),
         platform: rendererPlatform,
         projectNames: effectiveProjectNames,
-        query: normalizedQuery,
       }),
-    [effectiveProjectNames, normalizedQuery, rendererPlatform, sessions, t]
+    [effectiveProjectNames, rendererPlatform, sessions, t]
   );
+  const projectLabelBySessionId = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const group of groupedSessions) {
+      for (const session of group.sessions) {
+        map[session.id] = group.label;
+      }
+    }
+    return map;
+  }, [groupedSessions]);
   const expandedProjectKeys = useMemo(() => {
     const keys = new Set<string>();
     for (const group of groupedSessions) {
       const explicitState = projectExpansion[group.key];
       const hasActiveSession = group.sessions.some((session) => session.id === activeSessionId);
-      const isExpanded = Boolean(normalizedQuery) || (explicitState ?? hasActiveSession);
+      const isExpanded = explicitState ?? hasActiveSession;
       if (isExpanded) {
         keys.add(group.key);
       }
     }
     return keys;
-  }, [activeSessionId, groupedSessions, normalizedQuery, projectExpansion]);
+  }, [activeSessionId, groupedSessions, projectExpansion]);
   const hasAvailableUpdate = updateState?.status === 'available';
   const updateBadgeTitle = updateState?.availableVersion
     ? t('general.updateAvailableBadgeTitle', { version: updateState.availableVersion })
@@ -310,19 +320,19 @@ export function Sidebar({ forceCollapsed = false }: { forceCollapsed?: boolean }
     };
   }, []);
 
-  // Exit select mode when sidebar collapses
+  // 任务面板隐藏或折叠时退出批量选择与项目编辑态
   useEffect(() => {
-    if (sidebarCollapsed && isSelectMode) {
+    if (!isTaskPanelOpen && isSelectMode) {
       setIsSelectMode(false);
       setSelectedIds(new Set());
       setShowDeleteConfirm(false);
     }
-    if (sidebarCollapsed) {
+    if (!isTaskPanelOpen) {
       setRenamingProjectKey(null);
       setProjectNameDraft('');
       setRemovingProjectKey(null);
     }
-  }, [sidebarCollapsed, isSelectMode]);
+  }, [isTaskPanelOpen, isSelectMode]);
 
   // Escape key exits select mode
   useEffect(() => {
@@ -337,13 +347,6 @@ export function Sidebar({ forceCollapsed = false }: { forceCollapsed?: boolean }
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isSelectMode]);
-
-  // Reset selection when search query changes to avoid deleting hidden sessions
-  useEffect(() => {
-    if (isSelectMode) {
-      setSelectedIds(new Set());
-    }
-  }, [searchQuery]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const exitSelectMode = useCallback(() => {
     setIsSelectMode(false);
@@ -452,26 +455,26 @@ export function Sidebar({ forceCollapsed = false }: { forceCollapsed?: boolean }
     ]
   );
 
+  const handleTasksPage = useCallback(async () => {
+    if (mainView === 'chat') return;
+    if (!(await confirmLeave())) return;
+    exitSelectMode();
+    setMainView('chat');
+  }, [exitSelectMode, mainView, setMainView]);
+
   const handleDataPage = useCallback(async () => {
+    if (mainView === 'data') return;
     if (!(await confirmLeave())) return;
     exitSelectMode();
     setMainView('data');
-    setShowSettings(false);
-  }, [exitSelectMode, setMainView, setShowSettings]);
-
-  const handleSkillsPage = useCallback(async () => {
-    if (!(await confirmLeave())) return;
-    exitSelectMode();
-    setMainView('skills');
-    setShowSettings(false);
-  }, [exitSelectMode, setMainView, setShowSettings]);
+  }, [exitSelectMode, mainView, setMainView]);
 
   const handleAutomationPage = useCallback(async () => {
+    if (mainView === 'automation') return;
     if (!(await confirmLeave())) return;
     exitSelectMode();
     setMainView('automation');
-    setShowSettings(false);
-  }, [exitSelectMode, setMainView, setShowSettings]);
+  }, [exitSelectMode, mainView, setMainView]);
 
   const toggleSelectSession = useCallback((sessionId: string) => {
     setSelectedIds((prev) => {
@@ -519,7 +522,6 @@ export function Sidebar({ forceCollapsed = false }: { forceCollapsed?: boolean }
 
   const toggleSelectAll = useCallback(() => {
     if (allVisibleSelected) {
-      // Deselect all visible, keep others
       setSelectedIds((prev) => {
         const next = new Set(prev);
         for (const id of visibleSessionIds) {
@@ -528,7 +530,6 @@ export function Sidebar({ forceCollapsed = false }: { forceCollapsed?: boolean }
         return next;
       });
     } else {
-      // Select all visible, keep existing selections
       setSelectedIds((prev) => {
         const next = new Set(prev);
         for (const id of visibleSessionIds) {
@@ -550,7 +551,6 @@ export function Sidebar({ forceCollapsed = false }: { forceCollapsed?: boolean }
   const handleSessionClick = useCallback(
     async (sessionId: string) => {
       if (!(await confirmLeave())) return;
-      setShowSettings(false);
       setMainView('chat');
 
       if (activeSessionId === sessionId) return;
@@ -558,11 +558,7 @@ export function Sidebar({ forceCollapsed = false }: { forceCollapsed?: boolean }
       setActiveSession(sessionId);
 
       // Read sessionStates at call-time from the store rather than closing over
-      // the selector value. The selector returns a new object reference every
-      // time any session's state changes (patchSession spreads the whole map),
-      // so including it in deps would rebuild this callback on every streaming
-      // tick and cause a React #185 "Maximum update depth exceeded" loop when
-      // rapidly switching sessions on slow renderers (e.g. Windows).
+      // the selector value to avoid rebuilding this callback on every streaming tick.
       const currentSessionStates = useAppStore.getState().sessionStates;
 
       const existingMessages = currentSessionStates[sessionId]?.messages;
@@ -595,21 +591,16 @@ export function Sidebar({ forceCollapsed = false }: { forceCollapsed?: boolean }
       setActiveSession,
       setMainView,
       setMessages,
-      setShowSettings,
       setTraceSteps,
     ]
   );
 
   const handleNewSession = async () => {
     if (!(await confirmLeave())) return;
-    // Default the welcome picker to the previous conversation's project:
-    // the session being viewed, or the most recently updated one.
     const previousCwd =
       sessions.find((session) => session.id === activeSessionId)?.cwd ??
       [...sessions].sort((a, b) => b.updatedAt - a.updatedAt)[0]?.cwd;
     exitSelectMode();
-    // One store update: chat view, no active session, settings closed, a fresh welcome input.
-    // The previous conversation is left as it was; the next message starts a new session.
     useAppStore.getState().openNewTask();
     if (previousCwd && previousCwd !== useAppStore.getState().workingDir) {
       void setWorkingDirPath(previousCwd);
@@ -662,12 +653,23 @@ export function Sidebar({ forceCollapsed = false }: { forceCollapsed?: boolean }
     setRenameDialog(null);
   };
 
-  // Cmd/Ctrl+N starts a new task (same as the button). Works from text inputs too, since
-  // N has no editing meaning there; ignored with Shift/Alt and while a modal dialog is open.
+  // Cmd/Ctrl+N: new task; Cmd/Ctrl+,: open settings; Cmd/Ctrl+K: open task search dialog.
   const newSessionRef = useRef<() => void>(() => {});
   newSessionRef.current = handleNewSession;
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (isOpenSettingsShortcut(event, isMac)) {
+        if (document.querySelector('[role="alertdialog"]')) return;
+        event.preventDefault();
+        setShowSettings(true);
+        return;
+      }
+      if (isSearchTasksShortcut(event, isMac)) {
+        if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+        event.preventDefault();
+        setIsSearchDialogOpen(true);
+        return;
+      }
       if (!isNewTaskShortcut(event, isMac)) return;
       if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
       event.preventDefault();
@@ -680,12 +682,13 @@ export function Sidebar({ forceCollapsed = false }: { forceCollapsed?: boolean }
       window.removeEventListener('keydown', onKey);
       window.removeEventListener(NEW_TASK_EVENT, onNewTask);
     };
-  }, [isMac]);
+  }, [isMac, setShowSettings]);
 
-  // F2 renames the active task (ignored while typing in a field).
+  // F2 renames the active task (ignored while typing in a field or inside a modal).
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'F2' || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
       const target = event.target as HTMLElement | null;
       if (target?.closest('input, textarea, [contenteditable="true"], .cm-editor')) return;
       const active = sessions.find((item) => item.id === activeSessionId);
@@ -865,11 +868,10 @@ export function Sidebar({ forceCollapsed = false }: { forceCollapsed?: boolean }
     );
   };
 
-  // Divider affordance: a click toggles the sidebar; dragging left past the
-  // threshold collapses it, dragging right expands it.
+  // Divider affordance: a click toggles the task sidebar; dragging left collapses, dragging right expands.
   const handleEdgePointerDown = useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
-      if (event.button !== 0 || forceCollapsed) return;
+      if (event.button !== 0) return;
       event.preventDefault();
       const startX = event.clientX;
       const wasCollapsed = sidebarCollapsed;
@@ -902,10 +904,10 @@ export function Sidebar({ forceCollapsed = false }: { forceCollapsed?: boolean }
       window.addEventListener('pointermove', onMove);
       window.addEventListener('pointerup', onUp);
     },
-    [forceCollapsed, sidebarCollapsed, toggleSidebar]
+    [sidebarCollapsed, toggleSidebar]
   );
 
-  const edgeHandle = !forceCollapsed ? (
+  const edgeHandle = (
     <div
       role="button"
       tabIndex={0}
@@ -929,42 +931,30 @@ export function Sidebar({ forceCollapsed = false }: { forceCollapsed?: boolean }
         )}
       </div>
     </div>
-  ) : null;
+  );
 
-  const toggleTheme = () => {
-    const next =
-      settings.theme === 'dark' ? 'light' : settings.theme === 'light' ? 'system' : 'dark';
-    updateSettings({ theme: next });
-  };
-
-  const themeIcon =
-    settings.theme === 'dark' ? (
-      <Sun className="w-4 h-4" />
-    ) : settings.theme === 'light' ? (
-      <Moon className="w-4 h-4" />
-    ) : (
-      <Monitor className="w-4 h-4" />
-    );
-  const isDataPageActive = mainView === 'data' && !showSettings;
-  const isSkillsPageActive = mainView === 'skills' && !showSettings;
-  const isAutomationPageActive = mainView === 'automation' && !showSettings;
   const renderAuthAvatar = (containerClassName: string, iconClassName: string) => (
     <SidebarAuthAvatar
       authenticated={desktopAuthStatus.authenticated}
       isAuthBusy={isAuthBusy}
       canUseAuthAvatar={canUseAuthAvatar}
       authAvatarUrl={authAvatarUrl}
+      authDisplayName={authDisplayName}
       containerClassName={containerClassName}
       iconClassName={iconClassName}
       onAvatarError={handleAuthAvatarError}
     />
   );
-  const authAccountMenu = (
-    <SidebarAuthAccountMenu
+
+  const personalMenu = (
+    <SidebarPersonalMenu
+      isMac={isMac}
       authenticated={desktopAuthStatus.authenticated}
-      isDisconnected={desktopAuthStatus.connectionStatus === 'disconnected'}
       isAuthBusy={isAuthBusy}
+      isLoginBusy={isLoginBusy}
       isLogoutBusy={isLogoutBusy}
+      isConfigured={isConfigured}
+      theme={settings.theme}
       canUseAuthAvatar={canUseAuthAvatar}
       authAvatarUrl={authAvatarUrl}
       authDisplayName={authDisplayName}
@@ -972,11 +962,24 @@ export function Sidebar({ forceCollapsed = false }: { forceCollapsed?: boolean }
       authCreditsLabel={authCreditsLabel}
       authCreditsText={authCreditsText}
       onAvatarError={handleAuthAvatarError}
+      onLoginEntryClick={() => void handleLoginEntryClick()}
+      onSelectTheme={(theme) => updateSettings({ theme })}
+      onOpenSettings={() => setShowSettings(true)}
       onLogout={() => void handleLogoutClick()}
     />
   );
 
-  const navItemShape = 'mx-2.5 h-9 px-2.5';
+  const renderUpdateBadge = () =>
+    hasAvailableUpdate ? (
+      <button
+        type="button"
+        onClick={() => void handleUpdateBadgeClick()}
+        className="titlebar-no-drag h-5 flex-shrink-0 rounded-full border border-accent/25 bg-accent-muted px-1.5 text-[10px] font-medium leading-none text-accent transition-colors hover:bg-accent hover:text-accent-foreground"
+        title={updateBadgeTitle}
+      >
+        {t('general.updateAvailableBadge')}
+      </button>
+    ) : null;
 
   const renderBrand = (compact: boolean, showLogo = true) => (
     <div className="min-w-0 flex items-center gap-3">
@@ -994,56 +997,60 @@ export function Sidebar({ forceCollapsed = false }: { forceCollapsed?: boolean }
           >
             {t('common.appName')}
           </h1>
-          {hasAvailableUpdate && (
-            <button
-              type="button"
-              onClick={() => void handleUpdateBadgeClick()}
-              className="titlebar-no-drag h-5 flex-shrink-0 rounded-full border border-accent/25 bg-accent-muted px-1.5 text-[10px] font-medium leading-none text-accent transition-colors hover:bg-accent hover:text-accent-foreground"
-              title={updateBadgeTitle}
-            >
-              {t('general.updateAvailableBadge')}
-            </button>
-          )}
+          {renderUpdateBadge()}
         </div>
       </div>
     </div>
   );
 
-  if (sidebarCollapsed) {
-    return (
-      <SidebarCollapsedRail
-        isMac={isMac}
-        forceCollapsed={forceCollapsed}
-        titlebarBrandSlot={titlebarBrandSlot}
-        renderBrand={renderBrand}
-        isDataPageActive={isDataPageActive}
-        isSkillsPageActive={isSkillsPageActive}
-        isAutomationPageActive={isAutomationPageActive}
-        authenticated={desktopAuthStatus.authenticated}
-        authMenuOpen={authMenuOpen}
-        isAuthBusy={isAuthBusy}
-        isLoginBusy={isLoginBusy}
-        isLogoutBusy={isLogoutBusy}
-        isConfigured={isConfigured}
-        themeIcon={themeIcon}
-        authAccountMenu={authAccountMenu}
-        edgeHandle={edgeHandle}
-        renderAuthAvatar={renderAuthAvatar}
-        onNewSession={() => void handleNewSession()}
-        onDataPage={() => void handleDataPage()}
-        onSkillsPage={() => void handleSkillsPage()}
-        onAutomationPage={() => void handleAutomationPage()}
-        onToggleSidebar={toggleSidebar}
-        onAuthMenuOpenChange={handleAuthMenuOpenChange}
-        onLoginEntryClick={() => void handleLoginEntryClick()}
-        onToggleTheme={toggleTheme}
-        onOpenSettings={() => setShowSettings(true)}
-      />
-    );
-  }
+  const searchShortcutHint = isMac ? '⌘K' : 'Ctrl+K';
+
+  const renderNonMacTitlebarContent = () => (
+    <div className="flex min-w-0 items-center gap-2">
+      {renderBrand(true)}
+      {showTaskToolbarControls && (
+        <>
+          <span aria-hidden="true" className="mx-0.5 h-3.5 w-px flex-shrink-0 bg-border-subtle" />
+          <button
+            type="button"
+            data-testid="win-task-sidebar-toggle"
+            onClick={toggleSidebar}
+            aria-expanded={isTaskPanelOpen}
+            aria-label={isTaskPanelOpen ? t('context.collapsePanel') : t('context.expandPanel')}
+            title={isTaskPanelOpen ? t('context.collapsePanel') : t('context.expandPanel')}
+            className={`titlebar-no-drag flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md transition-colors ${
+              isTaskPanelOpen
+                ? 'bg-surface-active/70 text-text-primary hover:bg-surface-hover'
+                : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
+            }`}
+          >
+            {isTaskPanelOpen ? (
+              <PanelLeftClose className="h-4 w-4" />
+            ) : (
+              <PanelLeftOpen className="h-4 w-4" />
+            )}
+          </button>
+          <button
+            type="button"
+            data-testid="win-task-search-toggle"
+            onClick={() => setIsSearchDialogOpen(true)}
+            aria-label={t('sidebar.search')}
+            title={`${t('sidebar.search')} (${searchShortcutHint})`}
+            className="titlebar-no-drag flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
+          >
+            <SearchIcon className="h-4 w-4" />
+          </button>
+        </>
+      )}
+    </div>
+  );
 
   return (
-    <aside className="relative flex h-full w-[19rem] shrink-0 flex-col border-r border-border-subtle bg-background-secondary">
+    <aside data-testid="app-sidebar" className="relative flex h-full shrink-0">
+      {!isMac &&
+        titlebarBrandSlot &&
+        createPortal(renderNonMacTitlebarContent(), titlebarBrandSlot)}
+
       <SidebarRenameDialog
         open={renameDialog !== null}
         title={renameDialog?.title ?? ''}
@@ -1051,319 +1058,318 @@ export function Sidebar({ forceCollapsed = false }: { forceCollapsed?: boolean }
         onClose={() => setRenameDialog(null)}
         onSubmit={submitRenameDialog}
       />
-      {isMac ? (
-        /* macOS: one 48px drag row shared with the traffic lights (centered via
-           trafficLightPosition), name only — same height as the right-side tab/title bar. */
+
+      <SidebarSearchDialog
+        open={isSearchDialogOpen}
+        sessions={sessions}
+        projectLabelBySessionId={projectLabelBySessionId}
+        onSearchSessions={searchSessions}
+        onSelectSession={(sessionId) => void handleSessionClick(sessionId)}
+        onClose={() => setIsSearchDialogOpen(false)}
+      />
+
+      {/* macOS 顶部 48px 一体栏（绝对定位不撑开收起后的侧栏宽度）：
+          红绿灯右边界 x=76，pl-[90px] + gap-2 使「红绿灯 → 展开收起 → 搜索」视觉间距均等为 20px */}
+      {isMac && showTaskToolbarControls && (
         <div
           data-testid="mac-sidebar-titlebar-row"
-          className="titlebar-drag flex h-12 shrink-0 select-none items-center pl-[84px] pr-3.5"
+          className={`titlebar-drag absolute left-0 top-0 z-30 flex h-12 select-none items-center pl-[90px] pr-2.5 ${
+            isTaskPanelOpen
+              ? 'right-0 border-r border-border-subtle bg-background-secondary'
+              : 'w-max'
+          }`}
         >
-          <div className="pointer-events-none min-w-0 [&_button]:pointer-events-auto">
-            {renderBrand(true, false)}
-          </div>
-        </div>
-      ) : (
-        titlebarBrandSlot && createPortal(renderBrand(true), titlebarBrandSlot)
-      )}
-
-      <div data-testid="sidebar-top">
-        <div className={'mx-2.5 mt-2.5 flex h-[34px] items-stretch'}>
-          <Button
-            variant="primary"
-            onClick={handleNewSession}
-            className={'h-full min-w-0 flex-1 justify-start gap-2 rounded-none px-2.5'}
-            title={`${t('sidebar.newTask')} (${isMac ? '⌘N' : 'Ctrl+N'})`}
-          >
-            <Plus className="w-4 h-4 flex-shrink-0" />
-            <span className="text-[13px]">{t('sidebar.newTask')}</span>
-          </Button>
-          <span
-            aria-hidden="true"
-            data-testid="new-task-shortcut-cell"
-            className="flex w-12 flex-shrink-0 items-center justify-center bg-accent text-[11px] font-semibold text-accent-foreground shadow-[inset_0_0_0_999px_rgba(0,0,0,0.12)]"
-          >
-            {isMac ? '⌘N' : 'Ctrl+N'}
-          </span>
-        </div>
-
-        {sessions.length > 0 && (
-          <div className={'mx-2.5 mt-2 flex h-[30px] items-stretch bg-surface-active/60'}>
-            <div className="relative flex-1 min-w-0">
-              <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-text-muted" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={t('sidebar.search')}
-                className={`w-full h-full rounded-none border-0 bg-transparent pl-8 pr-2.5 text-[13px] text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent focus:bg-surface-hover focus:ring-2 focus:ring-accent/20 transition-colors`}
-              />
-            </div>
+          <div className="flex items-center gap-2">
             <button
-              onClick={() => {
-                if (isSelectMode) {
-                  exitSelectMode();
-                } else {
-                  setIsSelectMode(true);
-                }
-              }}
-              className={`w-10 flex items-center justify-center flex-shrink-0 transition-colors ${
-                isSelectMode
-                  ? 'bg-accent text-accent-foreground'
-                  : 'text-text-secondary hover:text-text-primary hover:bg-surface-hover'
-              }`}
-              title={t('sidebar.manage')}
+              type="button"
+              data-testid="mac-task-sidebar-toggle"
+              onClick={toggleSidebar}
+              aria-expanded={isTaskPanelOpen}
+              aria-label={isTaskPanelOpen ? t('context.collapsePanel') : t('context.expandPanel')}
+              title={isTaskPanelOpen ? t('context.collapsePanel') : t('context.expandPanel')}
+              className="titlebar-no-drag flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
             >
-              {isSelectMode ? (
-                <X className="w-3.5 h-3.5" />
-              ) : (
-                <ListChecks className="w-3.5 h-3.5" />
-              )}
+              <PanelLeft className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              data-testid="mac-task-search-toggle"
+              onClick={() => setIsSearchDialogOpen(true)}
+              aria-label={t('sidebar.search')}
+              title={`${t('sidebar.search')} (${searchShortcutHint})`}
+              className="titlebar-no-drag flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
+            >
+              <SearchIcon className="h-4 w-4" />
             </button>
           </div>
-        )}
-
-        <nav className={'flex flex-col pt-1.5'} aria-label={t('mainNav.label')}>
-          <button
-            onClick={handleDataPage}
-            className={`group flex items-center gap-2 text-left text-[13px] font-medium transition-colors ${navItemShape} ${
-              isDataPageActive
-                ? `bg-accent-muted text-accent shadow-[inset_2px_0_0_var(--color-accent)]`
-                : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
-            }`}
-          >
-            <Layers className="h-4 w-4 flex-shrink-0" />
-            <span className="min-w-0 flex-1 truncate">{t('mainNav.data')}</span>
-          </button>
-          <button
-            onClick={handleSkillsPage}
-            className={`group flex items-center gap-2 text-left text-[13px] font-medium transition-colors ${navItemShape} ${
-              isSkillsPageActive
-                ? `bg-accent-muted text-accent shadow-[inset_2px_0_0_var(--color-accent)]`
-                : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
-            }`}
-          >
-            <Package className="h-4 w-4 flex-shrink-0" />
-            <span className="min-w-0 flex-1 truncate">{t('mainNav.skills')}</span>
-          </button>
-          <button
-            onClick={handleAutomationPage}
-            className={`group flex items-center gap-2 text-left text-[13px] font-medium transition-colors ${navItemShape} ${
-              isAutomationPageActive
-                ? `bg-accent-muted text-accent shadow-[inset_2px_0_0_var(--color-accent)]`
-                : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
-            }`}
-          >
-            <Clock3 className="h-4 w-4 flex-shrink-0" />
-            <span className="min-w-0 flex-1 truncate">{t('mainNav.automation')}</span>
-          </button>
-        </nav>
-      </div>
-
-      <div className={`flex-1 overflow-y-auto `}>
-        {pinnedSessions.length > 0 && !isSelectMode && (
-          <div className={''}>
-            <div
-              className={`flex items-center gap-1.5 text-[11.5px] font-semibold leading-5 text-text-muted h-7 mt-2 px-3.5`}
-            >
-              <Pin className="h-3 w-3" />
-              {t('sidebar.pinnedTitle')}
-            </div>
-            <div className={'pb-1'}>
-              {pinnedSessions.map((session) => renderSessionRow(session))}
-            </div>
-          </div>
-        )}
-        <div
-          className={`text-[11.5px] font-semibold leading-5 text-text-muted flex h-7 mt-2 items-center px-3.5`}
-        >
-          {t('sidebar.projectsTitle')}
+          {isTaskPanelOpen && hasAvailableUpdate && (
+            <div className="ml-auto flex-shrink-0">{renderUpdateBadge()}</div>
+          )}
         </div>
-        {groupedSessions.length === 0 ? (
-          <div className="px-3 py-6">
-            <p className="text-[13px] text-text-secondary">{t('sidebar.noTasks')}</p>
-            <p className="mt-1 text-xs leading-5 text-text-muted">{t('sidebar.noTasksHint')}</p>
+      )}
+
+      <SidebarActivityRail
+        isMac={isMac}
+        hasSeamlessTopHeader={showTaskToolbarControls}
+        isTasksActive={isTasksPageActive}
+        isAutomationActive={isAutomationPageActive}
+        isDataActive={isDataPageActive}
+        authenticated={desktopAuthStatus.authenticated}
+        isDisconnected={desktopAuthStatus.connectionStatus === 'disconnected'}
+        isLogoutBusy={isLogoutBusy}
+        isConfigured={isConfigured}
+        personalMenuOpen={authMenuOpen}
+        personalMenu={personalMenu}
+        renderAuthAvatar={renderAuthAvatar}
+        onTasksClick={() => void handleTasksPage()}
+        onAutomationClick={() => void handleAutomationPage()}
+        onDataClick={() => void handleDataPage()}
+        onPersonalMenuOpenChange={handleAuthMenuOpenChange}
+      />
+
+      {isTaskPanelOpen && (
+        <div
+          data-testid="sidebar-task-panel"
+          className={`flex h-full w-[15.5rem] shrink-0 flex-col border-r border-border-subtle bg-background-secondary ${
+            isMac ? 'pt-12' : ''
+          }`}
+        >
+          <div data-testid="sidebar-top">
+            <div className={'mx-2.5 mt-2 flex h-[34px] items-stretch'}>
+              <Button
+                variant="primary"
+                onClick={handleNewSession}
+                className={'h-full min-w-0 flex-1 justify-start gap-2 rounded-none px-2.5'}
+                title={`${t('sidebar.newTask')} (${isMac ? '⌘N' : 'Ctrl+N'})`}
+              >
+                <Plus className="w-4 h-4 flex-shrink-0" />
+                <span className="text-[13px]">{t('sidebar.newTask')}</span>
+              </Button>
+              <span
+                aria-hidden="true"
+                data-testid="new-task-shortcut-cell"
+                className="flex w-12 flex-shrink-0 items-center justify-center bg-accent text-[11px] font-semibold text-accent-foreground shadow-[inset_0_0_0_999px_rgba(0,0_0,0.12)]"
+              >
+                {isMac ? '⌘N' : 'Ctrl+N'}
+              </span>
+            </div>
           </div>
-        ) : (
-          <div className={''}>
-            {groupedSessions.map((group) => {
-              const isProjectExpanded = expandedProjectKeys.has(group.key);
-              const isSavingProjectName = savingProjectRenameKey === group.key;
-              return (
-                <section key={group.key} className={'mt-1.5'} data-testid="sidebar-project">
-                  <div className="">
-                    {renamingProjectKey === group.key ? (
-                      <form
-                        className="flex items-center gap-1.5 rounded-lg border border-accent/25 bg-background p-1 shadow-soft"
-                        onSubmit={(event) => {
-                          event.preventDefault();
-                          void handleSaveProjectName(group);
-                        }}
-                      >
-                        <input
-                          autoFocus
-                          disabled={isSavingProjectName}
-                          value={projectNameDraft}
-                          onChange={(event) => setProjectNameDraft(event.target.value)}
-                          onKeyDown={(event) => {
-                            if (event.key === 'Escape') {
+
+          <div className={`flex-1 overflow-y-auto `}>
+            {pinnedSessions.length > 0 && !isSelectMode && (
+              <div className={''}>
+                <div
+                  className={`flex items-center gap-1.5 text-[11.5px] font-semibold leading-5 text-text-muted h-7 mt-2 px-3.5`}
+                >
+                  <Pin className="h-3 w-3" />
+                  {t('sidebar.pinnedTitle')}
+                </div>
+                <div className={'pb-1'}>
+                  {pinnedSessions.map((session) => renderSessionRow(session))}
+                </div>
+              </div>
+            )}
+            <div className="flex h-7 mt-2 items-center justify-between pl-3.5 pr-2.5">
+              <span className="text-[11.5px] font-semibold leading-5 text-text-muted">
+                {t('sidebar.projectsTitle')}
+              </span>
+              {sessions.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isSelectMode) {
+                      exitSelectMode();
+                    } else {
+                      setIsSelectMode(true);
+                    }
+                  }}
+                  className={`flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md transition-colors ${
+                    isSelectMode
+                      ? 'bg-accent text-accent-foreground'
+                      : 'text-text-muted hover:bg-surface-hover hover:text-text-primary'
+                  }`}
+                  title={t('sidebar.manage')}
+                  aria-label={t('sidebar.manage')}
+                >
+                  {isSelectMode ? (
+                    <X className="h-3.5 w-3.5" />
+                  ) : (
+                    <ListChecks className="w-3.5 h-3.5" />
+                  )}
+                </button>
+              )}
+            </div>
+            {groupedSessions.length === 0 ? (
+              <div className="px-3 py-6">
+                <p className="text-[13px] text-text-secondary">{t('sidebar.noTasks')}</p>
+                <p className="mt-1 text-xs leading-5 text-text-muted">{t('sidebar.noTasksHint')}</p>
+              </div>
+            ) : (
+              <div className={''}>
+                {groupedSessions.map((group) => {
+                  const isProjectExpanded = expandedProjectKeys.has(group.key);
+                  const isSavingProjectName = savingProjectRenameKey === group.key;
+                  return (
+                    <section key={group.key} className={'mt-1.5'} data-testid="sidebar-project">
+                      <div className="">
+                        {renamingProjectKey === group.key ? (
+                          <form
+                            className="mx-2 flex items-center gap-1.5 rounded-lg border border-accent/25 bg-background p-1 shadow-soft"
+                            onSubmit={(event) => {
                               event.preventDefault();
-                              handleCancelRenameProject();
-                            }
-                          }}
-                          placeholder={t('sidebar.projectNamePlaceholder')}
-                          className="min-w-0 flex-1 rounded-md border border-border-muted bg-background px-2 py-1 text-[12px] font-medium text-text-primary outline-none transition-colors placeholder:text-text-muted focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:opacity-60"
-                        />
-                        <button
-                          type="submit"
-                          disabled={isSavingProjectName}
-                          className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-accent transition-colors hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-60"
-                          title={t('sidebar.saveProjectName')}
-                        >
-                          <Check className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={isSavingProjectName}
-                          onClick={handleCancelRenameProject}
-                          className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-60"
-                          title={t('sidebar.cancelProjectRename')}
-                        >
-                          <X className="h-3.5 w-3.5" />
-                        </button>
-                      </form>
-                    ) : (
-                      <div
-                        className={`flex items-center gap-1.5 transition-colors hover:bg-surface-hover/50 h-[26px] pl-2.5 pr-1`}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => handleToggleProject(group)}
-                          className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1 py-1 text-left transition-colors hover:text-text-primary"
-                          aria-expanded={isProjectExpanded}
-                          title={group.label}
-                        >
-                          {isProjectExpanded ? (
-                            <FolderOpen className="h-3.5 w-3.5 flex-shrink-0 text-text-muted" />
-                          ) : (
-                            <Folder className="h-3.5 w-3.5 flex-shrink-0 text-text-muted" />
-                          )}
-                          <span className="min-w-0 flex-1 truncate text-[11.5px] font-normal leading-4 text-text-muted">
-                            {group.label}
-                          </span>
-                        </button>
-                        <GlassDropdownMenu
-                          align="end"
-                          sideOffset={4}
-                          trigger={
-                            <button
-                              type="button"
-                              className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-active hover:text-text-primary"
-                              title={t('sidebar.projectMenu')}
-                            >
-                              <MoreHorizontal className="h-3.5 w-3.5" />
-                            </button>
-                          }
-                        >
-                          <GlassMenuItem
-                            icon={<PencilLine className="h-3.5 w-3.5" />}
-                            onSelect={() => handleStartRenameProject(group)}
-                          >
-                            {t('sidebar.renameProject')}
-                          </GlassMenuItem>
-                          <GlassMenuItem
-                            danger
-                            icon={<Trash2 className="h-3.5 w-3.5" />}
-                            onSelect={() => {
-                              setRemovingProjectKey(group.key);
-                              setRenamingProjectKey(null);
-                              setProjectNameDraft('');
+                              void handleSaveProjectName(group);
                             }}
                           >
-                            {t('sidebar.removeProject')}
-                          </GlassMenuItem>
-                        </GlassDropdownMenu>
+                            <input
+                              autoFocus
+                              disabled={isSavingProjectName}
+                              value={projectNameDraft}
+                              onChange={(event) => setProjectNameDraft(event.target.value)}
+                              onKeyDown={(event) => {
+                                if (event.key === 'Escape') {
+                                  event.preventDefault();
+                                  handleCancelRenameProject();
+                                }
+                              }}
+                              placeholder={t('sidebar.projectNamePlaceholder')}
+                              className="min-w-0 flex-1 rounded-md border border-border-muted bg-background px-2 py-1 text-[12px] font-medium text-text-primary outline-none transition-colors placeholder:text-text-muted focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:opacity-60"
+                            />
+                            <button
+                              type="submit"
+                              disabled={isSavingProjectName}
+                              className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-accent transition-colors hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-60"
+                              title={t('sidebar.saveProjectName')}
+                            >
+                              <Check className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isSavingProjectName}
+                              onClick={handleCancelRenameProject}
+                              className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-60"
+                              title={t('sidebar.cancelProjectRename')}
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </form>
+                        ) : (
+                          <div
+                            className={`flex items-center gap-1.5 transition-colors hover:bg-surface-hover/50 h-[26px] pl-2.5 pr-1`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => handleToggleProject(group)}
+                              className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1 py-1 text-left transition-colors hover:text-text-primary"
+                              aria-expanded={isProjectExpanded}
+                              title={group.label}
+                            >
+                              {isProjectExpanded ? (
+                                <FolderOpen className="h-3.5 w-3.5 flex-shrink-0 text-text-muted" />
+                              ) : (
+                                <Folder className="h-3.5 w-3.5 flex-shrink-0 text-text-muted" />
+                              )}
+                              <span className="min-w-0 flex-1 truncate text-[11.5px] font-normal leading-4 text-text-muted">
+                                {group.label}
+                              </span>
+                            </button>
+                            <GlassDropdownMenu
+                              align="end"
+                              sideOffset={4}
+                              trigger={
+                                <button
+                                  type="button"
+                                  className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-active hover:text-text-primary"
+                                  title={t('sidebar.projectMenu')}
+                                >
+                                  <MoreHorizontal className="h-3.5 w-3.5" />
+                                </button>
+                              }
+                            >
+                              <GlassMenuItem
+                                icon={<PencilLine className="h-3.5 w-3.5" />}
+                                onSelect={() => handleStartRenameProject(group)}
+                              >
+                                {t('sidebar.renameProject')}
+                              </GlassMenuItem>
+                              <GlassMenuItem
+                                danger
+                                icon={<Trash2 className="h-3.5 w-3.5" />}
+                                onSelect={() => {
+                                  setRemovingProjectKey(group.key);
+                                  setRenamingProjectKey(null);
+                                  setProjectNameDraft('');
+                                }}
+                              >
+                                {t('sidebar.removeProject')}
+                              </GlassMenuItem>
+                            </GlassDropdownMenu>
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
-                  {removingProjectKey === group.key && (
-                    <div className="mx-1.5 rounded-lg border border-error/25 bg-error/10 px-2.5 py-2">
-                      <p className="text-[12px] leading-4 text-text-primary">
-                        {t('sidebar.removeProjectConfirm', {
-                          count: group.sessions.length,
-                          name: group.label,
-                        })}
-                      </p>
-                      <div className="mt-2 flex items-center gap-2">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="flex-1"
-                          onClick={() => setRemovingProjectKey(null)}
-                        >
-                          {t('sidebar.cancel')}
-                        </Button>
-                        <Button
-                          variant="danger"
-                          size="sm"
-                          className="flex-1"
-                          onClick={() => handleRemoveProject(group)}
-                        >
-                          {t('sidebar.confirmRemoveProject')}
-                        </Button>
-                      </div>
-                    </div>
-                  )}
-                  {isProjectExpanded && (
-                    <div className={'pb-0.5'}>
-                      {group.sessions.map((session) => renderSessionRow(session))}
-                    </div>
-                  )}
-                </section>
-              );
-            })}
+                      {removingProjectKey === group.key && (
+                        <div className="mx-1.5 rounded-lg border border-error/25 bg-error/10 px-2.5 py-2">
+                          <p className="text-[12px] leading-4 text-text-primary">
+                            {t('sidebar.removeProjectConfirm', {
+                              count: group.sessions.length,
+                              name: group.label,
+                            })}
+                          </p>
+                          <div className="mt-2 flex items-center gap-2">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="flex-1"
+                              onClick={() => setRemovingProjectKey(null)}
+                            >
+                              {t('sidebar.cancel')}
+                            </Button>
+                            <Button
+                              variant="danger"
+                              size="sm"
+                              className="flex-1"
+                              onClick={() => handleRemoveProject(group)}
+                            >
+                              {t('sidebar.confirmRemoveProject')}
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+                      {isProjectExpanded && (
+                        <div className={'pb-0.5'}>
+                          {group.sessions.map((session) => renderSessionRow(session))}
+                        </div>
+                      )}
+                    </section>
+                  );
+                })}
+              </div>
+            )}
           </div>
-        )}
-      </div>
 
-      {isSelectMode ? (
-        <SidebarBatchSelectBar
-          showDeleteConfirm={showDeleteConfirm}
-          selectedCount={selectedIds.size}
-          allVisibleSelected={allVisibleSelected}
-          someVisibleSelected={someVisibleSelected}
-          onCancelDeleteConfirm={() => setShowDeleteConfirm(false)}
-          onRequestDeleteConfirm={() => setShowDeleteConfirm(true)}
-          onConfirmBatchDelete={handleBatchDelete}
-          onToggleSelectAll={toggleSelectAll}
-          onExitSelectMode={exitSelectMode}
-        />
-      ) : (
-        <SidebarFooter
-          authenticated={desktopAuthStatus.authenticated}
-          isDisconnected={desktopAuthStatus.connectionStatus === 'disconnected'}
-          authMenuOpen={authMenuOpen}
-          isAuthBusy={isAuthBusy}
-          isLoginBusy={isLoginBusy}
-          isLogoutBusy={isLogoutBusy}
-          authDisplayName={authDisplayName}
-          authSecondaryText={authSecondaryText}
-          authAccountMenu={authAccountMenu}
-          theme={settings.theme}
-          isConfigured={isConfigured}
-          renderAuthAvatar={renderAuthAvatar}
-          onAuthMenuOpenChange={handleAuthMenuOpenChange}
-          onLoginEntryClick={() => void handleLoginEntryClick()}
-          onSelectTheme={(theme) => updateSettings({ theme })}
-          onOpenSettings={() => setShowSettings(true)}
-        />
+          {isSelectMode && (
+            <SidebarBatchSelectBar
+              showDeleteConfirm={showDeleteConfirm}
+              selectedCount={selectedIds.size}
+              allVisibleSelected={allVisibleSelected}
+              someVisibleSelected={someVisibleSelected}
+              onCancelDeleteConfirm={() => setShowDeleteConfirm(false)}
+              onRequestDeleteConfirm={() => setShowDeleteConfirm(true)}
+              onConfirmBatchDelete={handleBatchDelete}
+              onToggleSelectAll={toggleSelectAll}
+              onExitSelectMode={exitSelectMode}
+            />
+          )}
+        </div>
       )}
+
       <SidebarLoginDialog
         open={isLoginBusy && !loginDialogHidden}
         apiOrigin={desktopAuthStatus?.apiOrigin}
         onHide={() => setLoginDialogHidden(true)}
         onCancelLogin={() => void handleCancelLoginClick()}
       />
-      {edgeHandle}
+
+      {isTasksPageActive && edgeHandle}
     </aside>
   );
 }
@@ -1374,6 +1380,25 @@ export function isNewTaskShortcut(
   isMac: boolean
 ): boolean {
   if (event.key.toLowerCase() !== 'n' || event.shiftKey || event.altKey || event.repeat)
+    return false;
+  return isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
+}
+
+/** Cmd+, on macOS, Ctrl+, elsewhere; no Shift/Alt and no auto-repeat. */
+export function isOpenSettingsShortcut(
+  event: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey' | 'repeat'>,
+  isMac: boolean
+): boolean {
+  if (event.key !== ',' || event.shiftKey || event.altKey || event.repeat) return false;
+  return isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
+}
+
+/** Cmd+K on macOS, Ctrl+K elsewhere; no Shift/Alt and no auto-repeat. */
+export function isSearchTasksShortcut(
+  event: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey' | 'repeat'>,
+  isMac: boolean
+): boolean {
+  if (event.key.toLowerCase() !== 'k' || event.shiftKey || event.altKey || event.repeat)
     return false;
   return isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
 }

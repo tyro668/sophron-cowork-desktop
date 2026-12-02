@@ -954,7 +954,7 @@
   }
 
   .glass-panel-header {
-    background: var(--color-background);
+    background: var(--color-background-secondary);
     border-bottom: 1px solid var(--color-border-subtle);
   }
 

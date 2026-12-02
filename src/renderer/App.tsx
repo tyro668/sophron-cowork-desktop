@@ -27,6 +27,7 @@ import { SandboxSyncToast } from './components/SandboxSyncToast';
 import { GlobalNoticeToast } from './components/GlobalNoticeToast';
 import { PanelErrorBoundary } from './components/PanelErrorBoundary';
 import { ConfirmDialogProvider } from './components/ConfirmDialog';
+import { Dialog } from './components/ui';
 import type { AppConfig } from './types';
 import type { GlobalNoticeAction } from './store';
 
@@ -74,7 +75,7 @@ function ContextPanelFallback() {
 }
 
 type KeepAliveMainRouteId = 'chat' | 'data' | 'cloud-space' | 'skills' | 'automation';
-type MainPanelRouteId = KeepAliveMainRouteId | 'settings';
+type MainPanelRouteId = KeepAliveMainRouteId;
 type ActiveMainRouteId = MainPanelRouteId | 'welcome';
 
 const isMacPlatform = typeof window !== 'undefined' && window.electronAPI?.platform === 'darwin';
@@ -210,13 +211,8 @@ function App() {
   // Determine if we should show the sandbox setup dialog
   // Show if there's progress and setup is not complete
   const showSandboxSetup = sandboxSetupProgress && !isSandboxSetupComplete;
-  const activeMainRouteId: ActiveMainRouteId = showSettings
-    ? 'settings'
-    : mainView === 'chat'
-      ? activeSessionId
-        ? 'chat'
-        : 'welcome'
-      : mainView;
+  const activeMainRouteId: ActiveMainRouteId =
+    mainView === 'chat' ? (activeSessionId ? 'chat' : 'welcome') : mainView;
 
   // The script editor page belongs to the view it was opened from; leaving it closes it.
   const scriptEditorRouteRef = useRef<string | null>(null);
@@ -239,13 +235,6 @@ function App() {
   }, [activeMainRouteId]);
 
   const mainPanelRoutes = [
-    {
-      id: 'settings' as MainPanelRouteId,
-      name: 'SettingsPanel',
-      resetKey: 'settings',
-      mounted: activeMainRouteId === 'settings',
-      element: <SettingsPanel onClose={() => setShowSettings(false)} />,
-    },
     {
       id: 'skills' as MainPanelRouteId,
       name: 'SkillsView',
@@ -293,7 +282,7 @@ function App() {
         <div className="flex-1 w-full min-h-0 flex overflow-hidden">
           {/* Sidebar - flush to the window edge; its top row is the macOS drag zone */}
           <PanelErrorBoundary name="Sidebar" fallback={<div className="w-0" />}>
-            <Sidebar forceCollapsed={showSettings} />
+            <Sidebar />
           </PanelErrorBoundary>
 
           {/* Right column: slim drag strip over the main area + content row */}
@@ -362,6 +351,21 @@ function App() {
             </div>
           </div>
         </div>
+
+        {/* Settings Modal */}
+        <Dialog
+          open={showSettings}
+          onOpenChange={setShowSettings}
+          closeOnOverlayClick
+          ariaLabel={t('settings.title')}
+          className="h-[min(740px,calc(100vh-3rem))] max-h-[calc(100vh-3rem)] w-[min(1040px,calc(100vw-3rem))] max-w-none gap-0 overflow-hidden p-0"
+        >
+          <PanelErrorBoundary name="SettingsPanel" fallback={<MainPanelFallback />}>
+            <Suspense fallback={<MainPanelFallback />}>
+              <SettingsPanel onClose={() => setShowSettings(false)} />
+            </Suspense>
+          </PanelErrorBoundary>
+        </Dialog>
 
         {/* Permission Dialog */}
         {pendingPermission && (

@@ -14,6 +14,7 @@ export const ALLOWED_CLIENT_EVENT_TYPES = [
   'session.duplicate',
   'session.batchDelete',
   'session.list',
+  'session.search',
   'session.getMessages',
   'session.getTraceSteps',
   'project.create',

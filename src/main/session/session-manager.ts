@@ -35,6 +35,7 @@ import type {
   SessionRow,
   TraceStepRow,
 } from '../db/database';
+import { searchSessionsInDatabase } from './session-search';
 import { PathResolver } from '../sandbox/path-resolver';
 import {
   SandboxAdapter,
@@ -506,6 +507,10 @@ export class SessionManager {
     const rows = this.db.sessions.getAll();
 
     return rows.map((row) => this.rowToSession(row));
+  }
+
+  searchSessions(query: string, limit?: number) {
+    return searchSessionsInDatabase(this.db, query, limit);
   }
 
   // Continue an existing session

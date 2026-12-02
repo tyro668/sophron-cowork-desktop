@@ -3,6 +3,7 @@ import {
   X,
   Settings,
   Plug,
+  Package,
   Shield,
   Wifi,
   AlertCircle,
@@ -18,44 +19,40 @@ import { useAppStore } from '../store';
 import { SettingsAPI } from './settings/SettingsAPI';
 import { SettingsSandbox } from './settings/SettingsSandbox';
 import { SettingsConnectors } from './settings/SettingsConnectors';
+import { SettingsSkills } from './settings/SettingsSkills';
 import { SettingsGeneral } from './settings/SettingsGeneral';
 import { SettingsLogs } from './settings/SettingsLogs';
 import { SettingsMemory } from './settings/SettingsMemory';
 import { SettingsCloudSpace } from './settings/SettingsCloudSpace';
 import { SettingsShortcuts } from './settings/SettingsShortcuts';
 
-interface SettingsPanelProps {
-  onClose: () => void;
-  initialTab?:
-    | 'api'
-    | 'sandbox'
-    | 'connectors'
-    | 'memory'
-    | 'cloud-space'
-    | 'remote'
-    | 'logs'
-    | 'general'
-    | 'shortcuts';
-}
-
-type TabId =
+export type SettingsTabId =
   | 'api'
-  | 'sandbox'
   | 'connectors'
+  | 'skills'
   | 'memory'
   | 'cloud-space'
   | 'remote'
+  | 'sandbox'
   | 'logs'
   | 'general'
   | 'shortcuts';
 
+interface SettingsPanelProps {
+  onClose: () => void;
+  initialTab?: SettingsTabId;
+}
+
+type TabId = SettingsTabId;
+
 const VALID_TABS = new Set<TabId>([
   'api',
-  'sandbox',
   'connectors',
+  'skills',
   'memory',
   'cloud-space',
   'remote',
+  'sandbox',
   'logs',
   'general',
   'shortcuts',
@@ -64,7 +61,7 @@ const VALID_TABS = new Set<TabId>([
 export function SettingsPanel({ onClose, initialTab = 'api' }: SettingsPanelProps) {
   const { t } = useTranslation();
   const { width } = useWindowSize();
-  const compactSidebar = width < 900;
+  const compactSidebar = width < 760;
   // Read settingsTab from store at mount time so external navigation (nav-server)
   // takes effect even before this component mounts.
   const storeTab = useAppStore((s) => s.settingsTab);
@@ -101,6 +98,12 @@ export function SettingsPanel({ onClose, initialTab = 'api' }: SettingsPanelProp
       group: 'models',
       label: t('settings.connectors'),
       icon: Plug,
+    },
+    {
+      id: 'skills' as TabId,
+      group: 'models',
+      label: t('settings.skills'),
+      icon: Package,
     },
     {
       id: 'memory' as TabId,
@@ -153,21 +156,28 @@ export function SettingsPanel({ onClose, initialTab = 'api' }: SettingsPanelProp
   ];
 
   return (
-    <div className="flex h-full w-full flex-col overflow-hidden bg-transparent">
-      <div className="titlebar-drag flex flex-shrink-0 items-center justify-end border-b border-border-subtle bg-surface px-3 py-2 sm:px-4">
+    <div
+      data-testid="settings-modal-panel"
+      className="flex h-full w-full flex-col overflow-hidden bg-surface"
+    >
+      <div className="flex h-12 flex-shrink-0 items-center justify-between border-b border-border-subtle bg-surface px-4">
+        <h2 className="text-[15px] font-semibold leading-snug text-text-primary">
+          {t('settings.title')}
+        </h2>
         <button
+          type="button"
           onClick={onClose}
           aria-label={t('common.close')}
-          className="titlebar-no-drag p-2 rounded-lg hover:bg-surface-hover transition-colors"
+          className="flex h-8 w-8 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
         >
-          <X className="w-5 h-5 text-text-secondary" />
+          <X className="h-4 w-4" />
         </button>
       </div>
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
         {/* Sidebar */}
         <div
-          className={`${compactSidebar ? 'w-14' : 'w-52 lg:w-56'} flex flex-shrink-0 flex-col border-r border-border-subtle bg-background-secondary`}
+          className={`${compactSidebar ? 'w-14' : 'w-48 lg:w-52'} flex flex-shrink-0 flex-col border-r border-border-subtle bg-background-secondary`}
         >
           <div
             className={`min-h-0 flex-1 overflow-y-auto ${compactSidebar ? 'space-y-1 p-1.5' : ''}`}
@@ -189,6 +199,7 @@ export function SettingsPanel({ onClose, initialTab = 'api' }: SettingsPanelProp
                     .map((tab) => (
                       <button
                         key={tab.id}
+                        type="button"
                         onClick={() => setActiveTab(tab.id)}
                         title={compactSidebar ? tab.label : undefined}
                         className={`flex w-full items-center ${compactSidebar ? 'justify-center rounded-lg p-2.5' : 'h-9 gap-2.5 border-b border-border-subtle px-3 last:border-b-0'} text-left transition-colors ${
@@ -210,16 +221,26 @@ export function SettingsPanel({ onClose, initialTab = 'api' }: SettingsPanelProp
         </div>
 
         {/* Content */}
-        <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-          <div className="settings-content flex-1 overflow-y-auto overflow-x-hidden p-3">
-            <div className="max-w-[1120px] h-full w-full min-w-0 mx-auto">
+        <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background">
+          <div
+            className={
+              activeTab === 'skills' ? 'flex min-h-0 flex-1 flex-col overflow-hidden' : 'hidden'
+            }
+          >
+            {viewedTabs.has('skills') && <SettingsSkills isActive={activeTab === 'skills'} />}
+          </div>
+
+          <div
+            className={
+              activeTab === 'skills'
+                ? 'hidden'
+                : 'settings-content flex-1 overflow-y-auto overflow-x-hidden p-3'
+            }
+          >
+            <div className="mx-auto h-full w-full min-w-0 max-w-[1120px]">
               <div className="h-full">
                 <div className={activeTab === 'api' ? 'h-full' : 'hidden'}>
-                  {viewedTabs.has('api') && (
-                    <>
-                      <SettingsAPI />
-                    </>
-                  )}
+                  {viewedTabs.has('api') && <SettingsAPI />}
                 </div>
                 <div className={activeTab === 'sandbox' ? '' : 'hidden'}>
                   {viewedTabs.has('sandbox') && <SettingsSandbox />}

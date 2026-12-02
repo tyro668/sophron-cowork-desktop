@@ -20,6 +20,7 @@ export function eventRequiresSessionManager(event: ClientEvent): event is Sessio
     case 'session.duplicate':
     case 'session.batchDelete':
     case 'session.list':
+    case 'session.search':
     case 'session.getMessages':
     case 'session.getTraceSteps':
     case 'sudo.password.response':
