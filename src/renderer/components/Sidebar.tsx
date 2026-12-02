@@ -39,6 +39,7 @@ import {
   PanelLeft,
   PanelLeftClose,
   PanelLeftOpen,
+  SquarePen,
   X,
   Pin,
   PinOff,
@@ -1040,6 +1041,18 @@ export function Sidebar() {
           >
             <SearchIcon className="h-4 w-4" />
           </button>
+          {!isTaskPanelOpen && (
+            <button
+              type="button"
+              data-testid="win-task-new-button"
+              onClick={() => void handleNewSession()}
+              aria-label={t('sidebar.newTask')}
+              title={`${t('sidebar.newTask')} (Ctrl+N)`}
+              className="titlebar-no-drag flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
+            >
+              <SquarePen className="h-4 w-4" />
+            </button>
+          )}
         </>
       )}
     </div>
@@ -1111,6 +1124,18 @@ export function Sidebar() {
             >
               <SearchIcon className="h-4 w-4" />
             </button>
+            {!isTaskPanelOpen && (
+              <button
+                type="button"
+                data-testid="mac-task-new-button"
+                onClick={() => void handleNewSession()}
+                aria-label={t('sidebar.newTask')}
+                title={`${t('sidebar.newTask')} (⌘N)`}
+                className="titlebar-no-drag flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
+              >
+                <SquarePen className="h-4 w-4" />
+              </button>
+            )}
           </div>,
           document.body
         )}

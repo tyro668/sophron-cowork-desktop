@@ -111,10 +111,33 @@ describe('Codex activity rail, search modal & Settings modal layout', () => {
     expect(taskPanel.className).toContain('bg-background');
     expect(taskPanel.className).not.toContain('bg-background-secondary');
 
-    // Collapsing completely removes the secondary task panel and blends the rail seamlessly into bg-background
+    // Hovering left rail icons shows the category label tooltip and tasks uses the ListTodo icon
+    const tasksBtn = screen.getByTestId('rail-nav-tasks');
+    expect(tasksBtn.querySelector('.lucide-list-todo')).toBeTruthy();
+    fireEvent.mouseEnter(tasksBtn);
+    expect(screen.getByRole('tooltip').textContent).toMatch(/任务|Tasks/);
+    fireEvent.mouseLeave(tasksBtn);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+
+    const dataBtn = screen.getByTestId('rail-nav-data');
+    fireEvent.mouseEnter(dataBtn);
+    expect(screen.getByRole('tooltip').textContent).toMatch(/数据|Data/);
+    fireEvent.mouseLeave(dataBtn);
+
+    // Expanded: new task button lives in the task panel, not duplicated in the top bar
+    expect(screen.queryByTestId('mac-task-new-button')).toBeNull();
+
+    // Collapsing completely removes the secondary task panel and shows the top-bar new-task icon button
     fireEvent.click(macToggle);
     expect(useAppStore.getState().sidebarCollapsed).toBe(true);
     expect(screen.queryByTestId('sidebar-task-panel')).toBeNull();
+    const macNewBtn = screen.getByTestId('mac-task-new-button');
+    expect(toolbarControls.contains(macNewBtn)).toBe(true);
+    fireEvent.click(macNewBtn);
+    await waitFor(() => {
+      expect(useAppStore.getState().activeSessionId).toBeNull();
+      expect(useAppStore.getState().mainView).toBe('chat');
+    });
     const rail = sidebarEl.querySelector('[data-testid="sidebar-activity-rail"]') as HTMLElement;
     expect(rail).toBeTruthy();
     expect(rail.className).toContain('bg-background');
@@ -164,6 +187,15 @@ describe('Codex activity rail, search modal & Settings modal layout', () => {
     const winSearch = screen.getByTestId('win-task-search-toggle');
     expect(winToggle.closest('#titlebar-brand-slot')).toBeTruthy();
     expect(winSearch.closest('#titlebar-brand-slot')).toBeTruthy();
+    expect(screen.queryByTestId('win-task-new-button')).toBeNull();
+
+    fireEvent.click(winToggle);
+    const winNewBtn = screen.getByTestId('win-task-new-button');
+    expect(winNewBtn.closest('#titlebar-brand-slot')).toBeTruthy();
+    fireEvent.click(winNewBtn);
+    await waitFor(() => {
+      expect(useAppStore.getState().activeSessionId).toBeNull();
+    });
 
     fireEvent.click(winSearch);
     expect(await screen.findByTestId('sidebar-search-dialog')).toBeTruthy();

@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
-import { Clock3, Layers, MessageSquare } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { Clock3, Layers, ListTodo } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { GlassDropdownMenu } from '../GlassDropdownMenu';
 
@@ -23,6 +24,12 @@ export interface SidebarActivityRailProps {
   onPersonalMenuOpenChange: (open: boolean) => void;
 }
 
+interface RailTooltipState {
+  label: string;
+  top: number;
+  left: number;
+}
+
 export function SidebarActivityRail({
   isMac,
   isTaskPanelOpen,
@@ -43,13 +50,31 @@ export function SidebarActivityRail({
   onPersonalMenuOpenChange,
 }: SidebarActivityRailProps) {
   const { t } = useTranslation();
+  const [hoveredTooltip, setHoveredTooltip] = useState<RailTooltipState | null>(null);
+
+  useEffect(() => {
+    if (personalMenuOpen) {
+      setHoveredTooltip(null);
+    }
+  }, [personalMenuOpen]);
+
+  const showTooltip = (element: HTMLElement, label: string) => {
+    const rect = element.getBoundingClientRect();
+    setHoveredTooltip({
+      label,
+      top: rect.top + rect.height / 2,
+      left: rect.right + 8,
+    });
+  };
+
+  const hideTooltip = () => setHoveredTooltip(null);
 
   const navItems = [
     {
       id: 'tasks',
       testId: 'rail-nav-tasks',
       label: t('mainNav.tasks'),
-      icon: MessageSquare,
+      icon: ListTodo,
       isActive: isTasksActive,
       onClick: onTasksClick,
     },
@@ -103,8 +128,14 @@ export function SidebarActivityRail({
                 key={item.id}
                 type="button"
                 data-testid={item.testId}
-                onClick={item.onClick}
-                title={item.label}
+                onClick={() => {
+                  hideTooltip();
+                  item.onClick();
+                }}
+                onMouseEnter={(event) => showTooltip(event.currentTarget, item.label)}
+                onMouseLeave={hideTooltip}
+                onFocus={(event) => showTooltip(event.currentTarget, item.label)}
+                onBlur={hideTooltip}
                 aria-label={item.label}
                 aria-current={item.isActive ? 'page' : undefined}
                 className={`flex h-9 w-9 items-center justify-center rounded-lg transition-colors ${
@@ -132,7 +163,18 @@ export function SidebarActivityRail({
                 type="button"
                 data-testid="rail-personal-settings-trigger"
                 disabled={isLogoutBusy}
-                title={t('sidebar.personalSettings')}
+                onMouseEnter={(event) => {
+                  if (!personalMenuOpen) {
+                    showTooltip(event.currentTarget, t('sidebar.personalSettings'));
+                  }
+                }}
+                onMouseLeave={hideTooltip}
+                onFocus={(event) => {
+                  if (!personalMenuOpen) {
+                    showTooltip(event.currentTarget, t('sidebar.personalSettings'));
+                  }
+                }}
+                onBlur={hideTooltip}
                 aria-label={t('sidebar.personalSettings')}
                 className="relative flex h-9 w-9 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary data-[state=open]:bg-surface-active data-[state=open]:text-text-primary disabled:cursor-wait disabled:opacity-70"
               >
@@ -155,6 +197,20 @@ export function SidebarActivityRail({
           </GlassDropdownMenu>
         </div>
       </div>
+
+      {hoveredTooltip && typeof document !== 'undefined'
+        ? createPortal(
+            <div
+              role="tooltip"
+              data-testid="rail-nav-tooltip"
+              style={{ top: hoveredTooltip.top, left: hoveredTooltip.left }}
+              className="pointer-events-none fixed z-[10010] -translate-y-1/2 whitespace-nowrap rounded-md border border-border-muted bg-surface px-2.5 py-1 text-[12px] font-medium leading-4 text-text-primary shadow-elevated"
+            >
+              {hoveredTooltip.label}
+            </div>,
+            document.body
+          )
+        : null}
     </div>
   );
 }
