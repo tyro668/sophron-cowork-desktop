@@ -1068,18 +1068,28 @@ export function Sidebar() {
         onClose={() => setIsSearchDialogOpen(false)}
       />
 
-      {/* macOS 顶部 48px 一体栏（绝对定位不撑开收起后的侧栏宽度）：
-          红绿灯右边界 x=76，pl-[90px] + gap-2 使「红绿灯 → 展开收起 → 搜索」视觉间距均等为 20px */}
-      {isMac && showTaskToolbarControls && (
+      {/* macOS 顶部 48px 拖拽条（展开态覆盖窄栏与任务列表顶部的连续底色与右边界） */}
+      {isMac && showTaskToolbarControls && isTaskPanelOpen && (
         <div
           data-testid="mac-sidebar-titlebar-row"
-          className={`titlebar-drag absolute left-0 top-0 z-30 flex h-12 select-none items-center pl-[90px] pr-2.5 ${
-            isTaskPanelOpen
-              ? 'right-0 border-r border-border-subtle bg-background-secondary'
-              : 'w-max'
-          }`}
+          className="titlebar-drag absolute left-0 right-0 top-0 z-20 flex h-12 select-none items-center justify-end border-r border-border-subtle/70 bg-background pr-2.5"
         >
-          <div className="flex items-center gap-2">
+          {hasAvailableUpdate && <div className="flex-shrink-0">{renderUpdateBadge()}</div>}
+        </div>
+      )}
+
+      {/* macOS 任务视图顶栏操作按钮通过 Portal 挂在 document.body 末尾：
+          确保在 DOM 顺序与 Chromium DraggableRegions 计算中晚于 ChatHeader / Titlebar 的 titlebar-drag，
+          避免进入对话页并收起侧栏后，ChatHeader 的 -webkit-app-region: drag 吞掉展开与搜索按钮点击。
+          红绿灯右边界 x=76，left-[90px] + gap-2 使「红绿灯 → 展开收起 → 搜索」视觉间距均等为 20px。 */}
+      {isMac &&
+        showTaskToolbarControls &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            data-testid="mac-task-toolbar-controls"
+            className="titlebar-no-drag fixed left-[90px] top-[10px] z-30 flex items-center gap-2"
+          >
             <button
               type="button"
               data-testid="mac-task-sidebar-toggle"
@@ -1101,15 +1111,13 @@ export function Sidebar() {
             >
               <SearchIcon className="h-4 w-4" />
             </button>
-          </div>
-          {isTaskPanelOpen && hasAvailableUpdate && (
-            <div className="ml-auto flex-shrink-0">{renderUpdateBadge()}</div>
-          )}
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
 
       <SidebarActivityRail
         isMac={isMac}
+        isTaskPanelOpen={isTaskPanelOpen}
         hasSeamlessTopHeader={showTaskToolbarControls}
         isTasksActive={isTasksPageActive}
         isAutomationActive={isAutomationPageActive}
@@ -1130,7 +1138,7 @@ export function Sidebar() {
       {isTaskPanelOpen && (
         <div
           data-testid="sidebar-task-panel"
-          className={`flex h-full w-[15.5rem] shrink-0 flex-col border-r border-border-subtle bg-background-secondary ${
+          className={`flex h-full w-[15.5rem] shrink-0 flex-col border-r border-border-subtle/70 bg-background ${
             isMac ? 'pt-12' : ''
           }`}
         >

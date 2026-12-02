@@ -1,4 +1,3 @@
-import { desktopClient } from '../features/desktop/api/desktop-client';
 import { handleNewlineShortcut } from '../utils/composer-keys';
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -49,7 +48,6 @@ const EMPTY_WELCOME_CLOUD_TABLE_ATTACHMENTS: CloudTableChatAttachment[] = [];
 
 export function WelcomeView() {
   const { t } = useTranslation();
-  const isMac = desktopClient.platform() === 'darwin';
   const [prompt, setPrompt] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isComposingRef = useRef(false);
@@ -331,10 +329,8 @@ export function WelcomeView() {
   }, [prompt]);
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden bg-transparent">
-      {isMac && <div className="glass-panel-header titlebar-drag h-12 w-full shrink-0" />}
-      <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-4 py-6 md:px-8">
-        <div className="my-auto w-full max-w-[860px] animate-fade-in">
+    <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto bg-transparent px-4 py-6 md:px-8">
+      <div className="my-auto w-full max-w-[860px] animate-fade-in">
         <div className="mx-auto max-w-[36rem] text-center">
           <h1 className="text-[18px] font-semibold tracking-normal text-text-primary">
             {t('welcome.title')}
@@ -595,7 +591,6 @@ export function WelcomeView() {
             </div>
           </div>
         </form>
-        </div>
       </div>
       <CreateProjectDialog
         open={showCreateProjectDialog}

@@ -8,13 +8,13 @@ describe('macOS and Windows/Linux sidebar titlebar integration', () => {
   const sidebar = read('src/renderer/components/Sidebar.tsx');
   const activityRail = read('src/renderer/components/sidebar/SidebarActivityRail.tsx');
 
-  it('renders a unified 48px macOS top bar with equal visual spacing and no collapse width bloat', () => {
+  it('renders a unified 48px macOS top bar with equal visual spacing and portaled no-drag controls', () => {
     expect(activityRail).toContain("isMac ? 'w-[5rem]' : 'w-14'");
     expect(sidebar).toContain('data-testid="mac-sidebar-titlebar-row"');
+    expect(sidebar).toContain('data-testid="mac-task-toolbar-controls"');
     expect(sidebar).toContain('data-testid="mac-task-sidebar-toggle"');
     expect(sidebar).toContain('data-testid="mac-task-search-toggle"');
-    expect(sidebar).toContain('absolute left-0 top-0 z-30 flex h-12 select-none items-center pl-[90px]');
-    expect(sidebar).toContain('flex items-center gap-2');
+    expect(sidebar).toContain('titlebar-no-drag fixed left-[90px] top-[10px] z-30 flex items-center gap-2');
     expect(sidebar).toContain('<PanelLeft className="h-4 w-4" />');
   });
 

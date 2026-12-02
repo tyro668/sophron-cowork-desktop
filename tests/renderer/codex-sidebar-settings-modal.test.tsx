@@ -2,11 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ConfirmDialogProvider } from '../../src/renderer/components/ConfirmDialog';
-import {
-  Sidebar,
-  isOpenSettingsShortcut,
-  isSearchTasksShortcut,
-} from '../../src/renderer/components/Sidebar';
+import { Sidebar, isOpenSettingsShortcut, isSearchTasksShortcut } from '../../src/renderer/components/Sidebar';
+import { ChatHeader } from '../../src/renderer/components/chat/ChatHeader';
 import { Titlebar } from '../../src/renderer/components/Titlebar';
 import { SettingsPanel } from '../../src/renderer/components/SettingsPanel';
 import { Dialog } from '../../src/renderer/components/ui';
@@ -85,38 +82,54 @@ afterEach(() => {
 });
 
 describe('Codex activity rail, search modal & Settings modal layout', () => {
-  it('macOS: completely collapses the task panel without extra flow columns and opens search modal on click', async () => {
-    render(
+  it('macOS: keeps collapsed toggle and search clickable above ChatHeader drag region and opens search modal on click', async () => {
+    const { container } = render(
       <ConfirmDialogProvider>
         <Sidebar />
+        <ChatHeader title="验证导航改版" isElectron={false} />
       </ConfirmDialogProvider>
     );
 
     const sidebarEl = screen.getByTestId('app-sidebar');
-    const topRow = screen.getByTestId('mac-sidebar-titlebar-row');
+    const toolbarControls = screen.getByTestId('mac-task-toolbar-controls');
     const macToggle = screen.getByTestId('mac-task-sidebar-toggle');
     const macSearch = screen.getByTestId('mac-task-search-toggle');
+    const chatHeader = container.querySelector('.glass-panel-header') as HTMLElement;
 
-    expect(topRow.contains(macToggle)).toBe(true);
-    expect(topRow.contains(macSearch)).toBe(true);
-    expect(screen.getByTestId('sidebar-task-panel')).toBeTruthy();
+    expect(toolbarControls.contains(macToggle)).toBe(true);
+    expect(toolbarControls.contains(macSearch)).toBe(true);
+    expect(toolbarControls.className).toContain('titlebar-no-drag');
+    expect(toolbarControls.className).toContain('fixed');
+    // Portaled to document.body AFTER ChatHeader in DOM order so Electron draggable regions cannot shadow it
+    expect(chatHeader.compareDocumentPosition(toolbarControls) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
-    // Collapsing completely removes the secondary task panel so only the single activity rail column stays in flow
+    // Expanded: rail, top bar, and task panel keep unified bg-background matching the main canvas
+    const expandedRail = screen.getByTestId('sidebar-activity-rail');
+    const taskPanel = screen.getByTestId('sidebar-task-panel');
+    expect(expandedRail.className).toContain('bg-background');
+    expect(expandedRail.className).not.toContain('bg-background-secondary');
+    expect(taskPanel.className).toContain('bg-background');
+    expect(taskPanel.className).not.toContain('bg-background-secondary');
+
+    // Collapsing completely removes the secondary task panel and blends the rail seamlessly into bg-background
     fireEvent.click(macToggle);
     expect(useAppStore.getState().sidebarCollapsed).toBe(true);
     expect(screen.queryByTestId('sidebar-task-panel')).toBeNull();
-    // Only in-flow child (besides absolute controls/edgeHandle) is sidebar-activity-rail
     const rail = sidebarEl.querySelector('[data-testid="sidebar-activity-rail"]') as HTMLElement;
     expect(rail).toBeTruthy();
-    expect(rail.className).toContain('bg-background-secondary');
-    expect(screen.getByTestId('mac-sidebar-rail-drag-row').className).toContain(
-      'bg-background-secondary'
-    );
+    expect(rail.className).toContain('bg-background');
+    expect(rail.className).not.toContain('bg-background-secondary');
+    expect(screen.getByTestId('mac-sidebar-rail-drag-row').className).toContain('bg-background');
     expect(screen.getByTestId('rail-personal-settings-trigger').textContent).toContain('RJ');
-    expect(topRow.className).toContain('absolute');
-    expect(topRow.className).toContain('w-max');
 
-    // Clicking search opens the Search Modal Dialog and searches both titles and message content
+    // Clicking toggle again while in ChatView re-expands the task panel
+    fireEvent.click(screen.getByTestId('mac-task-sidebar-toggle'));
+    expect(useAppStore.getState().sidebarCollapsed).toBe(false);
+    expect(screen.getByTestId('sidebar-task-panel')).toBeTruthy();
+
+    // Collapse again and verify search button still opens the Search Modal Dialog
+    fireEvent.click(screen.getByTestId('mac-task-sidebar-toggle'));
+    expect(useAppStore.getState().sidebarCollapsed).toBe(true);
     fireEvent.click(screen.getByTestId('mac-task-search-toggle'));
     const dialogInput = await screen.findByTestId('sidebar-search-dialog-input');
     expect(screen.getByTestId('sidebar-search-dialog')).toBeTruthy();
