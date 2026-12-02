@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useLmbpCatalog } from '../../src/renderer/features/config/lmbp-catalog';
+import { ChatHeader } from '../../src/renderer/components/chat/ChatHeader';
 import { ContextPanel } from '../../src/renderer/components/ContextPanel';
 import { useAppStore } from '../../src/renderer/store';
 import { normalizeTokenUsage } from '../../src/main/agent/agent-runner-log-utils';
@@ -85,5 +86,31 @@ describe('context usage display', () => {
     await screen.findByText('11.0k / 1.0M');
     addResponse({ input: 1200, output: 200 });
     expect(screen.getByText('1.4k / 1.0M')).toBeTruthy();
+  });
+
+  it('toggles ContextPanel visibility from the integrated far-right ChatHeader button', () => {
+    useAppStore.setState({ contextPanelCollapsed: true });
+    render(
+      <>
+        <ChatHeader title="Session" isElectron={false} />
+        <ContextPanel />
+      </>
+    );
+
+    const expandButton = screen.getByRole('button', { name: 'Expand panel' });
+    expect(expandButton.getAttribute('aria-pressed')).toBe('false');
+    expect(expandButton.querySelector('.lucide-panel-right-open')).not.toBeNull();
+    expect(screen.queryByText('Working Directory')).toBeNull();
+
+    fireEvent.click(expandButton);
+    const collapseButton = screen.getByRole('button', { name: 'Collapse panel' });
+    expect(collapseButton.getAttribute('aria-pressed')).toBe('true');
+    expect(collapseButton.querySelector('.lucide-panel-right-close')).not.toBeNull();
+    expect(screen.getByText('Working Directory')).toBeTruthy();
+
+    fireEvent.click(collapseButton);
+    const reopenedExpandButton = screen.getByRole('button', { name: 'Expand panel' });
+    expect(reopenedExpandButton.querySelector('.lucide-panel-right-open')).not.toBeNull();
+    expect(screen.queryByText('Working Directory')).toBeNull();
   });
 });

@@ -255,7 +255,21 @@ function App() {
       resetKey: activeSessionId || 'chat',
       mounted:
         !!activeSessionId && (activeMainRouteId === 'chat' || mountedMainRouteIds.has('chat')),
-      element: <ChatView />,
+      element: (
+        <ChatView
+          contextPanel={
+            <PanelErrorBoundary
+              name="ContextPanel"
+              resetKey={activeSessionId || 'context'}
+              fallback={<ContextPanelFallback />}
+            >
+              <Suspense fallback={<ContextPanelFallback />}>
+                <ContextPanel />
+              </Suspense>
+            </PanelErrorBoundary>
+          }
+        />
+      ),
     },
     {
       id: 'data' as MainPanelRouteId,
@@ -331,23 +345,6 @@ function App() {
                 )}
                 <ChatToScriptDialog />
               </main>
-
-              {/* Context Panel - only show when in session and not in settings */}
-              {activeSessionId && mountedMainRouteIds.has('chat') && (
-                <div
-                  className={activeMainRouteId === 'chat' && !scriptEditor ? 'contents' : 'hidden'}
-                >
-                  <PanelErrorBoundary
-                    name="ContextPanel"
-                    resetKey={activeSessionId}
-                    fallback={<ContextPanelFallback />}
-                  >
-                    <Suspense fallback={<ContextPanelFallback />}>
-                      <ContextPanel />
-                    </Suspense>
-                  </PanelErrorBoundary>
-                </div>
-              )}
             </div>
           </div>
         </div>

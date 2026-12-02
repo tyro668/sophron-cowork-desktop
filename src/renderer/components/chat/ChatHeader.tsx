@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Plug } from 'lucide-react';
+import { PanelRightClose, PanelRightOpen, Plug } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { mcpClient } from '../../features/mcp/api/mcp-client';
+import { useAppStore } from '../../store';
 
 interface ChatHeaderProps {
   title: string;
@@ -10,6 +11,8 @@ interface ChatHeaderProps {
 
 export function ChatHeader({ title, isElectron }: ChatHeaderProps) {
   const { t } = useTranslation();
+  const contextPanelCollapsed = useAppStore((s) => s.contextPanelCollapsed);
+  const toggleContextPanel = useAppStore((s) => s.toggleContextPanel);
   const [activeConnectors, setActiveConnectors] = useState<
     { id: string; name: string; connected: boolean; toolCount: number }[]
   >([]);
@@ -53,8 +56,12 @@ export function ChatHeader({ title, isElectron }: ChatHeaderProps) {
       const contentWidth = headerEl.clientWidth - paddingLeft - paddingRight;
       const titleWidth = titleEl.getBoundingClientRect().width;
       const rightColumnWidth = Math.max(0, (contentWidth - titleWidth) / 2);
+      // Reserve space for the far-right context toggle button and gap.
+      const toggleButtonReserve = 40;
       const connectorFullWidth = measureEl.getBoundingClientRect().width;
-      setShowConnectorLabel(!isTruncated && rightColumnWidth >= connectorFullWidth);
+      setShowConnectorLabel(
+        !isTruncated && rightColumnWidth - toggleButtonReserve >= connectorFullWidth
+      );
     };
     updateLabelVisibility();
     const observer = new ResizeObserver(updateLabelVisibility);
@@ -63,10 +70,14 @@ export function ChatHeader({ title, isElectron }: ChatHeaderProps) {
     return () => observer.disconnect();
   }, [title, activeConnectors.length]);
 
+  const contextToggleLabel = contextPanelCollapsed
+    ? t('context.expandPanel')
+    : t('context.collapsePanel');
+
   return (
     <div
       ref={headerRef}
-      className="glass-panel-header titlebar-drag relative grid h-12 grid-cols-[1fr_auto_1fr] items-center px-4 lg:px-8"
+      className="glass-panel-header titlebar-drag relative grid h-12 grid-cols-[1fr_auto_1fr] items-center px-4 lg:px-6"
     >
       <div aria-hidden="true" />
       <h2
@@ -75,30 +86,52 @@ export function ChatHeader({ title, isElectron }: ChatHeaderProps) {
       >
         {title}
       </h2>
-      {activeConnectors.length > 0 && (
-        <>
-          <div
-            ref={connectorMeasureRef}
-            aria-hidden="true"
-            className="absolute left-0 top-0 -z-10 opacity-0 pointer-events-none"
-          >
-            <div className="flex items-center gap-2 px-2.5 py-1 rounded-full">
-              <Plug className="w-3.5 h-3.5" />
-              <span className="text-xs font-medium whitespace-nowrap">
-                {t('chat.connectorCount', { count: activeConnectors.length })}
+      <div className="titlebar-no-drag flex items-center justify-self-end gap-2">
+        {activeConnectors.length > 0 && (
+          <>
+            <div
+              ref={connectorMeasureRef}
+              aria-hidden="true"
+              className="absolute left-0 top-0 -z-10 opacity-0 pointer-events-none"
+            >
+              <div className="flex items-center gap-2 px-2.5 py-1 rounded-full">
+                <Plug className="w-3.5 h-3.5" />
+                <span className="text-xs font-medium whitespace-nowrap">
+                  {t('chat.connectorCount', { count: activeConnectors.length })}
+                </span>
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-mcp/10">
+              <Plug className="w-3.5 h-3.5 text-mcp" />
+              <span className="text-xs text-mcp font-medium">
+                {showConnectorLabel
+                  ? t('chat.connectorCount', { count: activeConnectors.length })
+                  : activeConnectors.length}
               </span>
             </div>
-          </div>
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-mcp/10 justify-self-end">
-            <Plug className="w-3.5 h-3.5 text-mcp" />
-            <span className="text-xs text-mcp font-medium">
-              {showConnectorLabel
-                ? t('chat.connectorCount', { count: activeConnectors.length })
-                : activeConnectors.length}
-            </span>
-          </div>
-        </>
-      )}
+          </>
+        )}
+        <button
+          type="button"
+          data-testid="chat-context-panel-toggle"
+          onClick={toggleContextPanel}
+          aria-expanded={!contextPanelCollapsed}
+          aria-label={contextToggleLabel}
+          aria-pressed={!contextPanelCollapsed}
+          title={contextToggleLabel}
+          className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors ${
+            contextPanelCollapsed
+              ? 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
+              : 'bg-surface-active/70 text-text-primary hover:bg-surface-hover'
+          }`}
+        >
+          {contextPanelCollapsed ? (
+            <PanelRightOpen className="h-4 w-4" />
+          ) : (
+            <PanelRightClose className="h-4 w-4" />
+          )}
+        </button>
+      </div>
     </div>
   );
 }

@@ -25,7 +25,6 @@ import { getModelDisplayId } from '../../shared/model-display';
 import {
   ChevronDown,
   ChevronUp,
-  ChevronLeft,
   ChevronRight,
   FileText,
   FileSpreadsheet,
@@ -58,7 +57,6 @@ export function ContextPanel() {
   const sessionStates = useAppStore((s) => s.sessionStates);
   const appConfig = useAppStore((s) => s.appConfig);
   const contextPanelCollapsed = useAppStore((s) => s.contextPanelCollapsed);
-  const toggleContextPanel = useAppStore((s) => s.toggleContextPanel);
   const workingDir = useAppStore((s) => s.workingDir);
   const setGlobalNotice = useAppStore((s) => s.setGlobalNotice);
   const { getMCPServers, changeWorkingDir } = useIPC();
@@ -286,33 +284,11 @@ export function ContextPanel() {
   }, [contextPanelCollapsed, getMCPServers]);
 
   if (contextPanelCollapsed) {
-    return (
-      <div className="w-10 border-l border-border-subtle bg-surface flex items-start justify-center pt-3">
-        <button
-          onClick={toggleContextPanel}
-          className="w-7 h-7 rounded-md flex items-center justify-center hover:bg-surface-hover text-text-muted hover:text-text-primary transition-colors"
-          title={t('context.expandPanel')}
-        >
-          <ChevronLeft className="w-4 h-4" />
-        </button>
-      </div>
-    );
+    return null;
   }
 
   return (
     <div className="flex w-80 shrink-0 flex-col overflow-hidden border-l border-border-subtle bg-surface text-sm">
-      {/* Header */}
-      <div className="titlebar-drag px-3 h-12 flex items-center gap-2 border-b border-border-subtle shrink-0 bg-surface">
-        <button
-          onClick={toggleContextPanel}
-          className="titlebar-no-drag w-6 h-6 rounded-md flex items-center justify-center hover:bg-surface-hover text-text-muted hover:text-text-primary transition-colors"
-          title={t('context.collapsePanel')}
-        >
-          <ChevronRight className="w-3.5 h-3.5" />
-        </button>
-        <span className="text-xs font-medium text-text-secondary">{t('context.context')}</span>
-      </div>
-
       {/* Session Stats */}
       {activeSession && (
         <div className="m-2 rounded-xl border border-border-subtle bg-surface px-3 py-3 shadow-soft space-y-1.5">

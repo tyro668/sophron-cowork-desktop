@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import { useState, useRef, useEffect, useMemo, useCallback, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { automationClient } from '../features/automation/api/automation-client';
 import {
@@ -37,7 +37,11 @@ import { Clock, ArrowUp, ArrowDown } from 'lucide-react';
 
 const EMPTY_CLOUD_TABLE_ATTACHMENTS: CloudTableChatAttachment[] = [];
 
-export function ChatView() {
+interface ChatViewProps {
+  contextPanel?: ReactNode;
+}
+
+export function ChatView({ contextPanel }: ChatViewProps = {}) {
   const { t } = useTranslation();
   // Scoped selectors — each subscription only re-renders when its slice changes
   const activeSessionId = useActiveSessionId();
@@ -530,147 +534,153 @@ export function ChatView() {
     <div className="relative flex-1 flex flex-col overflow-hidden bg-transparent">
       <ChatHeader title={activeSession.title} isElectron={isElectron} />
 
-      {/* Messages */}
-      <div className="relative flex min-h-0 flex-1 flex-col">
-        <ChatTurnNav turns={turnNavItems} scrollContainerRef={scrollContainerRef} />
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
+          {/* Messages */}
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            <ChatTurnNav turns={turnNavItems} scrollContainerRef={scrollContainerRef} />
 
-        {showBackToTop && (
-          <div className="pointer-events-none absolute left-1/2 top-3 z-20 -translate-x-1/2">
-            <Button
-              variant="secondary"
-              size="icon"
-              onClick={scrollToConversationTop}
-              aria-label={t('chat.backToTop')}
-              title={t('chat.backToTop')}
-              className="pointer-events-auto h-8 w-8 rounded-full border-border-subtle bg-surface text-text-secondary shadow-card hover:text-text-primary"
-            >
-              <ArrowUp className="h-4 w-4" />
-            </Button>
-          </div>
-        )}
-
-        <div ref={scrollContainerRef} className="flex-1 overflow-y-auto [overflow-anchor:none]">
-          <div
-            ref={messagesContainerRef}
-            className="w-full max-w-[980px] mx-auto py-5 px-4 lg:px-6"
-          >
-            {displayedMessages.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-28 text-text-muted space-y-3 text-center">
-                <p className="text-[11px] uppercase tracking-[0.16em] text-text-muted/80">
-                  {t('common.appName')}
-                </p>
-                <p className="text-base text-text-secondary">{t('chat.startConversation')}</p>
-              </div>
-            ) : (
-              messageElements
-            )}
-
-            {showStandaloneActivity && activeSessionId && activeTurn && (
-              <TaskActivity
-                sessionId={activeSessionId}
-                activeTurnStepId={activeTurn.stepId}
-                hasStreamingText={Boolean(partialMessage.trim() || partialThinking.trim())}
-                elapsedMs={liveElapsed}
-                now={clockNow}
-              />
-            )}
-
-            {/* Real-time execution timer */}
-            {!hasActiveTurn && liveElapsed > 0 && (
-              <div className="mt-2 flex items-center gap-1.5 font-mono text-[11px] tabular-nums text-text-muted/85">
-                <Clock className="h-3 w-3" />
-                <span>
-                  {timerActive
-                    ? formatExecutionTime(liveElapsed)
-                    : t('messageCard.executionTime', { time: formatExecutionTime(liveElapsed) })}
-                </span>
+            {showBackToTop && (
+              <div className="pointer-events-none absolute left-1/2 top-3 z-20 -translate-x-1/2">
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  onClick={scrollToConversationTop}
+                  aria-label={t('chat.backToTop')}
+                  title={t('chat.backToTop')}
+                  className="pointer-events-auto h-8 w-8 rounded-full border-border-subtle bg-surface text-text-secondary shadow-card hover:text-text-primary"
+                >
+                  <ArrowUp className="h-4 w-4" />
+                </Button>
               </div>
             )}
 
-            <div ref={messagesEndRef} />
+            <div ref={scrollContainerRef} className="flex-1 overflow-y-auto [overflow-anchor:none]">
+              <div
+                ref={messagesContainerRef}
+                className="w-full max-w-[980px] mx-auto py-5 px-4 lg:px-6"
+              >
+                {displayedMessages.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center py-28 text-text-muted space-y-3 text-center">
+                    <p className="text-[11px] uppercase tracking-[0.16em] text-text-muted/80">
+                      {t('common.appName')}
+                    </p>
+                    <p className="text-base text-text-secondary">{t('chat.startConversation')}</p>
+                  </div>
+                ) : (
+                  messageElements
+                )}
+
+                {showStandaloneActivity && activeSessionId && activeTurn && (
+                  <TaskActivity
+                    sessionId={activeSessionId}
+                    activeTurnStepId={activeTurn.stepId}
+                    hasStreamingText={Boolean(partialMessage.trim() || partialThinking.trim())}
+                    elapsedMs={liveElapsed}
+                    now={clockNow}
+                  />
+                )}
+
+                {/* Real-time execution timer */}
+                {!hasActiveTurn && liveElapsed > 0 && (
+                  <div className="mt-2 flex items-center gap-1.5 font-mono text-[11px] tabular-nums text-text-muted/85">
+                    <Clock className="h-3 w-3" />
+                    <span>
+                      {timerActive
+                        ? formatExecutionTime(liveElapsed)
+                        : t('messageCard.executionTime', { time: formatExecutionTime(liveElapsed) })}
+                    </span>
+                  </div>
+                )}
+
+                <div ref={messagesEndRef} />
+              </div>
+            </div>
+
+            {showScrollToBottom && (
+              <div className="pointer-events-none absolute bottom-3 left-1/2 z-20 -translate-x-1/2">
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  onClick={scrollToConversationBottom}
+                  aria-label={t('chat.scrollToBottom')}
+                  title={t('chat.scrollToBottom')}
+                  className="pointer-events-auto h-8 w-8 rounded-full border-border-subtle bg-surface text-text-secondary shadow-card hover:text-text-primary"
+                >
+                  <ArrowDown className="h-4 w-4" />
+                </Button>
+              </div>
+            )}
           </div>
+
+          <ChatComposerForm
+            prompt={prompt}
+            isSubmitting={isSubmitting}
+            isDragging={isDragging}
+            canStop={canStop}
+            hasSelectedModel={hasSelectedModel}
+            hasConfiguredModel={hasConfiguredModel}
+            modelLabel={modelLabel}
+            appConfig={appConfig}
+            pastedImages={pastedImages}
+            attachedFiles={attachedFiles}
+            attachedCloudTables={attachedCloudTables}
+            queuedTurns={queuedTurns}
+            showPermissionMenu={showPermissionMenu}
+            showModelMenu={showModelMenu}
+            textareaRef={textareaRef}
+            isComposingRef={isComposingRef}
+            skillMentions={skillMentions}
+            onSubmit={handleSubmit}
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+            onPaste={handlePaste}
+            onFileSelect={handleFileSelect}
+            onRemoveImage={removeImage}
+            onRemoveFile={removeFile}
+            onRemoveCloudTable={removeCloudTable}
+            onQueueSetMode={
+              activeSessionId
+                ? async (turnId, mode) => {
+                    await setQueuedTurnMode(activeSessionId, turnId, mode);
+                  }
+                : undefined
+            }
+            onQueueUpdate={
+              activeSessionId
+                ? async (turnId, nextPrompt) => {
+                    await updateQueuedTurn(activeSessionId, turnId, nextPrompt);
+                  }
+                : undefined
+            }
+            onQueueReorder={
+              activeSessionId
+                ? async (turnId, direction) => {
+                    await reorderQueuedTurn(activeSessionId, turnId, direction);
+                  }
+                : undefined
+            }
+            onQueueRemove={
+              activeSessionId
+                ? async (turnId) => {
+                    await removeQueuedTurn(activeSessionId, turnId);
+                  }
+                : undefined
+            }
+            onPermissionMenuOpenChange={handlePermissionMenuOpenChange}
+            onModelMenuOpenChange={(open) => {
+              setShowModelMenu(open);
+              if (open) setShowPermissionMenu(false);
+            }}
+            onModelButtonClick={handleModelButtonClick}
+            onModelOptionClick={(configSetId) => void handleModelOptionClick(configSetId)}
+            onStop={handleStop}
+          />
         </div>
 
-        {showScrollToBottom && (
-          <div className="pointer-events-none absolute bottom-3 left-1/2 z-20 -translate-x-1/2">
-            <Button
-              variant="secondary"
-              size="icon"
-              onClick={scrollToConversationBottom}
-              aria-label={t('chat.scrollToBottom')}
-              title={t('chat.scrollToBottom')}
-              className="pointer-events-auto h-8 w-8 rounded-full border-border-subtle bg-surface text-text-secondary shadow-card hover:text-text-primary"
-            >
-              <ArrowDown className="h-4 w-4" />
-            </Button>
-          </div>
-        )}
+        {contextPanel}
       </div>
-
-      <ChatComposerForm
-        prompt={prompt}
-        isSubmitting={isSubmitting}
-        isDragging={isDragging}
-        canStop={canStop}
-        hasSelectedModel={hasSelectedModel}
-        hasConfiguredModel={hasConfiguredModel}
-        modelLabel={modelLabel}
-        appConfig={appConfig}
-        pastedImages={pastedImages}
-        attachedFiles={attachedFiles}
-        attachedCloudTables={attachedCloudTables}
-        queuedTurns={queuedTurns}
-        showPermissionMenu={showPermissionMenu}
-        showModelMenu={showModelMenu}
-        textareaRef={textareaRef}
-        isComposingRef={isComposingRef}
-        skillMentions={skillMentions}
-        onSubmit={handleSubmit}
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-        onDrop={handleDrop}
-        onPaste={handlePaste}
-        onFileSelect={handleFileSelect}
-        onRemoveImage={removeImage}
-        onRemoveFile={removeFile}
-        onRemoveCloudTable={removeCloudTable}
-        onQueueSetMode={
-          activeSessionId
-            ? async (turnId, mode) => {
-                await setQueuedTurnMode(activeSessionId, turnId, mode);
-              }
-            : undefined
-        }
-        onQueueUpdate={
-          activeSessionId
-            ? async (turnId, nextPrompt) => {
-                await updateQueuedTurn(activeSessionId, turnId, nextPrompt);
-              }
-            : undefined
-        }
-        onQueueReorder={
-          activeSessionId
-            ? async (turnId, direction) => {
-                await reorderQueuedTurn(activeSessionId, turnId, direction);
-              }
-            : undefined
-        }
-        onQueueRemove={
-          activeSessionId
-            ? async (turnId) => {
-                await removeQueuedTurn(activeSessionId, turnId);
-              }
-            : undefined
-        }
-        onPermissionMenuOpenChange={handlePermissionMenuOpenChange}
-        onModelMenuOpenChange={(open) => {
-          setShowModelMenu(open);
-          if (open) setShowPermissionMenu(false);
-        }}
-        onModelButtonClick={handleModelButtonClick}
-        onModelOptionClick={(configSetId) => void handleModelOptionClick(configSetId)}
-        onStop={handleStop}
-      />
     </div>
   );
 }

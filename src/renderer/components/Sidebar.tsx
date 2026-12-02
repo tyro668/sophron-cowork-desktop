@@ -36,7 +36,6 @@ import {
   FolderOpen,
   ArrowLeftToLine,
   ArrowRightFromLine,
-  PanelLeft,
   PanelLeftClose,
   PanelLeftOpen,
   SquarePen,
@@ -1110,9 +1109,17 @@ export function Sidebar() {
               aria-expanded={isTaskPanelOpen}
               aria-label={isTaskPanelOpen ? t('context.collapsePanel') : t('context.expandPanel')}
               title={isTaskPanelOpen ? t('context.collapsePanel') : t('context.expandPanel')}
-              className="titlebar-no-drag flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
+              className={`titlebar-no-drag flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md transition-colors ${
+                isTaskPanelOpen
+                  ? 'bg-surface-active/70 text-text-primary hover:bg-surface-hover'
+                  : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
+              }`}
             >
-              <PanelLeft className="h-4 w-4" />
+              {isTaskPanelOpen ? (
+                <PanelLeftClose className="h-4 w-4" />
+              ) : (
+                <PanelLeftOpen className="h-4 w-4" />
+              )}
             </button>
             <button
               type="button"
