@@ -172,7 +172,7 @@ export function SettingsAPI() {
   const connectionFailed = Boolean(diagnosticResult && !diagnosticResult.overallOk);
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-[6px] border border-border-subtle bg-surface md:flex-row">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-lg border border-border-subtle bg-surface md:flex-row">
       <ApiConfigSetManager
         variant="sidebar"
         showPendingBanner={false}

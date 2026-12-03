@@ -585,7 +585,7 @@ export function RemoteControlPanel({ isActive }: { isActive: boolean }) {
   }
 
   return (
-    <div className="w-full overflow-hidden rounded-md border border-border-subtle bg-surface">
+    <div className="w-full overflow-hidden rounded-lg border border-border-subtle bg-surface">
       <GatewayControlCard
         status={status}
         isTogglingGateway={isTogglingGateway}

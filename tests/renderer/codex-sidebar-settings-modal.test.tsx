@@ -259,5 +259,16 @@ describe('Codex activity rail, search modal & Settings modal layout', () => {
     expect(screen.getByRole('dialog')).toBeTruthy();
     expect(screen.getByTestId('settings-modal-panel')).toBeTruthy();
     expect(screen.getByRole('button', { name: /^技能$|^Skills$/i })).toBeTruthy();
+
+    // Switching to General shows the unified page header and grouped section cards
+    fireEvent.click(screen.getByRole('button', { name: /^通用$|^General$/i }));
+    expect(screen.getByRole('heading', { level: 2, name: /^通用$|^General$/i })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 3, name: /^外观$|^Appearance$/i })).toBeTruthy();
+
+    // Switching to Shortcuts renders its items under the unified page header without duplicating headings
+    fireEvent.click(screen.getByRole('button', { name: /^快捷键$|^Shortcuts$/i }));
+    expect(screen.getAllByRole('heading', { level: 2, name: /^快捷键$|^Shortcuts$/i })).toHaveLength(
+      1
+    );
   });
 });

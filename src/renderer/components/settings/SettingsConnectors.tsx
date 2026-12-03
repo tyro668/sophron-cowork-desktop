@@ -203,7 +203,7 @@ export function SettingsConnectors({ isActive }: { isActive: boolean }) {
   const selectedServer = servers.find((item) => item.id === selectedServerId) ?? null;
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-[6px] border border-border-subtle bg-surface md:flex-row">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-lg border border-border-subtle bg-surface md:flex-row">
       {/* Left rail: flush, gapless connector list */}
       <aside className="flex w-full shrink-0 flex-col border-b border-border-subtle bg-background-secondary md:w-[232px] md:border-b-0 md:border-r lg:w-[248px]">
         <div className="flex h-9 shrink-0 items-stretch border-b border-border-subtle bg-surface-muted">

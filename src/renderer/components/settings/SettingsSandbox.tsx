@@ -3,11 +3,12 @@ import { sandboxClient } from '../../features/sandbox/api/sandbox-client';
 import { formatIpcError } from '../../utils/ipc-error';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Shield, AlertCircle, CheckCircle, Settings, Loader2 } from 'lucide-react';
+import { AlertCircle, CheckCircle, Settings, Loader2 } from 'lucide-react';
 import { renderLocalizedBannerMessage } from './shared';
 import type { LocalizedBanner } from './shared';
 import { showToast } from '../../utils/toast';
-import { Switch } from '../ui';
+import { Badge, Button, Switch } from '../ui';
+import { SettingsItemRow, SettingsSection } from './SettingsSectionPrimitives';
 
 const isElectron = typeof window !== 'undefined' && window.electronAPI !== undefined;
 
@@ -335,262 +336,232 @@ export function SettingsSandbox() {
       : t('sandbox.notReadyStatus');
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {/* Sandbox overview */}
-      <div className="ui-group bg-surface">
-        <div className="flex items-center justify-between gap-4 border-b border-border-subtle p-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-surface-muted text-text-muted">
-              <Shield className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <h3 className="text-sm font-semibold text-text-primary">
-                {t('sandbox.enableSandbox')}
-              </h3>
-              <p className="mt-1 text-xs leading-5 text-text-muted">
-                {isWindows
-                  ? t('sandbox.wslDesc')
-                  : isMac
-                    ? t('sandbox.limaDesc')
-                    : t('sandbox.nativeDesc')}
-              </p>
-            </div>
-          </div>
+      <SettingsSection>
+        <SettingsItemRow
+          label={t('sandbox.enableSandbox')}
+          description={
+            isWindows
+              ? t('sandbox.wslDesc')
+              : isMac
+                ? t('sandbox.limaDesc')
+                : t('sandbox.nativeDesc')
+          }
+        >
           <Switch
             checked={sandboxEnabled}
             onCheckedChange={handleToggleSandbox}
             disabled={isSavingSandbox || isInstalling !== null}
             aria-label={t('sandbox.enableSandbox')}
           />
-        </div>
-        <div className="ui-form-row">
-          <span className="ui-form-label items-center">{t('sandbox.status')}</span>
-          <div className="ui-form-value">
-            <div
-              className={`inline-flex w-fit items-center gap-2 px-2 py-1 rounded-md text-xs font-medium ${
-                effectiveSandboxReady
-                  ? 'bg-success/10 text-success'
-                  : sandboxEnabled
-                    ? 'bg-warning/10 text-warning'
-                    : 'bg-surface-muted text-text-muted'
-              }`}
-            >
-              {effectiveSandboxReady ? (
-                <CheckCircle className="w-3.5 h-3.5" />
-              ) : (
-                <AlertCircle className="w-3.5 h-3.5" />
-              )}
-              <span>{sandboxStatusText}</span>
-            </div>
-          </div>
-        </div>
-        <p className="bg-surface-muted px-3 py-2 text-xs leading-5 text-text-muted">
-          {t('sandbox.helpText1')} {t('sandbox.helpText2')}
-        </p>
-      </div>
+        </SettingsItemRow>
+        <SettingsItemRow
+          label={t('sandbox.status')}
+          description={`${t('sandbox.helpText1')} ${t('sandbox.helpText2')}`}
+        >
+          <Badge
+            tone={effectiveSandboxReady ? 'success' : sandboxEnabled ? 'warning' : 'default'}
+          >
+            {effectiveSandboxReady ? (
+              <CheckCircle className="h-3.5 w-3.5" />
+            ) : (
+              <AlertCircle className="h-3.5 w-3.5" />
+            )}
+            <span>{sandboxStatusText}</span>
+          </Badge>
+        </SettingsItemRow>
+      </SettingsSection>
 
       {/* Status Details */}
       {sandboxEnabled && (
-        <div className="ui-group bg-surface animate-in fade-in duration-200">
-          <div className="ui-group-title justify-between">
-            <h3 className="text-[12px] font-semibold text-text-primary">
-              {t('sandbox.environmentStatus')}
-            </h3>
-            <button
-              onClick={handleCheckStatus}
-              disabled={isChecking || isInstalling !== null}
-              className="h-6 px-2 rounded-md bg-surface text-text-secondary text-xs hover:bg-surface-active transition-colors disabled:opacity-50 flex items-center gap-1.5"
-            >
-              {isChecking ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <Settings className="w-3.5 h-3.5" />
-              )}
-              {t('sandbox.checkStatus')}
-            </button>
-          </div>
-
-          {/* Platform Info */}
-          <div className="ui-form-row">
-            <span className="ui-form-label items-center">{t('sandbox.platform')}</span>
-            <div className="ui-form-value text-[13px] text-text-primary">
-              {isWindows ? 'Windows' : isMac ? 'macOS' : 'Linux'}
-            </div>
-          </div>
-          <div className="ui-form-row">
-            <span className="ui-form-label items-center">{t('sandbox.mode')}</span>
-            <div className="ui-form-value text-[13px] text-text-primary">
-              {status?.mode === 'wsl'
-                ? 'WSL2'
-                : status?.mode === 'lima'
-                  ? 'Lima VM'
-                  : t('sandbox.native')}
-            </div>
-          </div>
+        <>
+          <SettingsSection
+            title={t('sandbox.environmentStatus')}
+            action={
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={handleCheckStatus}
+                disabled={isChecking || isInstalling !== null}
+              >
+                {isChecking ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Settings className="h-3.5 w-3.5" />
+                )}
+                {t('sandbox.checkStatus')}
+              </Button>
+            }
+          >
+            <SettingsItemRow label={t('sandbox.platform')}>
+              <span className="text-[13px] text-text-primary">
+                {isWindows ? 'Windows' : isMac ? 'macOS' : 'Linux'}
+              </span>
+            </SettingsItemRow>
+            <SettingsItemRow label={t('sandbox.mode')}>
+              <span className="text-[13px] text-text-primary">
+                {status?.mode === 'wsl'
+                  ? 'WSL2'
+                  : status?.mode === 'lima'
+                    ? 'Lima VM'
+                    : t('sandbox.native')}
+              </span>
+            </SettingsItemRow>
+            {!isWindows && !isMac && (
+              <div className="px-4 py-3 text-[12.5px] text-text-secondary">
+                {t('sandbox.linuxNative')}
+              </div>
+            )}
+          </SettingsSection>
 
           {/* WSL Status (Windows) */}
           {isWindows && (
-            <div>
-              <div className="flex h-[30px] items-center border-y border-border-subtle bg-surface-muted px-3 text-[12px] font-semibold text-text-secondary">
-                WSL2 {t('sandbox.status')}
-              </div>
-              <div>
-                <StatusItem
-                  label={t('sandbox.wslAvailable')}
-                  available={status?.wsl?.available || false}
-                  detail={status?.wsl?.distro}
-                />
-                <StatusItem
-                  label="Node.js"
-                  available={status?.wsl?.nodeAvailable || false}
-                  detail={status?.wsl?.version}
-                  action={
-                    !status?.wsl?.nodeAvailable && status?.wsl?.available
-                      ? {
-                          label: t('common.install'),
-                          onClick: handleInstallNode,
-                          loading: isInstalling === 'node',
-                        }
-                      : undefined
-                  }
-                />
-                <StatusItem
-                  label="Python"
-                  available={status?.wsl?.pythonAvailable || false}
-                  detail={status?.wsl?.pythonVersion}
-                  optional
-                  action={
-                    !status?.wsl?.pythonAvailable && status?.wsl?.available
-                      ? {
-                          label: t('common.install'),
-                          onClick: handleInstallPython,
-                          loading: isInstalling === 'python',
-                        }
-                      : undefined
-                  }
-                />
-                <StatusItem label="pip" available={status?.wsl?.pipAvailable || false} optional />
-              </div>
-
+            <SettingsSection title={`WSL2 ${t('sandbox.status')}`}>
+              <StatusItem
+                label={t('sandbox.wslAvailable')}
+                available={status?.wsl?.available || false}
+                detail={status?.wsl?.distro}
+              />
+              <StatusItem
+                label="Node.js"
+                available={status?.wsl?.nodeAvailable || false}
+                detail={status?.wsl?.version}
+                action={
+                  !status?.wsl?.nodeAvailable && status?.wsl?.available
+                    ? {
+                        label: t('common.install'),
+                        onClick: handleInstallNode,
+                        loading: isInstalling === 'node',
+                      }
+                    : undefined
+                }
+              />
+              <StatusItem
+                label="Python"
+                available={status?.wsl?.pythonAvailable || false}
+                detail={status?.wsl?.pythonVersion}
+                optional
+                action={
+                  !status?.wsl?.pythonAvailable && status?.wsl?.available
+                    ? {
+                        label: t('common.install'),
+                        onClick: handleInstallPython,
+                        loading: isInstalling === 'python',
+                      }
+                    : undefined
+                }
+              />
+              <StatusItem label="pip" available={status?.wsl?.pipAvailable || false} optional />
               {!status?.wsl?.available && (
-                <div className="border-t border-border-subtle bg-warning/10 p-3 text-warning text-xs">
-                  <p className="font-medium mb-1">{t('sandbox.wslNotInstalled')}</p>
-                  <p className="opacity-80">{t('sandbox.wslInstallHint')}</p>
-                  <code className="block mt-2 p-2 rounded bg-background font-mono text-xs">
+                <div className="bg-warning/10 px-4 py-3 text-xs text-warning">
+                  <p className="mb-1 font-medium">{t('sandbox.wslNotInstalled')}</p>
+                  <p className="opacity-85">{t('sandbox.wslInstallHint')}</p>
+                  <code className="mt-2 block rounded-md bg-background px-2.5 py-2 font-mono text-xs text-text-primary">
                     wsl --install
                   </code>
                 </div>
               )}
-            </div>
+            </SettingsSection>
           )}
 
           {/* Lima Status (macOS) */}
           {isMac && (
-            <div>
-              <div className="flex h-[30px] items-center border-y border-border-subtle bg-surface-muted px-3 text-[12px] font-semibold text-text-secondary">
-                Lima VM {t('sandbox.status')}
-              </div>
-              <div>
-                <StatusItem
-                  label={t('sandbox.limaAvailable')}
-                  available={status?.lima?.available || false}
-                />
-                <StatusItem
-                  label={t('sandbox.vmCreated')}
-                  available={status?.lima?.instanceExists || false}
-                  detail={status?.lima?.instanceName}
-                />
-                <StatusItem
-                  label={t('sandbox.vmRunning')}
-                  available={status?.lima?.instanceRunning || false}
-                  action={
-                    status?.lima?.instanceExists && !status?.lima?.instanceRunning
+            <SettingsSection title={`Lima VM ${t('sandbox.status')}`}>
+              <StatusItem
+                label={t('sandbox.limaAvailable')}
+                available={status?.lima?.available || false}
+              />
+              <StatusItem
+                label={t('sandbox.vmCreated')}
+                available={status?.lima?.instanceExists || false}
+                detail={status?.lima?.instanceName}
+              />
+              <StatusItem
+                label={t('sandbox.vmRunning')}
+                available={status?.lima?.instanceRunning || false}
+                action={
+                  status?.lima?.instanceExists && !status?.lima?.instanceRunning
+                    ? {
+                        label: t('sandbox.start'),
+                        onClick: handleStartLima,
+                        loading: isInstalling === 'start',
+                      }
+                    : status?.lima?.instanceRunning
                       ? {
-                          label: t('sandbox.start'),
-                          onClick: handleStartLima,
-                          loading: isInstalling === 'start',
-                        }
-                      : status?.lima?.instanceRunning
-                        ? {
-                            label: t('sandbox.stop'),
-                            onClick: handleStopLima,
-                            loading: isInstalling === 'stop',
-                            variant: 'secondary',
-                          }
-                        : undefined
-                  }
-                />
-                <StatusItem
-                  label="Node.js"
-                  available={status?.lima?.nodeAvailable || false}
-                  detail={status?.lima?.version}
-                  action={
-                    !status?.lima?.nodeAvailable && status?.lima?.instanceRunning
-                      ? {
-                          label: t('common.install'),
-                          onClick: handleInstallNode,
-                          loading: isInstalling === 'node',
+                          label: t('sandbox.stop'),
+                          onClick: handleStopLima,
+                          loading: isInstalling === 'stop',
+                          variant: 'secondary',
                         }
                       : undefined
-                  }
-                />
-                <StatusItem
-                  label="Python"
-                  available={status?.lima?.pythonAvailable || false}
-                  detail={status?.lima?.pythonVersion}
-                  optional
-                  action={
-                    !status?.lima?.pythonAvailable && status?.lima?.instanceRunning
-                      ? {
-                          label: t('common.install'),
-                          onClick: handleInstallPython,
-                          loading: isInstalling === 'python',
-                        }
-                      : undefined
-                  }
-                />
-              </div>
-
+                }
+              />
+              <StatusItem
+                label="Node.js"
+                available={status?.lima?.nodeAvailable || false}
+                detail={status?.lima?.version}
+                action={
+                  !status?.lima?.nodeAvailable && status?.lima?.instanceRunning
+                    ? {
+                        label: t('common.install'),
+                        onClick: handleInstallNode,
+                        loading: isInstalling === 'node',
+                      }
+                    : undefined
+                }
+              />
+              <StatusItem
+                label="Python"
+                available={status?.lima?.pythonAvailable || false}
+                detail={status?.lima?.pythonVersion}
+                optional
+                action={
+                  !status?.lima?.pythonAvailable && status?.lima?.instanceRunning
+                    ? {
+                        label: t('common.install'),
+                        onClick: handleInstallPython,
+                        loading: isInstalling === 'python',
+                      }
+                    : undefined
+                }
+              />
               {!status?.lima?.available && (
-                <div className="border-t border-border-subtle bg-warning/10 p-3 text-warning text-xs">
-                  <p className="font-medium mb-1">{t('sandbox.limaNotInstalled')}</p>
-                  <p className="opacity-80">{t('sandbox.limaInstallHint')}</p>
-                  <code className="block mt-2 p-2 rounded bg-background font-mono text-xs">
+                <div className="bg-warning/10 px-4 py-3 text-xs text-warning">
+                  <p className="mb-1 font-medium">{t('sandbox.limaNotInstalled')}</p>
+                  <p className="opacity-85">{t('sandbox.limaInstallHint')}</p>
+                  <code className="mt-2 block rounded-md bg-background px-2.5 py-2 font-mono text-xs text-text-primary">
                     brew install lima
                   </code>
                 </div>
               )}
-            </div>
+            </SettingsSection>
           )}
-
-          {/* Linux - Native Mode */}
-          {!isWindows && !isMac && (
-            <div className="border-t border-border-subtle px-3 py-2.5 text-text-secondary text-[13px]">
-              {t('sandbox.linuxNative')}
-            </div>
-          )}
-        </div>
+        </>
       )}
 
       {/* Retry Setup Button */}
       {sandboxEnabled && sandboxAvailable && !sandboxReady && (
-        <button
-          onClick={handleRetrySetup}
-          disabled={isInstalling !== null}
-          className="w-full h-9 px-4 rounded-md bg-accent text-accent-foreground font-medium hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors active:scale-[0.98] flex items-center justify-center gap-2"
-        >
-          {isInstalling === 'setup' ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin" />
-              {t('sandbox.settingUp')}
-            </>
-          ) : (
-            <>
-              <Settings className="w-4 h-4" />
-              {t('sandbox.retrySetup')}
-            </>
-          )}
-        </button>
+        <div className="flex justify-end">
+          <Button
+            variant="primary"
+            size="md"
+            onClick={handleRetrySetup}
+            disabled={isInstalling !== null}
+          >
+            {isInstalling === 'setup' ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                {t('sandbox.settingUp')}
+              </>
+            ) : (
+              <>
+                <Settings className="h-4 w-4" />
+                {t('sandbox.retrySetup')}
+              </>
+            )}
+          </Button>
+        </div>
       )}
     </div>
   );
@@ -615,51 +586,31 @@ function StatusItem({
   };
 }) {
   const { t } = useTranslation();
+  const descriptionParts = [
+    detail,
+    optional && !available ? t('common.optional') : undefined,
+  ].filter(Boolean);
+
   return (
-    <div className="ui-form-row">
-      <span className="ui-form-label items-center">{label}</span>
-      <div className="ui-form-value">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <div
-              className={`w-5 h-5 rounded-full flex items-center justify-center ${
-                available
-                  ? 'bg-success/10 text-success'
-                  : optional
-                    ? 'bg-surface-muted text-text-muted'
-                    : 'bg-error/10 text-error'
-              }`}
-            >
-              {available ? (
-                <CheckCircle className="w-3.5 h-3.5" />
-              ) : (
-                <AlertCircle className="w-3.5 h-3.5" />
-              )}
-            </div>
-            <span className="text-[13px] text-text-primary">
-              {available ? t('sandbox.available') : t('sandbox.unavailable')}
-            </span>
-            {detail && <span className="text-xs text-text-muted">({detail})</span>}
-            {optional && !available && (
-              <span className="text-xs text-text-muted">({t('common.optional')})</span>
-            )}
-          </div>
-          {action && (
-            <button
-              onClick={action.onClick}
-              disabled={action.loading}
-              className={`px-2.5 py-1 rounded text-xs font-medium transition-colors disabled:opacity-50 flex items-center gap-1 ${
-                action.variant === 'secondary'
-                  ? 'bg-surface-muted text-text-secondary hover:bg-surface-active'
-                  : 'bg-accent text-accent-foreground hover:bg-accent-hover'
-              }`}
-            >
-              {action.loading && <Loader2 className="w-3 h-3 animate-spin" />}
-              {action.label}
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
+    <SettingsItemRow
+      label={label}
+      description={descriptionParts.length > 0 ? descriptionParts.join(' · ') : undefined}
+    >
+      <Badge tone={available ? 'success' : optional ? 'default' : 'error'}>
+        {available ? <CheckCircle className="h-3 w-3" /> : <AlertCircle className="h-3 w-3" />}
+        <span>{available ? t('sandbox.available') : t('sandbox.unavailable')}</span>
+      </Badge>
+      {action && (
+        <Button
+          variant={action.variant === 'secondary' ? 'secondary' : 'primary'}
+          size="sm"
+          onClick={action.onClick}
+          disabled={action.loading}
+        >
+          {action.loading && <Loader2 className="h-3 w-3 animate-spin" />}
+          {action.label}
+        </Button>
+      )}
+    </SettingsItemRow>
   );
 }

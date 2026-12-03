@@ -1,5 +1,7 @@
 import { Loader2, Save } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '../ui';
+import { SettingsCardFooter } from '../settings/SettingsSectionPrimitives';
 import { AdvancedConfigStep } from './AdvancedConfigStep';
 
 interface RemoteGlobalSettingsSectionProps {
@@ -30,7 +32,7 @@ export function RemoteGlobalSettingsSection({
       id="remote-panel-global"
       role="tabpanel"
       aria-labelledby="remote-nav-tab-global"
-      className="ui-form-flush bg-surface"
+      className="divide-y divide-border-subtle bg-surface"
     >
       <AdvancedConfigStep
         defaultWorkingDirectory={defaultWorkingDirectory}
@@ -41,27 +43,16 @@ export function RemoteGlobalSettingsSection({
         onAutoApproveChange={onAutoApproveChange}
       />
 
-      <div className="ui-form-row">
-        <span className="ui-form-label items-center" />
-        <div className="ui-form-value !flex-row items-stretch">
-          <span className="ui-flush-text min-w-0 flex-1 truncate">
-            {t('remote.globalSettingsHint')}
-          </span>
-          <button
-            type="button"
-            onClick={onSave}
-            disabled={isSaving}
-            className="ui-accent-cell w-[140px] shrink-0 border-l border-border-subtle"
-          >
-            {isSaving ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Save className="h-3.5 w-3.5" />
-            )}
-            {t('remote.saveGlobalSettings')}
-          </button>
-        </div>
-      </div>
+      <SettingsCardFooter hint={t('remote.globalSettingsHint')}>
+        <Button variant="primary" size="sm" onClick={onSave} disabled={isSaving}>
+          {isSaving ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <Save className="h-3.5 w-3.5" />
+          )}
+          {t('remote.saveGlobalSettings')}
+        </Button>
+      </SettingsCardFooter>
     </section>
   );
 }

@@ -1,7 +1,7 @@
 /**
  * 设置 → 云空间 → 分析空间：配置服务地址与 API Key、测试连接、查看分析空间与断开连接。
  */
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Cloud, KeyRound, Loader2, PlugZap, Unplug } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { configClient } from '../../features/config/api/config-client';
@@ -14,7 +14,12 @@ import {
   getPersonalAnalysisErrorMessage,
   validatePersonalAnalysisConnection,
 } from '../../../shared/personal-analysis';
-import { Badge } from '../ui';
+import { Badge, Button, Input } from '../ui';
+import {
+  SettingsCardFooter,
+  SettingsItemRow,
+  SettingsSection,
+} from './SettingsSectionPrimitives';
 
 type PersonalAnalysisFormField = 'apiOrigin' | 'apiKey';
 
@@ -22,15 +27,6 @@ function maskKey(value: string) {
   if (!value) return '••••••••';
   if (value.length <= 6) return '••••••';
   return `${value.slice(0, 3)}••••${value.slice(-3)}`;
-}
-
-function Row({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="ui-form-row">
-      <span className="ui-form-label items-center">{label}</span>
-      <div className="ui-form-value">{children}</div>
-    </div>
-  );
 }
 
 export function SettingsAnalysisSpace() {
@@ -135,139 +131,135 @@ export function SettingsAnalysisSpace() {
 
   return (
     <div data-testid="settings-analysis-space">
-      <section className="ui-group ui-form-flush bg-surface">
-        <div className="ui-group-title justify-between gap-2">
-          <span className="truncate">{t('settings.analysisSpace')}</span>
+      <SettingsSection
+        title={t('settings.analysisSpace')}
+        action={
           <Badge tone={isConnected ? 'success' : 'default'} data-testid="analysis-space-status">
             {isConnected ? t('analysisSpace.connected') : t('analysisSpace.notConnected')}
           </Badge>
-        </div>
-
-        <Row label={t('personalAnalysis.apiOrigin')}>
+        }
+      >
+        <SettingsItemRow
+          label={t('personalAnalysis.apiOrigin')}
+          htmlFor={isEditing ? 'analysis-space-api-origin' : undefined}
+        >
           {isEditing ? (
-            <input
+            <Input
               id="analysis-space-api-origin"
               type="text"
               value={form.apiOrigin}
               onChange={(event) => updateField('apiOrigin', event.target.value)}
               placeholder={t('personalAnalysis.apiOriginPlaceholder')}
-              className="font-mono text-text-primary placeholder:text-text-muted focus:bg-surface-hover/40 focus:outline-none"
+              className="w-full font-mono text-[12.5px] sm:w-80"
             />
           ) : (
-            <span className="ui-flush-text truncate font-mono text-text-primary">
+            <span className="max-w-[320px] truncate font-mono text-[12.5px] text-text-primary">
               {storedConnection.apiOrigin}
             </span>
           )}
-        </Row>
+        </SettingsItemRow>
 
-        <Row label={t('personalAnalysis.apiKey')}>
+        <SettingsItemRow
+          label={t('personalAnalysis.apiKey')}
+          htmlFor={isEditing ? 'analysis-space-api-key' : undefined}
+        >
           {isEditing ? (
-            <input
+            <Input
               id="analysis-space-api-key"
               type="password"
               value={form.apiKey}
               onChange={(event) => updateField('apiKey', event.target.value)}
               placeholder={t('personalAnalysis.apiKeyPlaceholder')}
-              className="font-mono text-text-primary placeholder:text-text-muted focus:bg-surface-hover/40 focus:outline-none"
+              className="w-full font-mono text-[12.5px] sm:w-80"
             />
           ) : (
-            <span className="ui-flush-text font-mono text-text-primary">
+            <span className="font-mono text-[12.5px] text-text-primary">
               {maskKey(storedConnection.apiKey)}
             </span>
           )}
-        </Row>
+        </SettingsItemRow>
 
-        <div className="ui-form-row">
-          <span className="ui-form-label items-center" />
-          <div className="ui-form-value !flex-row items-stretch">
-            {isEditing ? (
-              <>
-                {isConnected && (
-                  <button
-                    type="button"
-                    disabled={isBusy}
-                    className="inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:opacity-50"
-                    onClick={handleCancelEdit}
-                  >
-                    {t('common.cancel')}
-                  </button>
+        <SettingsCardFooter>
+          {isEditing ? (
+            <>
+              {isConnected && (
+                <Button variant="ghost" size="sm" disabled={isBusy} onClick={handleCancelEdit}>
+                  {t('common.cancel')}
+                </Button>
+              )}
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={isBusy}
+                onClick={() => void handleTest()}
+              >
+                {isTesting ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <PlugZap className="h-3.5 w-3.5" />
                 )}
-                <button
-                  type="button"
-                  disabled={isBusy}
-                  className={`ui-accent-cell min-w-0 flex-1 ${
-                    isConnected ? 'border-l border-border-subtle' : ''
-                  }`}
-                  onClick={() => void handleTest()}
-                >
-                  {isTesting ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <PlugZap className="h-3.5 w-3.5" />
-                  )}
-                  {t('analysisSpace.testConnection')}
-                </button>
-                <button
-                  type="button"
-                  disabled={isBusy}
-                  className="ui-accent-cell min-w-0 flex-1 border-l border-border-subtle"
-                  onClick={() => void handleSave()}
-                >
-                  {isSaving ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <KeyRound className="h-3.5 w-3.5" />
-                  )}
-                  {t('analysisSpace.connect')}
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  disabled={isBusy}
-                  className="ui-accent-cell min-w-0 flex-1"
-                  onClick={() => void handleTest()}
-                >
-                  {isTesting ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <PlugZap className="h-3.5 w-3.5" />
-                  )}
-                  {t('analysisSpace.testConnection')}
-                </button>
-                <button
-                  type="button"
-                  disabled={isBusy}
-                  className="ui-accent-cell min-w-0 flex-1 border-l border-border-subtle"
-                  onClick={() => setIsEditing(true)}
-                >
+                {t('analysisSpace.testConnection')}
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                disabled={isBusy}
+                onClick={() => void handleSave()}
+              >
+                {isSaving ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
                   <KeyRound className="h-3.5 w-3.5" />
-                  {t('analysisSpace.changeConnection')}
-                </button>
-                <button
-                  type="button"
-                  disabled={isBusy}
-                  className="ui-accent-cell min-w-0 flex-1 border-l border-border-subtle"
-                  onClick={() => navigateToCloudSpace('analysis_space')}
-                >
-                  <Cloud className="h-3.5 w-3.5" />
-                  {t('analysisSpace.viewAnalysisSpace')}
-                </button>
-                <button
-                  type="button"
-                  disabled={isBusy}
-                  className="inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 border-l border-border-subtle text-xs font-medium text-error transition-colors hover:bg-error/10 disabled:opacity-50"
-                  onClick={() => void handleDisconnect()}
-                >
-                  <Unplug className="h-3.5 w-3.5" />
-                  {t('analysisSpace.disconnect')}
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-      </section>
+                )}
+                {t('analysisSpace.connect')}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={isBusy}
+                onClick={() => void handleTest()}
+              >
+                {isTesting ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <PlugZap className="h-3.5 w-3.5" />
+                )}
+                {t('analysisSpace.testConnection')}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={isBusy}
+                onClick={() => setIsEditing(true)}
+              >
+                <KeyRound className="h-3.5 w-3.5" />
+                {t('analysisSpace.changeConnection')}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={isBusy}
+                onClick={() => navigateToCloudSpace('analysis_space')}
+              >
+                <Cloud className="h-3.5 w-3.5" />
+                {t('analysisSpace.viewAnalysisSpace')}
+              </Button>
+              <Button
+                variant="danger-outline"
+                size="sm"
+                disabled={isBusy}
+                onClick={() => void handleDisconnect()}
+              >
+                <Unplug className="h-3.5 w-3.5" />
+                {t('analysisSpace.disconnect')}
+              </Button>
+            </>
+          )}
+        </SettingsCardFooter>
+      </SettingsSection>
     </div>
   );
 }

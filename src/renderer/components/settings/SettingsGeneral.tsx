@@ -1,11 +1,11 @@
-import { useCallback, useState, useEffect, type ReactNode } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { AlertTriangle, CheckCircle2, Monitor, Moon, Sun } from 'lucide-react';
 import { Button } from '../ui/button';
 import { formatTimestamp } from '../data-view/shared';
 import { useTranslation } from 'react-i18next';
 import { authClient } from '../../features/auth/api/auth-client';
 import { pad2 } from '../../utils/i18n-format';
-import { SettingsCard } from './SettingsSectionPrimitives';
+import { SettingsItemRow, SettingsSection } from './SettingsSectionPrimitives';
 import { useAppStore } from '../../store';
 import { BrandMark } from '../BrandMark';
 
@@ -80,10 +80,25 @@ export function SettingsGeneral() {
     { value: 'fold' as const, label: t('general.logoFold') },
   ];
 
+  const authStatusHint =
+    auth.status && !auth.testing ? (
+      auth.status === 'connected' ? (
+        <span className="inline-flex items-center gap-1.5 text-success">
+          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+          {t('general.loginServiceReachable')}
+        </span>
+      ) : (
+        <span className="inline-flex items-center gap-1.5 text-warning">
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+          {t('general.loginServiceUnreachable')}
+        </span>
+      )
+    ) : undefined;
+
   return (
-    <div>
-      <SettingsCard title={t('general.appearance')}>
-        <SettingsRow label={t('general.theme')}>
+    <div className="space-y-6">
+      <SettingsSection title={t('general.appearance')}>
+        <SettingsItemRow label={t('general.theme')}>
           <div className="inline-flex rounded-lg bg-surface-muted p-0.5">
             {themeOptions.map((opt) => {
               const active = settings.theme === opt.value;
@@ -101,12 +116,13 @@ export function SettingsGeneral() {
               );
             })}
           </div>
-        </SettingsRow>
-        <SettingsRow label={t('general.accentTheme')}>
+        </SettingsItemRow>
+
+        <SettingsItemRow label={t('general.accentTheme')}>
           <div
             role="radiogroup"
             aria-label={t('general.accentTheme')}
-            className="flex flex-wrap gap-2"
+            className="flex flex-wrap justify-end gap-1.5"
           >
             {accentOptions.map((opt) => {
               const active = settings.accentTheme === opt.value;
@@ -117,7 +133,7 @@ export function SettingsGeneral() {
                   role="radio"
                   aria-checked={active}
                   onClick={() => updateSettings({ accentTheme: opt.value })}
-                  className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-[12.5px] font-medium transition-colors ${active ? 'border-accent/40 bg-accent-muted text-accent-text' : 'border-border-muted bg-surface text-text-secondary hover:border-accent/40'}`}
+                  className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[12.5px] font-medium transition-colors ${active ? 'border-accent/40 bg-accent-muted text-accent-text' : 'border-border-muted bg-surface text-text-secondary hover:border-accent/40 hover:text-text-primary'}`}
                 >
                   <span
                     className="h-2.5 w-2.5 flex-shrink-0 rounded-full"
@@ -128,12 +144,13 @@ export function SettingsGeneral() {
               );
             })}
           </div>
-        </SettingsRow>
-        <SettingsRow label={t('general.logo')}>
+        </SettingsItemRow>
+
+        <SettingsItemRow label={t('general.logo')} description={t('general.logoFollowsAccent')}>
           <div
             role="radiogroup"
             aria-label={t('general.logo')}
-            className="flex flex-wrap items-center gap-2"
+            className="flex flex-wrap items-center justify-end gap-2"
           >
             {logoOptions.map((opt) => {
               const active = settings.logoVariant === opt.value;
@@ -144,20 +161,19 @@ export function SettingsGeneral() {
                   role="radio"
                   aria-checked={active}
                   onClick={() => updateSettings({ logoVariant: opt.value })}
-                  className={`${`inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-[12.5px] font-medium transition-colors ${active ? 'border-accent/40 bg-accent-muted text-accent-text' : 'border-border-muted bg-surface text-text-secondary hover:border-accent/40'}`} h-9`}
+                  className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-[12.5px] font-medium transition-colors ${active ? 'border-accent/40 bg-accent-muted text-accent-text' : 'border-border-muted bg-surface text-text-secondary hover:border-accent/40 hover:text-text-primary'}`}
                 >
                   <BrandMark variant={opt.value} className="h-5 w-5" />
                   {opt.label}
                 </button>
               );
             })}
-            <span className="text-xs text-text-muted">{t('general.logoFollowsAccent')}</span>
           </div>
-        </SettingsRow>
-      </SettingsCard>
+        </SettingsItemRow>
+      </SettingsSection>
 
-      <SettingsCard title={t('general.languageAndFormat')}>
-        <SettingsRow label={t('general.language')}>
+      <SettingsSection title={t('general.languageAndFormat')}>
+        <SettingsItemRow label={t('general.language')}>
           <div className="inline-flex rounded-lg bg-surface-muted p-0.5">
             {languages.map((lang) => {
               const active = currentLang === lang.code;
@@ -173,68 +189,45 @@ export function SettingsGeneral() {
               );
             })}
           </div>
-        </SettingsRow>
-        <SettingsRow label={t('general.dateTime')}>
-          <span className="font-mono text-[12.5px] text-text-primary">{absoluteSample}</span>
-          <span className="ml-2 text-xs text-text-muted">
-            · {formatTimestamp(now, t)} · {t('general.hour24')}
-          </span>
-        </SettingsRow>
-        <SettingsRow label={t('general.numbers')}>
-          <span className="font-mono text-[12.5px] text-text-primary">{numberSample}</span>
-          <span className="ml-2 text-xs text-text-muted">· {t('general.numberFormatHint')}</span>
-        </SettingsRow>
-      </SettingsCard>
+        </SettingsItemRow>
 
-      <SettingsCard title={t('general.accountAndLogin')}>
-        <SettingsRow label={t('general.loginService')}>
-          <div className="flex min-w-0 flex-1 items-center gap-2">
-            <div className="flex h-8 min-w-0 flex-1 items-center rounded-lg border border-border-muted bg-surface-muted px-2.5 font-mono text-[12.5px] text-text-secondary">
-              <span className="truncate">{auth.origin || '—'}</span>
-            </div>
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={auth.testing}
-              onClick={() => void testConnection()}
-            >
-              {t('general.testConnection')}
-            </Button>
-          </div>
-        </SettingsRow>
-        {auth.status && !auth.testing && (
-          <div className="pl-[88px]">
-            {auth.status === 'connected' ? (
-              <span className="inline-flex items-center gap-1.5 text-xs text-success">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                {t('general.loginServiceReachable')}
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 text-xs text-warning">
-                <AlertTriangle className="h-3.5 w-3.5" />
-                {t('general.loginServiceUnreachable')}
-              </span>
-            )}
-          </div>
-        )}
-      </SettingsCard>
+        <SettingsItemRow
+          label={t('general.dateTime')}
+          description={`${formatTimestamp(now, t)} · ${t('general.hour24')}`}
+        >
+          <span className="font-mono text-[12.5px] tabular-nums text-text-primary">
+            {absoluteSample}
+          </span>
+        </SettingsItemRow>
+
+        <SettingsItemRow label={t('general.numbers')} description={t('general.numberFormatHint')}>
+          <span className="font-mono text-[12.5px] tabular-nums text-text-primary">
+            {numberSample}
+          </span>
+        </SettingsItemRow>
+      </SettingsSection>
+
+      <SettingsSection title={t('general.accountAndLogin')}>
+        <SettingsItemRow label={t('general.loginService')} description={authStatusHint}>
+          <span className="max-w-[240px] truncate font-mono text-[12.5px] text-text-secondary">
+            {auth.origin || '—'}
+          </span>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={auth.testing}
+            onClick={() => void testConnection()}
+          >
+            {t('general.testConnection')}
+          </Button>
+        </SettingsItemRow>
+      </SettingsSection>
 
       {appVer && (
-        <p className="px-1 text-xs text-text-muted">
+        <p className="px-0.5 text-xs text-text-muted">
           {t('common.appName')} v{appVer}
         </p>
       )}
-    </div>
-  );
-}
-
-function SettingsRow({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="ui-form-row">
-      <span className="ui-form-label items-center">{label}</span>
-      <div className="ui-form-value">
-        <div className="flex min-w-0 flex-wrap items-center gap-1">{children}</div>
-      </div>
     </div>
   );
 }

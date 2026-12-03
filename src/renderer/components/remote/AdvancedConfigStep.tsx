@@ -1,9 +1,10 @@
 /**
- * AdvancedConfigStep — flush form rows for gateway port, working directory, and auto-approve settings
+ * AdvancedConfigStep — settings rows for gateway port, working directory, and auto-approve settings
  */
 
 import { useTranslation } from 'react-i18next';
-import { Switch } from '../ui/switch';
+import { Input, Switch } from '../ui';
+import { SettingsItemRow } from '../settings/SettingsSectionPrimitives';
 
 interface Props {
   defaultWorkingDirectory: string;
@@ -26,54 +27,42 @@ export function AdvancedConfigStep({
 
   return (
     <>
-      <div className="ui-group-title">{t('remote.advancedTitle')}</div>
+      <SettingsItemRow
+        label={t('remote.defaultWorkingDirectory')}
+        htmlFor="remote-working-dir"
+      >
+        <Input
+          id="remote-working-dir"
+          type="text"
+          value={defaultWorkingDirectory}
+          onChange={(e) => onWorkingDirectoryChange(e.target.value)}
+          className="w-full font-mono text-[12.5px] sm:w-80"
+          placeholder={t('remote.defaultWorkingDirectoryPlaceholder')}
+        />
+      </SettingsItemRow>
 
-      <div className="ui-form-row">
-        <label htmlFor="remote-working-dir" className="ui-form-label items-center">
-          {t('remote.defaultWorkingDirectory')}
-        </label>
-        <div className="ui-form-value">
-          <input
-            id="remote-working-dir"
-            type="text"
-            value={defaultWorkingDirectory}
-            onChange={(e) => onWorkingDirectoryChange(e.target.value)}
-            className="font-mono text-text-primary placeholder:text-text-muted focus:bg-surface-hover/40 focus:outline-none"
-            placeholder={t('remote.defaultWorkingDirectoryPlaceholder')}
-          />
-        </div>
-      </div>
+      <SettingsItemRow label={t('remote.gatewayPort')} htmlFor="remote-gateway-port">
+        <Input
+          id="remote-gateway-port"
+          type="number"
+          value={gatewayPort}
+          onChange={(e) => onGatewayPortChange(parseInt(e.target.value) || 18789)}
+          className="w-full font-mono text-[12.5px] tabular-nums sm:w-36"
+          placeholder="18789"
+        />
+      </SettingsItemRow>
 
-      <div className="ui-form-row">
-        <label htmlFor="remote-gateway-port" className="ui-form-label items-center">
-          {t('remote.gatewayPort')}
-        </label>
-        <div className="ui-form-value">
-          <input
-            id="remote-gateway-port"
-            type="number"
-            value={gatewayPort}
-            onChange={(e) => onGatewayPortChange(parseInt(e.target.value) || 18789)}
-            className="font-mono tabular-nums text-text-primary placeholder:text-text-muted focus:bg-surface-hover/40 focus:outline-none"
-            placeholder="18789"
-          />
-        </div>
-      </div>
-
-      <div className="ui-form-row">
-        <span className="ui-form-label items-center">{t('remote.autoApproveSafeTools')}</span>
-        <div className="ui-form-value !flex-row items-center justify-between gap-3 px-[10px]">
-          <span className="truncate text-[12px] text-text-muted">
-            {t('remote.autoApproveSafeToolsDesc')}
-          </span>
-          <Switch
-            size="sm"
-            checked={autoApproveSafeTools}
-            onCheckedChange={onAutoApproveChange}
-            aria-label={t('remote.autoApproveSafeTools')}
-          />
-        </div>
-      </div>
+      <SettingsItemRow
+        label={t('remote.autoApproveSafeTools')}
+        description={t('remote.autoApproveSafeToolsDesc')}
+      >
+        <Switch
+          size="sm"
+          checked={autoApproveSafeTools}
+          onCheckedChange={onAutoApproveChange}
+          aria-label={t('remote.autoApproveSafeTools')}
+        />
+      </SettingsItemRow>
     </>
   );
 }
