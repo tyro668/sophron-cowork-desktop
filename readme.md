@@ -4,7 +4,7 @@
 
 <p align="center">A local desktop agent with a built-in data workbench</p>
 
-<p align="center"><a href="./README_zh.md">简体中文</a> · <a href="#what-you-can-do">Capabilities</a> · <a href="#architecture">Architecture</a> · <a href="#comparison">Comparison</a> · <a href="#getting-started">Get started</a></p>
+<p align="center"><a href="./README_zh.md">简体中文</a> · <a href="#what-you-can-do">Capabilities</a> · <a href="#architecture">Architecture</a> · <a href="#comparison">Comparison</a> · <a href="#getting-started">Get started</a> · <a href="#usage-guide">Usage guide</a></p>
 
 sophron cowork (九思助理 in the Chinese build) is an MIT-licensed Electron app for working with files and structured data on your computer. It combines a chat agent with a data workbench: import tables, preview them, build repeatable cleaning workflows, and produce result tables. The same workspace can use Skills, MCP tools, scheduled tasks, memory, and authorized remote messages. Model inference can come from your own API provider, a local Ollama server, a ChatGPT/Codex subscription login, or the app's account-backed model service where available.
 
@@ -79,6 +79,198 @@ npm run dev
 2. In settings, choose a model route: add the provider's credentials, connect Ollama, sign in for a supported subscription route, or use the available built-in account route. Check the provider's own pricing and data policy.
 3. Try chat: “Summarize the Csv files in this folder and make a short report.”
 4. For repeatable table processing, open the data workbench, import a raw table, build or describe a pipeline, preview its nodes, and run it into a result table.
+
+A step-by-step walkthrough with screenshots is in the [usage guide](#usage-guide).
+
+## Usage guide
+
+A screenshot walkthrough of the main workflows, using the bundled demo data. The app's interface is currently **Chinese-only**, so every label below is quoted exactly as it appears in the app, with an English gloss in parentheses. Screenshots were taken on a clean demo workspace; the API key field is always masked.
+
+1. [Layout at a glance](#1-layout-at-a-glance)
+2. [Configure a model](#2-configure-a-model)
+3. [Start a task and chat](#3-start-a-task-and-chat)
+4. [Read a response: tool calls, artifacts, context panel](#4-read-a-response-tool-calls-artifacts-context-panel)
+5. [Search and collapse the sidebar](#5-search-and-collapse-the-sidebar)
+6. [Skills, MCP connectors and memory](#6-skills-mcp-connectors-and-memory)
+7. [Data workbench](#7-data-workbench)
+8. [Cloud space](#8-cloud-space)
+9. [Automations](#9-automations)
+10. [Turn a chat into a reusable script](#10-turn-a-chat-into-a-reusable-script)
+11. [Shortcuts and tips](#11-shortcuts-and-tips)
+
+### 1. Layout at a glance
+
+<p align="center"><img src="docs/images/guide/01-home.png" alt="Home screen: icon rail, task sidebar and composer" width="100%" /></p>
+
+- **Icon rail (far left).** Three pages: tasks (chat), **自动化** (Automations, the clock icon) and **数据** (Data, the stacked-layers icon). The round avatar at the bottom opens a menu with **登录** (Sign in), **切换主题** (Switch theme) and **设置** (Settings, `Ctrl+,`).
+- **Task sidebar.** **新建任务** (New task, `Ctrl+N`) starts a conversation. Tasks are grouped under **项目** (Projects), one per workspace folder. A search button (`Ctrl+K`) sits in the title bar next to the sidebar toggle.
+- **Composer (centre).** Type a request, then press **开始** (Start) or `Enter`. The row under the input holds attach (`+`), skills (`@`), the permission mode, the workspace/project picker and the model scheme (for example **默认方案**, “Default scheme”).
+
+### 2. Configure a model
+
+Open the avatar menu → **设置** (or press `Ctrl+,`) → **模型配置** (Model configuration).
+
+<p align="center"><img src="docs/images/guide/02-settings-model.png" alt="Settings: Model configuration" width="100%" /></p>
+
+1. Under **配置方案** (Schemes) select a scheme, or click **新建方案** (New scheme). The first one is marked **默认** (Default).
+2. In **服务与认证** (Service and authentication), pick an **API 提供商** (API provider) such as DeepSeek, Moonshot, DashScope, Z.AI, Anthropic, OpenAI, OpenRouter or Ollama, then paste the **API 密钥** (API key). The key is stored masked; the eye icon toggles visibility.
+3. In **模型与推理** (Model and reasoning) choose the **模型** (Model), or add one with **自定义模型** (Custom model). **上下文窗口** (Context window) and **最大输出** (Max output) default to **自动检测** (Auto-detect). **思考强度** (Reasoning effort) ranges from **关闭** (Off) through **低 / 中 / 高 / 极高** to **最高** (Max).
+4. Click **测试连接** (Test connection), then **保存设置** (Save settings).
+
+The other settings pages are **远程控制** (Remote control), **沙盒** (Sandbox), **日志与诊断** (Logs and diagnostics), **通用** (General) and **快捷键** (Shortcuts).
+
+### 3. Start a task and chat
+
+Press **新建任务** (`Ctrl+N`). A new task always opens an empty conversation, so your next message will not be mixed into an old one.
+
+<p align="center"><img src="docs/images/guide/05-composer-permission.png" alt="Composer with the permission mode menu open" width="100%" /></p>
+
+- **Permission mode** (the shield pill in the composer):
+- **默认权限** (Default): asks before sensitive operations and file changes.
+- **自动审查** (Auto review): evaluates risk and lets low-risk actions run directly.
+- **完全访问权限** (Full access): skips confirmations. Use it only in folders you can afford to lose.
+- **Workspace.** The folder button (for example `data`) chooses the working directory the agent may read and write.
+- **Attachments.** `+` adds files or images to the message.
+- **Skills.** Type `@` to open the skill picker.
+
+<p align="center"><img src="docs/images/guide/06-mention-skills.png" alt="Typing @ opens the skills picker" width="100%" /></p>
+
+Pick a skill (`↑` `↓` to move, `Enter` to insert, `Esc` to close), finish the sentence and send. For example: *“Read result table S1_门店经营分析 and list the top 3 stores by sales, as a table.”*
+
+### 4. Read a response: tool calls, artifacts, context panel
+
+<p align="center"><img src="docs/images/guide/07-chat-result.png" alt="A finished answer with a result table and the context panel on the right" width="100%" /></p>
+
+While the agent works you can watch the streamed answer and each tool call. A tool call is a collapsible card; expand it to see the request and the raw response.
+
+<p align="center"><img src="docs/images/guide/08-chat-toolcall.png" alt="An expanded tool call card showing request and response" width="100%" /></p>
+
+The panel on the right (toggle it with the button at the top right of the conversation) summarises the task:
+
+- The active model, message and tool-call counts, and input/output tokens.
+- **上下文用量** (Context usage): how much of the model's context window is used.
+- **产物** (Artifacts): **数据对象** (Data objects, such as result tables, which you can click to open) and **文件** (Files) the task produced.
+- **工作目录** (Working directory), the linked data sources and MCP connectors.
+
+Hover a reply for quick actions such as copy and regenerate.
+
+### 5. Search and collapse the sidebar
+
+Press `Ctrl+K` (or click the search icon in the title bar) to open **搜索任务与对话** (Search tasks and conversations). It matches task titles, project names and message content. `↑` `↓` select, `Enter` opens, `Esc` closes.
+
+<p align="center"><img src="docs/images/guide/10-search.png" alt="Search dialog with results for a keyword" width="100%" /></p>
+
+To get more room, use the sidebar toggle in the title bar. The window then shows only the icon rail and the conversation.
+
+<p align="center"><img src="docs/images/guide/11-sidebar-collapsed.png" alt="Sidebar collapsed to the icon rail" width="100%" /></p>
+
+### 6. Skills, MCP connectors and memory
+
+**技能 (Skills).** Open **设置 → 技能**. Tabs: **已安装** (Installed), **内置** (Built-in) and **在线市场** (Online marketplace). Select a skill to read its description. **在对话中使用** (Use in chat) inserts it into the composer; **停用** (Disable) turns it off; **打开目录** (Open folder) shows its files on disk. The bundled skills are `docx`, `pdf`, `pptx`, `xlsx` and `skill-creator`.
+
+<p align="center"><img src="docs/images/guide/04-settings-skills.png" alt="Settings: Skills" width="100%" /></p>
+
+**MCP 连接器 (MCP connectors).** Open **设置 → MCP 连接器** and choose **添加自定义连接器** (Add custom connector).
+
+<p align="center"><img src="docs/images/guide/03-settings-mcp-add.png" alt="Add custom connector dialog" width="70%" /></p>
+
+Fill in **名称** (Name), choose a **类型** (Type): **HTTP (Streamable)**, **SSE (远程)** (remote) or **STDIO (本地)** (local), then the **URL** (or command), optional **请求头** (Request headers) and keep **启用此连接器** (Enable this connector) on. Click **保存** (Save). If the server needs authorization, the app sends you to the browser to sign in. Connected tools then show up in the context panel of each task.
+
+**记忆 (Memory).** Open **设置 → 记忆**. The switch at the top enables memory; **整理** (Tidy up) consolidates entries. The tabs **全部** (All), **核心能力** (Core abilities) and **项目上下文** (Project context) filter the list. Entries the agent proposes are marked as pending; use **确认** (Confirm) to keep one or the bin icon to delete it.
+
+<p align="center"><img src="docs/images/guide/23-settings-memory.png" alt="Settings: Memory" width="100%" /></p>
+
+### 7. Data workbench
+
+Click **数据** (Data) in the icon rail. The tabs are **数据加工** (Data pipelines), **原始表** (Raw tables), **结果表** (Result tables) and **云空间** (Cloud space). The usual order of work is: import raw tables → build a pipeline on them → read the result tables.
+
+**7.1 Import raw tables.** On **原始表**, click **新建原始表** (New raw table). The wizard has three steps: **选择来源** (Choose source), **构建方式** (How to build) and **选择与配置** (Select and configure). A source can be **Excel / CSV 文件** (file), **文件夹** (folder) or **云盘 / 云表格** (cloud drive / cloud table).
+
+<p align="center"><img src="docs/images/guide/12-raw-tables.png" alt="Raw tables list" width="100%" /></p>
+<p align="center"><img src="docs/images/guide/13-raw-import-start.png" alt="New raw table wizard, step 1" width="100%" /></p>
+
+Select a row and click **预览** (Preview) to check columns, types and rows before processing. **编辑** (Edit) changes how the source is read; **移动到分组** (Move to group) organises tables into folders.
+
+<p align="center"><img src="docs/images/guide/14-raw-preview.png" alt="Raw table preview dialog" width="100%" /></p>
+
+**7.2 Build a pipeline.** Switch to **数据加工**. The list shows **加工名称** (Name), **节点** (Nodes), **最近运行** (Last run), **自动化** (Linked automations) and **更新时间** (Updated). Select a row and use **运行** (Run), **编辑** (Edit), **移动到分组** or **删除** (Delete).
+
+<p align="center"><img src="docs/images/guide/15-pipelines-list.png" alt="Pipelines list" width="100%" /></p>
+
+Click **新建数据加工** (New pipeline). A blank canvas opens and a draft named “新的数据加工 1” is saved to the list marked **草稿** (Draft); delete it if you do not need it. Start from **使用起始模板** (Use a starter template), or **AI 生成流程** (Generate the flow with AI) to describe the goal in plain language. Bind the **输入** (Input) node to a raw table first.
+
+<p align="center"><img src="docs/images/guide/16-pipeline-new.png" alt="Blank pipeline canvas" width="100%" /></p>
+
+In the editor, drag operators from the left palette (**输入输出** Input/Output, **清洗** Cleaning, **数据变换** Transform, **高级计算** Advanced) onto the canvas and connect them; click a node to configure it in the bottom panel. The toolbar has undo/redo, **AI 生成** (AI generate), **规整** (Tidy layout), **保存** (Save), **试运行** (Trial run: preview without writing) and **保存并运行** (Save and run).
+
+<p align="center"><img src="docs/images/guide/17-pipeline-editor.png" alt="Pipeline editor with a multi-node flow" width="100%" /></p>
+
+**7.3 Inspect result tables.** After a run the output appears on **结果表**. Select a table and click **预览** to see its rows (paged, 100 per page). Result tables can be read in chat (“read result table …”) and used by automations.
+
+<p align="center"><img src="docs/images/guide/18-result-preview.png" alt="Result table preview" width="100%" /></p>
+
+### 8. Cloud space
+
+The **云空间** tab (also under **设置 → 云空间**) is optional and sends data off the machine only when you use it. It has two groups: **分析空间** (Analysis space: **空间** space and **连接** connection address) and **云数据源** (Cloud data sources: **分组** group and **服务地址** service address, filled by importing a `config.yaml`). The badge shows **未连接** (Not connected) until you configure it; click a row to set it up.
+
+<p align="center"><img src="docs/images/guide/22-cloud-space.png" alt="Cloud space tab" width="100%" /></p>
+
+### 9. Automations
+
+Click **自动化** (Automations) in the icon rail. Tabs: **自动化** (the list) and **执行日志** (Run logs).
+
+<p align="center"><img src="docs/images/guide/19-automation-list.png" alt="Automation list" width="100%" /></p>
+
+The list shows each automation's switch, trigger or schedule, number of actions, next run and last update. Use **新建自动化** (New automation) to create one, or select a row and click **立即运行** (Run now).
+
+An automation has two halves:
+
+- **Left: 执行项目** (Project to run in) and **触发条件** (Trigger). **触发方式** (Trigger type) is one of **手动触发** (Manual: only when you click **立即运行**), **定时触发** (Scheduled) or **关联表更新后执行** (Run after a linked table updates). Scheduled tasks run inside the desktop app, so the app must be open when they are due.
+- **Right: 执行动作** (Actions). Click **添加动作** (Add action) and choose one of four types, which run in order (each can be set to run only after the previous one succeeds, and to stop later actions on failure via **失败时**):
+
+<p align="center"><img src="docs/images/guide/24-automation-add-action.png" alt="Add action menu" width="80%" /></p>
+
+- **通用任务** (General task): give the agent an open-ended instruction in natural language; choose the **模型** (Model).
+- **数据处理** (Data processing): run an existing pipeline (**处理方式** = **复用数据加工**), choose **执行方式** (Mode) such as **正式执行** (Official run), or let AI create a pipeline.
+- **分析空间同步** (Analysis-space sync): sync tables between the analysis space and local tables.
+- **执行脚本** (Run script): run a saved script without calling the AI (see [section 10](#10-turn-a-chat-into-a-reusable-script)).
+
+<p align="center"><img src="docs/images/guide/20-automation-config.png" alt="Automation editor with a data-processing action and a general task" width="100%" /></p>
+
+Flip the **已启用** (Enabled) switch, then click **保存** (Save) in the top right. **执行日志** records every run (status, trigger, start time, duration, outputs); expand a run to see each action's result.
+
+<p align="center"><img src="docs/images/guide/21-automation-logs.png" alt="Automation run logs with an expanded run" width="100%" /></p>
+
+### 10. Turn a chat into a reusable script
+
+When a conversation has fetched data from a web API, produced a table and been verified, you can freeze that work into a script that runs without the AI. Click **转成脚本** (Convert to script) on the reply, or in the task's **任务操作** (Task actions) menu in the sidebar (greyed out until a suitable turn exists).
+
+<p align="center"><img src="docs/images/guide/09-chat-to-script.png" alt="Convert to script dialog" width="100%" /></p>
+
+In the dialog, set **包名** (Package name), **运行时** (Runtime, such as Python 3), **取结果** (Which turn and file to take), **空数据** (Empty-data rule) and review the **要点** (Key points) the app extracted. **不带** (Not included) lists what is never packaged: keys, cookies, tokens, environment variables, local paths and full data. **完成后** (After finishing) is **只生成草稿** (Draft only) or **确认使用后创建自动化** (Create an automation once you confirm). Click **生成脚本** (Generate script); the script is generated and self-tested in the script manager, and nothing is used until you confirm. APIs that need a login, cookie or key are not supported. Use the saved script later with an **执行脚本** action.
+
+### 11. Shortcuts and tips
+
+| Action | Shortcut |
+| --- | --- |
+| 新建任务 (New task) | `Ctrl+N` |
+| 搜索任务与对话 (Search) | `Ctrl+K` |
+| 打开设置 (Open settings) | `Ctrl+,` |
+| 发送消息 (Send) | `Enter` |
+| 输入框内换行 (New line in the composer) | `Ctrl+Enter` |
+| 撤销 / 重做 (Undo / redo, pipeline canvas) | `Ctrl+Z` / `Ctrl+Y` or `Ctrl+Shift+Z` |
+| 删除选中的节点 (Delete the selected node, pipeline canvas) | `Delete` |
+| 关闭弹窗 · 拒绝权限请求 (Close a dialog, deny a permission request) | `Esc` |
+
+On macOS use `Cmd` instead of `Ctrl`.
+
+Tips:
+
+- Start every new topic with **新建任务** and pick the right workspace first; the agent can only touch files inside it.
+- Keep **默认权限** or **自动审查** for real work. Switch to **完全访问权限** only for throw-away folders.
+- Use **试运行** while designing a pipeline and **保存并运行** only when the preview looks right.
+- Never paste secrets into a conversation; use the masked **API 密钥** field or connector headers instead. See [data and security boundaries](#data-and-security-boundaries).
+- Delete the demo pipelines, automations and memory entries from the app when you no longer need them.
 
 ## Data and security boundaries
 
