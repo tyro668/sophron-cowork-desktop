@@ -103,13 +103,17 @@ describe('Codex activity rail, search modal & Settings modal layout', () => {
     // Portaled to document.body AFTER ChatHeader in DOM order so Electron draggable regions cannot shadow it
     expect(chatHeader.compareDocumentPosition(toolbarControls) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
-    // Expanded: rail, top bar, and task panel keep unified bg-background matching the main canvas
+    // Expanded: rail, top bar, and task panel keep unified bg-background and full-height vertical dividers
     const expandedRail = screen.getByTestId('sidebar-activity-rail');
     const taskPanel = screen.getByTestId('sidebar-task-panel');
+    const macTitlebarRow = screen.getByTestId('mac-sidebar-titlebar-row');
     expect(expandedRail.className).toContain('bg-background');
+    expect(expandedRail.className).toContain('border-r border-border-subtle');
     expect(expandedRail.className).not.toContain('bg-background-secondary');
     expect(taskPanel.className).toContain('bg-background');
+    expect(taskPanel.className).toContain('border-r border-border-subtle');
     expect(taskPanel.className).not.toContain('bg-background-secondary');
+    expect(taskPanel.contains(macTitlebarRow)).toBe(true);
 
     // Hovering left rail icons shows the category label tooltip and tasks uses the ListTodo icon
     const tasksBtn = screen.getByTestId('rail-nav-tasks');

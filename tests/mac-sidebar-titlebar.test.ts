@@ -10,12 +10,15 @@ describe('macOS and Windows/Linux sidebar titlebar integration', () => {
 
   it('renders a unified 48px macOS top bar with equal visual spacing and portaled no-drag controls', () => {
     expect(activityRail).toContain("isMac ? 'w-[5rem]' : 'w-14'");
+    expect(activityRail).toContain('border-r border-border-subtle');
     expect(sidebar).toContain('data-testid="mac-sidebar-titlebar-row"');
+    expect(sidebar).not.toContain('absolute left-0 right-0 top-0 z-20 flex h-12');
     expect(sidebar).toContain('data-testid="mac-task-toolbar-controls"');
     expect(sidebar).toContain('data-testid="mac-task-sidebar-toggle"');
     expect(sidebar).toContain('data-testid="mac-task-search-toggle"');
     expect(sidebar).toContain('titlebar-no-drag fixed left-[90px] top-[10px] z-30 flex items-center gap-2');
-    expect(sidebar).toContain('<PanelLeft className="h-4 w-4" />');
+    expect(sidebar).toContain('<PanelLeftClose className="h-4 w-4" />');
+    expect(sidebar).toContain('<PanelLeftOpen className="h-4 w-4" />');
   });
 
   it('keeps the activity rail free of internal bottom borders in its body', () => {

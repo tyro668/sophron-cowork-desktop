@@ -24,7 +24,6 @@ import { useLmbpCatalog } from '../features/config/lmbp-catalog';
 import { getModelDisplayId } from '../../shared/model-display';
 import {
   ChevronDown,
-  ChevronUp,
   ChevronRight,
   FileText,
   FileSpreadsheet,
@@ -287,285 +286,319 @@ export function ContextPanel() {
     return null;
   }
 
+  const totalArtifactCount = sessionDataObjects.length + displayArtifacts.length;
+
   return (
-    <div className="flex w-80 shrink-0 flex-col overflow-hidden border-l border-border-subtle bg-surface text-sm">
-      {/* Session Stats */}
-      {activeSession && (
-        <div className="m-2 rounded-xl border border-border-subtle bg-surface px-3 py-3 shadow-soft space-y-1.5">
-          <div className="flex items-center gap-1.5 text-text-primary font-medium">
-            <Cpu className="w-3.5 h-3.5 text-text-muted shrink-0" />
-            <span className="truncate">{modelName}</span>
-          </div>
-          <div className="flex items-center gap-3 text-xs text-text-muted pl-5">
-            <span className="flex items-center gap-1">
-              <MessageSquare className="w-3 h-3" />
-              {messageCount}
-            </span>
-            <span className="flex items-center gap-1">
-              <Wrench className="w-3 h-3" />
-              {toolCallCount}
-            </span>
-            {tokenUsage.total > 0 && (
-              <span className="ml-auto text-text-muted/70">
-                {t('context.inputTokens')} {formatTokenCount(tokenUsage.input)} ·{' '}
-                {t('context.outputTokens')} {formatTokenCount(tokenUsage.output)}
-              </span>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Context Usage */}
-      {activeSession && contextUsage && (
-        <div className="mx-2 mb-2 rounded-xl border border-border-subtle bg-surface px-3 py-2.5 shadow-soft space-y-1.5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-text-muted uppercase tracking-wider">
-              {t('context.contextUsage')}
-            </span>
-            <span
-              className={`text-xs font-medium ${
-                contextUsage.percentage > 95
-                  ? 'text-error'
-                  : contextUsage.percentage > 80
-                    ? 'text-warning'
-                    : 'text-text-primary'
-              }`}
-            >
-              {Math.round(contextUsage.percentage)}%
-            </span>
-          </div>
-          <div className="h-1.5 bg-surface-muted rounded-full overflow-hidden">
-            <div
-              className={`h-full rounded-full transition-all duration-500 ease-out ${
-                contextUsage.percentage > 95
-                  ? 'bg-error'
-                  : contextUsage.percentage > 80
-                    ? 'bg-warning'
-                    : 'bg-accent'
-              }`}
-              style={{ width: `${contextUsage.percentage}%` }}
-            />
-          </div>
-          <p className="text-xs text-text-muted">
-            {t('context.contextUsageLabel', {
-              used: formatTokenCount(contextUsage.used),
-              total: formatTokenCount(contextUsage.total),
-            })}
-          </p>
-        </div>
-      )}
-
-      {/* Artifacts Section */}
-      <div className="mx-2 mb-2 overflow-hidden rounded-xl border border-border-subtle bg-surface shadow-soft">
-        <button
-          onClick={() => setArtifactsOpen(!artifactsOpen)}
-          className="w-full px-4 py-2.5 flex items-center justify-between hover:bg-surface-hover transition-colors"
-        >
-          <span className="text-xs font-medium text-text-muted uppercase tracking-wider">
-            {t('context.artifacts')}
-          </span>
-          {artifactsOpen ? (
-            <ChevronUp className="w-3.5 h-3.5 text-text-muted" />
-          ) : (
-            <ChevronDown className="w-3.5 h-3.5 text-text-muted" />
-          )}
-        </button>
-
-        {artifactsOpen && sessionDataObjects.length > 0 && (
-          <div className="border-b border-border-subtle pb-1.5">
-            <div className="px-4 pb-1 text-[11px] text-text-muted">
-              {t('context.dataObjects', { count: sessionDataObjects.length })}
+    <aside
+      data-testid="context-panel"
+      className="flex w-80 shrink-0 flex-col overflow-hidden border-l border-border-subtle bg-background text-[13px]"
+    >
+      <div className="min-h-0 flex-1 overflow-y-auto divide-y divide-border-subtle">
+        {/* Session Stats */}
+        {activeSession && (
+          <section className="space-y-2 px-3.5 py-3">
+            <div className="flex items-center gap-2 font-medium text-text-primary">
+              <Cpu className="h-3.5 w-3.5 shrink-0 text-text-muted" />
+              <span className="truncate text-[13px]">{modelName}</span>
             </div>
-            {sessionDataObjects.map((object) => {
-              const Icon = DATA_OBJECT_ICONS[object.kind];
-              const isDeleted = deletedDataObjects.has(dataObjectKey(object));
-              return (
-                <button
-                  key={`${object.kind}:${object.id}`}
-                  type="button"
-                  disabled={isDeleted}
-                  data-deleted={isDeleted || undefined}
-                  title={isDeleted ? t('messageCard.dataObjectDeleted') : undefined}
-                  onClick={() => navigateToDataElement({ kind: object.kind, id: object.id })}
-                  className="flex w-full items-center gap-2 px-4 py-1.5 text-left text-xs text-text-secondary transition-colors hover:bg-surface-hover"
-                >
-                  <Icon className="h-3.5 w-3.5 shrink-0 text-accent" />
-                  <span
-                    className={`min-w-0 flex-1 truncate ${isDeleted ? 'line-through opacity-60' : ''}`}
-                  >
-                    {object.name}
-                  </span>
-                  <span className="shrink-0 text-[11px] text-text-muted">
-                    {isDeleted
-                      ? t('messageCard.dataObjectDeleted')
-                      : t(`messageCard.dataObjectKind.${object.kind}`)}
-                  </span>
-                </button>
-              );
-            })}
-            <div className="px-4 pt-1 text-[11px] text-text-muted">{t('context.files')}</div>
-          </div>
+            <div className="flex items-center gap-3 pl-[22px] text-[12px] text-text-muted tabular-nums">
+              <span className="inline-flex items-center gap-1">
+                <MessageSquare className="h-3 w-3" />
+                {messageCount}
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <Wrench className="h-3 w-3" />
+                {toolCallCount}
+              </span>
+              {tokenUsage.total > 0 && (
+                <span className="ml-auto font-mono text-[11.5px] text-text-muted tabular-nums">
+                  {t('context.inputTokens')} {formatTokenCount(tokenUsage.input)} ·{' '}
+                  {t('context.outputTokens')} {formatTokenCount(tokenUsage.output)}
+                </span>
+              )}
+            </div>
+          </section>
         )}
-        {artifactsOpen && (
-          <div className="pb-2 max-h-64 overflow-y-auto">
-            {displayArtifacts.length === 0 ? (
-              <div className="flex items-center gap-2 px-4 py-2 text-xs text-text-muted">
-                <Layers className="w-3.5 h-3.5 shrink-0" />
-                <span>{t('context.noArtifactsYet')}</span>
-              </div>
+
+        {/* Context Usage */}
+        {activeSession && contextUsage && (
+          <section className="space-y-2 px-3.5 py-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11.5px] font-semibold leading-5 text-text-muted">
+                {t('context.contextUsage')}
+              </span>
+              <span
+                className={`font-mono text-[12px] font-medium tabular-nums ${
+                  contextUsage.percentage > 95
+                    ? 'text-error'
+                    : contextUsage.percentage > 80
+                      ? 'text-warning'
+                      : 'text-text-primary'
+                }`}
+              >
+                {Math.round(contextUsage.percentage)}%
+              </span>
+            </div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-surface-muted">
+              <div
+                className={`h-full rounded-full transition-[width] duration-150 ${
+                  contextUsage.percentage > 95
+                    ? 'bg-error'
+                    : contextUsage.percentage > 80
+                      ? 'bg-warning'
+                      : 'bg-accent'
+                }`}
+                style={{ width: `${contextUsage.percentage}%` }}
+              />
+            </div>
+            <p className="font-mono text-[11.5px] text-text-muted tabular-nums">
+              {t('context.contextUsageLabel', {
+                used: formatTokenCount(contextUsage.used),
+                total: formatTokenCount(contextUsage.total),
+              })}
+            </p>
+          </section>
+        )}
+
+        {/* Artifacts Section */}
+        <section className="py-2">
+          <button
+            type="button"
+            onClick={() => setArtifactsOpen(!artifactsOpen)}
+            aria-expanded={artifactsOpen}
+            className="flex h-7 w-full items-center justify-between px-3.5 text-left transition-colors hover:bg-surface-hover"
+          >
+            <span className="flex items-center gap-1.5 text-[11.5px] font-semibold leading-5 text-text-muted">
+              <span>{t('context.artifacts')}</span>
+              {totalArtifactCount > 0 && (
+                <span className="font-mono text-[11px] font-normal text-text-muted tabular-nums">
+                  {totalArtifactCount}
+                </span>
+              )}
+            </span>
+            {artifactsOpen ? (
+              <ChevronDown className="h-3.5 w-3.5 text-text-muted" />
             ) : (
-              <div>
-                {displayArtifacts.map((artifact, index) => {
-                  const label = artifact.label || t('context.fileCreated');
-                  const artifactPath = artifact.path;
-                  const isReport = isHtmlReportPath(artifactPath || label);
-                  const canClick = Boolean(
-                    artifactPath &&
-                    (canOpenPath || canShowItemInFolder || (isReport && canOpenGeneratedReport))
-                  );
-                  const iconComponent = getArtifactIconComponent(label);
-                  const IconComponent =
-                    iconComponent === 'presentation'
-                      ? FilePieChart
-                      : iconComponent === 'table'
-                        ? FileSpreadsheet
-                        : iconComponent === 'document'
-                          ? FileText
-                          : iconComponent === 'code'
-                            ? FileCode2
-                            : iconComponent === 'image'
-                              ? ImageIcon
-                              : iconComponent === 'audio'
-                                ? FileAudio2
-                                : iconComponent === 'video'
-                                  ? FileVideo
-                                  : iconComponent === 'archive'
-                                    ? FileArchive
-                                    : iconComponent === 'text'
-                                      ? File
-                                      : File;
-
-                  return (
-                    <div
-                      key={artifact.path || artifact.label || `artifact-${index}`}
-                      className={`flex items-center gap-2 px-4 py-1.5 transition-colors ${canClick ? 'cursor-pointer hover:bg-surface-hover' : ''}`}
-                      onClick={async () => {
-                        if (!canClick) return;
-                        const handled = await desktopClient.openArtifact(
-                          artifactPath,
-                          currentWorkingDir ?? undefined,
-                          isReport
-                        );
-                        if (!handled) {
-                          setGlobalNotice({
-                            id: `artifact-reveal-failed-${Date.now()}`,
-                            type: 'warning',
-                            message: t('context.revealFailed'),
-                          });
-                        }
-                      }}
-                      title={artifactPath || undefined}
-                    >
-                      <IconComponent className="w-3.5 h-3.5 text-text-muted shrink-0" />
-                      <span className="text-xs text-text-primary truncate">{label}</span>
-                    </div>
-                  );
-                })}
-              </div>
+              <ChevronRight className="h-3.5 w-3.5 text-text-muted" />
             )}
-          </div>
-        )}
-      </div>
+          </button>
 
-      {/* Working Directory */}
-      <div className="mx-2 mb-2 rounded-xl border border-border-subtle bg-surface shadow-soft">
-        <div className="px-3 py-2.5">
-          <p className="text-xs font-medium text-text-muted mb-2">
-            {t('context.workingDirectory')}
-          </p>
-          <div className="flex items-center gap-1.5 min-w-0">
-            <FolderOpen className="w-3.5 h-3.5 text-text-muted shrink-0" />
+          {artifactsOpen && sessionDataObjects.length > 0 && (
+            <div className="pb-1">
+              <div className="px-3.5 pb-1 pt-1.5 text-[11px] font-medium text-text-muted">
+                {t('context.dataObjects', { count: sessionDataObjects.length })}
+              </div>
+              {sessionDataObjects.map((object) => {
+                const Icon = DATA_OBJECT_ICONS[object.kind];
+                const isDeleted = deletedDataObjects.has(dataObjectKey(object));
+                return (
+                  <button
+                    key={`${object.kind}:${object.id}`}
+                    type="button"
+                    disabled={isDeleted}
+                    data-deleted={isDeleted || undefined}
+                    title={isDeleted ? t('messageCard.dataObjectDeleted') : undefined}
+                    onClick={() => navigateToDataElement({ kind: object.kind, id: object.id })}
+                    className="mx-1.5 flex w-[calc(100%-0.75rem)] items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12.5px] text-text-primary transition-colors hover:bg-surface-hover disabled:cursor-default disabled:hover:bg-transparent"
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0 text-accent" />
+                    <span
+                      className={`min-w-0 flex-1 truncate ${isDeleted ? 'line-through opacity-60' : ''}`}
+                    >
+                      {object.name}
+                    </span>
+                    <span className="shrink-0 text-[11px] text-text-muted">
+                      {isDeleted
+                        ? t('messageCard.dataObjectDeleted')
+                        : t(`messageCard.dataObjectKind.${object.kind}`)}
+                    </span>
+                  </button>
+                );
+              })}
+              <div className="px-3.5 pb-1 pt-2 text-[11px] font-medium text-text-muted">
+                {t('context.files')}
+              </div>
+            </div>
+          )}
+
+          {artifactsOpen && (
+            <div className="max-h-64 overflow-y-auto pt-0.5">
+              {displayArtifacts.length === 0 ? (
+                <div className="flex items-center gap-2 px-3.5 py-1.5 text-[12px] text-text-muted">
+                  <Layers className="h-3.5 w-3.5 shrink-0" />
+                  <span>{t('context.noArtifactsYet')}</span>
+                </div>
+              ) : (
+                <div className="space-y-0.5">
+                  {displayArtifacts.map((artifact, index) => {
+                    const label = artifact.label || t('context.fileCreated');
+                    const artifactPath = artifact.path;
+                    const isReport = isHtmlReportPath(artifactPath || label);
+                    const canClick = Boolean(
+                      artifactPath &&
+                      (canOpenPath || canShowItemInFolder || (isReport && canOpenGeneratedReport))
+                    );
+                    const iconComponent = getArtifactIconComponent(label);
+                    const IconComponent =
+                      iconComponent === 'presentation'
+                        ? FilePieChart
+                        : iconComponent === 'table'
+                          ? FileSpreadsheet
+                          : iconComponent === 'document'
+                            ? FileText
+                            : iconComponent === 'code'
+                              ? FileCode2
+                              : iconComponent === 'image'
+                                ? ImageIcon
+                                : iconComponent === 'audio'
+                                  ? FileAudio2
+                                  : iconComponent === 'video'
+                                    ? FileVideo
+                                    : iconComponent === 'archive'
+                                      ? FileArchive
+                                      : iconComponent === 'text'
+                                        ? File
+                                        : File;
+
+                    return (
+                      <div
+                        key={artifact.path || artifact.label || `artifact-${index}`}
+                        className={`mx-1.5 flex items-center gap-2 rounded-md px-2 py-1.5 transition-colors ${
+                          canClick ? 'cursor-pointer hover:bg-surface-hover' : ''
+                        }`}
+                        onClick={async () => {
+                          if (!canClick) return;
+                          const handled = await desktopClient.openArtifact(
+                            artifactPath,
+                            currentWorkingDir ?? undefined,
+                            isReport
+                          );
+                          if (!handled) {
+                            setGlobalNotice({
+                              id: `artifact-reveal-failed-${Date.now()}`,
+                              type: 'warning',
+                              message: t('context.revealFailed'),
+                            });
+                          }
+                        }}
+                        title={artifactPath || undefined}
+                      >
+                        <IconComponent className="h-3.5 w-3.5 shrink-0 text-text-muted" />
+                        <span className="truncate text-[12.5px] text-text-primary">{label}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+
+        {/* Working Directory */}
+        <section className="space-y-1.5 px-3.5 py-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11.5px] font-semibold leading-5 text-text-muted">
+              {t('context.workingDirectory')}
+            </span>
+            <div className="flex items-center gap-0.5">
+              {currentWorkingDir && (
+                <button
+                  type="button"
+                  onClick={() => desktopClient.reveal(currentWorkingDir)}
+                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
+                  aria-label={t('context.openInFileManager')}
+                  title={t('context.openInFileManager')}
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={async () => {
+                  setIsChangingDir(true);
+                  try {
+                    const result = await changeWorkingDir(
+                      activeSessionId || undefined,
+                      currentWorkingDir || undefined
+                    );
+                    if (!result.success && result.error && result.error !== 'User cancelled') {
+                      setGlobalNotice({
+                        id: `change-dir-failed-${Date.now()}`,
+                        type: 'warning',
+                        message: `${t('context.changeDirFailed')}: ${result.error}`,
+                      });
+                    }
+                  } catch (error) {
+                    setGlobalNotice({
+                      id: `change-dir-failed-${Date.now()}`,
+                      type: 'error',
+                      message:
+                        error instanceof Error && error.message
+                          ? `${t('context.changeDirFailed')}: ${error.message}`
+                          : t('context.changeDirFailed'),
+                    });
+                  } finally {
+                    setIsChangingDir(false);
+                  }
+                }}
+                disabled={isChangingDir}
+                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary disabled:opacity-50"
+                aria-label={t('context.changeDir')}
+                title={t('context.changeDir')}
+              >
+                {isChangingDir ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <FolderSync className="h-3.5 w-3.5" />
+                )}
+              </button>
+            </div>
+          </div>
+
+          <div
+            className={`-mx-2 flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5 transition-colors ${
+              currentWorkingDir ? 'cursor-pointer hover:bg-surface-hover' : ''
+            }`}
+            title={currentWorkingDir ? t('context.openInFileManager') : ''}
+            onClick={() => currentWorkingDir && desktopClient.reveal(currentWorkingDir)}
+          >
+            <FolderOpen className="h-3.5 w-3.5 shrink-0 text-text-muted" />
             <span
-              className={`text-xs truncate flex-1 ${currentWorkingDir ? 'text-text-primary cursor-pointer hover:text-accent-primary transition-colors' : 'text-text-muted'}`}
-              title={currentWorkingDir ? t('context.openInFileManager') : ''}
-              onClick={() => currentWorkingDir && desktopClient.reveal(currentWorkingDir)}
+              className={`min-w-0 flex-1 truncate font-mono text-[12px] ${
+                currentWorkingDir ? 'text-text-primary' : 'text-text-muted'
+              }`}
             >
               {currentWorkingDir ? formatPath(currentWorkingDir) : t('context.noFolderSelected')}
             </span>
-            {currentWorkingDir && (
-              <button
-                onClick={() => desktopClient.reveal(currentWorkingDir)}
-                className="text-text-muted hover:text-text-primary transition-colors shrink-0 ml-1"
-                title={t('context.openInFileManager')}
-              >
-                <ExternalLink className="w-3 h-3" />
-              </button>
-            )}
-            <button
-              onClick={async () => {
-                setIsChangingDir(true);
-                try {
-                  const result = await changeWorkingDir(
-                    activeSessionId || undefined,
-                    currentWorkingDir || undefined
-                  );
-                  if (!result.success && result.error && result.error !== 'User cancelled') {
-                    setGlobalNotice({
-                      id: `change-dir-failed-${Date.now()}`,
-                      type: 'warning',
-                      message: `${t('context.changeDirFailed')}: ${result.error}`,
-                    });
-                  }
-                } catch (error) {
-                  setGlobalNotice({
-                    id: `change-dir-failed-${Date.now()}`,
-                    type: 'error',
-                    message:
-                      error instanceof Error && error.message
-                        ? `${t('context.changeDirFailed')}: ${error.message}`
-                        : t('context.changeDirFailed'),
-                  });
-                } finally {
-                  setIsChangingDir(false);
-                }
-              }}
-              disabled={isChangingDir}
-              className="text-text-muted hover:text-text-primary disabled:opacity-50 transition-colors shrink-0"
-              title={t('context.changeDir')}
-            >
-              {isChangingDir ? (
-                <Loader2 className="w-3 h-3 animate-spin" />
-              ) : (
-                <FolderSync className="w-3 h-3" />
-              )}
-            </button>
           </div>
+
           {activeSession?.mountedPaths && activeSession.mountedPaths.length > 1 && (
-            <div className="mt-1.5 space-y-1 border-t border-border-subtle pt-1.5">
+            <div className="mt-1 space-y-0.5 border-t border-border-subtle pt-1.5">
               {activeSession.mountedPaths.slice(1).map((mount) => (
-                <div key={mount.real} className="flex items-center gap-1.5 min-w-0">
-                  <FolderOpen className="w-3.5 h-3.5 text-text-muted shrink-0" />
-                  <span
-                    className="text-xs truncate flex-1 text-text-secondary cursor-pointer hover:text-text-primary transition-colors"
-                    title={mount.real}
-                    onClick={() => desktopClient.reveal(mount.real)}
-                  >
+                <div
+                  key={mount.real}
+                  className="-mx-2 flex min-w-0 cursor-pointer items-center gap-2 rounded-md px-2 py-1 transition-colors hover:bg-surface-hover"
+                  title={mount.real}
+                  onClick={() => desktopClient.reveal(mount.real)}
+                >
+                  <FolderOpen className="h-3.5 w-3.5 shrink-0 text-text-muted" />
+                  <span className="min-w-0 flex-1 truncate font-mono text-[12px] text-text-secondary">
                     {formatPath(mount.real)}
                   </span>
                 </div>
               ))}
             </div>
           )}
-        </div>
-      </div>
+        </section>
 
-      {/* MCP Connectors */}
-      <div className="flex-1 overflow-y-auto">
-        <div className="px-3 py-2.5">
-          <p className="text-xs font-medium text-text-muted mb-2">{t('context.mcpConnectors')}</p>
+        {/* MCP Connectors */}
+        <section className="py-2.5">
+          <div className="px-3.5 pb-1.5 text-[11.5px] font-semibold leading-5 text-text-muted">
+            {t('context.mcpConnectors')}
+          </div>
           {mcpServers.length === 0 ? (
-            <div className="flex items-center gap-2 text-xs text-text-muted py-1">
-              <Plug className="w-3.5 h-3.5 shrink-0" />
+            <div className="flex items-center gap-2 px-3.5 py-1.5 text-[12px] text-text-muted">
+              <Plug className="h-3.5 w-3.5 shrink-0" />
               <span>{t('mcp.noConnectors')}</span>
             </div>
           ) : (
@@ -584,9 +617,9 @@ export function ContextPanel() {
               ))}
             </div>
           )}
-        </div>
+        </section>
       </div>
-    </div>
+    </aside>
   );
 }
 
@@ -629,47 +662,49 @@ function ConnectorItem({
   ).length;
 
   return (
-    <div className="rounded-lg border border-border-subtle bg-surface overflow-hidden shadow-soft">
+    <div>
       <button
+        type="button"
         onClick={onToggle}
-        className={`w-full px-3 py-2 flex items-center gap-2 transition-colors ${
-          server.connected ? 'bg-mcp/10 hover:bg-mcp/20' : 'bg-surface-muted hover:bg-surface-hover'
-        }`}
+        aria-expanded={server.connected ? expanded : undefined}
+        className="mx-1.5 flex w-[calc(100%-0.75rem)] items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-surface-hover"
       >
-        <div
-          className={`w-6 h-6 rounded flex items-center justify-center ${
-            server.connected ? 'bg-mcp/20' : 'bg-surface-muted'
-          }`}
-        >
-          <Plug className={`w-3.5 h-3.5 ${server.connected ? 'text-mcp' : 'text-text-muted'}`} />
-        </div>
-        <div className="flex-1 text-left min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-medium text-text-primary truncate">{server.name}</span>
+        <Plug
+          className={`h-3.5 w-3.5 shrink-0 ${server.connected ? 'text-mcp' : 'text-text-muted'}`}
+        />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5">
+            <span className="truncate text-[12.5px] font-medium text-text-primary">
+              {server.name}
+            </span>
             {!server.connected && (
-              <span className="text-xs text-text-muted">({t('mcp.notConnected')})</span>
+              <span className="shrink-0 text-[11px] text-text-muted">
+                ({t('mcp.notConnected')})
+              </span>
             )}
           </div>
           {server.connected && (
-            <p className="text-xs text-text-muted">
+            <p className="text-[11.5px] text-text-muted tabular-nums">
               {t('mcp.toolCount', { count: server.toolCount })}
-              {usageCount > 0 && ` • ${t('mcp.callCount', { count: usageCount })}`}
+              {usageCount > 0 && ` · ${t('mcp.callCount', { count: usageCount })}`}
             </p>
           )}
         </div>
         {server.connected &&
           (expanded ? (
-            <ChevronDown className="w-4 h-4 text-text-muted" />
+            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-text-muted" />
           ) : (
-            <ChevronRight className="w-4 h-4 text-text-muted" />
+            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-text-muted" />
           ))}
       </button>
 
       {expanded && server.connected && (
-        <div className="px-3 pb-2 space-y-1 bg-surface">
+        <div className="mb-1 ml-[22px] mr-1.5 mt-0.5 space-y-0.5 border-l border-border-subtle pl-2.5">
           {mcpToolsUsed.length > 0 ? (
             <>
-              <p className="text-xs text-text-muted px-2 py-1">{t('context.toolsUsedLabel')}</p>
+              <p className="px-2 py-1 text-[11px] font-medium text-text-muted">
+                {t('context.toolsUsedLabel')}
+              </p>
               {mcpToolsUsed.map((toolName, index) => {
                 const count = steps.filter((s) => s.toolName === toolName).length;
                 const readableName =
@@ -678,17 +713,21 @@ function ConnectorItem({
                 return (
                   <div
                     key={index}
-                    className="flex items-center gap-2 px-2 py-1.5 rounded bg-mcp/5 hover:bg-mcp/10 transition-colors"
+                    className="flex items-center gap-2 rounded-md px-2 py-1 transition-colors hover:bg-surface-hover"
                   >
-                    <Wrench className="w-3.5 h-3.5 text-mcp" />
-                    <span className="text-xs text-text-primary flex-1">{readableName}</span>
-                    <span className="text-xs text-text-muted">{count}x</span>
+                    <Wrench className="h-3 w-3 shrink-0 text-text-muted" />
+                    <span className="min-w-0 flex-1 truncate text-[12px] text-text-secondary">
+                      {readableName}
+                    </span>
+                    <span className="font-mono text-[11px] text-text-muted tabular-nums">
+                      {count}x
+                    </span>
                   </div>
                 );
               })}
             </>
           ) : (
-            <p className="text-xs text-text-muted px-2 py-1">{t('context.noToolsUsedYet')}</p>
+            <p className="px-2 py-1 text-[11.5px] text-text-muted">{t('context.noToolsUsedYet')}</p>
           )}
         </div>
       )}

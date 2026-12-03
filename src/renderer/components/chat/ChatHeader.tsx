@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { PanelRightClose, PanelRightOpen, Plug } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { mcpClient } from '../../features/mcp/api/mcp-client';
@@ -9,10 +10,16 @@ interface ChatHeaderProps {
   isElectron: boolean;
 }
 
+interface ContextTooltipState {
+  top: number;
+  right: number;
+}
+
 export function ChatHeader({ title, isElectron }: ChatHeaderProps) {
   const { t } = useTranslation();
   const contextPanelCollapsed = useAppStore((s) => s.contextPanelCollapsed);
   const toggleContextPanel = useAppStore((s) => s.toggleContextPanel);
+  const [contextTooltip, setContextTooltip] = useState<ContextTooltipState | null>(null);
   const [activeConnectors, setActiveConnectors] = useState<
     { id: string; name: string; connected: boolean; toolCount: number }[]
   >([]);
@@ -71,8 +78,18 @@ export function ChatHeader({ title, isElectron }: ChatHeaderProps) {
   }, [title, activeConnectors.length]);
 
   const contextToggleLabel = contextPanelCollapsed
-    ? t('context.expandPanel')
-    : t('context.collapsePanel');
+    ? t('context.expandContext')
+    : t('context.collapseContext');
+
+  const showContextTooltip = (element: HTMLElement) => {
+    const rect = element.getBoundingClientRect();
+    setContextTooltip({
+      top: rect.bottom + 8,
+      right: Math.max(8, window.innerWidth - rect.right),
+    });
+  };
+
+  const hideContextTooltip = () => setContextTooltip(null);
 
   return (
     <div
@@ -114,11 +131,17 @@ export function ChatHeader({ title, isElectron }: ChatHeaderProps) {
         <button
           type="button"
           data-testid="chat-context-panel-toggle"
-          onClick={toggleContextPanel}
+          onClick={() => {
+            hideContextTooltip();
+            toggleContextPanel();
+          }}
+          onMouseEnter={(event) => showContextTooltip(event.currentTarget)}
+          onMouseLeave={hideContextTooltip}
+          onFocus={(event) => showContextTooltip(event.currentTarget)}
+          onBlur={hideContextTooltip}
           aria-expanded={!contextPanelCollapsed}
           aria-label={contextToggleLabel}
           aria-pressed={!contextPanelCollapsed}
-          title={contextToggleLabel}
           className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors ${
             contextPanelCollapsed
               ? 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
@@ -132,6 +155,20 @@ export function ChatHeader({ title, isElectron }: ChatHeaderProps) {
           )}
         </button>
       </div>
+
+      {contextTooltip && typeof document !== 'undefined'
+        ? createPortal(
+            <div
+              role="tooltip"
+              data-testid="chat-context-panel-tooltip"
+              style={{ top: contextTooltip.top, right: contextTooltip.right }}
+              className="pointer-events-none fixed z-[10010] whitespace-nowrap rounded-md border border-border-muted bg-surface px-2.5 py-1 text-[12px] font-medium leading-4 text-text-primary shadow-elevated"
+            >
+              {contextToggleLabel}
+            </div>,
+            document.body
+          )
+        : null}
     </div>
   );
 }

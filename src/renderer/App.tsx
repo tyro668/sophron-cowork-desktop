@@ -68,7 +68,7 @@ function MainPanelFallback() {
 function ContextPanelFallback() {
   return (
     <div
-      className="hidden w-[340px] shrink-0 border-l border-border-subtle bg-surface xl:block"
+      className="hidden w-80 shrink-0 border-l border-border-subtle bg-background xl:block"
       aria-hidden="true"
     />
   );

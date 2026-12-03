@@ -6,8 +6,6 @@ import { GlassDropdownMenu } from '../GlassDropdownMenu';
 
 export interface SidebarActivityRailProps {
   isMac: boolean;
-  isTaskPanelOpen: boolean;
-  hasSeamlessTopHeader?: boolean;
   isTasksActive: boolean;
   isAutomationActive: boolean;
   isDataActive: boolean;
@@ -32,8 +30,6 @@ interface RailTooltipState {
 
 export function SidebarActivityRail({
   isMac,
-  isTaskPanelOpen,
-  hasSeamlessTopHeader = false,
   isTasksActive,
   isAutomationActive,
   isDataActive,
@@ -96,29 +92,23 @@ export function SidebarActivityRail({
     },
   ];
 
-  // 展开与收起态均与主画布保持统一 bg-background 底色，避免切换时色块跳变与割裂感。
+  // 展开与收起态均与主画布保持统一 bg-background 底色，并让右侧分割竖线始终贯通到顶部。
   const surfaceClass = 'bg-background';
-  const showTopRightBorder = !isTaskPanelOpen && !hasSeamlessTopHeader;
-  const bodyRightBorderClass = hasSeamlessTopHeader
-    ? 'border-r border-border-subtle/70'
-    : 'border-r border-border-subtle';
 
   return (
     <div
       data-testid="sidebar-activity-rail"
-      className={`flex h-full shrink-0 flex-col ${surfaceClass} ${isMac ? 'w-[5rem]' : 'w-14'}`}
+      className={`flex h-full shrink-0 flex-col border-r border-border-subtle ${surfaceClass} ${isMac ? 'w-[5rem]' : 'w-14'}`}
     >
       {isMac && (
         <div
           data-testid="mac-sidebar-rail-drag-row"
-          className={`titlebar-drag h-12 shrink-0 select-none ${surfaceClass} ${
-            showTopRightBorder ? 'border-r border-border-subtle' : ''
-          }`}
+          className={`titlebar-drag h-12 shrink-0 select-none ${surfaceClass}`}
         />
       )}
 
       <div
-        className={`flex min-h-0 flex-1 flex-col items-center justify-between pb-3 pt-2 ${surfaceClass} ${bodyRightBorderClass}`}
+        className={`flex min-h-0 flex-1 flex-col items-center justify-between pb-3 pt-2 ${surfaceClass}`}
       >
         <nav className="flex flex-col items-center gap-1.5 px-2" aria-label={t('mainNav.label')}>
           {navItems.map((item) => {

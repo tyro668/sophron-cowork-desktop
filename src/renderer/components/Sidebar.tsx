@@ -1080,16 +1080,6 @@ export function Sidebar() {
         onClose={() => setIsSearchDialogOpen(false)}
       />
 
-      {/* macOS 顶部 48px 拖拽条（展开态覆盖窄栏与任务列表顶部的连续底色与右边界） */}
-      {isMac && showTaskToolbarControls && isTaskPanelOpen && (
-        <div
-          data-testid="mac-sidebar-titlebar-row"
-          className="titlebar-drag absolute left-0 right-0 top-0 z-20 flex h-12 select-none items-center justify-end border-r border-border-subtle/70 bg-background pr-2.5"
-        >
-          {hasAvailableUpdate && <div className="flex-shrink-0">{renderUpdateBadge()}</div>}
-        </div>
-      )}
-
       {/* macOS 任务视图顶栏操作按钮通过 Portal 挂在 document.body 末尾：
           确保在 DOM 顺序与 Chromium DraggableRegions 计算中晚于 ChatHeader / Titlebar 的 titlebar-drag，
           避免进入对话页并收起侧栏后，ChatHeader 的 -webkit-app-region: drag 吞掉展开与搜索按钮点击。
@@ -1149,8 +1139,6 @@ export function Sidebar() {
 
       <SidebarActivityRail
         isMac={isMac}
-        isTaskPanelOpen={isTaskPanelOpen}
-        hasSeamlessTopHeader={showTaskToolbarControls}
         isTasksActive={isTasksPageActive}
         isAutomationActive={isAutomationPageActive}
         isDataActive={isDataPageActive}
@@ -1170,10 +1158,20 @@ export function Sidebar() {
       {isTaskPanelOpen && (
         <div
           data-testid="sidebar-task-panel"
-          className={`flex h-full w-[15.5rem] shrink-0 flex-col border-r border-border-subtle/70 bg-background ${
-            isMac ? 'pt-12' : ''
-          }`}
+          className="flex h-full w-[15.5rem] shrink-0 flex-col border-r border-border-subtle bg-background"
         >
+          {/* macOS 任务列表顶部 48px 拖拽条，独立于左侧窄栏以保留贯通到顶的分割竖线 */}
+          {isMac && (
+            <div
+              data-testid="mac-sidebar-titlebar-row"
+              className="titlebar-drag flex h-12 shrink-0 select-none items-center justify-end bg-background pr-2.5"
+            >
+              {showTaskToolbarControls && hasAvailableUpdate && (
+                <div className="flex-shrink-0">{renderUpdateBadge()}</div>
+              )}
+            </div>
+          )}
+
           <div data-testid="sidebar-top">
             <div className={'mx-2.5 mt-2 flex h-[34px] items-stretch'}>
               <Button

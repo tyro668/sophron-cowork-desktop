@@ -3610,6 +3610,8 @@
     "noFolderSelected": "No folder selected",
     "expandPanel": "Expand panel",
     "collapsePanel": "Collapse panel",
+    "expandContext": "Expand context",
+    "collapseContext": "Collapse context",
     "queuedMessages": "Queued messages: {{count}}",
     "stepsWillShow": "Steps will show as the task unfolds.",
     "noArtifactsYet": "No artifacts yet",

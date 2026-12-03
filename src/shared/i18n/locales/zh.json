@@ -3610,6 +3610,8 @@
     "noFolderSelected": "未选择文件夹",
     "expandPanel": "展开面板",
     "collapsePanel": "折叠面板",
+    "expandContext": "展开上下文",
+    "collapseContext": "收起上下文",
     "queuedMessages": "排队消息：{{count}}",
     "stepsWillShow": "步骤将随任务展开而显示。",
     "noArtifactsYet": "尚无产物",

@@ -88,7 +88,7 @@ describe('context usage display', () => {
     expect(screen.getByText('1.4k / 1.0M')).toBeTruthy();
   });
 
-  it('toggles ContextPanel visibility from the integrated far-right ChatHeader button', () => {
+  it('toggles ContextPanel visibility from the integrated far-right ChatHeader button with hover tooltip and flush panel styling', () => {
     useAppStore.setState({ contextPanelCollapsed: true });
     render(
       <>
@@ -97,19 +97,37 @@ describe('context usage display', () => {
       </>
     );
 
-    const expandButton = screen.getByRole('button', { name: 'Expand panel' });
+    const expandButton = screen.getByRole('button', { name: 'Expand context' });
     expect(expandButton.getAttribute('aria-pressed')).toBe('false');
     expect(expandButton.querySelector('.lucide-panel-right-open')).not.toBeNull();
     expect(screen.queryByText('Working Directory')).toBeNull();
 
+    // Hover shows styled tooltip for expanding context
+    fireEvent.mouseEnter(expandButton);
+    expect(screen.getByRole('tooltip').textContent).toBe('Expand context');
+    fireEvent.mouseLeave(expandButton);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+
     fireEvent.click(expandButton);
-    const collapseButton = screen.getByRole('button', { name: 'Collapse panel' });
+    const collapseButton = screen.getByRole('button', { name: 'Collapse context' });
     expect(collapseButton.getAttribute('aria-pressed')).toBe('true');
     expect(collapseButton.querySelector('.lucide-panel-right-close')).not.toBeNull();
     expect(screen.getByText('Working Directory')).toBeTruthy();
 
+    // Panel uses unified flush bg-background style without nested rounded-xl / shadow-soft cards
+    const contextPanel = screen.getByTestId('context-panel');
+    expect(contextPanel.className).toContain('bg-background');
+    expect(contextPanel.className).toContain('border-l border-border-subtle');
+    expect(contextPanel.querySelector('.rounded-xl')).toBeNull();
+    expect(contextPanel.querySelector('.shadow-soft')).toBeNull();
+
+    // Hover shows styled tooltip for collapsing context
+    fireEvent.mouseEnter(collapseButton);
+    expect(screen.getByRole('tooltip').textContent).toBe('Collapse context');
     fireEvent.click(collapseButton);
-    const reopenedExpandButton = screen.getByRole('button', { name: 'Expand panel' });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+
+    const reopenedExpandButton = screen.getByRole('button', { name: 'Expand context' });
     expect(reopenedExpandButton.querySelector('.lucide-panel-right-open')).not.toBeNull();
     expect(screen.queryByText('Working Directory')).toBeNull();
   });
