@@ -70,6 +70,8 @@ resources/python
 docs/*
 !docs/development/
 !docs/development/**
+!docs/images/
+!docs/images/**
 /docs/Review/
 /docs/feature/
 /.mcp.json
@@ -152,3 +154,4 @@ website/.vitepress/cache/
 /vite.config.js
 /vite.config.d.ts
 *.tsbuildinfo
+!docs/images/guide/*.png
