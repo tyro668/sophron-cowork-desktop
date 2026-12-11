@@ -1,13 +1,13 @@
 # 九思助理 UI 风格规范
 
-本项目面向长时间使用的桌面工作台，统一采用**高对比度中性灰 + 千问办公风格**的现代桌面视觉体系：以清爽的中性灰画布托举纯白卡片、面板、弹窗与浮层，用清晰的 `1px` 边框、克制的柔和阴影、圆角胶囊控件与明确的高对比度文字层级替代沉闷发灰的旧式贴边网格。所有新增页面、组件开发与界面改造均须遵循本规范。
+本项目面向长时间使用的桌面工作台，统一采用**高对比度中性灰 + 圆角卡片风格**的现代桌面视觉体系：以清爽的中性灰画布托举纯白卡片、面板、弹窗与浮层，用清晰的 `1px` 边框、克制的柔和阴影、圆角胶囊控件与明确的高对比度文字层级替代沉闷发灰的旧式贴边网格。所有新增页面、组件开发与界面改造均须遵循本规范。
 
 ---
 
 ## 1. 设计原则
 
 - **清晰图底与高对比度**：浅色模式以中性灰画布（`#F4F5F7`）与纯白抬升表面（`#FFFFFF`）建立明确的层次，深色模式以冷深灰画布（`#0D0F13` / `#12151B`）与抬升表面（`#1B1F28`）拉开层次；文字保持高对比度（主字炭黑、次字中性深灰、弱字清晰可读），彻底杜绝「发灰、发糊、灰底浅灰字」的观感。
-- **千问办公圆润克制形态**：弹窗统一 `20px` 大圆角，按钮与页签统一胶囊形（`rounded-full`），主 CTA 使用炭黑实底（深色模式自动反转），卡片、输入框、下拉菜单与工具栏控件使用协调圆角 + `1px` 细边框 + 轻阴影；避免尖锐直角切分与过度拥挤的表格线。
+- **圆润克制形态**：弹窗统一 `20px` 大圆角，按钮与页签统一胶囊形（`rounded-full`），主 CTA 使用炭黑实底（深色模式自动反转），卡片、输入框、下拉菜单与工具栏控件使用协调圆角 + `1px` 细边框 + 轻阴影；避免尖锐直角切分与过度拥挤的表格线。
 - **零重特效与快响应**：禁止毛玻璃（`backdrop-filter` 在全局已被强制关闭）、渐变背景、发光、霓虹描边、大面积半透明叠层与背景纹理；全局过渡与动画收紧至 `120ms`，并遵循 `prefers-reduced-motion`（Radix 弹层禁用动画以避免闪烁）。
 - **去噪与去解释化配置**：配置界面只展示**配置项、当前值和必要状态**，不在配置项下方增加大段解释性小字；配置卡片内不画逐行横分隔线，工具栏不画贴边竖线切分单元，选中行不画左侧强调竖条。
 - **结构稳定优先**：未明确要求布局改版时，保持既有页面分栏、信息顺序与交互路径不变。
@@ -94,7 +94,7 @@
 ### 3.1 表面层级、圆角梯度与间距 Token
 
 - **禁止嵌套卡片**：一个区域已是独立圆角卡片时，内部通过留白与分区标题组织，禁止再套一层带边框阴影的卡片。
-- **圆角梯度（千问办公体系）**：
+- **圆角梯度**：
   - 模态弹窗外壳与对话输入壳：`20px`（`rounded-[20px]`）
   - 独立卡片、配置分组与下拉浮层容器：`16px`（`--radius-group: 16px` / `rounded-2xl`）
   - 输入框、选择器触发器、下拉选项行、列表选中行：`rounded-xl`（`10px–12px`）
@@ -121,7 +121,7 @@
 仅以下两类**强结构化二维数据界面**保留紧凑网格与 `36px` 行高：
 
 - **数据列表与数据预览表（`.data-list-table` / `GlassDataGridPreview`）**：粘性表头与数据行统一 `36px` 高、`1px` 细列分隔线，外层坐落在纯白表面中。
-- **算子多列参数表（`.opg-frame` / `workflow-forms/shared/form-grid.css`）**：数据加工算子内部的复杂字段映射、条件过滤与聚合配置仍共享 `FormGrid` 单 Grid 列对齐（`36px` 数据行、错误单元格 `.err` + 整行错误条 `.erow`、常显行操作按钮），但其中弹出的所有下拉菜单、字段选择器与主确认按钮均遵循千问办公纯白圆角浮层与炭黑主 CTA 规范。
+- **算子多列参数表（`.opg-frame` / `workflow-forms/shared/form-grid.css`）**：数据加工算子内部的复杂字段映射、条件过滤与聚合配置仍共享 `FormGrid` 单 Grid 列对齐（`36px` 数据行、错误单元格 `.err` + 整行错误条 `.erow`、常显行操作按钮），但其中弹出的所有下拉菜单、字段选择器与主确认按钮均遵循纯白圆角浮层与炭黑主 CTA 规范。
 
 ---
 
@@ -138,7 +138,7 @@
 | `pillGhostClass`          | 透明幽灵胶囊按钮：`h-9 rounded-full text-text-secondary hover:bg-surface-hover hover:text-text-primary`（如「返回加工列表」）                          |
 | `pillAccentClass`         | 强调浅底胶囊按钮：`h-9 rounded-full bg-accent-muted text-accent hover:bg-accent/15`（如「AI 生成」）                                                   |
 | `pillDangerClass`         | 危险主操作胶囊按钮：`h-9 rounded-full bg-error text-error-foreground shadow-soft hover:bg-error/90`                                                    |
-| `roundIconButtonClass`    | 圆形图标按钮：`h-8 w-8 rounded-full text-text-secondary hover:bg-surface-hover hover:text-text-primary`（关闭、`⋯`、编辑标题等）                       |
+| `roundIconButtonClass`    | 圆形图标按钮：`h-8 w-8 rounded-full text-text-secondary hover:bg-surface-hover hover:text-text-primary`（关闭、`⋮`、编辑标题等）                       |
 | `pillFooterClass`         | 弹窗右对齐胶囊底栏：`flex items-center justify-end gap-2.5 pt-3`                                                                                       |
 | `darkPillTooltipClass`    | 深色胶囊悬浮提示：`rounded-full bg-tooltip px-3 py-1.5 text-[12px] font-medium text-tooltip-foreground shadow-elevated dark:border dark:border-border` |
 | `configCardClass`         | 配置分组卡片外壳：`rounded-2xl border border-border-muted bg-surface shadow-soft`                                                                      |
@@ -187,7 +187,7 @@
 
 新代码一律优先从 `src/renderer/components/ui` 导入基础原语与 `pill-styles.ts` 助手，禁止裸写重复样式；样式合并统一使用 `cn()`（`tailwind-merge`）。`components/Glass*` 仅作既有调用点的兼容封装，不再用于新代码。
 
-| 原语                      | 关键能力与千问办公样式约定                                                                                                                                                                                                                                                                                                                                                                                |
+| 原语                      | 关键能力与样式约定                                                                                                                                                                                                                                                                                                                                                                                        |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Button`                  | 全胶囊圆角（`rounded-full`）；`variant`: `primary`（炭黑主 CTA `bg-cta text-cta-foreground`）/ `secondary`（纯白描边）/ `ghost` / `danger` / `danger-outline`；`size`: `sm(28px)` / `md(32px)` / `lg(36px)` / `icon(32×32)`；内置 `loading` 态与 `focus-visible` 环。                                                                                                                                     |
 | `Input`                   | 默认 `h-9 rounded-xl border border-border bg-surface px-3 text-ui-body text-text-primary placeholder:text-text-muted`，支持 `error` 态自动切换错误边框与 focus ring。                                                                                                                                                                                                                                     |
@@ -207,7 +207,7 @@
 - **多选控件**：
   - 少量开关型多选（如执行星期）使用多选切换按钮。
   - 字段/选项多选统一复用 `workflow-forms/shared/GlassOptionMultiSelect`，已选标签统一通过 `GlassValueChip` / `GlassOverflowTagList` 渲染，禁止手写内联 chip 复刻。
-- **图标**：统一使用 `lucide-react`，尺寸常规为 `h-3.5 w-3.5`（紧凑行/工具栏）或 `h-4 w-4`（导航/弹窗），禁止用字符符号代替图标。
+- **图标**：统一使用 `lucide-react`，尺寸常规为 `h-3.5 w-3.5`（紧凑行/工具栏）或 `h-4 w-4`（导航/弹窗），所有「更多」菜单触发图标统一使用竖向 `⋮`（`MoreVertical`），禁止用字符符号代替图标。
 
 ---
 
@@ -227,9 +227,9 @@
   - 左侧「返回加工列表」按钮采用**幽灵胶囊按钮**（`pillGhostClass`，`h-8 px-3 text-xs`），**严禁在右侧加竖分隔线（无 `border-r`）或固定宽度贴边格**；紧随其后展示可内联编辑的流程标题与 `roundIconButtonClass` 编辑按钮。
   - 右侧操作区全部使用独立胶囊按钮：AI 生成（`pillAccentClass`）、保存（`pillSecondaryClass`）、试运行（`pillSecondaryClass`，运行中切换 `pillAccentClass`）、保存并运行（`pillPrimaryClass` 炭黑主 CTA）与更多菜单（`roundIconButtonClass`）。
 - **画布工具栏与算子面板（`WorkflowCanvas` / `WorkflowOperatorPalette`）**：
-  - 画布顶栏（`h-10 border-b border-border-subtle bg-surface px-3`）采用圆角胶囊节点操作按钮（复制/禁用/删除）与右侧 `rounded-full border border-border-muted bg-surface-muted/60 p-0.5` 胶囊图标分组条（撤销/重做、自动整理、缩放/适配/小地图）。
+  - 画布顶栏与左侧算子搜索栏保持 `h-11`（`44px`，与 `flatToolbarRowClass` 一致）等高对齐；画布顶栏采用圆角胶囊节点操作按钮（复制/禁用/删除）与右侧 `rounded-full border border-border-muted bg-surface-muted/60 p-0.5` 胶囊图标分组条（撤销/重做、自动整理、缩放/适配/小地图）。
   - 左侧算子面板顶部使用 `rounded-xl` 搜索框，分组与算子条目使用 `rounded-xl` 柔和圆角行（悬停 `bg-accent-muted text-accent`，**严禁左侧 `2px` 强调竖条**）。
-  - 画布与算子配置中的全部下拉选择、更多菜单与弹层统一为**纯白圆角浮层**（`rounded-2xl border border-border bg-surface p-1.5 shadow-elevated`）。
+  - 画布与算子配置中的全部下拉选择、更多菜单、代码补全与弹层统一为**纯白圆角浮层**（`rounded-2xl` / `12px` 圆角 + `border-border-muted` + `shadow-elevated`）；SQL 算子与结构化表达式页签均以中性灰画布托举单张满高纯白圆角卡片（`rounded-2xl`）。
 - **工作流画布视觉**：基于 React Flow（`.workflow-react-flow`），使用 `--workflow-canvas-dot` 低对比度点阵、`--workflow-edge` 中性连线；算子节点采用 `rounded-xl border bg-surface shadow-soft` 卡片，选中边与节点使用 `--color-accent`（禁止写死蓝色）；小地图采用 `12px` 圆角（`borderRadius: 12`）。
 - **AI 生成弹窗（`DataPipelineAiGenerateDialog`）**：
   - 外壳为 `rounded-[20px]` `Dialog`（`max-w-[560px] p-0 border border-border bg-surface shadow-elevated`）。
@@ -258,7 +258,7 @@
 - **本地组件预览**：运行 `vite dev` 并访问 `/preview-ui.html`，可一次性核验所有基础原语在浅色/深色与 5 套强调色系下的状态。
 - **必查验收项**：
   1. **高对比度校验**：浅色（`#F4F5F7` 画布 / `#FFFFFF` 表面 / `#111318` 主字 / `#4B5059` 次字 / `#6A707C` 弱字）与深色（`#0D0F13` / `#12151B` / `#1B1F28` / `#F3F5F8` / `#B4BCC9` / `#848D9E`）以及 `mint`（默认）/ `lake` / `lavender` / `orange` / `rose` 五套色系下，文字与实心按钮对比度均 ≥4.5:1，无「灰底浅灰字」。
-  2. **千问办公形态校验**：弹窗 `20px` 圆角、按钮胶囊形 + 炭黑主 CTA、弹窗底栏右对齐胶囊（无 50/50 均分贴边底栏）、卡片/输入框/菜单/页签圆角纯白、Tooltip 为深色胶囊。
+  2. **圆角控件与弹窗形态校验**：弹窗 `20px` 圆角、按钮胶囊形 + 炭黑主 CTA、弹窗底栏右对齐胶囊（无 50/50 均分贴边底栏）、卡片/输入框/菜单/页签圆角纯白、Tooltip 为深色胶囊、「更多」菜单统一使用竖向 `⋮`（`MoreVertical`）。
   3. **去噪规则校验**：配置表单无逐行横分隔线、工具栏与顶栏无 `h-full border-l` 贴边竖线切分单元、选中行无左侧强调竖条、无硬编码主题色、无毛玻璃/渐变/发光/嵌套卡片。
   4. **专项页面校验**：自动化云端资源加载报错收敛为顶栏标题后的紧凑去重红底重试胶囊；数据加工编辑器为圆角工具栏、纯白圆角弹层、「返回加工列表」无右侧竖线的幽灵胶囊与留白舒朗的 AI 生成弹窗。
   5. **回归测试**：运行 `tests/renderer/crisp-contrast-design-system.test.ts` 及相关渲染层样式回归测试，确保高对比度 Token、默认 `mint` 强调色、`pill-styles.ts` 导出与规范约束不被破坏。

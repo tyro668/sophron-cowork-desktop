@@ -614,7 +614,7 @@ function renderPageTableRow(
       <td
         className={`relative pr-2 ${
           isChild ? (indented ? 'pl-[4.25rem]' : 'pl-12') : indented ? 'pl-9' : 'pl-2'
-        } ${isChild && selected ? 'shadow-[inset_2px_0_0_var(--color-accent)]' : ''}`}
+        }`}
       >
         <div className="flex min-w-0 items-center gap-3">
           {isChild ? (

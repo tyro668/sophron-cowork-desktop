@@ -1,5 +1,5 @@
 /*
- * Operator form shared column grid — QwenWork white rounded card layout.
+ * Operator form shared column grid — white rounded card layout.
  * One grid-template-columns per form; rows align cleanly across columns without
  * per-row horizontal dividers or vertical cell borders.
  * Unlayered on purpose: beats Tailwind utility layers on embedded controls.

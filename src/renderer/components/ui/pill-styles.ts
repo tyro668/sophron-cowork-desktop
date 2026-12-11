@@ -1,5 +1,5 @@
 /**
- * Reusable QwenWork-inspired pill, card, footer, and tooltip class helpers.
+ * Reusable pill, card, footer, and tooltip class helpers.
  * All colors come from semantic CSS tokens in globals.css so light/dark modes
  * and all accent themes stay high-contrast without hard-coded hex values.
  */

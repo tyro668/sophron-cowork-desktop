@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, Layers3, MoreHorizontal, Pencil, Plus, Star, Trash2 } from 'lucide-react';
+import { Check, Layers3, MoreVertical, Pencil, Plus, Star, Trash2 } from 'lucide-react';
 import type { ApiConfigSet, ProviderPresets } from '../types';
 import { useLmbpCatalog } from '../features/config/lmbp-catalog';
 import { getModelDisplayId } from '../../shared/model-display';
@@ -238,7 +238,7 @@ export function ApiConfigSetManager({
           }`}
           aria-label={t('api.moreActions')}
         >
-          <MoreHorizontal className="h-3.5 w-3.5" />
+          <MoreVertical className="h-3.5 w-3.5" />
         </button>
       }
       contentClassName="w-40"

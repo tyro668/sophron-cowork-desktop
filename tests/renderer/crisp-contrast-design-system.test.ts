@@ -186,7 +186,7 @@ describe('crisp-contrast design system', () => {
     expect(pillStyles).toContain('justify-end');
   });
 
-  it('documents crisp-contrast and QwenWork rules in UI_STYLE_GUIDE.md and AGENTS.md', () => {
+  it('documents crisp-contrast and rounded-card rules in UI_STYLE_GUIDE.md and AGENTS.md', () => {
     const styleGuide = read('UI_STYLE_GUIDE.md');
     const agentsDoc = read('AGENTS.md');
 
