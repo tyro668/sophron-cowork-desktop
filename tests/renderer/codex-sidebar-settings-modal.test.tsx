@@ -115,15 +115,19 @@ describe('Codex activity rail, search modal & Settings modal layout', () => {
     expect(taskPanel.className).not.toContain('bg-background-secondary');
     expect(taskPanel.contains(macTitlebarRow)).toBe(true);
 
-    // Hovering left rail icons shows the category label tooltip and tasks uses the ListTodo icon
+    // Left rail icons show visible labels underneath (任务 / 自动化 / 数据) and hover tooltips
     const tasksBtn = screen.getByTestId('rail-nav-tasks');
+    const automationBtn = screen.getByTestId('rail-nav-automation');
+    const dataBtn = screen.getByTestId('rail-nav-data');
     expect(tasksBtn.querySelector('.lucide-list-todo')).toBeTruthy();
+    expect(tasksBtn.textContent).toMatch(/任务|Tasks/);
+    expect(automationBtn.textContent).toMatch(/自动化|Automations/);
+    expect(dataBtn.textContent).toMatch(/数据|Data/);
     fireEvent.mouseEnter(tasksBtn);
     expect(screen.getByRole('tooltip').textContent).toMatch(/任务|Tasks/);
     fireEvent.mouseLeave(tasksBtn);
     expect(screen.queryByRole('tooltip')).toBeNull();
 
-    const dataBtn = screen.getByTestId('rail-nav-data');
     fireEvent.mouseEnter(dataBtn);
     expect(screen.getByRole('tooltip').textContent).toMatch(/数据|Data/);
     fireEvent.mouseLeave(dataBtn);

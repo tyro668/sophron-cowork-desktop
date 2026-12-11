@@ -110,7 +110,7 @@ export function SidebarActivityRail({
       <div
         className={`flex min-h-0 flex-1 flex-col items-center justify-between pb-3 pt-2 ${surfaceClass}`}
       >
-        <nav className="flex flex-col items-center gap-1.5 px-2" aria-label={t('mainNav.label')}>
+        <nav className="flex w-full flex-col items-center gap-1.5 px-1.5" aria-label={t('mainNav.label')}>
           {navItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -128,13 +128,16 @@ export function SidebarActivityRail({
                 onBlur={hideTooltip}
                 aria-label={item.label}
                 aria-current={item.isActive ? 'page' : undefined}
-                className={`flex h-9 w-9 items-center justify-center rounded-lg transition-colors ${
+                className={`flex w-full flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 transition-colors ${
                   item.isActive
                     ? 'bg-accent-muted text-accent'
                     : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
                 }`}
               >
                 <Icon className="h-4 w-4 flex-shrink-0" />
+                <span className="max-w-full truncate text-[11px] font-medium leading-[14px]">
+                  {item.label}
+                </span>
               </button>
             );
           })}
