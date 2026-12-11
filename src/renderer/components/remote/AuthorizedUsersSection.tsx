@@ -30,12 +30,9 @@ export function AuthorizedUsersSection({ pairedUsers, onRevoke }: Props) {
       </div>
 
       {pairedUsers.length === 0 ? (
-        <div className="flex min-h-36 flex-col items-center justify-center px-4 py-8 text-center">
-          <UserRoundCheck className="h-6 w-6 text-text-muted" />
-          <p className="mt-2.5 text-[13px] font-medium text-text-secondary">
-            {t('remote.noAuthorizedUsers')}
-          </p>
-          <p className="mt-1 text-[12px] text-text-muted">{t('remote.noAuthorizedUsersDesc')}</p>
+        <div className="flex h-12 items-center justify-center gap-2 px-3 text-[12px] text-text-muted">
+          <UserRoundCheck className="h-4 w-4 text-text-muted" />
+          <span>{t('remote.noAuthorizedUsers')}</span>
         </div>
       ) : (
         <div className="divide-y divide-border-subtle">

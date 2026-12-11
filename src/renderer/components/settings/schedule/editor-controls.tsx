@@ -175,11 +175,11 @@ export function RequiredLabel({ children }: { children: ReactNode }) {
   );
 }
 
-/** 30px sub-group header row inside an action (c13/c14). */
+/** 36px sub-group header row inside an action (matches 36px form row / group title height). */
 export function SubGroupRow({ children }: { children: ReactNode }) {
   return (
     <div
-      className="flex h-[30px] items-center border-b border-border-subtle bg-surface-muted px-3 text-[11.5px] font-medium text-text-muted"
+      className="flex h-9 items-center border-b border-border-subtle bg-surface-muted px-3 text-[11.5px] font-medium text-text-muted"
       data-testid="action-subgroup-row"
     >
       {children}

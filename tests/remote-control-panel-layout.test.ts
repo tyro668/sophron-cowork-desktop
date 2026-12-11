@@ -8,9 +8,9 @@ const remotePanelPath = path.resolve(
 );
 
 describe('RemoteControlPanel layout', () => {
-  it('uses a flat shell instead of dashboard-heavy panels', () => {
+  it('uses a flat flush shell instead of rounded dashboard cards', () => {
     const source = fs.readFileSync(remotePanelPath, 'utf8');
-    expect(source).toContain('rounded-lg');
+    expect(source).not.toContain('rounded-lg');
     expect(source).toContain('border-border-subtle');
   });
 

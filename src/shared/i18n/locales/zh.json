@@ -2676,7 +2676,9 @@
     "loginService": "登录服务",
     "testConnection": "测试连接",
     "loginServiceReachable": "服务可连接",
-    "loginServiceUnreachable": "当前无法连接登录服务"
+    "loginServiceUnreachable": "当前无法连接登录服务",
+    "about": "关于",
+    "version": "版本号"
   },
   "memory": {
     "title": "Memory 机制",

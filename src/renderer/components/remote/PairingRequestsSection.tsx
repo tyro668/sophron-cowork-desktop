@@ -59,11 +59,6 @@ export function PairingRequestsSection({
           <Shield className="h-3.5 w-3.5" />
           {t('remote.pairingRequests')}
         </span>
-        {pendingPairings.length > 0 && (
-          <span className="text-[11px] font-normal text-text-muted">
-            {t('remote.pairingReviewHint')}
-          </span>
-        )}
       </div>
 
       {pendingPairings.length === 0 ? (

@@ -276,7 +276,7 @@ describe('reusable table trees in existing views', () => {
       />
     );
     const dialog = screen.getByRole('dialog');
-    expect(dialog.className).toContain('rounded-none');
+    expect(dialog.className).toContain('rounded-xl');
     expect(dialog.className).toContain('p-0');
     expect(dialog.className).toContain('h-[216px]');
     expect(dialog.querySelector('.ui-group')).toBeNull();

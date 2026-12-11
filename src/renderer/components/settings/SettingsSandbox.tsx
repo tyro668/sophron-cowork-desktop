@@ -7,8 +7,13 @@ import { AlertCircle, CheckCircle, Settings, Loader2 } from 'lucide-react';
 import { renderLocalizedBannerMessage } from './shared';
 import type { LocalizedBanner } from './shared';
 import { showToast } from '../../utils/toast';
-import { Badge, Button, Switch } from '../ui';
-import { SettingsItemRow, SettingsSection } from './SettingsSectionPrimitives';
+import { Badge, Switch } from '../ui';
+import {
+  SettingsCardFooter,
+  SettingsFlushButton,
+  SettingsItemRow,
+  SettingsSection,
+} from './SettingsSectionPrimitives';
 
 const isElectron = typeof window !== 'undefined' && window.electronAPI !== undefined;
 
@@ -336,40 +341,33 @@ export function SettingsSandbox() {
       : t('sandbox.notReadyStatus');
 
   return (
-    <div className="space-y-6">
+    <div>
       {/* Sandbox overview */}
       <SettingsSection>
-        <SettingsItemRow
-          label={t('sandbox.enableSandbox')}
-          description={
-            isWindows
-              ? t('sandbox.wslDesc')
-              : isMac
-                ? t('sandbox.limaDesc')
-                : t('sandbox.nativeDesc')
-          }
-        >
-          <Switch
-            checked={sandboxEnabled}
-            onCheckedChange={handleToggleSandbox}
-            disabled={isSavingSandbox || isInstalling !== null}
-            aria-label={t('sandbox.enableSandbox')}
-          />
+        <SettingsItemRow label={t('sandbox.enableSandbox')}>
+          <div className="flex min-h-[35px] flex-1 items-center px-3">
+            <Switch
+              size="sm"
+              checked={sandboxEnabled}
+              onCheckedChange={handleToggleSandbox}
+              disabled={isSavingSandbox || isInstalling !== null}
+              aria-label={t('sandbox.enableSandbox')}
+            />
+          </div>
         </SettingsItemRow>
-        <SettingsItemRow
-          label={t('sandbox.status')}
-          description={`${t('sandbox.helpText1')} ${t('sandbox.helpText2')}`}
-        >
-          <Badge
-            tone={effectiveSandboxReady ? 'success' : sandboxEnabled ? 'warning' : 'default'}
-          >
-            {effectiveSandboxReady ? (
-              <CheckCircle className="h-3.5 w-3.5" />
-            ) : (
-              <AlertCircle className="h-3.5 w-3.5" />
-            )}
-            <span>{sandboxStatusText}</span>
-          </Badge>
+        <SettingsItemRow label={t('sandbox.status')}>
+          <div className="flex min-h-[35px] flex-1 items-center px-3">
+            <Badge
+              tone={effectiveSandboxReady ? 'success' : sandboxEnabled ? 'warning' : 'default'}
+            >
+              {effectiveSandboxReady ? (
+                <CheckCircle className="h-3.5 w-3.5" />
+              ) : (
+                <AlertCircle className="h-3.5 w-3.5" />
+              )}
+              <span>{sandboxStatusText}</span>
+            </Badge>
+          </div>
         </SettingsItemRow>
       </SettingsSection>
 
@@ -379,9 +377,8 @@ export function SettingsSandbox() {
           <SettingsSection
             title={t('sandbox.environmentStatus')}
             action={
-              <Button
-                variant="secondary"
-                size="sm"
+              <SettingsFlushButton
+                variant="accent"
                 onClick={handleCheckStatus}
                 disabled={isChecking || isInstalling !== null}
               >
@@ -391,16 +388,16 @@ export function SettingsSandbox() {
                   <Settings className="h-3.5 w-3.5" />
                 )}
                 {t('sandbox.checkStatus')}
-              </Button>
+              </SettingsFlushButton>
             }
           >
             <SettingsItemRow label={t('sandbox.platform')}>
-              <span className="text-[13px] text-text-primary">
+              <span className="ui-flush-text text-text-primary">
                 {isWindows ? 'Windows' : isMac ? 'macOS' : 'Linux'}
               </span>
             </SettingsItemRow>
             <SettingsItemRow label={t('sandbox.mode')}>
-              <span className="text-[13px] text-text-primary">
+              <span className="ui-flush-text text-text-primary">
                 {status?.mode === 'wsl'
                   ? 'WSL2'
                   : status?.mode === 'lima'
@@ -408,11 +405,6 @@ export function SettingsSandbox() {
                     : t('sandbox.native')}
               </span>
             </SettingsItemRow>
-            {!isWindows && !isMac && (
-              <div className="px-4 py-3 text-[12.5px] text-text-secondary">
-                {t('sandbox.linuxNative')}
-              </div>
-            )}
           </SettingsSection>
 
           {/* WSL Status (Windows) */}
@@ -454,10 +446,9 @@ export function SettingsSandbox() {
               />
               <StatusItem label="pip" available={status?.wsl?.pipAvailable || false} optional />
               {!status?.wsl?.available && (
-                <div className="bg-warning/10 px-4 py-3 text-xs text-warning">
-                  <p className="mb-1 font-medium">{t('sandbox.wslNotInstalled')}</p>
-                  <p className="opacity-85">{t('sandbox.wslInstallHint')}</p>
-                  <code className="mt-2 block rounded-md bg-background px-2.5 py-2 font-mono text-xs text-text-primary">
+                <div className="flex min-h-9 items-center justify-between gap-3 border-t border-border-subtle bg-warning/10 px-3 py-2 text-[12px] text-warning">
+                  <span className="truncate font-medium">{t('sandbox.wslNotInstalled')}</span>
+                  <code className="shrink-0 border border-warning/30 bg-surface px-2 py-0.5 font-mono text-[11.5px] text-text-primary">
                     wsl --install
                   </code>
                 </div>
@@ -527,10 +518,9 @@ export function SettingsSandbox() {
                 }
               />
               {!status?.lima?.available && (
-                <div className="bg-warning/10 px-4 py-3 text-xs text-warning">
-                  <p className="mb-1 font-medium">{t('sandbox.limaNotInstalled')}</p>
-                  <p className="opacity-85">{t('sandbox.limaInstallHint')}</p>
-                  <code className="mt-2 block rounded-md bg-background px-2.5 py-2 font-mono text-xs text-text-primary">
+                <div className="flex min-h-9 items-center justify-between gap-3 border-t border-border-subtle bg-warning/10 px-3 py-2 text-[12px] text-warning">
+                  <span className="truncate font-medium">{t('sandbox.limaNotInstalled')}</span>
+                  <code className="shrink-0 border border-warning/30 bg-surface px-2 py-0.5 font-mono text-[11.5px] text-text-primary">
                     brew install lima
                   </code>
                 </div>
@@ -540,28 +530,27 @@ export function SettingsSandbox() {
         </>
       )}
 
-      {/* Retry Setup Button */}
+      {/* Retry Setup Action */}
       {sandboxEnabled && sandboxAvailable && !sandboxReady && (
-        <div className="flex justify-end">
-          <Button
+        <SettingsCardFooter>
+          <SettingsFlushButton
             variant="primary"
-            size="md"
             onClick={handleRetrySetup}
             disabled={isInstalling !== null}
           >
             {isInstalling === 'setup' ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 {t('sandbox.settingUp')}
               </>
             ) : (
               <>
-                <Settings className="h-4 w-4" />
+                <Settings className="h-3.5 w-3.5" />
                 {t('sandbox.retrySetup')}
               </>
             )}
-          </Button>
-        </div>
+          </SettingsFlushButton>
+        </SettingsCardFooter>
       )}
     </div>
   );
@@ -586,30 +575,32 @@ function StatusItem({
   };
 }) {
   const { t } = useTranslation();
-  const descriptionParts = [
-    detail,
-    optional && !available ? t('common.optional') : undefined,
-  ].filter(Boolean);
+  const metaParts = [detail, optional && !available ? t('common.optional') : undefined].filter(
+    Boolean
+  );
 
   return (
-    <SettingsItemRow
-      label={label}
-      description={descriptionParts.length > 0 ? descriptionParts.join(' · ') : undefined}
-    >
-      <Badge tone={available ? 'success' : optional ? 'default' : 'error'}>
-        {available ? <CheckCircle className="h-3 w-3" /> : <AlertCircle className="h-3 w-3" />}
-        <span>{available ? t('sandbox.available') : t('sandbox.unavailable')}</span>
-      </Badge>
+    <SettingsItemRow label={label}>
+      <div className="flex min-h-[35px] min-w-0 flex-1 items-center gap-2 px-3">
+        <Badge tone={available ? 'success' : optional ? 'default' : 'error'}>
+          {available ? <CheckCircle className="h-3 w-3" /> : <AlertCircle className="h-3 w-3" />}
+          <span>{available ? t('sandbox.available') : t('sandbox.unavailable')}</span>
+        </Badge>
+        {metaParts.length > 0 && (
+          <span className="min-w-0 truncate font-mono text-[11.5px] text-text-muted">
+            {metaParts.join(' · ')}
+          </span>
+        )}
+      </div>
       {action && (
-        <Button
-          variant={action.variant === 'secondary' ? 'secondary' : 'primary'}
-          size="sm"
+        <SettingsFlushButton
+          variant={action.variant === 'secondary' ? 'default' : 'accent'}
           onClick={action.onClick}
           disabled={action.loading}
         >
           {action.loading && <Loader2 className="h-3 w-3 animate-spin" />}
           {action.label}
-        </Button>
+        </SettingsFlushButton>
       )}
     </SettingsItemRow>
   );

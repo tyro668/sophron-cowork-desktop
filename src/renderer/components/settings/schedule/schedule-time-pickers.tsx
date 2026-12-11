@@ -255,8 +255,8 @@ export function TimesEditor({
         {safeTimes.map((time, index) => (
           <div
             key={index}
-            className={`flex min-h-[35px] items-stretch ${
-              index > 0 ? 'border-t border-border-subtle' : ''
+            className={`flex items-stretch ${
+              index > 0 ? 'min-h-9 border-t border-border-subtle' : 'min-h-[35px]'
             }`}
           >
             <div className="flex min-w-0 flex-1">

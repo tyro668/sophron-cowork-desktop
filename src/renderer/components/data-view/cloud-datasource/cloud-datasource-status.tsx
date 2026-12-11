@@ -139,7 +139,7 @@ export function CloudDatasourceLogDialog({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      className="w-[min(640px,92vw)] gap-0 rounded-none p-0 shadow-none"
+      className="w-[min(640px,92vw)] gap-0 overflow-hidden p-0 shadow-elevated"
       ariaLabel={t('cloudDatasource.actions.activityLog')}
     >
       <div className="flex h-12 flex-shrink-0 items-center border-b border-border-subtle px-4">

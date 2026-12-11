@@ -14,9 +14,10 @@ import {
   getPersonalAnalysisErrorMessage,
   validatePersonalAnalysisConnection,
 } from '../../../shared/personal-analysis';
-import { Badge, Button, Input } from '../ui';
+import { Badge } from '../ui';
 import {
   SettingsCardFooter,
+  SettingsFlushButton,
   SettingsItemRow,
   SettingsSection,
 } from './SettingsSectionPrimitives';
@@ -134,9 +135,11 @@ export function SettingsAnalysisSpace() {
       <SettingsSection
         title={t('settings.analysisSpace')}
         action={
-          <Badge tone={isConnected ? 'success' : 'default'} data-testid="analysis-space-status">
-            {isConnected ? t('analysisSpace.connected') : t('analysisSpace.notConnected')}
-          </Badge>
+          <div className="flex items-center px-3">
+            <Badge tone={isConnected ? 'success' : 'default'} data-testid="analysis-space-status">
+              {isConnected ? t('analysisSpace.connected') : t('analysisSpace.notConnected')}
+            </Badge>
+          </div>
         }
       >
         <SettingsItemRow
@@ -144,16 +147,16 @@ export function SettingsAnalysisSpace() {
           htmlFor={isEditing ? 'analysis-space-api-origin' : undefined}
         >
           {isEditing ? (
-            <Input
+            <input
               id="analysis-space-api-origin"
               type="text"
               value={form.apiOrigin}
               onChange={(event) => updateField('apiOrigin', event.target.value)}
               placeholder={t('personalAnalysis.apiOriginPlaceholder')}
-              className="w-full font-mono text-[12.5px] sm:w-80"
+              className="font-mono text-text-primary placeholder:font-sans placeholder:text-text-muted focus:bg-surface-hover/40 focus:outline-none"
             />
           ) : (
-            <span className="max-w-[320px] truncate font-mono text-[12.5px] text-text-primary">
+            <span className="ui-flush-text truncate font-mono text-text-primary">
               {storedConnection.apiOrigin}
             </span>
           )}
@@ -164,16 +167,16 @@ export function SettingsAnalysisSpace() {
           htmlFor={isEditing ? 'analysis-space-api-key' : undefined}
         >
           {isEditing ? (
-            <Input
+            <input
               id="analysis-space-api-key"
               type="password"
               value={form.apiKey}
               onChange={(event) => updateField('apiKey', event.target.value)}
               placeholder={t('personalAnalysis.apiKeyPlaceholder')}
-              className="w-full font-mono text-[12.5px] sm:w-80"
+              className="font-mono text-text-primary placeholder:font-sans placeholder:text-text-muted focus:bg-surface-hover/40 focus:outline-none"
             />
           ) : (
-            <span className="font-mono text-[12.5px] text-text-primary">
+            <span className="ui-flush-text font-mono text-text-primary">
               {maskKey(storedConnection.apiKey)}
             </span>
           )}
@@ -183,13 +186,12 @@ export function SettingsAnalysisSpace() {
           {isEditing ? (
             <>
               {isConnected && (
-                <Button variant="ghost" size="sm" disabled={isBusy} onClick={handleCancelEdit}>
+                <SettingsFlushButton disabled={isBusy} onClick={handleCancelEdit}>
                   {t('common.cancel')}
-                </Button>
+                </SettingsFlushButton>
               )}
-              <Button
-                variant="secondary"
-                size="sm"
+              <SettingsFlushButton
+                variant="accent"
                 disabled={isBusy}
                 onClick={() => void handleTest()}
               >
@@ -199,10 +201,9 @@ export function SettingsAnalysisSpace() {
                   <PlugZap className="h-3.5 w-3.5" />
                 )}
                 {t('analysisSpace.testConnection')}
-              </Button>
-              <Button
+              </SettingsFlushButton>
+              <SettingsFlushButton
                 variant="primary"
-                size="sm"
                 disabled={isBusy}
                 onClick={() => void handleSave()}
               >
@@ -212,50 +213,38 @@ export function SettingsAnalysisSpace() {
                   <KeyRound className="h-3.5 w-3.5" />
                 )}
                 {t('analysisSpace.connect')}
-              </Button>
+              </SettingsFlushButton>
             </>
           ) : (
             <>
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={isBusy}
-                onClick={() => void handleTest()}
-              >
+              <SettingsFlushButton disabled={isBusy} onClick={() => void handleTest()}>
                 {isTesting ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
                   <PlugZap className="h-3.5 w-3.5" />
                 )}
                 {t('analysisSpace.testConnection')}
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={isBusy}
-                onClick={() => setIsEditing(true)}
-              >
+              </SettingsFlushButton>
+              <SettingsFlushButton disabled={isBusy} onClick={() => setIsEditing(true)}>
                 <KeyRound className="h-3.5 w-3.5" />
                 {t('analysisSpace.changeConnection')}
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
+              </SettingsFlushButton>
+              <SettingsFlushButton
+                variant="accent"
                 disabled={isBusy}
                 onClick={() => navigateToCloudSpace('analysis_space')}
               >
                 <Cloud className="h-3.5 w-3.5" />
                 {t('analysisSpace.viewAnalysisSpace')}
-              </Button>
-              <Button
-                variant="danger-outline"
-                size="sm"
+              </SettingsFlushButton>
+              <SettingsFlushButton
+                variant="danger"
                 disabled={isBusy}
                 onClick={() => void handleDisconnect()}
               >
                 <Unplug className="h-3.5 w-3.5" />
                 {t('analysisSpace.disconnect')}
-              </Button>
+              </SettingsFlushButton>
             </>
           )}
         </SettingsCardFooter>

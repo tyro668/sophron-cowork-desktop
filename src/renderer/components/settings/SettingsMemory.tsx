@@ -7,7 +7,8 @@ import type { CoreMemoryEntry, MemoryOverview, ProjectMemoryEntry } from '../../
 import { useAppStore } from '../../store';
 import type { GlobalNoticeType } from '../../store';
 import { showToast } from '../../utils/toast';
-import { Badge, Button, Switch } from '../ui';
+import { Badge, Switch } from '../ui';
+import { SettingsFlushButton } from './SettingsSectionPrimitives';
 import { useConfirmDialog } from '../ConfirmDialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { underlineTabTriggerClass } from '../data-view/shared';
@@ -232,14 +233,14 @@ export function SettingsMemory() {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-lg border border-border-subtle bg-surface">
-      {/* Compact top control bar */}
-      <header className="flex h-11 shrink-0 items-center justify-between gap-3 border-b border-border-subtle px-4">
-        <div className="flex min-w-0 items-center gap-2">
-          <BrainCircuit className="h-4 w-4 shrink-0 text-text-muted" />
-          <h2 className="truncate text-[13px] font-semibold text-text-primary">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-surface">
+      {/* Compact 36px flush top control bar */}
+      <header className="flex h-9 shrink-0 items-stretch justify-between border-b border-border-subtle bg-surface-muted/40">
+        <div className="flex min-w-0 items-center gap-2 px-3">
+          <BrainCircuit className="h-3.5 w-3.5 shrink-0 text-text-muted" />
+          <span className="truncate text-[12px] font-semibold text-text-primary">
             {t('memory.policyTitle')}
-          </h2>
+          </span>
           {enabled && (
             <span className="text-[11.5px] tabular-nums text-text-muted">
               {t('memory.totalMemories', { count: memoryRecords.length })}
@@ -252,39 +253,39 @@ export function SettingsMemory() {
           )}
         </div>
 
-        <div className="flex shrink-0 items-center gap-2.5">
+        <div className="flex shrink-0 items-stretch">
           {enabled && (
-            <Button
-              variant="secondary"
-              size="sm"
+            <SettingsFlushButton
+              variant="accent"
               onClick={handleRebuildWorkspace}
               disabled={!hasWorkspace || isBusy}
-              className="h-7 px-2.5 text-[12px]"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${isBusy ? 'animate-spin' : ''}`} />
               {t('memory.organizeAction')}
-            </Button>
+            </SettingsFlushButton>
           )}
-          <Switch
-            size="sm"
-            checked={enabled}
-            onCheckedChange={handleToggle}
-            disabled={isBusy}
-            aria-label={t('memory.policyToggleLabel')}
-          />
+          <div className="flex items-center border-l border-border-subtle px-3">
+            <Switch
+              size="sm"
+              checked={enabled}
+              onCheckedChange={handleToggle}
+              disabled={isBusy}
+              aria-label={t('memory.policyToggleLabel')}
+            />
+          </div>
         </div>
       </header>
 
       {enabled ? (
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
-          {/* Left rail: filter tabs, flush search, smooth list */}
-          <aside className="flex w-full shrink-0 flex-col border-b border-border-subtle bg-background-secondary/45 md:w-[272px] md:border-b-0 md:border-r lg:w-[296px]">
+          {/* Left rail: filter tabs, flush search, flush list */}
+          <aside className="flex w-full shrink-0 flex-col border-b border-border-subtle bg-surface md:w-[272px] md:border-b-0 md:border-r lg:w-[296px]">
             <Tabs
               value={activeTab}
               onValueChange={(value) => setActiveTab(value as MemoryTab)}
               className="contents"
             >
-              <TabsList className="flex h-9 w-full shrink-0 items-stretch gap-0 rounded-none border-0 border-b border-border-subtle bg-surface-muted/35 p-0">
+              <TabsList className="flex h-9 w-full shrink-0 items-stretch gap-0 rounded-none border-0 border-b border-border-subtle bg-surface-muted/40 p-0">
                 <TabsTrigger
                   value="all"
                   className={`${underlineTabTriggerClass} flex-1 justify-center px-2 text-[12px]`}
@@ -299,14 +300,14 @@ export function SettingsMemory() {
                 </TabsTrigger>
                 <TabsTrigger
                   value="project"
-                  className={`${underlineTabTriggerClass} flex-1 justify-center px-2 text-[12px] border-r-0`}
+                  className={`${underlineTabTriggerClass} flex-1 justify-center border-r-0 px-2 text-[12px]`}
                 >
                   {t('memory.projectContextTab')}
                 </TabsTrigger>
               </TabsList>
 
               <TabsContent value={activeTab} forceMount className="contents">
-                <label className="relative flex h-9 shrink-0 items-center border-b border-border-subtle bg-surface">
+                <label className="relative flex h-9 shrink-0 items-center border-b border-border-subtle bg-surface-muted/50">
                   <Search className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-text-muted" />
                   <input
                     value={query}
@@ -316,7 +317,7 @@ export function SettingsMemory() {
                   />
                 </label>
 
-                <div className="scrollbar-hover max-h-56 flex-1 space-y-0.5 overflow-y-auto p-1.5 md:max-h-none">
+                <div className="scrollbar-hover max-h-56 flex-1 overflow-y-auto md:max-h-none">
                   {filteredRecords.length ? (
                     filteredRecords.map((record) => (
                       <MemoryListItem
@@ -333,7 +334,7 @@ export function SettingsMemory() {
                   )}
                 </div>
 
-                <div className="flex h-8 shrink-0 items-center border-t border-border-subtle px-3 text-[11.5px] tabular-nums text-text-muted">
+                <div className="flex h-9 shrink-0 items-center border-t border-border-subtle px-3 text-[11.5px] tabular-nums text-text-muted">
                   {t('memory.totalMemories', { count: filteredRecords.length })}
                 </div>
               </TabsContent>
@@ -350,11 +351,10 @@ export function SettingsMemory() {
         </div>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center p-8 text-center">
-          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl border border-border-subtle bg-surface-muted text-text-muted">
+          <div className="mb-3 flex h-10 w-10 items-center justify-center border border-border-subtle bg-surface-muted text-text-muted">
             <BrainCircuit className="h-5 w-5" />
           </div>
           <p className="text-[13px] font-medium text-text-primary">{t('memory.disabledStatus')}</p>
-          <p className="mt-1 max-w-sm text-[12px] text-text-muted">{t('memory.toggleHint')}</p>
         </div>
       )}
     </div>

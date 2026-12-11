@@ -284,7 +284,7 @@ function WorkflowOperatorDslDialog({
       closeOnEscape={false}
       ariaLabel={t('data.workflow.dslEditor')}
       overlayClassName="operator-ui bg-black/15 px-4 py-6 dark:bg-black/50"
-      className="h-[42rem] w-[72rem] max-w-[calc(100vw-2rem)] gap-0 overflow-hidden rounded-none border-border bg-surface p-0 shadow-elevated"
+      className="h-[42rem] w-[72rem] max-w-[calc(100vw-2rem)] gap-0 overflow-hidden border-border bg-surface p-0 shadow-elevated"
     >
       <div className="flex h-12 flex-shrink-0 items-stretch justify-between border-b border-border-subtle bg-surface">
         <div className="flex min-w-0 items-center gap-2.5 px-4">

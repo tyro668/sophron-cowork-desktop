@@ -2676,7 +2676,9 @@
     "loginService": "Login service",
     "testConnection": "Test connection",
     "loginServiceReachable": "Service reachable",
-    "loginServiceUnreachable": "Login service is currently unreachable"
+    "loginServiceUnreachable": "Login service is currently unreachable",
+    "about": "About",
+    "version": "Version"
   },
   "memory": {
     "title": "Memory",

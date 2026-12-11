@@ -15,7 +15,6 @@ import {
   DataToolbarButton,
   EmptyState,
   flatToolbarRowClass,
-  underlineTabBarClass,
   underlineTabListClass,
   underlineTabTriggerClass,
 } from '../data-view/shared';
@@ -480,7 +479,7 @@ export function SettingsSkills({ isActive }: { isActive: boolean }) {
           }}
           className="contents"
         >
-          <div className={underlineTabBarClass}>
+          <div className="flex h-9 flex-shrink-0 items-stretch border-b border-border-subtle bg-surface-muted/40 px-0">
             <TabsList className={underlineTabListClass}>
               <TabsTrigger value="installed" className={underlineTabTriggerClass}>
                 {t('skills.workspace.installedTab')}
@@ -499,101 +498,104 @@ export function SettingsSkills({ isActive }: { isActive: boolean }) {
           </div>
 
           <TabsContent value={activeWorkspaceTab} forceMount className="contents">
-            <div className={`${flatToolbarRowClass} justify-between`}>
-              <div className="flex min-w-0 flex-1 items-center">
-                <DataTableSearch
-                  value={searchQuery}
-                  onChange={setSearchQuery}
-                  placeholder={t('skills.workspace.searchPlaceholder')}
+            <div className={`${flatToolbarRowClass} bg-surface-muted/40`}>
+              <DataTableSearch
+                value={searchQuery}
+                onChange={setSearchQuery}
+                placeholder={t('skills.workspace.searchPlaceholder')}
+                className="min-w-0 border-l-0"
+              />
+              <div
+                className={`flex flex-shrink-0 items-stretch ${
+                  selectedItem ? 'xl:w-[320px]' : ''
+                }`}
+              >
+                <SkillFilterCell
+                  value={skillStatusFilter}
+                  className="min-w-0 flex-1"
+                  options={[
+                    ['all', t('skills.workspace.filterAllStatus')],
+                    [
+                      'enabled',
+                      t(
+                        activeWorkspaceTab === 'market'
+                          ? 'skills.pluginInstalled'
+                          : 'skills.workspace.filterEnabled'
+                      ),
+                    ],
+                    [
+                      'disabled',
+                      t(
+                        activeWorkspaceTab === 'market'
+                          ? 'skills.workspace.filterInstallable'
+                          : 'skills.workspace.filterDisabled'
+                      ),
+                    ],
+                  ]}
+                  onChange={(value) => setSkillStatusFilter(value as typeof skillStatusFilter)}
                 />
-              </div>
-              <SkillFilterCell
-                value={skillStatusFilter}
-                options={[
-                  ['all', t('skills.workspace.filterAllStatus')],
-                  [
-                    'enabled',
-                    t(
-                      activeWorkspaceTab === 'market'
-                        ? 'skills.pluginInstalled'
-                        : 'skills.workspace.filterEnabled'
-                    ),
-                  ],
-                  [
-                    'disabled',
-                    t(
-                      activeWorkspaceTab === 'market'
-                        ? 'skills.workspace.filterInstallable'
-                        : 'skills.workspace.filterDisabled'
-                    ),
-                  ],
-                ]}
-                onChange={(value) => setSkillStatusFilter(value as typeof skillStatusFilter)}
-              />
-              <SkillFilterCell
-                value={skillSort}
-                options={[
-                  ['default', t('skills.workspace.sortDefault')],
-                  ['name', t('skills.workspace.sortName')],
-                  ['updated', t('skills.workspace.sortUpdated')],
-                ]}
-                onChange={(value) => setSkillSort(value as typeof skillSort)}
-              />
+                <SkillFilterCell
+                  value={skillSort}
+                  className="min-w-0 flex-1"
+                  options={[
+                    ['default', t('skills.workspace.sortDefault')],
+                    ['name', t('skills.workspace.sortName')],
+                    ['updated', t('skills.workspace.sortUpdated')],
+                  ]}
+                  onChange={(value) => setSkillSort(value as typeof skillSort)}
+                />
 
-              {activeWorkspaceTab === 'market' && (
-                <div className="flex flex-shrink-0 items-center gap-2">
-                  <DataToolbarButton
-                    icon={<Plus className="h-3.5 w-3.5" />}
-                    label={
-                      selectedPluginInstalled
-                        ? t('skills.pluginInstalled')
-                        : t('skills.pluginInstall')
-                    }
-                    onClick={() => void handleSelectedDelete()}
-                    disabled={
-                      !selectedPlugin ||
-                      selectedPluginInstalled ||
-                      pluginActionKey !== null ||
-                      isLoading
-                    }
-                  />
+                {activeWorkspaceTab === 'market' ? (
+                  <>
+                    <DataToolbarButton
+                      icon={<Plus className="h-3.5 w-3.5" />}
+                      label={
+                        selectedPluginInstalled
+                          ? t('skills.pluginInstalled')
+                          : t('skills.pluginInstall')
+                      }
+                      onClick={() => void handleSelectedDelete()}
+                      disabled={
+                        !selectedPlugin ||
+                        selectedPluginInstalled ||
+                        pluginActionKey !== null ||
+                        isLoading
+                      }
+                    />
 
-                  <DataMoreMenu
-                    items={[
-                      {
-                        key: 'refresh',
-                        label: t('skills.refreshSkills'),
-                        icon: <RefreshCw className="h-3.5 w-3.5" />,
-                        onClick: () => void loadPlugins(true),
-                      },
-                      {
-                        key: 'install-folder',
-                        label: t('skills.installSkillFromFolder'),
-                        icon: <Plus className="h-3.5 w-3.5" />,
-                        onClick: () => void handleInstall(),
-                      },
-                    ]}
-                  />
-                </div>
-              )}
-
-              {activeWorkspaceTab !== 'market' && (
-                <div className="flex flex-shrink-0 items-center gap-2">
+                    <DataMoreMenu
+                      items={[
+                        {
+                          key: 'refresh',
+                          label: t('skills.refreshSkills'),
+                          icon: <RefreshCw className="h-3.5 w-3.5" />,
+                          onClick: () => void loadPlugins(true),
+                        },
+                        {
+                          key: 'install-folder',
+                          label: t('skills.installSkillFromFolder'),
+                          icon: <Plus className="h-3.5 w-3.5" />,
+                          onClick: () => void handleInstall(),
+                        },
+                      ]}
+                    />
+                  </>
+                ) : (
                   <DataToolbarButton
                     icon={<FolderOpen className="h-3.5 w-3.5" />}
                     label={t('skills.openSkillPath')}
                     onClick={() => selectedSkill && void handleOpenSkillPath(selectedSkill)}
                     disabled={!selectedSkill || isLoading}
                   />
-                </div>
-              )}
+                )}
+              </div>
             </div>
 
             <div
               className={`grid min-h-0 min-w-0 flex-1 overflow-hidden ${selectedItem ? 'xl:grid-cols-[minmax(0,1fr)_320px]' : ''}`}
             >
               <div className="flex min-h-0 min-w-0 flex-col bg-surface">
-                <div className="grid h-10 flex-shrink-0 grid-cols-[minmax(0,1fr)_76px_86px_132px] items-center border-b border-border-muted bg-[var(--data-grid-header-surface)] px-3 text-xs font-medium text-text-muted">
+                <div className="grid h-9 flex-shrink-0 grid-cols-[minmax(0,1fr)_76px_86px_132px] items-center gap-2 border-b border-border-subtle bg-[var(--data-grid-header-surface)] px-3 text-xs font-medium text-text-muted">
                   <span>{t('skills.workspace.table.skill')}</span>
                   <span>{t('skills.workspace.table.type')}</span>
                   <span>{t('skills.workspace.table.status')}</span>
@@ -639,14 +641,14 @@ export function SettingsSkills({ isActive }: { isActive: boolean }) {
                   )}
                 </div>
 
-                <div className="flex h-[49px] flex-shrink-0 items-center justify-between gap-2 border-t border-border-subtle bg-surface-muted pl-3 pr-1.5 text-xs font-medium text-text-secondary">
-                  <span className="min-w-0 truncate">
+                <div className="flex h-9 flex-shrink-0 items-stretch justify-between border-t border-border-subtle bg-surface-muted/40 text-xs font-medium text-text-secondary">
+                  <span className="flex min-w-0 items-center truncate px-3">
                     {t('skills.workspace.totalCount', {
                       count: tableItems.length,
                     })}
                   </span>
-                  <div className="flex flex-shrink-0 items-center gap-2">
-                    <span className="inline-flex h-7 items-center rounded-md border border-border-muted bg-surface px-2.5">
+                  <div className="flex flex-shrink-0 items-stretch">
+                    <span className="inline-flex h-full items-center border-l border-border-subtle px-3 text-text-muted">
                       {t('data.rowsPerPage', { count: SKILL_TABLE_PAGE_SIZE })}
                     </span>
                     {pageCount > 1 && (
@@ -654,12 +656,12 @@ export function SettingsSkills({ isActive }: { isActive: boolean }) {
                         type="button"
                         onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
                         disabled={safeCurrentPage <= 1}
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border-muted bg-surface text-text-secondary transition-colors hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-45"
+                        className="inline-flex h-full w-9 items-center justify-center rounded-none border-l border-border-subtle text-text-secondary transition-colors hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-45"
                       >
-                        <ChevronLeft className="h-4 w-4" />
+                        <ChevronLeft className="h-3.5 w-3.5" />
                       </button>
                     )}
-                    <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-md border border-accent/25 bg-accent-muted px-2 text-accent">
+                    <span className="inline-flex h-full min-w-9 items-center justify-center border-l border-border-subtle bg-accent-muted px-2.5 tabular-nums text-accent">
                       {safeCurrentPage}
                     </span>
                     {(pageCount > 1 || hasNextPage) && (
@@ -667,12 +669,12 @@ export function SettingsSkills({ isActive }: { isActive: boolean }) {
                         type="button"
                         onClick={() => void handleNextPage()}
                         disabled={!hasNextPage || isPluginLoadingMore}
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border-muted bg-surface text-text-secondary transition-colors hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-45"
+                        className="inline-flex h-full w-9 items-center justify-center rounded-none border-l border-border-subtle text-text-secondary transition-colors hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-45"
                       >
                         {isPluginLoadingMore ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         ) : (
-                          <ChevronRight className="h-4 w-4" />
+                          <ChevronRight className="h-3.5 w-3.5" />
                         )}
                       </button>
                     )}

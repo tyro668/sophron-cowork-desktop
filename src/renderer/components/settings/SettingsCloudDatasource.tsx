@@ -11,9 +11,10 @@ import {
   useCloudDatasource,
 } from '../../features/cloud-datasource/hooks/use-cloud-datasource';
 import { CLOUD_DATASOURCE_STATUS_TONE } from '../data-view/cloud-datasource/cloud-datasource-preview';
-import { Badge, Button, Switch } from '../ui';
+import { Badge, Switch } from '../ui';
 import {
   SettingsCardFooter,
+  SettingsFlushButton,
   SettingsItemRow,
   SettingsSection,
 } from './SettingsSectionPrimitives';
@@ -41,91 +42,87 @@ export function SettingsCloudDatasource() {
       <SettingsSection
         title={t('settings.cloudDatasource')}
         action={
-          <Badge
-            tone={CLOUD_DATASOURCE_STATUS_TONE[state.status]}
-            data-testid="cloud-datasource-status"
-          >
-            {(state.status === 'connecting' || state.status === 'reconnecting') && (
-              <Loader2 className="h-3 w-3 animate-spin" />
-            )}
-            {t(`cloudDatasource.status.${state.status}`)}
-          </Badge>
+          <div className="flex items-center px-3">
+            <Badge
+              tone={CLOUD_DATASOURCE_STATUS_TONE[state.status]}
+              data-testid="cloud-datasource-status"
+            >
+              {(state.status === 'connecting' || state.status === 'reconnecting') && (
+                <Loader2 className="h-3 w-3 animate-spin" />
+              )}
+              {t(`cloudDatasource.status.${state.status}`)}
+            </Badge>
+          </div>
         }
       >
         {config ? (
           <>
             <SettingsItemRow label={t('cloudDatasource.fields.configFile')}>
-              <span className="max-w-[320px] truncate text-[12.5px] text-text-primary">
+              <span className="ui-flush-text truncate text-text-primary">
                 {config.fileName ?? 'config.yaml'}
               </span>
             </SettingsItemRow>
             <SettingsItemRow label={t('cloudDatasource.fields.agentId')}>
-              <span className="font-mono text-[12.5px] text-text-primary">
+              <span className="ui-flush-text font-mono text-text-primary">
                 {config.agentIdMasked}
               </span>
             </SettingsItemRow>
             <SettingsItemRow label={t('cloudDatasource.fields.server')}>
-              <span className="max-w-[320px] truncate font-mono text-[12.5px] text-text-primary">
+              <span className="ui-flush-text truncate font-mono text-text-primary">
                 {serverText}
               </span>
             </SettingsItemRow>
             <SettingsItemRow label={t('cloudDatasource.fields.token')}>
-              <span className="text-[12.5px] text-text-secondary">
+              <span className="ui-flush-text text-text-secondary">
                 {config.hasToken
                   ? t('cloudDatasource.tokenSaved')
                   : t('cloudDatasource.tokenMissing')}
               </span>
             </SettingsItemRow>
             <SettingsItemRow label={t('cloudDatasource.fields.autoConnect')}>
-              <Switch
-                size="sm"
-                checked={state.autoConnect}
-                disabled={busy !== null}
-                aria-label={t('cloudDatasource.fields.autoConnect')}
-                onCheckedChange={(v) =>
-                  void run('auto', () => cloudDatasourceClient.setAutoConnect(v))
-                }
-              />
+              <div className="flex min-h-[35px] flex-1 items-center px-3">
+                <Switch
+                  size="sm"
+                  checked={state.autoConnect}
+                  disabled={busy !== null}
+                  aria-label={t('cloudDatasource.fields.autoConnect')}
+                  onCheckedChange={(v) =>
+                    void run('auto', () => cloudDatasourceClient.setAutoConnect(v))
+                  }
+                />
+              </div>
             </SettingsItemRow>
             {state.lastError && (
               <SettingsItemRow label={t('cloudDatasource.fields.lastError')}>
-                <span className="max-w-[360px] break-all text-right text-[12px] text-error">
-                  {state.lastError}
-                </span>
+                <span className="ui-flush-text break-all text-error">{state.lastError}</span>
               </SettingsItemRow>
             )}
             <SettingsCardFooter>
-              <Button
-                variant="ghost"
-                size="sm"
+              <SettingsFlushButton
                 disabled={busy !== null}
                 onClick={() => void run('clear', cloudDatasourceClient.clearConfig)}
               >
                 {t('cloudDatasource.actions.clearConfig')}
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
+              </SettingsFlushButton>
+              <SettingsFlushButton
                 disabled={busy !== null}
                 onClick={() => void run('import', cloudDatasourceClient.importConfig)}
               >
                 <FileUp className="h-3.5 w-3.5" />
                 {t('cloudDatasource.actions.reimportConfig')}
-              </Button>
+              </SettingsFlushButton>
               {live ? (
-                <Button
-                  variant="danger-outline"
-                  size="sm"
+                <SettingsFlushButton
+                  variant="danger"
                   disabled={busy !== null}
                   onClick={() => void run('disconnect', cloudDatasourceClient.disconnect)}
                 >
                   <Unplug className="h-3.5 w-3.5" />
                   {t('cloudDatasource.actions.disconnect')}
-                </Button>
+                </SettingsFlushButton>
               ) : (
-                <Button
+                <SettingsFlushButton
                   variant="primary"
-                  size="sm"
                   disabled={busy !== null}
                   onClick={() => void run('connect', cloudDatasourceClient.connect)}
                 >
@@ -135,25 +132,24 @@ export function SettingsCloudDatasource() {
                     <PlugZap className="h-3.5 w-3.5" />
                   )}
                   {t('cloudDatasource.actions.connect')}
-                </Button>
+                </SettingsFlushButton>
               )}
             </SettingsCardFooter>
           </>
         ) : (
-          <SettingsItemRow
-            label={t('cloudDatasource.fields.configFile')}
-            description={t('cloudDatasource.notConfigured')}
-          >
-            <Button
-              variant="secondary"
-              size="sm"
+          <SettingsItemRow label={t('cloudDatasource.fields.configFile')}>
+            <span className="ui-flush-text min-w-0 flex-1 text-text-muted">
+              {t('cloudDatasource.notConfigured')}
+            </span>
+            <SettingsFlushButton
+              variant="accent"
               disabled={busy !== null}
               data-testid="cloud-datasource-import"
               onClick={() => void run('import', cloudDatasourceClient.importConfig)}
             >
               <FileUp className="h-3.5 w-3.5" />
               {t('cloudDatasource.actions.importConfig')}
-            </Button>
+            </SettingsFlushButton>
           </SettingsItemRow>
         )}
       </SettingsSection>

@@ -6,7 +6,7 @@ import { SettingsCloudDatasource } from './SettingsCloudDatasource';
 
 export function SettingsCloudSpace() {
   return (
-    <div className="space-y-6" data-testid="settings-cloud-space">
+    <div data-testid="settings-cloud-space">
       <SettingsAnalysisSpace />
       <SettingsCloudDatasource />
     </div>

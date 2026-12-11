@@ -1,6 +1,7 @@
 import { Check, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Badge, Button } from '../../ui';
+import { Badge } from '../../ui';
+import { SettingsFlushButton } from '../SettingsSectionPrimitives';
 import {
   formatMemoryDate,
   getConfidenceLevel,
@@ -25,16 +26,16 @@ export function MemoryListItem({
       type="button"
       onClick={onSelect}
       aria-pressed={selected}
-      className={`flex w-full min-w-0 flex-col gap-0.5 rounded-lg px-2.5 py-2 text-left transition-colors ${
+      className={`flex w-full min-w-0 flex-col gap-0.5 rounded-none border-b border-border-subtle px-3 py-2 text-left transition-colors ${
         selected
-          ? 'bg-accent-muted/85 text-text-primary shadow-[inset_2px_0_0_var(--color-accent)]'
-          : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
+          ? 'bg-accent-muted text-text-primary shadow-[inset_2px_0_0_var(--color-accent)]'
+          : 'bg-surface text-text-secondary hover:bg-surface-hover hover:text-text-primary'
       }`}
     >
       <div className="flex min-w-0 items-center gap-1.5">
         <span
           className={`min-w-0 flex-1 truncate text-[12.5px] leading-4 ${
-            selected ? 'font-semibold text-text-primary' : 'font-medium text-text-primary'
+            selected ? 'font-semibold text-accent' : 'font-medium text-text-primary'
           }`}
         >
           {record.title}
@@ -76,51 +77,44 @@ export function MemoryDetailPanel({
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface">
-      {/* Header */}
-      <div className="flex h-10 shrink-0 items-center justify-between gap-3 border-b border-border-subtle px-4">
-        <div className="flex min-w-0 items-center gap-2">
+      {/* Header — 36px flush aligned with left tabs */}
+      <div className="flex h-9 shrink-0 items-stretch justify-between border-b border-border-subtle bg-surface-muted/40">
+        <div className="flex min-w-0 flex-1 items-center gap-2 px-3">
           <Badge tone={record.kind === 'core' ? 'accent' : 'default'}>
             {record.kind === 'core' ? t('memory.coreCapabilityTab') : t('memory.projectContextTab')}
           </Badge>
-          <h3 className="truncate text-[13px] font-semibold text-text-primary">{record.title}</h3>
+          <h3 className="truncate text-[12.5px] font-semibold text-text-primary">{record.title}</h3>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-stretch">
           {isRecordConfirmable(record) && (
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={onConfirm}
-              disabled={isBusy}
-              className="h-7 px-2.5 text-[12px]"
-            >
+            <SettingsFlushButton variant="primary" onClick={onConfirm} disabled={isBusy}>
               <Check className="h-3.5 w-3.5" />
               {t('memory.confirmAction')}
-            </Button>
+            </SettingsFlushButton>
           )}
-          <Button
-            variant="ghost"
-            size="icon"
+          <SettingsFlushButton
+            variant="danger"
+            className="w-9 px-0"
             onClick={onDelete}
             disabled={isBusy}
-            className="h-7 w-7 text-text-muted hover:bg-error/10 hover:text-error"
             title={t('common.delete')}
             aria-label={t('memory.deleteEntryConfirm')}
           >
             <Trash2 className="h-3.5 w-3.5" />
-          </Button>
+          </SettingsFlushButton>
         </div>
       </div>
 
       {/* Body */}
       <div className="scrollbar-hover min-h-0 flex-1 overflow-y-auto">
-        <div className="border-b border-border-subtle px-4 py-4">
+        <div className="border-b border-border-subtle px-3 py-3">
           <p className="whitespace-pre-wrap break-words text-[13px] leading-6 text-text-primary">
             {record.summary}
           </p>
         </div>
 
-        <div className="ui-form-flush">
+        <div className="ui-form-flush border-b border-border-subtle">
           <div className="ui-form-row">
             <span className="ui-form-label items-center">{t('memory.confidenceLabel')}</span>
             <div className="ui-form-value !flex-row items-center px-[10px]">

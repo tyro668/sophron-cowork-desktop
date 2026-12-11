@@ -229,7 +229,7 @@ describe('数据 → 云空间 → 云数据源', () => {
     fireEvent.click(await screen.findByTestId('cloud-datasource-preview-table'));
 
     const dialog = await screen.findByRole('dialog', { name: '销售合并' });
-    expect(dialog.className).toContain('rounded-none');
+    expect(dialog.className).toContain('rounded-xl');
     expect(dialog.className).toContain('p-0');
     expect(dialog.querySelector('.ui-group')).toBeNull();
     const header = dialog.querySelector('[data-testid="raw-table-preview-header"]') as HTMLElement;

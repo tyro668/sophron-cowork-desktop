@@ -7,10 +7,12 @@ export function SkillFilterCell({
   value,
   options,
   onChange,
+  className = '',
 }: {
   value: string;
   options: Array<[string, string]>;
   onChange: (value: string) => void;
+  className?: string;
 }) {
   const label = options.find(([key]) => key === value)?.[1] ?? '';
   return (
@@ -19,10 +21,10 @@ export function SkillFilterCell({
       trigger={
         <button
           type="button"
-          className="inline-flex h-full min-w-[104px] flex-shrink-0 items-center justify-between gap-2 border-l border-border-subtle px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover"
+          className={`inline-flex h-full min-w-[96px] flex-shrink-0 items-center justify-between gap-1.5 rounded-none border-l border-border-subtle px-2.5 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover ${className}`}
         >
-          {label}
-          <ChevronDown className="h-3.5 w-3.5 text-text-muted" />
+          <span className="truncate">{label}</span>
+          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-text-muted" />
         </button>
       }
     >
@@ -57,9 +59,9 @@ export function SkillTableRow({
           onSelect();
         }
       }}
-      className={`grid h-9 w-full cursor-pointer grid-cols-[minmax(0,1fr)_76px_86px_132px] items-center border-b border-border-muted/85 px-3 text-left transition-colors last:border-b-0 ${
+      className={`grid h-9 w-full cursor-pointer grid-cols-[minmax(0,1fr)_76px_86px_132px] items-center gap-2 border-b border-border-subtle px-3 text-left transition-colors ${
         selected
-          ? 'bg-accent-muted shadow-[inset_3px_0_0_var(--color-accent)]'
+          ? 'bg-accent-muted shadow-[inset_2px_0_0_var(--color-accent)]'
           : 'hover:bg-surface-hover/35'
       }`}
     >

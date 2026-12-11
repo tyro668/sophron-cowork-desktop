@@ -127,7 +127,7 @@ export function ActionChainSection({
         className="ui-group ui-form-flush flex min-w-0 flex-col bg-surface"
         data-testid="automation-actions-group"
       >
-        <div className="flex h-[30px] flex-shrink-0 items-stretch border-b border-border-subtle bg-surface-muted">
+        <div className="flex h-9 flex-shrink-0 items-stretch border-b border-border-subtle bg-surface-muted">
           <h2 className="flex min-w-0 flex-1 items-center px-3 text-[12px] font-semibold text-text-primary">
             {tr('schedule.actionsCount').replace('{{count}}', String(nodes.length))}
           </h2>
@@ -201,7 +201,7 @@ function ActionDependencyConnector({
     onChange(withActionOnFailure(previous, value ? 'continue' : 'stop'));
   return (
     <div
-      className="flex h-[30px] items-center justify-center border-b border-border-subtle bg-surface"
+      className="flex h-9 items-center justify-center border-b border-border-subtle bg-surface"
       data-testid="automation-action-connector"
     >
       <GlassDropdownMenu

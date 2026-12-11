@@ -1,11 +1,14 @@
 import { useCallback, useState, useEffect } from 'react';
 import { AlertTriangle, CheckCircle2, Monitor, Moon, Sun } from 'lucide-react';
-import { Button } from '../ui/button';
-import { formatTimestamp } from '../data-view/shared';
 import { useTranslation } from 'react-i18next';
 import { authClient } from '../../features/auth/api/auth-client';
 import { pad2 } from '../../utils/i18n-format';
-import { SettingsItemRow, SettingsSection } from './SettingsSectionPrimitives';
+import { Select, SelectContent, SelectItem, SelectTrigger } from '../ui/select';
+import {
+  SettingsFlushButton,
+  SettingsItemRow,
+  SettingsSection,
+} from './SettingsSectionPrimitives';
 import { useAppStore } from '../../store';
 import { BrandMark } from '../BrandMark';
 
@@ -30,8 +33,6 @@ export function SettingsGeneral() {
     { code: 'en', nativeName: 'English' },
   ];
 
-  // Login service is read-only here (resolved by the main process); the test
-  // button only re-queries auth status.
   const [auth, setAuth] = useState<{
     origin?: string;
     status?: 'connected' | 'disconnected';
@@ -51,8 +52,7 @@ export function SettingsGeneral() {
     void testConnection();
   }, [testConnection]);
 
-  const now = Date.now();
-  const sampleDate = new Date(now);
+  const sampleDate = new Date();
   const absoluteSample = `${sampleDate.getFullYear()}-${pad2(sampleDate.getMonth() + 1)}-${pad2(
     sampleDate.getDate()
   )} ${pad2(sampleDate.getHours())}:${pad2(sampleDate.getMinutes())}`;
@@ -80,153 +80,175 @@ export function SettingsGeneral() {
     { value: 'fold' as const, label: t('general.logoFold') },
   ];
 
-  const authStatusHint =
-    auth.status && !auth.testing ? (
-      auth.status === 'connected' ? (
-        <span className="inline-flex items-center gap-1.5 text-success">
-          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-          {t('general.loginServiceReachable')}
-        </span>
-      ) : (
-        <span className="inline-flex items-center gap-1.5 text-warning">
-          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-          {t('general.loginServiceUnreachable')}
-        </span>
-      )
-    ) : undefined;
+  const activeTheme = themeOptions.find((opt) => opt.value === settings.theme) ?? themeOptions[0];
+  const ActiveThemeIcon = activeTheme.icon;
+  const activeAccent =
+    accentOptions.find((opt) => opt.value === settings.accentTheme) ?? accentOptions[0];
+  const activeLogo = logoOptions.find((opt) => opt.value === settings.logoVariant) ?? logoOptions[0];
+  const activeLanguage = languages.find((lang) => lang.code === currentLang) ?? languages[0];
 
   return (
-    <div className="space-y-6">
+    <div>
       <SettingsSection title={t('general.appearance')}>
         <SettingsItemRow label={t('general.theme')}>
-          <div className="inline-flex rounded-lg bg-surface-muted p-0.5">
-            {themeOptions.map((opt) => {
-              const active = settings.theme === opt.value;
-              const Icon = opt.icon;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => updateSettings({ theme: opt.value })}
-                  className={`inline-flex h-7 items-center gap-1.5 rounded-md px-3 text-[12.5px] font-medium transition-colors ${active ? 'bg-surface text-accent-text shadow-soft ring-1 ring-accent/25' : 'text-text-secondary hover:text-text-primary'}`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
+          <Select
+            value={settings.theme}
+            onValueChange={(value) =>
+              updateSettings({ theme: value as (typeof themeOptions)[number]['value'] })
+            }
+          >
+            <SelectTrigger aria-label={t('general.theme')} className="focus-visible:ring-0">
+              <span className="inline-flex min-w-0 items-center gap-2">
+                <ActiveThemeIcon className="h-3.5 w-3.5 shrink-0 text-text-muted" />
+                <span className="truncate">{activeTheme.label}</span>
+              </span>
+            </SelectTrigger>
+            <SelectContent sideOffset={2}>
+              {themeOptions.map((opt) => {
+                const Icon = opt.icon;
+                return (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    <span className="inline-flex items-center gap-2">
+                      <Icon className="h-3.5 w-3.5 shrink-0 text-text-muted" />
+                      <span>{opt.label}</span>
+                    </span>
+                  </SelectItem>
+                );
+              })}
+            </SelectContent>
+          </Select>
         </SettingsItemRow>
 
         <SettingsItemRow label={t('general.accentTheme')}>
-          <div
-            role="radiogroup"
-            aria-label={t('general.accentTheme')}
-            className="flex flex-wrap justify-end gap-1.5"
+          <Select
+            value={settings.accentTheme}
+            onValueChange={(value) =>
+              updateSettings({ accentTheme: value as (typeof accentOptions)[number]['value'] })
+            }
           >
-            {accentOptions.map((opt) => {
-              const active = settings.accentTheme === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => updateSettings({ accentTheme: opt.value })}
-                  className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[12.5px] font-medium transition-colors ${active ? 'border-accent/40 bg-accent-muted text-accent-text' : 'border-border-muted bg-surface text-text-secondary hover:border-accent/40 hover:text-text-primary'}`}
-                >
-                  <span
-                    className="h-2.5 w-2.5 flex-shrink-0 rounded-full"
-                    style={{ backgroundColor: opt.swatch }}
-                  />
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
+            <SelectTrigger aria-label={t('general.accentTheme')} className="focus-visible:ring-0">
+              <span className="inline-flex min-w-0 items-center gap-2">
+                <span
+                  className="h-2.5 w-2.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: activeAccent.swatch }}
+                />
+                <span className="truncate">{activeAccent.label}</span>
+              </span>
+            </SelectTrigger>
+            <SelectContent sideOffset={2}>
+              {accentOptions.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value}>
+                  <span className="inline-flex items-center gap-2">
+                    <span
+                      className="h-2.5 w-2.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: opt.swatch }}
+                    />
+                    <span>{opt.label}</span>
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </SettingsItemRow>
 
-        <SettingsItemRow label={t('general.logo')} description={t('general.logoFollowsAccent')}>
-          <div
-            role="radiogroup"
-            aria-label={t('general.logo')}
-            className="flex flex-wrap items-center justify-end gap-2"
+        <SettingsItemRow label={t('general.logo')}>
+          <Select
+            value={settings.logoVariant}
+            onValueChange={(value) =>
+              updateSettings({ logoVariant: value as (typeof logoOptions)[number]['value'] })
+            }
           >
-            {logoOptions.map((opt) => {
-              const active = settings.logoVariant === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => updateSettings({ logoVariant: opt.value })}
-                  className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-[12.5px] font-medium transition-colors ${active ? 'border-accent/40 bg-accent-muted text-accent-text' : 'border-border-muted bg-surface text-text-secondary hover:border-accent/40 hover:text-text-primary'}`}
-                >
-                  <BrandMark variant={opt.value} className="h-5 w-5" />
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
+            <SelectTrigger aria-label={t('general.logo')} className="focus-visible:ring-0">
+              <span className="inline-flex min-w-0 items-center gap-2">
+                <BrandMark variant={activeLogo.value} className="h-4 w-4 shrink-0" />
+                <span className="truncate">{activeLogo.label}</span>
+              </span>
+            </SelectTrigger>
+            <SelectContent sideOffset={2}>
+              {logoOptions.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value}>
+                  <span className="inline-flex items-center gap-2">
+                    <BrandMark variant={opt.value} className="h-4 w-4 shrink-0" />
+                    <span>{opt.label}</span>
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </SettingsItemRow>
       </SettingsSection>
 
       <SettingsSection title={t('general.languageAndFormat')}>
         <SettingsItemRow label={t('general.language')}>
-          <div className="inline-flex rounded-lg bg-surface-muted p-0.5">
-            {languages.map((lang) => {
-              const active = currentLang === lang.code;
-              return (
-                <button
-                  key={lang.code}
-                  type="button"
-                  onClick={() => i18n.changeLanguage(lang.code)}
-                  className={`inline-flex h-7 items-center gap-1.5 rounded-md px-3 text-[12.5px] font-medium transition-colors ${active ? 'bg-surface text-accent-text shadow-soft ring-1 ring-accent/25' : 'text-text-secondary hover:text-text-primary'}`}
-                >
+          <Select value={currentLang} onValueChange={(code) => void i18n.changeLanguage(code)}>
+            <SelectTrigger aria-label={t('general.language')} className="focus-visible:ring-0">
+              <span className="truncate">{activeLanguage.nativeName}</span>
+            </SelectTrigger>
+            <SelectContent sideOffset={2}>
+              {languages.map((lang) => (
+                <SelectItem key={lang.code} value={lang.code}>
                   {lang.nativeName}
-                </button>
-              );
-            })}
-          </div>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </SettingsItemRow>
 
-        <SettingsItemRow
-          label={t('general.dateTime')}
-          description={`${formatTimestamp(now, t)} · ${t('general.hour24')}`}
-        >
-          <span className="font-mono text-[12.5px] tabular-nums text-text-primary">
+        <SettingsItemRow label={t('general.dateTime')}>
+          <span className="ui-flush-text font-mono tabular-nums text-text-primary">
             {absoluteSample}
+          </span>
+          <span className="flex shrink-0 items-center px-3 text-[11.5px] text-text-muted">
+            {t('general.hour24')}
           </span>
         </SettingsItemRow>
 
-        <SettingsItemRow label={t('general.numbers')} description={t('general.numberFormatHint')}>
-          <span className="font-mono text-[12.5px] tabular-nums text-text-primary">
+        <SettingsItemRow label={t('general.numbers')}>
+          <span className="ui-flush-text font-mono tabular-nums text-text-primary">
             {numberSample}
           </span>
         </SettingsItemRow>
       </SettingsSection>
 
       <SettingsSection title={t('general.accountAndLogin')}>
-        <SettingsItemRow label={t('general.loginService')} description={authStatusHint}>
-          <span className="max-w-[240px] truncate font-mono text-[12.5px] text-text-secondary">
+        <SettingsItemRow label={t('general.loginService')}>
+          <span className="ui-flush-text min-w-0 flex-1 truncate font-mono text-text-secondary">
             {auth.origin || '—'}
           </span>
-          <Button
-            variant="secondary"
-            size="sm"
+          {auth.status && !auth.testing && (
+            <span
+              className={`flex shrink-0 items-center gap-1 px-2.5 text-[11.5px] font-medium ${
+                auth.status === 'connected' ? 'text-success' : 'text-warning'
+              }`}
+            >
+              {auth.status === 'connected' ? (
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+              ) : (
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+              )}
+              {auth.status === 'connected'
+                ? t('general.loginServiceReachable')
+                : t('general.loginServiceUnreachable')}
+            </span>
+          )}
+          <SettingsFlushButton
+            variant="accent"
             disabled={auth.testing}
             onClick={() => void testConnection()}
           >
             {t('general.testConnection')}
-          </Button>
+          </SettingsFlushButton>
         </SettingsItemRow>
       </SettingsSection>
 
       {appVer && (
-        <p className="px-0.5 text-xs text-text-muted">
-          {t('common.appName')} v{appVer}
-        </p>
+        <SettingsSection title={t('general.about')}>
+          <SettingsItemRow label={t('general.version')}>
+            <span className="ui-flush-text font-mono tabular-nums text-text-primary">
+              v{appVer}
+            </span>
+          </SettingsItemRow>
+        </SettingsSection>
       )}
     </div>
   );

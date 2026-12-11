@@ -200,7 +200,7 @@ export function TableRefPickerDialog({
       onOpenChange={onOpenChange}
       busy={saving || busy}
       ariaLabel={t('cloudDatasource.ds.pickerTitle')}
-      className="flex h-[min(40rem,86vh)] w-[min(52rem,92vw)] max-w-[min(52rem,92vw)] flex-col gap-0 overflow-hidden rounded-none border-border-subtle p-0 shadow-elevated"
+      className="flex h-[min(40rem,86vh)] w-[min(52rem,92vw)] max-w-[min(52rem,92vw)] flex-col gap-0 overflow-hidden border-border-subtle p-0 shadow-elevated"
     >
       <div
         className="flex min-h-0 flex-1 flex-col overflow-hidden bg-surface"

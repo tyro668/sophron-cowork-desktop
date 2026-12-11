@@ -1664,6 +1664,8 @@
   grid-template-columns: 200px minmax(0, 1fr);
 }
 .ui-form-row:last-child {
+  /* 容器自身（.ui-group / border-t 分隔层）绘制底部 1px 线，末行扣减 1px 以保持总高恒为 36px */
+  min-height: 35px;
   border-bottom: 0;
 }
 .ui-form-label {
@@ -1687,6 +1689,9 @@
    no inner padding, border or radius; the cell's 1px grid lines are the only frame. */
 .ui-form-flush .ui-form-row {
   min-height: 36px;
+}
+.ui-form-flush .ui-form-row:last-child {
+  min-height: 35px;
 }
 .ui-form-flush .ui-form-label {
   padding: 0 10px;

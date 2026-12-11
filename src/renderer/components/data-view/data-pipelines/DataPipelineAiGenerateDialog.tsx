@@ -171,7 +171,7 @@ export function DataPipelineAiGenerateDialog({
       closeOnEscape={!modelMenuOpen}
       ariaLabel={title}
       overlayClassName="bg-black/25 px-4 py-6 dark:bg-black/50"
-      className="flex w-full max-w-[540px] flex-col gap-0 overflow-hidden rounded-none border-border bg-surface p-0 shadow-elevated"
+      className="flex w-full max-w-[540px] flex-col gap-0 overflow-hidden border-border bg-surface p-0 shadow-elevated"
     >
       <div
         className="grid h-11 flex-shrink-0 grid-cols-[minmax(0,1fr)_44px] border-b border-border-subtle bg-surface"

@@ -51,7 +51,7 @@ export function RawTablePreviewDialog({
       onOpenChange={onClose}
       ariaLabel={previewTitle}
       overlayClassName="bg-black/25 px-4 py-6 dark:bg-black/50"
-      className="h-[min(42rem,88vh)] w-[min(72rem,94vw)] max-w-[min(72rem,94vw)] gap-0 overflow-hidden rounded-none border-border-subtle bg-surface p-0 shadow-elevated"
+      className="h-[min(42rem,88vh)] w-[min(72rem,94vw)] max-w-[min(72rem,94vw)] gap-0 overflow-hidden border-border-subtle bg-surface p-0 shadow-elevated"
     >
       <div
         className="grid h-10 flex-shrink-0 grid-cols-[minmax(0,1fr)_40px] border-b border-border-subtle bg-surface"

@@ -30,19 +30,21 @@ export function SettingsShortcuts() {
     <SettingsSection>
       {SHORTCUTS.map((item) => (
         <SettingsItemRow key={item.labelKey} label={t(item.labelKey)}>
-          <span className="flex items-center gap-2 text-xs text-text-muted">
-            {item.keys.map((combo, index) => (
-              <span key={combo.join('+')} className="flex items-center gap-1">
-                {index > 0 && <span className="mr-1">/</span>}
-                {combo.map((key, keyIndex) => (
-                  <span key={key} className="flex items-center gap-1">
-                    {keyIndex > 0 && <span>+</span>}
-                    <Kbd>{key}</Kbd>
-                  </span>
-                ))}
-              </span>
-            ))}
-          </span>
+          <div className="flex min-h-[35px] flex-1 items-center px-3">
+            <span className="flex items-center gap-2 text-xs text-text-muted">
+              {item.keys.map((combo, index) => (
+                <span key={combo.join('+')} className="flex items-center gap-1">
+                  {index > 0 && <span className="mr-1">/</span>}
+                  {combo.map((key, keyIndex) => (
+                    <span key={key} className="flex items-center gap-1">
+                      {keyIndex > 0 && <span>+</span>}
+                      <Kbd>{key}</Kbd>
+                    </span>
+                  ))}
+                </span>
+              ))}
+            </span>
+          </div>
         </SettingsItemRow>
       ))}
     </SettingsSection>

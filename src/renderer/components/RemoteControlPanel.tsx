@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Info, Loader2, X } from 'lucide-react';
-import { Button } from './ui/button';
+import { SettingsFlushButton } from './settings/SettingsSectionPrimitives';
 import { Dialog, DialogTitle, DialogBody } from './ui/dialog';
 import { QrSetupDialog } from './remote/QrSetupDialog';
 import { AdditionalChannelSettings } from './remote/AdditionalChannelSettings';
@@ -585,7 +585,7 @@ export function RemoteControlPanel({ isActive }: { isActive: boolean }) {
   }
 
   return (
-    <div className="w-full overflow-hidden rounded-lg border border-border-subtle bg-surface">
+    <div className="w-full overflow-hidden bg-surface">
       <GatewayControlCard
         status={status}
         isTogglingGateway={isTogglingGateway}
@@ -593,13 +593,16 @@ export function RemoteControlPanel({ isActive }: { isActive: boolean }) {
       />
 
       {pendingPairings.length > 0 && activeSection !== 'users' && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-warning/8 px-4 py-2">
-          <span role="status" className="text-[12.5px] font-medium text-text-primary">
+        <div className="flex h-9 items-stretch justify-between border-b border-border-subtle bg-warning/10">
+          <span
+            role="status"
+            className="flex min-w-0 flex-1 items-center truncate px-3 text-[12px] font-medium text-text-primary"
+          >
             {t('remote.pendingApprovalNotice', { count: pendingPairings.length })}
           </span>
-          <Button size="sm" onClick={() => setActiveSection('users')}>
+          <SettingsFlushButton variant="primary" onClick={() => setActiveSection('users')}>
             {t('remote.reviewPairings')}
-          </Button>
+          </SettingsFlushButton>
         </div>
       )}
 
@@ -610,7 +613,7 @@ export function RemoteControlPanel({ isActive }: { isActive: boolean }) {
       />
 
       {!serviceRunning && (
-        <div className="flex items-center gap-2 border-b border-border-subtle bg-surface-muted/55 px-4 py-2 text-[12px] text-text-secondary">
+        <div className="flex h-9 items-center gap-2 border-b border-border-subtle bg-surface-muted/55 px-3 text-[12px] text-text-secondary">
           <Info className="h-3.5 w-3.5 shrink-0 text-text-muted" />
           {t('remote.startToConfigure')}
         </div>
@@ -645,22 +648,23 @@ export function RemoteControlPanel({ isActive }: { isActive: boolean }) {
                 if (!open) setSetupMode(null);
               }}
               ariaLabelledBy="remote-config-title"
-              className="max-w-2xl p-0 overflow-hidden"
+              className="max-w-2xl overflow-hidden p-0"
             >
-              <div className="flex h-11 items-center justify-between gap-3 border-b border-border-subtle px-4">
-                <DialogTitle id="remote-config-title" className="text-[13px] font-semibold">
+              <div className="flex h-10 items-stretch justify-between border-b border-border-subtle">
+                <DialogTitle
+                  id="remote-config-title"
+                  className="flex min-w-0 flex-1 items-center truncate px-3 text-[13px] font-semibold"
+                >
                   {t('remote.qr.title', { channel: selectedChannelModel.name })}
                 </DialogTitle>
-                <Button
-                  size="icon"
-                  variant="ghost"
+                <SettingsFlushButton
+                  className="w-10 px-0"
                   disabled={isSaving}
                   aria-label={t('common.close')}
                   onClick={() => setSetupMode(null)}
-                  className="h-7 w-7"
                 >
                   <X className="h-4 w-4" />
-                </Button>
+                </SettingsFlushButton>
               </div>
               <DialogBody className="mt-0 max-h-[75vh] overflow-y-auto p-0">
                 {selectedChannel === 'lark' || selectedChannel === 'wechat' ? (

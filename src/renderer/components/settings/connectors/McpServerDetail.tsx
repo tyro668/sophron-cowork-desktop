@@ -256,7 +256,7 @@ export function McpServerDetail({
         </section>
 
         <section>
-          <div className="flex h-[30px] items-stretch border-b border-border-subtle bg-surface-muted">
+          <div className="flex h-9 items-stretch border-b border-border-subtle bg-surface-muted">
             <h3 className="flex min-w-0 flex-1 items-center gap-1.5 px-3 text-[12px] font-semibold text-text-primary">
               <Wrench className="h-3.5 w-3.5 text-text-muted" />
               {t('mcp.toolsSection')}

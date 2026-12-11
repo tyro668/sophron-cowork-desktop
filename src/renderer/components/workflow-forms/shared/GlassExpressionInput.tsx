@@ -1518,7 +1518,7 @@ function ExpressionEditorDialog({
       closeOnEscape
       ariaLabel={title}
       overlayClassName="bg-black/28 px-4 py-6 dark:bg-black/50"
-      className="flex h-[600px] max-h-[88vh] w-[960px] max-w-[calc(100vw-2rem)] flex-col gap-0 overflow-hidden rounded-none border-border bg-surface p-0 shadow-elevated"
+      className="flex h-[600px] max-h-[88vh] w-[960px] max-w-[calc(100vw-2rem)] flex-col gap-0 overflow-hidden border-border bg-surface p-0 shadow-elevated"
     >
       <div
         data-testid="formula-editor-grid"
