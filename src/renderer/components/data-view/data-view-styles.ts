@@ -48,7 +48,7 @@ export const bottomTabTriggerClass =
  * the bar sits flush against the tab underline and the table below it.
  */
 export const flatToolbarRowClass =
-  'flex h-10 flex-shrink-0 items-stretch gap-0 border-b border-border-subtle p-0 ' +
+  'flex h-9 flex-shrink-0 items-stretch gap-0 border-b border-border-subtle p-0 ' +
   '[&>div]:flex-nowrap [&>div]:items-stretch [&>div]:gap-0';
 
 /** Primary create button rendered as a flush toolbar cell (no radius / gap). */
@@ -67,7 +67,7 @@ export const editorHeaderRowClass =
 export const configFlushBodyClass = 'ui-config-flush min-h-0 flex-1 overflow-auto bg-surface';
 
 /** Width of the trailing icon cell (toolbar ⋯ and the tab-bar split-button arrow). */
-export const toolbarEndControlWidthClass = 'w-10';
+export const toolbarEndControlWidthClass = 'w-9';
 
 /** Compact flush "+ 新建…" cell at the right end of the tab bar: accent text, hover tint. */
 export const tabBarNewCellClass =

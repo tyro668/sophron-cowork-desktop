@@ -238,15 +238,15 @@ export function GlassOptionSingleSelect({
               maxWidth: position.maxWidth,
               maxHeight,
             }}
-            className="operator-ui scrollbar-hover fixed z-[10000] overflow-y-auto rounded-lg border border-border-muted bg-surface p-1 shadow-elevated"
+            className="operator-ui scrollbar-hover fixed z-[10000] overflow-y-auto rounded-none border border-border bg-surface p-0 shadow-elevated"
           >
             {groups.map((g, gi) => (
-              <div key={g.key} className="space-y-0.5">
-                {gi > 0 && !g.header && <div className="my-1 border-t border-border-subtle" />}
+              <div key={g.key}>
+                {gi > 0 && !g.header && <div className="border-t border-border-subtle" />}
                 {g.header && (
                   <div
-                    className={`px-2.5 py-1 text-ui-label font-medium text-text-muted ${
-                      gi > 0 ? 'mt-1 border-t border-border-subtle pt-1.5' : ''
+                    className={`bg-surface-muted/40 px-3 py-1 text-ui-label font-medium text-text-muted ${
+                      gi > 0 ? 'border-t border-border-subtle' : ''
                     }`}
                   >
                     {g.header}
@@ -265,7 +265,7 @@ export function GlassOptionSingleSelect({
                       aria-selected={selected}
                       title={o.title}
                       data-index={globalIdx}
-                      className={`flex min-h-8 w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-ui-body outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/30 ${
+                      className={`flex min-h-8 w-full items-center justify-between gap-2 rounded-none px-3 py-1.5 text-left text-ui-body outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/30 ${
                         selected
                           ? 'bg-accent-muted font-medium text-accent'
                           : highlighted

@@ -121,15 +121,15 @@ export function CloudDatasourceSidebar({
 
   return (
     <aside
-      className="flex min-h-0 flex-shrink-0 flex-col border-r border-border-subtle"
+      className="flex min-h-0 flex-shrink-0 flex-col border-r border-border-subtle bg-surface"
       style={{ width: fixedTabGroupWidth(3) }}
       data-testid="cloud-datasource-group-tree"
     >
       <div
-        className="flex h-12 flex-shrink-0 items-center justify-between gap-2 border-b border-border-subtle pl-3 pr-2"
+        className="flex h-12 flex-shrink-0 items-center justify-between border-b border-border-subtle bg-surface px-3"
         data-testid="cloud-datasource-tree-header"
       >
-        <div className="flex min-w-0 items-center gap-1.5">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5">
           <nav
             aria-label={t('cloudSpace.title')}
             data-testid="cloud-space-breadcrumb"
@@ -155,73 +155,12 @@ export function CloudDatasourceSidebar({
           </nav>
           {statusBadge}
         </div>
-        <div className="flex flex-shrink-0 items-center gap-0.5">
-          <button
-            type="button"
-            className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[12px] font-medium text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
-            data-testid="cloud-datasource-add-group"
-            onClick={onAddGroup}
-          >
-            <FolderPlus className="h-3.5 w-3.5" />
-            {t('cloudDatasource.ds.addGroup')}
-          </button>
-          <GlassDropdownMenu
-            align="end"
-            contentClassName="w-44"
-            trigger={
-              <button
-                type="button"
-                className="inline-flex h-6 w-6 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
-                aria-label={t('data.actions.more')}
-                title={t('data.actions.more')}
-                data-testid="cloud-datasource-more"
-              >
-                {busy === 'refresh' ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <MoreVertical className="h-3.5 w-3.5" />
-                )}
-              </button>
-            }
-          >
-            <GlassMenuItem icon={<Settings2 className="h-3.5 w-3.5" />} onSelect={onOpenSettings}>
-              {t('cloudDatasource.actions.openSettings')}
-            </GlassMenuItem>
-            {live ? (
-              <GlassMenuItem
-                icon={<Unplug className="h-3.5 w-3.5" />}
-                disabled={busy !== null}
-                danger
-                onSelect={() => void run('disconnect', cloudDatasourceClient.disconnect)}
-              >
-                {t('cloudDatasource.actions.disconnect')}
-              </GlassMenuItem>
-            ) : (
-              <GlassMenuItem
-                icon={<PlugZap className="h-3.5 w-3.5" />}
-                disabled={busy !== null}
-                onSelect={() => void run('connect', cloudDatasourceClient.connect)}
-              >
-                {t('cloudDatasource.actions.connect')}
-              </GlassMenuItem>
-            )}
-            <GlassMenuSeparator />
-            <GlassMenuItem
-              icon={<RefreshCw className="h-3.5 w-3.5" />}
-              disabled={busy !== null || state.groups.length === 0}
-              onSelect={() => void run('refresh', () => cloudDatasourceClient.refreshTables())}
-            >
-              {t('cloudDatasource.actions.refresh')}
-            </GlassMenuItem>
-            <GlassMenuSeparator />
-            <GlassMenuItem icon={<ScrollText className="h-3.5 w-3.5" />} onSelect={onOpenLog}>
-              {t('cloudDatasource.actions.activityLog')}
-            </GlassMenuItem>
-          </GlassDropdownMenu>
-        </div>
       </div>
 
-      <div className={flatToolbarRowClass} data-testid="cloud-datasource-table-search-row">
+      <div
+        className={`${flatToolbarRowClass} bg-surface-muted/50`}
+        data-testid="cloud-datasource-table-search-row"
+      >
         <DataTableSearch
           value={searchQuery}
           onChange={onSearchChange}
@@ -229,30 +168,94 @@ export function CloudDatasourceSidebar({
           className="min-w-0 border-l-0"
           testId="cloud-datasource-table-search"
         />
+        <button
+          type="button"
+          className="inline-flex h-full flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-none border-l border-border-subtle px-2.5 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
+          data-testid="cloud-datasource-add-group"
+          onClick={onAddGroup}
+        >
+          <FolderPlus className="h-3.5 w-3.5" />
+          {t('cloudDatasource.ds.addGroup')}
+        </button>
+        <GlassDropdownMenu
+          align="end"
+          contentClassName="w-44"
+          trigger={
+            <button
+              type="button"
+              className="inline-flex h-full w-9 flex-shrink-0 items-center justify-center rounded-none border-l border-border-subtle text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
+              aria-label={t('data.actions.more')}
+              title={t('data.actions.more')}
+              data-testid="cloud-datasource-more"
+            >
+              {busy === 'refresh' ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <MoreVertical className="h-4 w-4" />
+              )}
+            </button>
+          }
+        >
+          <GlassMenuItem icon={<Settings2 className="h-3.5 w-3.5" />} onSelect={onOpenSettings}>
+            {t('cloudDatasource.actions.openSettings')}
+          </GlassMenuItem>
+          {live ? (
+            <GlassMenuItem
+              icon={<Unplug className="h-3.5 w-3.5" />}
+              disabled={busy !== null}
+              danger
+              onSelect={() => void run('disconnect', cloudDatasourceClient.disconnect)}
+            >
+              {t('cloudDatasource.actions.disconnect')}
+            </GlassMenuItem>
+          ) : (
+            <GlassMenuItem
+              icon={<PlugZap className="h-3.5 w-3.5" />}
+              disabled={busy !== null}
+              onSelect={() => void run('connect', cloudDatasourceClient.connect)}
+            >
+              {t('cloudDatasource.actions.connect')}
+            </GlassMenuItem>
+          )}
+          <GlassMenuSeparator />
+          <GlassMenuItem
+            icon={<RefreshCw className="h-3.5 w-3.5" />}
+            disabled={busy !== null || state.groups.length === 0}
+            onSelect={() => void run('refresh', () => cloudDatasourceClient.refreshTables())}
+          >
+            {t('cloudDatasource.actions.refresh')}
+          </GlassMenuItem>
+          <GlassMenuSeparator />
+          <GlassMenuItem icon={<ScrollText className="h-3.5 w-3.5" />} onSelect={onOpenLog}>
+            {t('cloudDatasource.actions.activityLog')}
+          </GlassMenuItem>
+        </GlassDropdownMenu>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-2">
+      <div className="min-h-0 flex-1 overflow-y-auto bg-surface pb-2">
         {state.groups.length === 0 && !hasSearchQuery ? (
-          <div className="px-2 py-6 text-[13px] text-text-muted">
+          <div className="px-3 py-6 text-[13px] text-text-muted">
             {t('cloudDatasource.ds.emptyGroups')}
           </div>
         ) : visibleGroups.length === 0 ? (
-          <div className="px-2 py-6 text-[13px] text-text-muted">
+          <div className="px-3 py-6 text-[13px] text-text-muted">
             {t('cloudDatasource.ds.noMatchingTables')}
           </div>
         ) : (
-          <div className="space-y-3">
+          <div>
             {visibleGroups.map(({ group, tables, count }) => {
               const open = hasSearchQuery || !collapsedGroups.has(group.id);
               const groupActive = selection.kind === 'group' && selection.groupId === group.id;
               return (
-                <section key={group.id} className="space-y-1">
+                <section key={group.id}>
                   <button
                     type="button"
                     onClick={() => onSelectGroup(group.id)}
                     className={cn(
-                      'flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-surface-hover',
-                      groupActive && 'bg-accent-muted ring-1 ring-inset ring-accent/15'
+                      'flex h-8 w-full items-center gap-2 rounded-none px-3 text-left transition-colors',
+                      groupActive
+                        ? 'bg-accent-muted shadow-[inset_2px_0_0_var(--color-accent)]'
+                        : 'hover:bg-surface-hover'
                     )}
                   >
                     <ChevronRight
@@ -266,19 +269,24 @@ export function CloudDatasourceSidebar({
                       }}
                     />
                     <Folder className="h-3.5 w-3.5 flex-shrink-0 text-accent-text" />
-                    <span className="min-w-0 flex-1 truncate text-[12px] font-semibold text-text-primary">
+                    <span
+                      className={cn(
+                        'min-w-0 flex-1 truncate text-[12px] font-semibold',
+                        groupActive ? 'text-accent-text' : 'text-text-primary'
+                      )}
+                    >
                       {group.sourceName}
                     </span>
                     {!hasSearchQuery && group.entriesStatus === 'pending' ? (
                       <Loader2 className="h-3.5 w-3.5 flex-shrink-0 animate-spin text-text-muted" />
                     ) : (
-                      <span className="flex-shrink-0 text-[11px] font-medium text-text-muted">
+                      <span className="flex-shrink-0 text-[11px] font-medium tabular-nums text-text-muted">
                         {t('cloudDatasource.ds.tableCount', { count })}
                       </span>
                     )}
                   </button>
                   {open && (
-                    <div className="ml-[21px] space-y-0.5 border-l border-border-subtle pl-2">
+                    <div>
                       {tables.map((table) => {
                         const tableActive =
                           selection.kind === 'table' &&
@@ -289,9 +297,9 @@ export function CloudDatasourceSidebar({
                             type="button"
                             key={`m-${table.reportName}`}
                             className={cn(
-                              'flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-[13px] font-medium transition-colors',
+                              'flex h-8 w-full items-center gap-2 rounded-none pl-8 pr-3 text-left text-[13px] font-medium transition-colors',
                               tableActive
-                                ? 'bg-accent-muted text-accent-text ring-1 ring-inset ring-accent/15'
+                                ? 'bg-accent-muted text-accent-text shadow-[inset_2px_0_0_var(--color-accent)]'
                                 : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
                             )}
                             onClick={() => onSelectTable(group.id, table.reportName)}

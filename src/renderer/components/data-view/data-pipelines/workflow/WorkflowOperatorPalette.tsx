@@ -22,7 +22,7 @@ export function WorkflowOperatorPalette({
 
   return (
     <aside className="flex min-h-0 flex-col overflow-hidden border-r border-border-subtle bg-surface">
-      <label className="flex h-10 flex-shrink-0 items-center gap-2 border-b border-border-subtle bg-surface px-3">
+      <label className="flex h-9 flex-shrink-0 items-center gap-2 border-b border-border-subtle bg-surface-muted/50 px-3">
         <Search className="h-3.5 w-3.5 flex-shrink-0 text-text-muted" aria-hidden />
         <input
           value={query}

@@ -167,7 +167,7 @@ export function FolderMergeTable({
         </div>
         <table className="w-full border-collapse text-left text-[12.5px]">
           <thead>
-            <tr className="h-8 border-b border-border-subtle text-text-muted">
+            <tr className="h-9 border-b border-border-subtle text-text-muted">
               <th className="px-3 font-medium">{tr('folder.colFile')}</th>
               <th className="px-2 font-medium">{tr('folder.colSheet')}</th>
               <th className="w-16 px-2 text-right font-medium">{tr('folder.colRows')}</th>

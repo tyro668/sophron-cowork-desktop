@@ -14,10 +14,10 @@ export const selectTriggerClass =
   'disabled:cursor-not-allowed disabled:opacity-50 data-[placeholder]:text-text-muted [&>span]:truncate';
 
 export const selectContentClass =
-  'z-[10000] max-h-80 min-w-[8rem] overflow-hidden rounded-lg border border-border-muted bg-surface text-text-primary shadow-elevated';
+  'z-[10000] max-h-80 min-w-[8rem] overflow-hidden rounded-none border border-border bg-surface text-text-primary shadow-elevated';
 
 export const selectItemClass =
-  'relative flex cursor-pointer select-none items-center rounded-md py-1.5 pl-2.5 pr-7 text-ui-body text-text-primary outline-none transition-colors ' +
+  'relative flex cursor-pointer select-none items-center rounded-none py-1.5 pl-3 pr-7 text-ui-body text-text-primary outline-none transition-colors ' +
   'data-[highlighted]:bg-surface-hover data-[state=checked]:bg-accent-muted data-[state=checked]:font-medium data-[state=checked]:text-accent data-[disabled]:pointer-events-none data-[disabled]:opacity-50';
 
 export const Select = SelectPrimitive.Root;
@@ -53,7 +53,7 @@ export const SelectContent = React.forwardRef<
       )}
       {...rest}
     >
-      <SelectPrimitive.Viewport className="space-y-0.5 p-1">{children}</SelectPrimitive.Viewport>
+      <SelectPrimitive.Viewport className="p-0">{children}</SelectPrimitive.Viewport>
     </SelectPrimitive.Content>
   </SelectPrimitive.Portal>
 ));

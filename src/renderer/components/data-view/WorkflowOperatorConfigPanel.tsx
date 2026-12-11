@@ -7,7 +7,6 @@ import type { DataColumnTypeInfo } from '../../../shared/data-field-types';
 import { OperatorFormWrapper } from '../workflow-forms/OperatorFormWrapper';
 import { JflowEditor } from '../JflowEditor';
 import type { JflowColumn, JflowStepContext } from '../../../shared/jflow';
-import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
 
 interface WorkflowOperatorConfigPanelProps {
@@ -128,54 +127,60 @@ export function WorkflowOperatorConfigPanel({
 
   return (
     <>
-      <div className="operator-ui flex h-full min-h-0 min-w-0 flex-col overflow-hidden px-2 py-2">
-        <div className="flex h-8 shrink-0 items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2">
+      <div className="operator-ui flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-surface">
+        {/* 扁平贴边子工具栏：与数据工作台次级工具条保持一致的轻底色与分组细线 */}
+        <div
+          data-testid="operator-dsl-toolbar"
+          className="flex h-9 shrink-0 items-stretch justify-between border-b border-border-subtle bg-surface-muted/50"
+        >
+          <div className="flex min-w-0 items-center gap-2 px-3">
             {operatorDslStatus && (
-              <span className="inline-flex h-6 min-w-0 items-center rounded-full border border-success/20 bg-success/5 px-2 text-[11px] text-success">
-                <CheckCircle2 className="mr-1 h-3 w-3 flex-shrink-0" />
+              <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-medium text-success">
+                <CheckCircle2 className="h-3.5 w-3.5 flex-shrink-0" />
                 <span className="truncate">{operatorDslStatus}</span>
               </span>
             )}
             {hasErrors && !isEditingOperatorDsl && (
-              <span className="inline-flex h-6 min-w-0 items-center rounded-full border border-error/20 bg-error/5 px-2 text-[11px] text-error">
-                <AlertCircle className="mr-1 h-3 w-3 flex-shrink-0" />
+              <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-medium text-error">
+                <AlertCircle className="h-3.5 w-3.5 flex-shrink-0" />
                 <span>{t('data.workflow.syntaxInvalid')}</span>
               </span>
             )}
           </div>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={copyDsl}
-              className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-border-muted/70 bg-surface px-2.5 text-[11px] font-medium text-text-secondary transition-colors hover:border-accent/30 hover:bg-accent-muted hover:text-accent"
-            >
-              <Copy className="h-3.5 w-3.5" />
-              {t('data.workflow.copyDsl', 'Copy DSL')}
-            </button>
-            <button
-              type="button"
-              onClick={onFormatDsl}
-              className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-border-muted/70 bg-surface px-2.5 text-[11px] font-medium text-text-secondary transition-colors hover:border-accent/30 hover:bg-accent-muted hover:text-accent"
-            >
-              <Code2 className="h-3.5 w-3.5" />
-              {t('data.workflow.formatDsl', 'Format')}
-            </button>
-            <button
-              type="button"
-              onClick={onStartDslEdit}
-              className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-border-muted/70 bg-surface px-2.5 text-[11px] font-medium text-text-secondary transition-colors hover:border-accent/30 hover:bg-accent-muted hover:text-accent"
-            >
-              <Maximize2 className="h-3.5 w-3.5" />
-              {t('common.expand', 'Expand')}
-            </button>
+          <div className="flex shrink-0 items-stretch">
+            <div className="flex items-stretch border-l border-border-subtle">
+              <button
+                type="button"
+                onClick={copyDsl}
+                className="inline-flex h-full items-center gap-1.5 rounded-none px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
+              >
+                <Copy className="h-3.5 w-3.5" />
+                {t('data.workflow.copyDsl', 'Copy DSL')}
+              </button>
+              <button
+                type="button"
+                onClick={onFormatDsl}
+                className="inline-flex h-full items-center gap-1.5 rounded-none px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
+              >
+                <Code2 className="h-3.5 w-3.5" />
+                {t('data.workflow.formatDsl', 'Format')}
+              </button>
+              <button
+                type="button"
+                onClick={onStartDslEdit}
+                className="inline-flex h-full items-center gap-1.5 rounded-none px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
+              >
+                <Maximize2 className="h-3.5 w-3.5" />
+                {t('common.expand', 'Expand')}
+              </button>
+            </div>
             {isEditingOperatorDsl && (
-              <>
+              <div className="flex items-stretch border-l border-border-subtle">
                 <button
                   type="button"
                   onClick={onCancelDslEdit}
                   disabled={isRunningOperatorDsl}
-                  className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-border-muted/70 bg-surface px-2.5 text-[11px] font-medium text-text-secondary transition-colors hover:border-accent/30 hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-55"
+                  className="inline-flex h-full items-center rounded-none px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   {t('common.cancel', 'Cancel')}
                 </button>
@@ -183,16 +188,16 @@ export function WorkflowOperatorConfigPanel({
                   type="button"
                   onClick={onApplyDsl}
                   disabled={isRunningOperatorDsl}
-                  className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-accent px-2.5 text-[11px] font-medium text-accent-foreground transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-55"
+                  className="inline-flex h-full items-center gap-1.5 rounded-none border-l border-border-subtle bg-accent px-3.5 text-xs font-semibold text-accent-foreground transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   {t('data.workflow.applyOperatorDsl', 'Apply')}
                 </button>
-              </>
+              </div>
             )}
           </div>
         </div>
-        <div className="mt-1 min-h-0 flex-1 overflow-hidden rounded-md border border-border-subtle bg-surface">
+        <div className="min-h-0 flex-1 overflow-hidden bg-surface">
           <JflowEditor
             value={operatorDsl}
             step={{ ...stepContext, expectedType: node.type, columns: stepColumns }}
@@ -201,12 +206,12 @@ export function WorkflowOperatorConfigPanel({
           />
         </div>
         {visibleDiagnostics.length > 0 && isEditingOperatorDsl && (
-          <div className="mt-2 max-h-24 overflow-y-auto rounded-lg border border-error/20 bg-error/10 px-3 py-2 text-xs font-medium text-error">
-            <div className="mb-1 flex items-center gap-2">
+          <div className="max-h-24 shrink-0 overflow-y-auto border-t border-error/25 bg-error/10 px-3 py-2 text-xs font-medium text-error">
+            <div className="mb-1 flex items-center gap-1.5">
               <AlertCircle className="h-3.5 w-3.5 flex-shrink-0" />
               <span>{t('data.workflow.syntaxInvalid')}</span>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-0.5 pl-5 font-normal">
               {visibleDiagnostics.map((diagnostic, index) => (
                 <div key={`${diagnostic.code ?? diagnostic.message}-${index}`}>
                   {formatEditorDiagnostic(diagnostic)}
@@ -279,55 +284,74 @@ function WorkflowOperatorDslDialog({
       closeOnEscape={false}
       ariaLabel={t('data.workflow.dslEditor')}
       overlayClassName="operator-ui bg-black/15 px-4 py-6 dark:bg-black/50"
-      className="h-[42rem] w-[72rem] max-w-[calc(100vw-2rem)] gap-0 overflow-hidden rounded-xl p-0 shadow-card"
+      className="h-[42rem] w-[72rem] max-w-[calc(100vw-2rem)] gap-0 overflow-hidden rounded-none border-border bg-surface p-0 shadow-elevated"
     >
-      <div className="glass-panel-header flex h-12 flex-shrink-0 items-center justify-between gap-3 px-4">
-        <div className="min-w-0">
-          <div className="text-[14px] font-semibold text-text-primary">
+      <div className="flex h-12 flex-shrink-0 items-stretch justify-between border-b border-border-subtle bg-surface">
+        <div className="flex min-w-0 items-center gap-2.5 px-4">
+          <span className="text-[14px] font-semibold text-text-primary">
             {t('data.workflow.dslEditor')}
-          </div>
-          <div className="truncate text-[11px] text-text-muted">{nodeLabel}</div>
-        </div>
-        <div className="flex items-center gap-1.5">
+          </span>
+          <span className="truncate text-xs text-text-muted">{nodeLabel}</span>
           {operatorDslStatus && (
-            <div className="flex h-6 min-w-0 items-center rounded-full border border-success/20 bg-success/5 px-2 text-[11px] text-success">
-              <CheckCircle2 className="mr-1 h-3 w-3 flex-shrink-0" />
+            <span className="inline-flex min-w-0 items-center gap-1 text-xs font-medium text-success">
+              <CheckCircle2 className="h-3.5 w-3.5 flex-shrink-0" />
               <span className="truncate">{operatorDslStatus}</span>
-            </div>
+            </span>
           )}
-          <Button variant="secondary" size="sm" onClick={onCopy} className="text-[11px]">
-            <Copy className="h-3.5 w-3.5" />
-            {t('data.workflow.copyDsl', 'Copy DSL')}
-          </Button>
-          <Button variant="secondary" size="sm" onClick={onFormat} className="text-[11px]">
-            <Code2 className="h-3.5 w-3.5" />
-            {t('data.workflow.formatDsl', 'Format')}
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={onClose}
-            disabled={isRunningOperatorDsl}
-            className="text-[11px]"
-          >
-            <X className="h-3.5 w-3.5" />
-            {t('common.cancel', 'Cancel')}
-          </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={onApply}
-            disabled={isRunningOperatorDsl}
-            className="text-[11px]"
-          >
-            <CheckCircle2 className="h-3.5 w-3.5" />
-            {t('data.workflow.applyOperatorDsl', 'Apply')}
-          </Button>
+        </div>
+        <div className="flex shrink-0 items-stretch">
+          <div className="flex items-stretch border-l border-border-subtle">
+            <button
+              type="button"
+              onClick={onCopy}
+              className="inline-flex h-full items-center gap-1.5 rounded-none px-3.5 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
+            >
+              <Copy className="h-3.5 w-3.5" />
+              {t('data.workflow.copyDsl', 'Copy DSL')}
+            </button>
+            <button
+              type="button"
+              onClick={onFormat}
+              className="inline-flex h-full items-center gap-1.5 rounded-none px-3.5 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
+            >
+              <Code2 className="h-3.5 w-3.5" />
+              {t('data.workflow.formatDsl', 'Format')}
+            </button>
+          </div>
+          <div className="flex items-stretch border-l border-border-subtle">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={isRunningOperatorDsl}
+              className="inline-flex h-full items-center rounded-none px-3.5 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              {t('common.cancel', 'Cancel')}
+            </button>
+            <button
+              type="button"
+              onClick={onApply}
+              disabled={isRunningOperatorDsl}
+              className="inline-flex h-full items-center gap-1.5 rounded-none border-l border-border-subtle bg-accent px-4 text-xs font-semibold text-accent-foreground transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              {t('data.workflow.applyOperatorDsl', 'Apply')}
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={isRunningOperatorDsl}
+              aria-label={t('common.close')}
+              title={t('common.close')}
+              className="inline-flex h-full w-12 items-center justify-center rounded-none border-l border-border-subtle text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-2 p-3">
-        <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-border-subtle bg-surface">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-surface">
+        <div className="min-h-0 flex-1 overflow-hidden">
           <JflowEditor
             value={operatorDsl}
             step={{ ...stepContext, expectedType: operatorType, columns: stepColumns }}
@@ -336,12 +360,12 @@ function WorkflowOperatorDslDialog({
           />
         </div>
         {visibleDiagnostics.length > 0 && (
-          <div className="max-h-24 overflow-y-auto rounded-lg border border-error/20 bg-error/10 px-3 py-2 text-xs font-medium text-error">
-            <div className="mb-1 flex items-center gap-2">
+          <div className="max-h-24 shrink-0 overflow-y-auto border-t border-error/25 bg-error/10 px-4 py-2 text-xs font-medium text-error">
+            <div className="mb-1 flex items-center gap-1.5">
               <AlertCircle className="h-3.5 w-3.5 flex-shrink-0" />
               <span>{t('data.workflow.syntaxInvalid')}</span>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-0.5 pl-5 font-normal">
               {visibleDiagnostics.map((diagnostic, index) => (
                 <div key={`${diagnostic.code ?? diagnostic.message}-${index}`}>
                   {formatEditorDiagnostic(diagnostic)}

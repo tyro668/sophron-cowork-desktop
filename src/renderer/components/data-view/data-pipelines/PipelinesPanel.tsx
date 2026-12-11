@@ -411,7 +411,7 @@ function PipelinesTable({
     <div className="min-w-full overflow-x-auto">
       <table className="data-list-table w-full table-fixed border-collapse text-left">
         <thead>
-          <tr className="h-10 border-b border-border-muted bg-[var(--data-grid-header-surface)] text-xs font-medium text-text-muted">
+          <tr className="h-9 border-b border-border-muted bg-[var(--data-grid-header-surface)] text-xs font-medium text-text-muted">
             <th className="w-[36%] whitespace-nowrap px-2">{t('data.columns.pipelineName')}</th>
             <th className="w-[8%] whitespace-nowrap px-2">{t('data.pipelineList.nodes')}</th>
             <th className="w-[18%] whitespace-nowrap px-2">{t('data.pipelineList.lastRun')}</th>

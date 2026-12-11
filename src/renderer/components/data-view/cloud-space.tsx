@@ -276,47 +276,51 @@ export function CloudSpacePanel({
     >
       {activeArea === null ? (
         <div
-          className="min-h-0 flex-1 overflow-auto bg-background p-3"
+          className="min-h-0 flex-1 overflow-auto bg-surface"
           data-testid="cloud-space-root-list"
         >
-          <div className="flex flex-col gap-3">
+          <div className="divide-y divide-border-subtle border-b border-border-subtle">
             <div
               role="button"
               tabIndex={0}
               data-testid="cloud-space-entry-analysis-space"
               onClick={() => setActiveArea('analysis_space')}
               onKeyDown={onEntryKeyDown('analysis_space')}
-              className="group cursor-pointer overflow-hidden rounded-[6px] border border-border-subtle bg-surface transition-colors hover:border-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+              className="group cursor-pointer bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40"
             >
-              <div className="flex h-11 items-center justify-between gap-2 border-b border-border-subtle bg-surface-muted px-3.5">
-                <div className="flex min-w-0 items-center gap-2">
+              <div className="flex h-9 items-stretch justify-between border-b border-border-subtle bg-surface-muted/50 transition-colors group-hover:bg-accent-muted/40">
+                <div className="flex min-w-0 items-center gap-2 px-3.5">
                   <Database className="h-4 w-4 flex-shrink-0 text-accent-text" />
                   <span className="truncate text-[13px] font-semibold text-text-primary">
                     {t('analysisSpace.title')}
                   </span>
                 </div>
-                <div className="flex flex-shrink-0 items-center gap-2">
-                  {analysis.serverUnavailable ? (
-                    <Badge tone="error" data-testid="analysis-space-mode-badge">
-                      {t('analysisSpace.serverUnavailableBadge')}
-                    </Badge>
-                  ) : analysis.isConnected ? (
-                    <Badge
-                      tone={analysis.usesStoredConnection ? 'accent' : 'success'}
-                      data-testid="analysis-space-mode-badge"
-                    >
-                      {t(
-                        analysis.usesStoredConnection
-                          ? 'analysisSpace.apiModeBadge'
-                          : 'analysisSpace.accountModeBadge'
-                      )}
-                    </Badge>
-                  ) : (
-                    <Badge tone="default" data-testid="analysis-space-mode-badge">
-                      {t('analysisSpace.notConnected')}
-                    </Badge>
-                  )}
-                  <ChevronRight className="h-4 w-4 text-text-muted transition-colors group-hover:text-accent" />
+                <div className="flex flex-shrink-0 items-stretch">
+                  <div className="flex items-center px-3">
+                    {analysis.serverUnavailable ? (
+                      <Badge tone="error" data-testid="analysis-space-mode-badge">
+                        {t('analysisSpace.serverUnavailableBadge')}
+                      </Badge>
+                    ) : analysis.isConnected ? (
+                      <Badge
+                        tone={analysis.usesStoredConnection ? 'accent' : 'success'}
+                        data-testid="analysis-space-mode-badge"
+                      >
+                        {t(
+                          analysis.usesStoredConnection
+                            ? 'analysisSpace.apiModeBadge'
+                            : 'analysisSpace.accountModeBadge'
+                        )}
+                      </Badge>
+                    ) : (
+                      <Badge tone="default" data-testid="analysis-space-mode-badge">
+                        {t('analysisSpace.notConnected')}
+                      </Badge>
+                    )}
+                  </div>
+                  <span className="inline-flex h-full w-9 items-center justify-center border-l border-border-subtle text-text-muted transition-colors group-hover:bg-accent-muted group-hover:text-accent">
+                    <ChevronRight className="h-4 w-4" />
+                  </span>
                 </div>
               </div>
               <div className="ui-form-flush">
@@ -355,26 +359,30 @@ export function CloudSpacePanel({
               data-testid="cloud-space-entry-cloud-datasource"
               onClick={() => setActiveArea('cloud_datasource')}
               onKeyDown={onEntryKeyDown('cloud_datasource')}
-              className="group cursor-pointer overflow-hidden rounded-[6px] border border-border-subtle bg-surface transition-colors hover:border-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+              className="group cursor-pointer bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40"
             >
-              <div className="flex h-11 items-center justify-between gap-2 border-b border-border-subtle bg-surface-muted px-3.5">
-                <div className="flex min-w-0 items-center gap-2">
+              <div className="flex h-9 items-stretch justify-between border-b border-border-subtle bg-surface-muted/50 transition-colors group-hover:bg-accent-muted/40">
+                <div className="flex min-w-0 items-center gap-2 px-3.5">
                   <Link2 className="h-4 w-4 flex-shrink-0 text-accent-text" />
                   <span className="truncate text-[13px] font-semibold text-text-primary">
                     {t('cloudDatasource.title')}
                   </span>
                 </div>
-                <div className="flex flex-shrink-0 items-center gap-2">
-                  {dsState ? (
-                    dsState.configured ? (
-                      datasourceStatusBadge
-                    ) : (
-                      <Badge tone="default" data-testid="cloud-datasource-status">
-                        {t('cloudDatasource.status.idle')}
-                      </Badge>
-                    )
-                  ) : null}
-                  <ChevronRight className="h-4 w-4 text-text-muted transition-colors group-hover:text-accent" />
+                <div className="flex flex-shrink-0 items-stretch">
+                  <div className="flex items-center px-3">
+                    {dsState ? (
+                      dsState.configured ? (
+                        datasourceStatusBadge
+                      ) : (
+                        <Badge tone="default" data-testid="cloud-datasource-status">
+                          {t('cloudDatasource.status.idle')}
+                        </Badge>
+                      )
+                    ) : null}
+                  </div>
+                  <span className="inline-flex h-full w-9 items-center justify-center border-l border-border-subtle text-text-muted transition-colors group-hover:bg-accent-muted group-hover:text-accent">
+                    <ChevronRight className="h-4 w-4" />
+                  </span>
                 </div>
               </div>
               <div className="ui-form-flush">

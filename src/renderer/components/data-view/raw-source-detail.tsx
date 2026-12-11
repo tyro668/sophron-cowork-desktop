@@ -216,8 +216,8 @@ export function RawSourceDetail({
   const label = 'ui-form-label items-center';
   const cellText = 'flex min-w-0 flex-1 items-center gap-2 px-2.5 text-[12.5px] text-text-primary';
   const th =
-    'h-8 border-b border-r border-border-subtle px-2.5 text-left text-[12px] font-medium text-text-muted';
-  const td = 'h-[35px] border-b border-r border-border-subtle px-2.5';
+    'h-9 border-b border-r border-border-subtle px-2.5 text-left text-[12px] font-medium text-text-muted';
+  const td = 'h-9 border-b border-r border-border-subtle px-2.5';
 
   return (
     <div className="flex h-full min-h-0 flex-col" data-testid="raw-source-detail">
@@ -630,11 +630,11 @@ function TitleTableSwitcher({
       </button>
       {open && (
         <div
-          className="absolute left-0 top-full z-40 mt-1 w-[300px] overflow-hidden rounded-lg border border-border-subtle bg-surface shadow-elevated"
+          className="absolute left-0 top-full z-40 mt-1 w-[300px] overflow-hidden rounded-none border border-border bg-surface shadow-elevated"
           data-testid="raw-source-switcher"
         >
           {tables.length >= SWITCHER_SEARCH_MIN && (
-            <div className="flex h-9 items-center gap-2 border-b border-border-subtle px-3">
+            <div className="flex h-9 items-center gap-2 border-b border-border-subtle bg-surface-muted/40 px-3">
               <Search className="h-3.5 w-3.5 text-text-muted" />
               <input
                 autoFocus
@@ -648,7 +648,7 @@ function TitleTableSwitcher({
               />
             </div>
           )}
-          <div className="max-h-72 overflow-auto py-1" role="listbox">
+          <div className="max-h-72 overflow-auto p-0" role="listbox">
             {shown.map((table) => {
               const active = table.id === current.id;
               return (

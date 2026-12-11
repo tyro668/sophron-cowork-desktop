@@ -177,7 +177,7 @@ export function RawTableVersionHistoryPanel<V extends HistoryVersionLike>({
     ? 'grid-cols-[100px_90px_100px_110px_minmax(0,1fr)_92px_40px]'
     : 'grid-cols-[120px_100px_120px_minmax(0,1fr)_92px_40px]';
   const th =
-    'flex h-8 items-center border-b border-l border-border-subtle bg-surface-muted px-2.5 text-[11.5px] font-medium text-text-muted first:border-l-0';
+    'flex h-9 items-center border-b border-l border-border-subtle bg-surface-muted px-2.5 text-[11.5px] font-medium text-text-muted first:border-l-0';
   const td =
     'flex min-h-9 min-w-0 items-center border-b border-l border-border-subtle first:border-l-0';
   const body =

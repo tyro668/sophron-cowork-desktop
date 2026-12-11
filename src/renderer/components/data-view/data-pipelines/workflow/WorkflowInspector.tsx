@@ -552,6 +552,7 @@ export function WorkflowInspector({
           forceMount
           className={`min-h-0 flex-1 overflow-hidden ${
             resolvedTab === 'data' ||
+            resolvedTab === 'logs' ||
             ((resolvedTab === 'config' || resolvedTab === 'dsl') &&
               (usesOperatorDsl || node.type === 'output' || node.type === 'input'))
               ? 'p-0'

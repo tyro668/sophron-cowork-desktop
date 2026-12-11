@@ -120,7 +120,7 @@ export function SheetConfigurator(props: {
             <col className="w-[92px]" />
           </colgroup>
           <thead>
-            <tr className="h-8 border-b border-border-subtle bg-surface-muted text-[12px] text-text-secondary">
+            <tr className="h-9 border-b border-border-subtle bg-surface-muted text-[12px] text-text-secondary">
               <th className="border-r border-border-subtle text-center">
                 {multi ? (
                   <input

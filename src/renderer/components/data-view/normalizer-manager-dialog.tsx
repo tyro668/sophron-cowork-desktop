@@ -82,7 +82,7 @@ export function NormalizerManagerDialog({ open, onClose }: { open: boolean; onCl
         <div className="max-h-[60vh] overflow-auto">
           <table className="w-full table-fixed border-collapse text-left text-[12.5px]">
             <thead>
-              <tr className="h-8 border-b border-border-subtle bg-[var(--data-grid-header-surface)] text-text-muted">
+              <tr className="h-9 border-b border-border-subtle bg-[var(--data-grid-header-surface)] text-text-muted">
                 <th className="px-4 font-medium">{tr('colName')}</th>
                 <th className="w-[38%] px-2 font-medium">{tr('colUsedBy')}</th>
                 <th className="w-[130px] px-2 font-medium">{tr('colUpdated')}</th>

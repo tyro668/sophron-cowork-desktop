@@ -5,19 +5,20 @@ const W = 'src/renderer/components/data-view/data-pipelines/workflow/';
 const read = (p: string) => readFileSync(p, 'utf8');
 
 describe('pipeline editor layout', () => {
-  it('header: back cell = palette width 232px; 保存并运行 is an accent text cell; running state', () => {
+  it('header: back cell = palette width 232px; 保存并运行 is a solid flat accent cell; canvas tools moved to canvas bar', () => {
     const editor = read(W + 'PipelineEditor.tsx');
     const header = read(W + 'PipelineHeader.tsx');
     expect(editor).toContain('grid-cols-[232px_minmax(0,1fr)]');
     expect(header).toContain('w-[232px]');
-    expect(header).not.toMatch(/variant="primary"\s+onClick=\{onSaveAndRun\}/);
-    expect(header).toContain('text-accent shadow-none hover:bg-accent-muted/60');
+    expect(header).toContain('bg-accent px-4 text-xs font-semibold text-accent-foreground');
     expect(header).toContain("t('data.workflow.runningShort')");
+    expect(header).not.toContain("t('data.workflow.undo')");
+    expect(header).not.toContain("t('data.workflow.tidyLayout')");
   });
-  it('canvas toolbar: 40px flush row with zoom/fit/minimap icon cells; no floating Controls', () => {
+  it('canvas toolbar: 36px subtle-surface flush row with grouped icon controls; no floating Controls', () => {
     const s = read(W + 'WorkflowCanvas.tsx');
-    expect(s).toContain('flex h-10 shrink-0 items-stretch border-b');
-    for (const k of ['zoomOut', 'zoomIn', 'fitView', 'toggleMinimap'])
+    expect(s).toContain('flex h-9 shrink-0 items-stretch border-b border-border-subtle bg-surface-muted/50');
+    for (const k of ['undo', 'redo', 'tidyLayout', 'zoomOut', 'zoomIn', 'fitView', 'toggleMinimap'])
       expect(s).toContain(`t('data.workflow.${k}')`);
     expect(s).not.toContain('<Controls');
     const css = read('src/renderer/styles/globals.css');

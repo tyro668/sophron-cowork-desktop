@@ -67,7 +67,7 @@ export function RebuildConfirmDialog({
         </div>
         <table className="w-full border-collapse text-left text-[12.5px]">
           <thead>
-            <tr className="h-8 border-y border-border-subtle bg-[var(--data-grid-header-surface)] text-text-muted">
+            <tr className="h-9 border-y border-border-subtle bg-[var(--data-grid-header-surface)] text-text-muted">
               <th className="px-5 font-medium">{tr('colTable')}</th>
               <th className="w-16 px-2 text-right font-medium">{tr('colRows')}</th>
               <th className="px-2 font-medium">{tr('colRefs')}</th>

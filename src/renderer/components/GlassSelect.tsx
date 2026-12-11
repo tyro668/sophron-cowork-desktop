@@ -158,12 +158,12 @@ export function GlassSelect({
           )}
           <Select.Viewport
             className={cn(
-              'space-y-0.5 p-1',
+              'p-0',
               (searchable || footer) && 'min-h-0 flex-1 overflow-y-auto'
             )}
           >
             {searchable && visibleOptions.length === 0 && (
-              <div className="px-2.5 py-3 text-center text-[12px] text-text-muted">
+              <div className="px-3 py-3 text-center text-[12px] text-text-muted">
                 {searchEmptyText}
               </div>
             )}
@@ -188,7 +188,7 @@ export function GlassSelect({
                       {option.hint}
                     </span>
                   ) : null}
-                  <Select.ItemIndicator className="absolute right-2 flex items-center text-accent">
+                  <Select.ItemIndicator className="absolute right-2.5 flex items-center text-accent">
                     <Check className="h-3.5 w-3.5" />
                   </Select.ItemIndicator>
                 </Select.Item>
@@ -196,10 +196,10 @@ export function GlassSelect({
               if (!section.key) return items;
               return (
                 <Select.Group key={`group:${section.key}`} data-testid="glass-select-group">
-                  <Select.Label className="flex items-center gap-1.5 px-2 pb-0.5 pt-1.5 text-[11.5px] font-medium text-text-secondary">
+                  <Select.Label className="flex items-center gap-1.5 border-y border-border-subtle bg-surface-muted/40 px-3 py-1 text-[11.5px] font-medium text-text-secondary first:border-t-0">
                     <span className="truncate">{section.label}</span>
                     {section.meta ? (
-                      <span className="rounded bg-surface-hover px-1 text-[10.5px] text-text-muted">
+                      <span className="bg-surface-hover px-1 text-[10.5px] text-text-muted">
                         {section.meta}
                       </span>
                     ) : null}

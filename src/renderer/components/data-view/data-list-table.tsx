@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 /** Shared header chrome for page-variant data list tables (原始表 / 结果表). */
 export const DATA_LIST_HEADER_ROW_CLASS =
-  'h-10 border-b border-border-muted bg-[var(--data-grid-header-surface)] text-xs font-medium text-text-muted';
+  'h-9 border-b border-border-muted bg-[var(--data-grid-header-surface)] text-xs font-medium text-text-muted';
 
 /** Shared data-row chrome for page-variant lists: solid rules, result-table typography. */
 export const DATA_LIST_PAGE_ROW_CLASS =

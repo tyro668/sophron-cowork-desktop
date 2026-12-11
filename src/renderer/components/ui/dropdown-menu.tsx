@@ -8,11 +8,11 @@ import { cn } from './cn';
  * Radix parts with richer item content. Solid surfaces, no blur.
  */
 export const menuContentClass =
-  'z-[10000] min-w-[10rem] overflow-hidden rounded-lg border border-border-muted bg-surface p-1 text-text-primary shadow-elevated';
+  'z-[10000] min-w-[10rem] overflow-hidden rounded-none border border-border bg-surface p-0 text-text-primary shadow-elevated';
 
 export function menuItemClass(options?: { danger?: boolean }): string {
   return cn(
-    'relative flex cursor-default select-none items-center rounded-md px-2.5 py-1.5 text-ui-body outline-none transition-colors',
+    'relative flex cursor-default select-none items-center rounded-none px-3 py-1.5 text-ui-body outline-none transition-colors',
     'data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
     options?.danger
       ? 'text-error data-[highlighted]:bg-error/10 data-[highlighted]:text-error'
@@ -63,7 +63,7 @@ export const DropdownMenuSeparator = React.forwardRef<
 >(({ className, ...rest }, ref) => (
   <DropdownMenuPrimitive.Separator
     ref={ref}
-    className={cn('-mx-1 my-1 h-px bg-border-subtle', className)}
+    className={cn('my-0 h-px bg-border-subtle', className)}
     {...rest}
   />
 ));
@@ -75,7 +75,7 @@ export const DropdownMenuLabel = React.forwardRef<
 >(({ className, ...rest }, ref) => (
   <DropdownMenuPrimitive.Label
     ref={ref}
-    className={cn('px-2 py-1.5 text-xs text-text-muted', className)}
+    className={cn('px-3 py-1.5 text-xs text-text-muted', className)}
     {...rest}
   />
 ));

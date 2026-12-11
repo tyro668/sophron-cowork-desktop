@@ -88,8 +88,8 @@
 - **边到边无卡片**：容器挂 `.ui-config-flush`（公共类 `configFlushBodyClass`），内部 `.ui-group` 自动去掉外边距、圆角、左右边框与阴影，改为全宽 `1px` 底部分隔线衔接。
 - **右侧防贴边留白**：`.ui-config-flush` 下的表单行与分组标题保留 `padding-right: 10px`，防止下拉箭头、开关、右侧操作单元紧贴窗边。
 - **统一表单行栅格**：
-  - 分组标题行 `.ui-group-title`：高 `30px`、`bg-surface-muted` 底、`12px` 半粗文字、底部 `1px` 分隔线。
-  - 表单行 `.ui-form-row`：两列网格 `104px minmax(0, 1fr)`（宽标签场景 `.ui-form-row-wide` 为 `200px`），贴边模式下最小行高 `36px`，标签列 `bg-surface-muted` + 右侧 `1px` 竖线。
+  - 分组标题行 `.ui-group-title`：高 `36px`、`bg-surface-muted` 底、`12px` 半粗文字、底部 `1px` 分隔线（与配置属性行、搜索栏及表头同高对齐）。
+  - 表单行 `.ui-form-row`：两列网格 `104px minmax(0, 1fr)`（宽标签场景 `.ui-form-row-wide` 为 `200px`），统一最小行高 `36px`，标签列 `bg-surface-muted` + 右侧 `1px` 竖线。
 - **值控件填满单元**：`.ui-form-flush` 中的输入框、下拉框（`button[role="combobox"]`）、日期选择器、`.ui-flush-control` 及内嵌提示词框（`.ui-composer-flush`）横向占满整个值单元格——去掉自身边框、圆角和阴影，悬停呈现 `bg-surface-hover`。只有一行明确存在多个语义单元（如「时间 + 添加时间」、数值 + 单位、行内操作按钮）时才拆分单元格。
 - **克制的强调操作单元 `.ui-accent-cell`**：在编辑器顶栏与表单内部，用贴边文字单元（accent 文字 + 图标、透明底、悬停 `accent-muted/60`）承载「立即运行」「重新运行」「+ 添加…」「更改数据源」等操作，不使用高饱和整块实心按钮。
 - **危险区平铺**：编辑器内的删除/危险操作区采用常规贴边分组 + 红色文字操作单元 + 影响范围说明，不使用红框警告卡片（`.ui-group-danger` 仅用于内缩卡片场景）。
@@ -106,7 +106,7 @@
 数据加工算子表单统一使用 `workflow-forms/shared/FormGrid.tsx` + `form-grid.css`：
 
 - **贴边容器**：`.opg-frame` 紧贴配置面板边缘（`margin: 0; border: 0; border-bottom: 1px solid var(--color-border-subtle); border-radius: 0;`）。
-- **单 Grid 竖线对齐**：每个算子表单共享同一套 `grid-template-columns`，标签列（`104px`、`surface-muted`）、表头（`30px`）、数据行（`36px`）、添加行（`34px`）、提示/警告/错误条（`30px`）通过列合并共享纵向 `1px` 分隔线。
+- **单 Grid 竖线对齐**：每个算子表单共享同一套 `grid-template-columns`，标签列（`104px`、`surface-muted`）、表头（`36px`）、数据行（`36px`）、添加行（`34px`）、提示/警告/错误条（`30px`）通过列合并共享纵向 `1px` 分隔线。
 - **无框嵌入控件**：单元格加 `.ctl` 类，内部输入/下拉去除边框圆角填满单元格；聚焦时以 `inset 0 0 0 1px var(--color-accent)` 提示。
 - **行操作与校验反馈**：行操作按钮（`28px` 宽）常显；校验出错的单元格标红（`.err`），并在下方紧跟一条整行错误条（`.erow`）。
 
@@ -121,7 +121,7 @@
 - **顶部页签栏（`h-12` / `48px`）**：使用 `underlineTabBarClass` + `fixedUnderlineTabTriggerClass`。单页签固定宽度 **`112px`**（`FIXED_TAB_WIDTH`），右侧 `1px` 分隔线；激活态为 `bg-accent-muted` + `text-accent` + 底部 `2px` accent 指示线。
 - **底部页签栏（`h-12` / `48px`）**：用于原始表/结果表编辑器与云端空间底栏（`bottomTabBarClass` + `bottomTabTriggerClass`），同为 `112px` 固定宽，指示线位于顶部 `2px`。
 - **列表页「+ 新建…」入口**：不放在主工具栏左侧，也不做整块实心主色按钮；通过 `TabBarActionSlot` + `TabBarAction` + `tabBarNewCellClass` 固定在**顶部页签栏最右侧**（同高贴边单元、左侧 `1px` 分隔、accent 文字与图标、悬停 `accent-muted/60`，文案随页签变化）。
-- **列表扁平工具栏（`h-10` / `40px`）**：使用 `flatToolbarRowClass` 紧贴页签栏底线与表格顶线。搜索框（`DataTableSearch`）从左边缘展开，右侧放无圆角贴边工具按钮（`DataToolbarButton`）及 `40px` 宽的 `⋯` 菜单（`DataMoreMenu`）。
+- **列表扁平工具栏（`h-9` / `36px`）**：使用 `flatToolbarRowClass` 紧贴页签栏底线与表格顶线，与配置属性行（`36px`）和数据表表头（`36px`）保持等高水平对齐。搜索框（`DataTableSearch`）从左边缘展开，右侧放无圆角贴边工具按钮（`DataToolbarButton`）及 `36px` 宽的 `⋯` 菜单（`DataMoreMenu`）。
 - **编辑器顶栏（`h-12` / `48px`）**：与列表页签栏等高；左侧 `104px` 返回单元，右侧 `92px` 工具单元与 `40px` `⋯` 菜单（删除等破坏性操作收纳在 `⋯` 中）。
 
 ### 4.2 左侧导航栏（无横向分隔线布局）
@@ -166,7 +166,7 @@
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Button`                  | `variant`: `primary` / `secondary` / `ghost` / `danger` / `danger-outline`；`size`: `sm(28px)` / `md(32px)` / `lg(36px)` / `icon(32×32)`；内置 `loading` 态与 `focus-visible` 环。                                                                                                                                                                                                                       |
 | `Input`                   | 默认 `h-8 rounded-lg text-ui-body`，支持 `error` 态自动切换错误边框与 focus ring。                                                                                                                                                                                                                                                                                                                       |
-| `Select` / `DropdownMenu` | 基于 Radix，统一浮层容器（`rounded-lg border-border-muted bg-surface p-1 shadow-elevated`）与同心圆角选项行（`rounded-md px-2.5 py-1.5`，悬停 `bg-surface-hover`，选中 `bg-accent-muted text-accent` + `Check`，不加行分隔线与内描边，不预留 `scrollbar-gutter: stable` 右侧空白）；导出标准类（`selectTriggerClass`、`menuContentClass`、`menuItemClass`）供组合扩展；支持异步加载 spinner 与固定底栏。 |
+| `Select` / `DropdownMenu` | 基于 Radix，统一扁平直角浮层容器（`rounded-none border-border bg-surface p-0 shadow-elevated`）与贴边铺满选项行（`rounded-none px-3 py-1.5`，悬停 `bg-surface-hover`，选中 `bg-accent-muted text-accent` + `Check`，不预留 `scrollbar-gutter: stable` 右侧空白）；导出标准类（`selectTriggerClass`、`selectContentClass`、`selectItemClass`、`menuContentClass`、`menuItemClass`）供组合扩展；支持异步加载 spinner 与固定底栏。 |
 | `Switch`                  | 基于 Radix，支持 `md` / `sm`，开启为 `bg-accent`，关闭为 `bg-surface-active`。                                                                                                                                                                                                                                                                                                                           |
 | `Dialog`                  | 含 `DialogHeader` / `DialogTitle` / `DialogDescription` / `DialogBody` / `DialogFooter`，默认不点击遮罩关闭（`closeOnOverlayClick={false}`）。                                                                                                                                                                                                                                                           |
 | `Badge`                   | `tone`: `default` / `accent` / `success` / `warning` / `error`，`rounded-md` 紧凑圆角标签。                                                                                                                                                                                                                                                                                                              |
@@ -193,7 +193,7 @@
 - **静默标题栏**：高 `h-12`，采用 `glass-panel-header titlebar-drag` 网格居中显示会话标题，左侧不显示应用名，右侧仅展示必要状态（如 MCP 连接数）与辅助操作；滚动后在标题栏下方浮现「回到顶部」轻胶囊。
 - **阅读宽度**：消息流与底部输入栏统一最大宽度 `max-w-[980px]`。
 - **消息呈现**：用户消息为右对齐、无边框扁平浅底气泡（`.message-user`，`18px` 圆角、`bg-accent-muted`）；助手回复直接平铺排版（`.prose-chat`，`14px / 1.75` 行高），强调词与链接使用 `--color-accent-text` 系色值。
-- **底部输入壳**：`.chat-composer-panel`（`12px` 圆角、实底卡片阴影、聚焦时主色边框 + 轻外环；对话页最小高度 `128px` / `sm:140px`，欢迎页文本框 `96px–220px` 自适应）；底栏以浅分隔线承接统一 `h-7 rounded-lg` 的紧凑扁平控件（`.composer-flat-button` / `.composer-flat-pill`），附件与 `@` 技能后以竖线区分权限策略、工作目录与右侧模型选择器、主色发送按钮；权限策略、工作目录与模型选择器浮层统一采用 `rounded-lg p-1` 卡片 + `rounded-md` 选项行（内置/自定义稳定分组，权限菜单附单行说明）。
+- **底部输入壳**：`.chat-composer-panel`（`12px` 圆角、实底卡片阴影、聚焦时主色边框 + 轻外环；对话页最小高度 `128px` / `sm:140px`，欢迎页文本框 `96px–220px` 自适应）；底栏以浅分隔线承接统一 `h-7 rounded-lg` 的紧凑扁平控件（`.composer-flat-button` / `.composer-flat-pill`），附件与 `@` 技能后以竖线区分权限策略、工作目录与右侧模型选择器、主色发送按钮；权限策略、工作目录、模型选择器与技能提示浮层统一采用 `rounded-none p-0` 扁平直角容器 + `rounded-none` 贴边选项行（内置/自定义稳定分组，权限菜单附单行说明）。
 
 ### 7.2 列表页与数据网格
 

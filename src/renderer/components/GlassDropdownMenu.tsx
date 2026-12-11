@@ -81,7 +81,7 @@ export function GlassMenuItem({
       }}
       className={cn(
         menuItemClass({ danger }),
-        'min-h-8 w-full gap-2 px-2.5 py-1.5 text-left font-medium',
+        'min-h-8 w-full gap-2 px-3 py-1.5 text-left font-medium',
         description ? 'items-start' : 'items-center',
         selected && 'bg-accent-muted text-accent',
         className
@@ -120,7 +120,7 @@ export function GlassMenuSub({
         disabled={disabled}
         className={cn(
           menuItemClass(),
-          'min-h-8 w-full items-center gap-2 px-2.5 py-1.5 text-left font-medium'
+          'min-h-8 w-full items-center gap-2 px-3 py-1.5 text-left font-medium'
         )}
       >
         {icon}
@@ -144,5 +144,5 @@ export function GlassMenuSub({
 
 /** Thin divider between menu sections (e.g. before destructive actions). */
 export function GlassMenuSeparator({ className }: { className?: string }) {
-  return <DropdownMenu.Separator className={cn('my-1 h-px bg-border-subtle', className)} />;
+  return <DropdownMenu.Separator className={cn('my-0 h-px bg-border-subtle', className)} />;
 }

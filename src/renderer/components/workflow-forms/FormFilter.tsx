@@ -193,7 +193,7 @@ interface LeafRowContext {
 }
 
 const MENU_ITEM_CLASS =
-  'flex min-h-8 cursor-default select-none items-center gap-2 rounded-md px-2.5 text-[13px] text-text-secondary outline-none transition-colors hover:bg-surface-hover hover:text-text-primary focus:bg-accent-muted focus:text-text-primary data-[disabled]:pointer-events-none data-[disabled]:opacity-45';
+  'flex min-h-8 cursor-default select-none items-center gap-2 rounded-none px-3 text-[13px] text-text-secondary outline-none transition-colors hover:bg-surface-hover hover:text-text-primary focus:bg-accent-muted focus:text-text-primary data-[disabled]:pointer-events-none data-[disabled]:opacity-45';
 
 function ConditionLeafRow({
   row,
@@ -405,7 +405,7 @@ function ConditionLeafRow({
                   align="end"
                   sideOffset={4}
                   collisionPadding={12}
-                  className="operator-ui z-50 min-w-[150px] overflow-hidden rounded-lg border border-border-muted bg-surface p-1 shadow-soft"
+                  className="operator-ui z-50 min-w-[150px] overflow-hidden rounded-none border border-border bg-surface p-0 shadow-elevated"
                 >
                   <DropdownMenu.Item
                     disabled={!ctx.canAddAfter(leaf.id, 'and')}
@@ -423,7 +423,7 @@ function ConditionLeafRow({
                     <GitMerge className="h-3.5 w-3.5" />
                     {tr('filterAddOr')}
                   </DropdownMenu.Item>
-                  <DropdownMenu.Separator className="my-1 h-px bg-border-subtle" />
+                  <DropdownMenu.Separator className="my-0 h-px bg-border-subtle" />
                   <DropdownMenu.Item
                     onSelect={() => ctx.addAfter(leaf.id, row.connective ?? 'and', true)}
                     className={MENU_ITEM_CLASS}

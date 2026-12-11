@@ -66,10 +66,47 @@ const jflowHighlight = ViewPlugin.fromClass(
 );
 
 const jflowTheme = EditorView.theme({
-  '&': { height: '100%', fontSize: '12px' },
+  '&': {
+    height: '100%',
+    fontSize: '12.5px',
+    backgroundColor: 'var(--color-surface)',
+    color: 'var(--color-text-primary)',
+  },
+  '&.cm-focused': {
+    outline: 'none',
+  },
   '.cm-scroller': {
-    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
-    lineHeight: '1.5',
+    fontFamily: "'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace",
+    lineHeight: '1.6',
+  },
+  '.cm-content': {
+    padding: '10px 12px',
+    caretColor: 'var(--color-accent)',
+  },
+  '.cm-gutters': {
+    backgroundColor: 'var(--color-surface-muted)',
+    color: 'var(--color-text-muted)',
+    borderRight: '1px solid var(--color-border-subtle)',
+  },
+  '.cm-activeLineGutter': {
+    backgroundColor: 'var(--color-surface-hover)',
+  },
+  '.cm-activeLine': {
+    backgroundColor: 'color-mix(in srgb, var(--color-surface-hover) 55%, transparent)',
+  },
+  '.cm-tooltip': {
+    borderRadius: '0',
+    border: '1px solid var(--color-border)',
+    backgroundColor: 'var(--color-surface)',
+    color: 'var(--color-text-primary)',
+    boxShadow: 'var(--shadow-elevated)',
+  },
+  '.cm-tooltip-autocomplete > ul > li': {
+    padding: '4px 10px',
+  },
+  '.cm-tooltip-autocomplete > ul > li[aria-selected]': {
+    backgroundColor: 'var(--color-accent-muted)',
+    color: 'var(--color-accent-text, var(--color-accent))',
   },
   '.cm-jflow-verb': { color: 'var(--color-syntax-verb)', fontWeight: '600' },
   '.cm-jflow-keyword': { color: 'var(--color-syntax-keyword)' },

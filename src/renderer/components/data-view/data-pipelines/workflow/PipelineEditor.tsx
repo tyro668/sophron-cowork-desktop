@@ -1486,8 +1486,6 @@ export function PipelineEditor({
         hasWorkflow={Boolean(workflow)}
         isWorkflowDirty={isWorkflowDirty}
         saving={saving}
-        canUndo={canUndo}
-        canRedo={canRedo}
         nodeCount={nodes.length}
         runningKind={runningKind}
         workflowMenuOpen={workflowMenuOpen}
@@ -1500,10 +1498,7 @@ export function PipelineEditor({
           setIsEditingPipelineTitle(false);
         }}
         onStartEditTitle={() => setIsEditingPipelineTitle(true)}
-        onUndo={undo}
-        onRedo={redo}
         onOpenAiDialog={() => setAiDialogOpen(true)}
-        onTidyCanvas={tidyCanvas}
         onSaveWorkflow={() => void saveWorkflow()}
         onTrialRun={() => void handleTrialRun()}
         onSaveAndRun={() => void handleSaveAndRun()}
@@ -1555,6 +1550,12 @@ export function PipelineEditor({
                 primaryNodeId={selectedNode?.id ?? null}
                 layoutEpoch={layoutEpoch}
                 revealRequest={revealRequest}
+                isBusy={isBusy}
+                canUndo={canUndo}
+                canRedo={canRedo}
+                onUndo={undo}
+                onRedo={redo}
+                onTidyCanvas={tidyCanvas}
                 onViewportSizeChange={(size) => {
                   canvasViewportSizeRef.current = size;
                 }}

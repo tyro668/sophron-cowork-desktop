@@ -158,27 +158,25 @@ export function SkillMentionMenu({
     <div
       className={
         portalLayout
-          ? 'z-[90] overflow-hidden rounded-xl border border-border-subtle bg-surface shadow-elevated'
-          : 'absolute bottom-full left-4 z-40 mb-2 w-[min(28rem,calc(100%-2rem))] overflow-hidden rounded-xl border border-border-subtle bg-surface shadow-elevated'
+          ? 'z-[90] overflow-hidden rounded-none border border-border bg-surface shadow-elevated'
+          : 'absolute bottom-full left-4 z-40 mb-2 w-[min(28rem,calc(100%-2rem))] overflow-hidden rounded-none border border-border bg-surface shadow-elevated'
       }
       style={portalLayout?.style}
     >
-      <div className="p-2 pb-1">
-        <div className="flex h-8 items-center gap-2 rounded-lg border border-accent/40 bg-surface px-2.5 text-[13px] ring-2 ring-accent/10">
-          <Search className="h-3.5 w-3.5 text-text-muted" />
-          {query ? (
-            <span className="truncate text-text-primary">{query}</span>
-          ) : (
-            <span className="truncate text-text-muted">{t('chat.searchSkills')}</span>
-          )}
-        </div>
+      <div className="flex h-9 items-center gap-2 border-b border-border-subtle bg-surface-muted/40 px-3 text-[13px]">
+        <Search className="h-3.5 w-3.5 text-text-muted" />
+        {query ? (
+          <span className="truncate text-text-primary">{query}</span>
+        ) : (
+          <span className="truncate text-text-muted">{t('chat.searchSkills')}</span>
+        )}
       </div>
-      <div className="px-3 pb-1 pt-1 text-[11.5px] font-medium text-text-muted">
+      <div className="px-3 py-1 text-[11.5px] font-medium text-text-muted">
         {t('chat.skillsSection')}
       </div>
       {skills.length > 0 ? (
         <div
-          className="overflow-y-auto px-1 pb-1"
+          className="overflow-y-auto p-0"
           style={{ maxHeight: portalLayout?.listMaxHeight ?? MENU_MAX_LIST_HEIGHT }}
         >
           {skills.map((skill, index) => (
@@ -188,7 +186,7 @@ export function SkillMentionMenu({
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => onSelect(skill)}
               title={skill.description || skill.name}
-              className={`flex h-8 w-full items-center gap-2 rounded-md px-2 text-left transition-colors ${
+              className={`flex h-8 w-full items-center gap-2 rounded-none px-3 text-left transition-colors ${
                 index === highlightedIndex
                   ? 'bg-accent-muted text-text-primary'
                   : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'

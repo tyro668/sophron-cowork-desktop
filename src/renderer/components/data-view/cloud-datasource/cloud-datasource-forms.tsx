@@ -116,21 +116,21 @@ export function CloudDatasourceUnconfiguredState({
       data-testid="cloud-datasource-unconfigured"
     >
       <div className="flex w-full max-w-[340px] flex-col items-center text-center">
-        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-accent-muted text-accent-text">
-          <Link2 className="h-6 w-6" />
+        <div className="flex h-11 w-11 items-center justify-center border border-border-subtle bg-accent-muted text-accent-text">
+          <Link2 className="h-5 w-5" />
         </div>
-        <h3 className="mt-4 text-[16px] font-semibold leading-tight text-text-primary">
+        <h3 className="mt-4 text-[15px] font-semibold leading-tight text-text-primary">
           {t('cloudDatasource.emptyConfig')}
         </h3>
         <p className="mt-1.5 text-[13px] leading-6 text-text-secondary">
           {t('cloudDatasource.emptyConfigDesc')}
         </p>
-        <div className="mt-6 flex w-full flex-col gap-2.5">
+        <div className="mt-6 flex w-full flex-col gap-2">
           <button
             type="button"
             data-testid="cloud-datasource-open-settings"
             onClick={onOpenSettings}
-            className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 text-[13px] font-medium text-accent-foreground shadow-soft transition-colors hover:bg-accent-hover"
+            className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-none bg-accent px-4 text-[13px] font-medium text-accent-foreground transition-colors hover:bg-accent-hover"
           >
             <Settings2 className="h-4 w-4" />
             {t('cloudDatasource.actions.goToSettings')}

@@ -150,7 +150,6 @@ export function SidebarActivityRail({
             align="start"
             side="top"
             sideOffset={8}
-            contentClassName="p-1"
             trigger={
               <button
                 type="button"

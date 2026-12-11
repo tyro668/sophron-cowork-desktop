@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { cn } from '../src/renderer/components/ui/cn';
-import { menuItemClass } from '../src/renderer/components/ui/dropdown-menu';
-import { selectItemClass, selectTriggerClass } from '../src/renderer/components/ui/select';
+import { menuContentClass, menuItemClass } from '../src/renderer/components/ui/dropdown-menu';
+import {
+  selectContentClass,
+  selectItemClass,
+  selectTriggerClass,
+} from '../src/renderer/components/ui/select';
 
 describe('cn custom Tailwind token merging', () => {
   it('preserves text-ui-* font-size tokens when combined with text-color utilities', () => {
@@ -24,6 +28,17 @@ describe('cn custom Tailwind token merging', () => {
     expect(cn(selectItemClass, 'min-h-8', 'text-text-muted')).toContain('text-ui-body');
     expect(menuItemClass()).toContain('text-ui-body');
     expect(menuItemClass({ danger: true })).toContain('text-ui-body');
+  });
+
+  it('uses flat zero-radius flush styles for select and dropdown menu popovers', () => {
+    expect(selectContentClass).toContain('rounded-none');
+    expect(selectContentClass).not.toContain('rounded-lg');
+    expect(selectItemClass).toContain('rounded-none');
+    expect(selectItemClass).not.toContain('rounded-md');
+    expect(menuContentClass).toContain('rounded-none');
+    expect(menuContentClass).not.toContain('rounded-lg');
+    expect(menuItemClass()).toContain('rounded-none');
+    expect(menuItemClass()).not.toContain('rounded-md');
   });
 
   it('resolves custom shadow tokens against shadow-none', () => {

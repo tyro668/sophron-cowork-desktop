@@ -124,7 +124,7 @@ export function SidebarPersonalMenu({
     <div className="w-60" data-testid="sidebar-personal-menu">
       {authenticated ? (
         <>
-          <div className="flex items-center gap-2.5 rounded-md px-2.5 py-2">
+          <div className="flex items-center gap-2.5 px-3 py-2.5">
             <SidebarAuthAvatar
               authenticated={authenticated}
               isAuthBusy={isAuthBusy}
@@ -144,7 +144,7 @@ export function SidebarPersonalMenu({
               </div>
             </div>
           </div>
-          <div className="mx-1 mb-1 flex items-center justify-between gap-3 rounded-md bg-surface-muted px-2.5 py-1.5 text-[12px]">
+          <div className="flex items-center justify-between gap-3 border-t border-border-subtle bg-surface-muted/60 px-3 py-1.5 text-[12px]">
             <span className="flex min-w-0 items-center gap-2 font-medium text-text-secondary">
               <CircleDollarSign className="h-3.5 w-3.5 flex-shrink-0 text-accent" />
               <span className="truncate">{authCreditsLabel}</span>

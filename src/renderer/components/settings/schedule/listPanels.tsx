@@ -401,7 +401,7 @@ function AutomationRunTable({
     <div className="min-w-0 overflow-hidden">
       <table className="data-list-table w-full table-fixed border-collapse text-left">
         <thead>
-          <tr className="h-10 border-b border-border-muted bg-[var(--data-grid-header-surface)] text-xs font-medium text-text-muted">
+          <tr className="h-9 border-b border-border-muted bg-[var(--data-grid-header-surface)] text-xs font-medium text-text-muted">
             <th className="w-[22%] whitespace-nowrap px-3 pl-8">
               {tr('schedule.runColumns.automation')}
             </th>
@@ -560,7 +560,7 @@ function AutomationTable({
           <col className="w-52" />
         </colgroup>
         <thead>
-          <tr className="h-10 border-b border-border-muted bg-[var(--data-grid-header-surface)] text-xs font-medium text-text-muted">
+          <tr className="h-9 border-b border-border-muted bg-[var(--data-grid-header-surface)] text-xs font-medium text-text-muted">
             <th className="whitespace-nowrap px-2">{tr('schedule.columns.name')}</th>
             <th className="whitespace-nowrap px-2">{tr('schedule.columns.status')}</th>
             <th className="whitespace-nowrap px-2">{tr('schedule.columns.trigger')}</th>
