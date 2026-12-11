@@ -84,13 +84,13 @@ export function RawTableCloudSourceDialog({
         />
       </div>
       <div
-        className="grid h-10 flex-shrink-0 grid-cols-2 border-t border-border-subtle"
+        className="flex flex-shrink-0 items-center justify-end gap-2 px-5 pb-4 pt-3"
         data-testid="cloud-source-dialog-actions"
       >
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex items-center justify-center text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
+          className="inline-flex h-9 items-center justify-center rounded-full border border-border-subtle bg-surface px-4 text-[13px] font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
         >
           {t('common.cancel')}
         </button>
@@ -102,7 +102,7 @@ export function RawTableCloudSourceDialog({
             onSelect({ ...source, tableKind });
             onClose();
           }}
-          className="ui-accent-cell my-auto h-8 rounded-full"
+          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-primary px-4 text-[13px] font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-muted"
         >
           <Link2 className="h-3.5 w-3.5" />
           {t('data.rawTables.editor.cloudSource.bind')}

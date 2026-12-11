@@ -12,6 +12,7 @@ import {
 } from './types';
 import { normalizeDraftTrigger } from './model';
 import { FormRow } from './editor-controls';
+import { AutomationHeaderErrorNotices } from './automation-error-notices';
 import {
   MonthlyDayPicker,
   TimesEditor,
@@ -117,6 +118,7 @@ export function EditorHeader({
             </button>
           )}
         </div>
+        <AutomationHeaderErrorNotices retryLabel={tr('schedule.cloudSync.retry')} />
       </div>
       <div className="flex items-center gap-1.5" data-testid="automation-editor-actions">
         <div className="flex items-center justify-center whitespace-nowrap px-2">
