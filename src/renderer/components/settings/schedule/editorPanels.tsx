@@ -71,17 +71,17 @@ export function EditorHeader({
   };
 
   return (
-    <div className="flex h-12 flex-shrink-0 items-stretch justify-between border-b border-border-subtle">
+    <div className="flex h-12 flex-shrink-0 items-stretch justify-between px-2">
       <div className="flex min-w-0 items-stretch">
         <button
           onClick={onBack}
           data-testid="automation-editor-back"
-          className="inline-flex w-[104px] flex-shrink-0 items-center gap-1.5 border-r border-border-subtle px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
+          className="my-auto inline-flex h-8 flex-shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           {tr('schedule.backToListShort')}
         </button>
-        <div className="flex min-w-0 items-center gap-2 border-r border-border-subtle px-3">
+        <div className="flex min-w-0 items-center gap-2 px-3">
           {isEditingTitle ? (
             <span className="flex h-8 min-w-0 max-w-[22rem] items-center rounded-lg border border-accent/40 bg-surface px-2.5 shadow-soft ring-2 ring-accent/15">
               <input
@@ -118,8 +118,8 @@ export function EditorHeader({
           )}
         </div>
       </div>
-      <div className="flex items-stretch" data-testid="automation-editor-actions">
-        <div className="flex w-[108px] items-center justify-center whitespace-nowrap border-l border-border-subtle px-2">
+      <div className="flex items-center gap-1.5" data-testid="automation-editor-actions">
+        <div className="flex items-center justify-center whitespace-nowrap px-2">
           <HeaderStatusToggle
             enabled={draft.enabled}
             disabled={isSaving}
@@ -132,7 +132,7 @@ export function EditorHeader({
             type="button"
             onClick={onRun}
             data-testid="automation-run-now"
-            className="ui-accent-cell w-[104px] border-l border-border-subtle"
+            className="ui-accent-cell h-8 rounded-full px-3.5"
           >
             <Play className="h-3.5 w-3.5" />
             {tr('schedule.runNowDetail')}
@@ -143,10 +143,10 @@ export function EditorHeader({
           onClick={onSave}
           disabled={isSaving || !isDirty}
           data-testid="automation-save"
-          className={`inline-flex w-20 items-center justify-center gap-1.5 border-l border-border-subtle text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+          className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
             isDirty
-              ? 'text-accent-text hover:bg-accent-muted/60'
-              : 'text-text-secondary hover:bg-surface-hover'
+              ? 'bg-primary text-primary-foreground hover:bg-primary-hover'
+              : 'bg-surface-muted text-text-secondary hover:bg-surface-hover'
           }`}
         >
           <Check className="h-3.5 w-3.5" />
@@ -396,7 +396,7 @@ function ScheduledConfigCard({
                 onChange={(runAt) => onChange({ ...trigger, runAt })}
               />
               {trigger.runAt < Date.now() && (
-                <p className="border-t border-border-subtle px-[10px] py-1.5 text-[11px] font-medium text-warning">
+                <p className="mt-1 rounded-lg bg-warning/10 px-[10px] py-1.5 text-[11px] font-medium text-warning">
                   {tr('schedule.pastTimeWarning')}
                 </p>
               )}
@@ -456,7 +456,7 @@ function ScheduledConfigCard({
         {trigger.kind === 'interval' && (
           <>
             <FormRow label={tr('schedule.intervalLabel')}>
-              <div className="grid min-h-[35px] flex-1 grid-cols-[minmax(0,4fr)_minmax(0,3fr)]">
+              <div className="my-1 grid min-h-[30px] flex-1 grid-cols-[minmax(0,4fr)_minmax(0,3fr)] gap-2">
                 <input
                   type="number"
                   min={1}
@@ -465,7 +465,7 @@ function ScheduledConfigCard({
                     onChange({ ...trigger, every: Number(event.target.value) || 1 })
                   }
                   aria-label={tr('schedule.every')}
-                  className="h-full w-full border-0 border-r border-border-subtle bg-transparent px-[10px] text-[12.5px] tabular-nums outline-none hover:bg-surface-hover focus:bg-surface-hover"
+                  className="h-full w-full rounded-full border border-border-subtle bg-surface px-3 text-[12.5px] tabular-nums outline-none hover:bg-surface-hover focus:border-accent focus:ring-2 focus:ring-accent/15"
                 />
                 <GlassSelect
                   value={trigger.unit}

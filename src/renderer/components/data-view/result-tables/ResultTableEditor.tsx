@@ -242,16 +242,16 @@ export function ResultTableEditor({
 
   return (
     <section className="flex min-h-0 flex-1 flex-col">
-      <div className="flex h-12 flex-shrink-0 items-stretch justify-between border-b border-border-subtle">
+      <div className="flex h-12 flex-shrink-0 items-stretch justify-between px-2">
         <div className="flex min-w-0 items-stretch">
           <button
             onClick={onBack}
-            className="inline-flex w-[104px] flex-shrink-0 items-center justify-center gap-1.5 whitespace-nowrap border-r border-border-subtle text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
+            className="my-auto inline-flex h-8 flex-shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             {t('data.resultTables.editor.back')}
           </button>
-          <div className="flex min-w-0 items-center gap-2 border-r border-border-subtle px-3">
+          <div className="flex min-w-0 items-center gap-2 px-3">
             <RawTableStatusBadge label={t('data.resultTables.status.available')} tone="success" />
             {isNameEditing ? (
               <input
@@ -301,7 +301,7 @@ export function ResultTableEditor({
               onClick={() => void handleRunRelatedPipeline()}
               disabled={busy || runBusy}
               title={t('data.resultTables.editor.runPipelineTitle', { name: relatedPipeline.name })}
-              className="inline-flex h-full w-[92px] items-center justify-center gap-1.5 whitespace-nowrap border-l border-border-subtle text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-60"
+              className="my-auto inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Play className="h-3.5 w-3.5" />
               {runBusy
@@ -314,7 +314,7 @@ export function ResultTableEditor({
             onClick={() => void handlePreviewToggle()}
             disabled={busy && activeTab !== 'data'}
             aria-pressed={activeTab === 'data'}
-            className={`inline-flex h-full w-[92px] items-center justify-center gap-1.5 whitespace-nowrap border-l border-border-subtle text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+            className={`my-auto inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
               activeTab === 'data'
                 ? 'bg-accent-muted text-accent'
                 : 'text-text-secondary hover:bg-accent-muted hover:text-accent'
@@ -334,7 +334,7 @@ export function ResultTableEditor({
             onClick={() => void handleSave()}
             disabled={!canSave}
             data-testid="result-editor-save"
-            className={`inline-flex h-full w-[92px] items-center justify-center gap-1.5 border-l border-border-subtle text-xs font-medium transition-colors hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50 ${
+            className={`my-auto inline-flex h-8 items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-medium transition-colors hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50 ${
               canSave ? 'text-accent' : 'text-text-secondary hover:text-accent'
             }`}
           >
@@ -484,7 +484,7 @@ export function ResultTableEditor({
                     <button
                       type="button"
                       onClick={() => onOpenPipeline(relatedPipeline)}
-                      className="ui-accent-cell w-[120px] flex-shrink-0 border-l border-border-subtle"
+                      className="ui-accent-cell my-auto mr-1 h-8 flex-shrink-0 rounded-full px-3.5"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
                       {t('data.resultTables.lineage.openPipeline')}

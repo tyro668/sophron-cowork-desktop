@@ -180,19 +180,19 @@ export function SettingsAPI() {
       />
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface">
-        {/* Active scheme header — matches left rail height for a continuous 1px rule */}
-        <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-border-subtle bg-surface-muted px-3">
+        {/* Active scheme header */}
+        <div className="flex h-12 shrink-0 items-center justify-between gap-2 px-5">
           <div className="flex min-w-0 items-center gap-2">
-            <h2 className="truncate text-[12.5px] font-semibold text-text-primary">
+            <h2 className="truncate text-[14px] font-semibold text-text-primary">
               {currentConfigSet?.name || t('api.configSet')}
             </h2>
             {isSelectedDefault && (
-              <span className="shrink-0 rounded bg-accent/15 px-1.5 py-0.5 text-[10px] font-medium leading-none text-accent">
+              <span className="shrink-0 rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-medium leading-none text-accent">
                 {t('api.defaultSetTag')}
               </span>
             )}
             {hasUnsavedChanges && (
-              <span className="shrink-0 rounded bg-warning/15 px-1.5 py-0.5 text-[10.5px] font-medium leading-none text-warning">
+              <span className="shrink-0 rounded-full bg-warning/15 px-2 py-0.5 text-[10.5px] font-medium leading-none text-warning">
                 {t('api.unsavedBadge')}
               </span>
             )}
@@ -210,9 +210,9 @@ export function SettingsAPI() {
           />
         )}
 
-        {/* Flush, gapless form body */}
-        <div className="scrollbar-hover ui-form-flush min-h-0 flex-1 overflow-y-auto">
-          <section className="border-b border-border-subtle">
+        {/* Rounded grey card groups, rows separated by spacing only */}
+        <div className="scrollbar-hover ui-form-flush min-h-0 flex-1 overflow-y-auto pb-3">
+          <section className="mx-4 mt-3 rounded-2xl bg-surface-muted pb-1.5">
             <ApiSectionHeader icon={<Wifi />} title={t('api.serviceAuth')} />
 
             <ApiFieldRow label={t('api.provider')}>
@@ -239,14 +239,14 @@ export function SettingsAPI() {
 
             {!providerUnset && provider === 'custom' && customProtocol === 'gemini' && (
               <ApiFieldRow label={t('api.protocol')}>
-                <div className="grid min-h-[35px] w-full grid-cols-3 divide-x divide-border-subtle">
+                <div className="my-1 grid min-h-[30px] w-full grid-cols-3 gap-0.5 rounded-full border border-border-subtle bg-surface p-0.5">
                   {(['anthropic', 'openai', 'gemini'] as const).map((item) => (
                     <button
                       key={item}
                       type="button"
                       aria-pressed={customProtocol === item}
                       onClick={() => changeProtocol(item)}
-                      className={`flex items-center justify-center text-[12px] font-medium transition-colors ${
+                      className={`flex items-center justify-center rounded-full text-[12px] font-medium transition-colors ${
                         customProtocol === item
                           ? 'bg-accent-muted text-accent'
                           : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
@@ -273,7 +273,7 @@ export function SettingsAPI() {
                 <button
                   type="button"
                   onClick={() => setShowApiKey((visible) => !visible)}
-                  className="flex w-9 shrink-0 items-center justify-center border-l border-border-subtle text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
+                  className="my-auto ml-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
                   aria-label={showApiKey ? t('api.hideApiKey') : t('api.showApiKey')}
                 >
                   {showApiKey ? (
@@ -310,7 +310,7 @@ export function SettingsAPI() {
                     type="button"
                     onClick={() => void discoverLocalOllama()}
                     disabled={isDiscoveringLocalOllama}
-                    className="ui-accent-cell w-9 shrink-0 border-l border-border-subtle !px-0"
+                    className="ui-accent-cell my-auto ml-1 h-8 w-8 shrink-0 rounded-full !px-0"
                     title={t('api.discoverLocalOllama')}
                   >
                     {isDiscoveringLocalOllama ? (
@@ -332,7 +332,7 @@ export function SettingsAPI() {
             )}
           </section>
 
-          <section className="border-b border-border-subtle">
+          <section className="mx-4 mt-3 rounded-2xl bg-surface-muted pb-1.5">
             <ApiSectionHeader icon={<SlidersHorizontal />} title={t('api.modelInference')} />
 
             {providerUnset ? (
@@ -359,7 +359,7 @@ export function SettingsAPI() {
                     <button
                       type="button"
                       onClick={toggleCustomModel}
-                      className={`inline-flex shrink-0 items-center justify-center gap-1.5 border-l border-border-subtle px-2.5 text-[12px] font-medium transition-colors ${
+                      className={`my-auto ml-1 inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-[12px] font-medium transition-colors ${
                         useCustomModel
                           ? 'bg-accent-muted text-accent'
                           : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
@@ -378,7 +378,7 @@ export function SettingsAPI() {
                         type="button"
                         onClick={() => void refreshModelOptions()}
                         disabled={isRefreshingModels}
-                        className="inline-flex w-9 shrink-0 items-center justify-center border-l border-border-subtle text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
+                        className="my-auto ml-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
                         title={t('api.refreshModels')}
                       >
                         <RefreshCw
@@ -389,7 +389,7 @@ export function SettingsAPI() {
                 </ApiFieldRow>
 
                 {/* Context window & max output tokens paired flush side by side */}
-                <div className="grid grid-cols-1 border-b border-border-subtle lg:grid-cols-2 lg:divide-x lg:divide-border-subtle">
+                <div className="grid grid-cols-1 lg:grid-cols-2">
                   <ApiFieldRow label={t('api.contextWindow')} rowClassName="!border-b-0">
                     <input
                       id="api-context-window-input"
@@ -403,10 +403,7 @@ export function SettingsAPI() {
                     />
                   </ApiFieldRow>
                   {supportsMaxTokens && (
-                    <ApiFieldRow
-                      label={t('api.maxOutputTokens')}
-                      rowClassName="border-t border-border-subtle !border-b-0 lg:border-t-0"
-                    >
+                    <ApiFieldRow label={t('api.maxOutputTokens')} rowClassName="!border-b-0">
                       <input
                         id="api-max-tokens-input"
                         type="number"
@@ -426,7 +423,7 @@ export function SettingsAPI() {
                     <div
                       role="radiogroup"
                       aria-label={t('api.thinkingLevel')}
-                      className="grid min-h-[35px] w-full grid-cols-6 divide-x divide-border-subtle"
+                      className="my-1 grid min-h-[30px] w-full grid-cols-6 gap-0.5 rounded-full border border-border-subtle bg-surface p-0.5"
                     >
                       {(['off', 'low', 'medium', 'high', 'xhigh', 'max'] as const).map((level) => {
                         const active =
@@ -447,7 +444,7 @@ export function SettingsAPI() {
                                 setThinkingLevel(level);
                               }
                             }}
-                            className={`flex items-center justify-center whitespace-nowrap px-1 text-[12px] font-medium transition-colors ${
+                            className={`flex items-center justify-center whitespace-nowrap rounded-full px-1 text-[12px] font-medium transition-colors ${
                               active
                                 ? 'bg-accent-muted text-accent'
                                 : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
@@ -465,7 +462,7 @@ export function SettingsAPI() {
           </section>
 
           {(diagnosticResult || isDiagnosing) && (
-            <section className="border-b border-border-subtle p-3">
+            <section className="mx-4 mt-3 rounded-2xl bg-surface-muted p-3">
               <ApiDiagnosticsPanel
                 result={diagnosticResult}
                 isRunning={isDiagnosing}
@@ -479,7 +476,7 @@ export function SettingsAPI() {
         </div>
 
         {/* Flush, gapless bottom action bar */}
-        <div className="flex h-9 shrink-0 items-stretch border-t border-border-subtle bg-surface">
+        <div className="flex h-14 shrink-0 items-center gap-2 px-5">
           <div
             className={`flex min-w-0 flex-1 items-center gap-1.5 px-3 text-[12px] font-medium ${
               connectionOk ? 'text-success' : connectionFailed ? 'text-error' : 'text-text-muted'
@@ -505,7 +502,7 @@ export function SettingsAPI() {
             type="button"
             onClick={() => void handleDiagnose()}
             disabled={isDiagnosing || providerUnset || (requiresApiKey && !apiKey.trim())}
-            className="ui-accent-cell shrink-0 border-l border-border-subtle"
+            className="ui-accent-cell h-8 shrink-0 rounded-full"
           >
             {isDiagnosing ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -520,7 +517,7 @@ export function SettingsAPI() {
               type="button"
               onClick={() => void handleDeepDiagnose()}
               disabled={isDiagnosing || (requiresApiKey && !apiKey.trim())}
-              className="ui-accent-cell shrink-0 border-l border-border-subtle"
+              className="ui-accent-cell h-8 shrink-0 rounded-full"
             >
               <Cpu className="h-3.5 w-3.5" />
               {t('api.diagnostic.runDeepDiagnostics')}
@@ -531,7 +528,7 @@ export function SettingsAPI() {
             type="button"
             onClick={() => void handleSave()}
             disabled={!canSave}
-            className="inline-flex shrink-0 items-center justify-center gap-1.5 border-l border-border-subtle bg-accent px-4 text-[12px] font-medium text-accent-foreground transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-muted"
+            className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full bg-primary px-4 text-[12px] font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-muted"
           >
             {isSaving ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />

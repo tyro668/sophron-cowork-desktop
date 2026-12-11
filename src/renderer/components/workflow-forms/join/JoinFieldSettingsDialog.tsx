@@ -59,7 +59,7 @@ function JoinKeepFieldSection({
 
   return (
     <div
-      className={`flex min-h-0 flex-col border-b border-border-subtle last:border-b-0 ${
+      className={`flex min-h-0 flex-col border-b border-border-subtle ${
         expanded ? 'flex-1' : 'shrink-0'
       }`}
     >
@@ -277,7 +277,7 @@ export function JoinFieldSettingsDialog({
       overlayClassName="bg-black/28 px-4 py-6"
       className="h-[560px] w-[800px] max-w-[92vw] gap-0 rounded-xl p-0 shadow-card"
     >
-      <div className="flex items-center justify-between border-b border-border-subtle px-4 py-3">
+      <div className="flex items-center justify-between px-4 py-3">
         <h3 className="text-[13px] font-semibold text-text-primary">{tr('joinFieldSettings')}</h3>
       </div>
       <div className="ui-dialog-pad flex min-h-0 flex-1 flex-col gap-2.5 p-3">

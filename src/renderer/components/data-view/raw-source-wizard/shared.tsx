@@ -104,17 +104,17 @@ export function ConfigTitleBar(props: {
 }) {
   const { tr } = props;
   return (
-    <div className="flex h-12 flex-shrink-0 items-stretch justify-between border-b border-border-subtle">
+    <div className="flex h-12 flex-shrink-0 items-stretch justify-between px-2">
       <div className="flex min-w-0 items-stretch">
         <button
           type="button"
           onClick={props.onBack}
-          className="inline-flex w-[104px] flex-shrink-0 items-center justify-center gap-1.5 border-r border-border-subtle text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
+          className="my-auto inline-flex h-8 flex-shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           {tr('back')}
         </button>
-        <div className="flex min-w-0 items-center gap-2 border-r border-border-subtle px-3">
+        <div className="flex min-w-0 items-center gap-2 px-3">
           <RawTableStatusBadge label={tr('config.pending')} tone="warning" />
           <span
             className="truncate text-[14px] font-semibold text-text-primary"
@@ -228,7 +228,7 @@ export function SourceGroup({
             <button
               type="button"
               onClick={onChange}
-              className="ui-accent-cell w-[112px] flex-shrink-0 border-l border-border-subtle"
+              className="ui-accent-cell my-auto mr-1 h-8 flex-shrink-0 rounded-full px-3.5"
               data-testid="raw-source-change-file"
             >
               <RefreshCw className="h-3.5 w-3.5" />

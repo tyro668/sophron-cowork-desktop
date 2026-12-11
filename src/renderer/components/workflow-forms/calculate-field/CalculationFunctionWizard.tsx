@@ -630,15 +630,15 @@ export function CalculationFunctionWizard({
   const fnCount = windowCompare ? WINDOW_COMPARE_FUNCTIONS.length : definitions.length;
 
   const listRow =
-    'flex h-9 w-full shrink-0 items-center justify-between gap-2 border-b border-border-subtle px-3 text-left text-[12.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/30';
+    'flex h-9 w-full shrink-0 items-center justify-between gap-2 px-3 text-left text-[12.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/30';
   const activeRow =
     'border-l-2 border-l-accent bg-accent-muted/80 pl-[10px] font-medium text-accent';
   const paneHeader =
-    'flex h-8 shrink-0 items-center justify-between border-b border-border-subtle bg-surface-muted px-3 text-[11.5px] font-medium text-text-secondary';
+    'flex h-8 shrink-0 items-center justify-between bg-surface-muted px-3 text-[11.5px] font-medium text-text-secondary';
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-surface">
-      <div className="flex h-9 shrink-0 items-center gap-3 border-b border-border-subtle bg-surface-muted/50 px-3.5">
+      <div className="flex h-9 shrink-0 items-center gap-3 bg-surface-muted/50 px-3.5">
         <span className="shrink-0 text-[11.5px] font-medium text-text-secondary">
           {tr('calcFieldCurrentFormula')}
         </span>
@@ -655,7 +655,7 @@ export function CalculationFunctionWizard({
       </div>
 
       <div className="grid min-h-0 flex-1 grid-cols-[172px_196px_minmax(0,1fr)] overflow-hidden">
-        <div key="wiz-categories" className="flex min-h-0 flex-col border-r border-border-subtle">
+        <div key="wiz-categories" className="flex min-h-0 flex-col">
           <div className={paneHeader}>
             <span>{tr('calcFieldCategoryHeader')}</span>
           </div>
@@ -697,7 +697,7 @@ export function CalculationFunctionWizard({
           </div>
         </div>
 
-        <div key="wiz-functions" className="flex min-h-0 flex-col border-r border-border-subtle">
+        <div key="wiz-functions" className="flex min-h-0 flex-col">
           <div className={paneHeader}>
             <span>{tr('calcFieldFunctionHeader')}</span>
             <span className="tabular-nums text-[11px] text-text-muted">{fnCount}</span>
@@ -788,7 +788,7 @@ export function CalculationFunctionWizard({
             className="flex shrink-0 flex-col border-t border-border-subtle bg-surface-muted/45"
             data-testid="calc-wizard-generated-preview"
           >
-            <div className="flex h-7 items-center justify-between border-b border-border-subtle px-3.5">
+            <div className="flex h-7 items-center justify-between px-3.5">
               <span className="text-[11.5px] font-medium text-text-secondary">
                 {tr('calcFieldGeneratedFormula')}
               </span>

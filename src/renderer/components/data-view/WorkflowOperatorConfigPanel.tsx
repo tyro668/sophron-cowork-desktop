@@ -128,10 +128,10 @@ export function WorkflowOperatorConfigPanel({
   return (
     <>
       <div className="operator-ui flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-surface">
-        {/* 扁平贴边子工具栏：与数据工作台次级工具条保持一致的轻底色与分组细线 */}
+        {/* 子工具栏：无底色与分隔线，胶囊按钮；编辑器为圆角卡片 */}
         <div
           data-testid="operator-dsl-toolbar"
-          className="flex h-10 shrink-0 items-center justify-between border-b border-border-subtle bg-surface-muted/50"
+          className="flex h-11 shrink-0 items-center justify-between px-2"
         >
           <div className="flex min-w-0 items-center gap-2 px-3">
             {operatorDslStatus && (
@@ -197,7 +197,7 @@ export function WorkflowOperatorConfigPanel({
             )}
           </div>
         </div>
-        <div className="min-h-0 flex-1 overflow-hidden bg-surface">
+        <div className="mx-3 mb-3 min-h-0 flex-1 overflow-hidden rounded-2xl border border-border-subtle bg-surface">
           <JflowEditor
             value={operatorDsl}
             step={{ ...stepContext, expectedType: node.type, columns: stepColumns }}
@@ -206,7 +206,7 @@ export function WorkflowOperatorConfigPanel({
           />
         </div>
         {visibleDiagnostics.length > 0 && isEditingOperatorDsl && (
-          <div className="max-h-24 shrink-0 overflow-y-auto border-t border-error/25 bg-error/10 px-3 py-2 text-xs font-medium text-error">
+          <div className="mx-3 mb-3 max-h-24 shrink-0 overflow-y-auto rounded-xl bg-error/10 px-3 py-2 text-xs font-medium text-error">
             <div className="mb-1 flex items-center gap-1.5">
               <AlertCircle className="h-3.5 w-3.5 flex-shrink-0" />
               <span>{t('data.workflow.syntaxInvalid')}</span>
@@ -286,7 +286,7 @@ function WorkflowOperatorDslDialog({
       overlayClassName="operator-ui bg-black/15 px-4 py-6 dark:bg-black/50"
       className="h-[42rem] w-[72rem] max-w-[calc(100vw-2rem)] gap-0 overflow-hidden border-border bg-surface p-0 shadow-elevated"
     >
-      <div className="flex h-12 flex-shrink-0 items-center justify-between border-b border-border-subtle bg-surface">
+      <div className="flex h-12 flex-shrink-0 items-center justify-between bg-surface px-1">
         <div className="flex min-w-0 items-center gap-2.5 px-4">
           <span className="text-[14px] font-semibold text-text-primary">
             {t('data.workflow.dslEditor')}
@@ -351,7 +351,7 @@ function WorkflowOperatorDslDialog({
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-surface">
-        <div className="min-h-0 flex-1 overflow-hidden">
+        <div className="m-3 min-h-0 flex-1 overflow-hidden rounded-2xl border border-border-subtle bg-surface">
           <JflowEditor
             value={operatorDsl}
             step={{ ...stepContext, expectedType: operatorType, columns: stepColumns }}
@@ -360,7 +360,7 @@ function WorkflowOperatorDslDialog({
           />
         </div>
         {visibleDiagnostics.length > 0 && (
-          <div className="max-h-24 shrink-0 overflow-y-auto border-t border-error/25 bg-error/10 px-4 py-2 text-xs font-medium text-error">
+          <div className="mx-3 mb-3 max-h-24 shrink-0 overflow-y-auto rounded-xl bg-error/10 px-4 py-2 text-xs font-medium text-error">
             <div className="mb-1 flex items-center gap-1.5">
               <AlertCircle className="h-3.5 w-3.5 flex-shrink-0" />
               <span>{t('data.workflow.syntaxInvalid')}</span>

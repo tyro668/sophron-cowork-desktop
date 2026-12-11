@@ -134,7 +134,7 @@ export function CodexAuthCard() {
               type="button"
               onClick={() => void handleLogout()}
               disabled={busy !== null}
-              className="inline-flex shrink-0 items-center justify-center gap-1.5 border-l border-border-subtle px-3 text-xs font-medium text-error transition-colors hover:bg-error/10 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex shrink-0 items-center justify-center gap-1.5 px-3 text-xs font-medium text-error transition-colors hover:bg-error/10 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {busy === 'logout' ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -150,7 +150,7 @@ export function CodexAuthCard() {
                 onClick={() => void handleImport()}
                 disabled={busy !== null}
                 title={t('api.codexRedetect')}
-                className="inline-flex shrink-0 items-center justify-center gap-1.5 border-l border-border-subtle px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex shrink-0 items-center justify-center gap-1.5 px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {busy === 'import' ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -163,7 +163,7 @@ export function CodexAuthCard() {
                 type="button"
                 onClick={() => void handleLogin()}
                 disabled={busy !== null}
-                className="ui-accent-cell shrink-0 border-l border-border-subtle"
+                className="ui-accent-cell h-7 shrink-0 rounded-full"
               >
                 {busy === 'login' ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -198,7 +198,7 @@ export function CodexAuthCard() {
               type="button"
               onClick={submitManualCode}
               disabled={!manualCode.trim()}
-              className="ui-accent-cell shrink-0 border-l border-border-subtle"
+              className="ui-accent-cell h-7 shrink-0 rounded-full"
             >
               {t('api.codexManualCodeSubmit')}
             </button>

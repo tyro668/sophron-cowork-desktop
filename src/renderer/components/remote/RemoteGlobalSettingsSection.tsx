@@ -1,9 +1,6 @@
 import { Loader2, Save } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import {
-  SettingsCardFooter,
-  SettingsFlushButton,
-} from '../settings/SettingsSectionPrimitives';
+import { SettingsCardFooter, SettingsFlushButton } from '../settings/SettingsSectionPrimitives';
 import { AdvancedConfigStep } from './AdvancedConfigStep';
 
 interface RemoteGlobalSettingsSectionProps {
@@ -34,7 +31,7 @@ export function RemoteGlobalSettingsSection({
       id="remote-panel-global"
       role="tabpanel"
       aria-labelledby="remote-nav-tab-global"
-      className="ui-form-flush border-b border-border-subtle bg-surface"
+      className="ui-form-flush mx-3 mt-3 rounded-2xl bg-surface-muted pb-1.5 bg-surface"
     >
       <AdvancedConfigStep
         defaultWorkingDirectory={defaultWorkingDirectory}

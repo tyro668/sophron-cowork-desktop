@@ -145,7 +145,7 @@ export function McpServerDetail({
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface">
       {/* Flush header bar aligned with left rail */}
-      <div className="flex h-9 shrink-0 items-stretch border-b border-border-subtle bg-surface-muted">
+      <div className="flex h-11 shrink-0 items-center pr-1.5">
         <div className="flex min-w-0 flex-1 items-center gap-2 px-3">
           <span className={`h-2 w-2 shrink-0 rounded-full ${getMcpStatusDotClass(serverStatus)}`} />
           <h2 className="truncate text-[12.5px] font-semibold text-text-primary">{server.name}</h2>
@@ -155,7 +155,7 @@ export function McpServerDetail({
         </div>
 
         <div className="flex shrink-0 items-stretch">
-          <div className="flex items-center border-l border-border-subtle px-3">
+          <div className="flex items-center px-3">
             <Switch
               size="sm"
               checked={server.enabled}
@@ -168,7 +168,7 @@ export function McpServerDetail({
             type="button"
             onClick={onEdit}
             disabled={isLoading}
-            className="ui-accent-cell shrink-0 border-l border-border-subtle"
+            className="ui-accent-cell h-7 shrink-0 rounded-full"
           >
             <Edit3 className="h-3.5 w-3.5" />
             {t('common.edit')}
@@ -177,7 +177,7 @@ export function McpServerDetail({
             type="button"
             onClick={onDelete}
             disabled={isLoading}
-            className="inline-flex w-9 shrink-0 items-center justify-center border-l border-border-subtle text-text-muted transition-colors hover:bg-error/10 hover:text-error disabled:cursor-not-allowed disabled:opacity-50"
+            className="my-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-error/10 hover:text-error disabled:cursor-not-allowed disabled:opacity-50"
             title={t('common.delete')}
             aria-label={t('common.delete')}
           >
@@ -188,7 +188,7 @@ export function McpServerDetail({
 
       {/* Flush body */}
       <div className="scrollbar-hover ui-form-flush min-h-0 flex-1 overflow-y-auto">
-        <section className="border-b border-border-subtle">
+        <section className="mx-4 mt-3 rounded-2xl bg-surface-muted pb-1.5">
           <h3 className="ui-group-title gap-1.5">
             <Link2 className="h-3.5 w-3.5 text-text-muted" />
             {t('mcp.connectionSection')}
@@ -204,7 +204,7 @@ export function McpServerDetail({
                     type="button"
                     disabled={isLoading}
                     onClick={onCancelAuth}
-                    className="inline-flex shrink-0 items-center justify-center border-l border-border-subtle px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:opacity-50"
+                    className="my-auto inline-flex h-7 shrink-0 items-center justify-center rounded-full px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:opacity-50"
                   >
                     {t('mcp.cancelAuthorization')}
                   </button>
@@ -213,7 +213,7 @@ export function McpServerDetail({
                     type="button"
                     disabled={isLoading}
                     onClick={onReauthorize}
-                    className="ui-accent-cell shrink-0 border-l border-border-subtle"
+                    className="ui-accent-cell h-7 shrink-0 rounded-full"
                   >
                     {t('mcp.reauthorize')}
                   </button>
@@ -256,14 +256,14 @@ export function McpServerDetail({
         </section>
 
         <section>
-          <div className="flex h-9 items-stretch border-b border-border-subtle bg-surface-muted">
+          <div className="flex h-11 items-center pr-1.5">
             <h3 className="flex min-w-0 flex-1 items-center gap-1.5 px-3 text-[12px] font-semibold text-text-primary">
               <Wrench className="h-3.5 w-3.5 text-text-muted" />
               {t('mcp.toolsSection')}
               <span className="font-normal tabular-nums text-text-muted">{tools.length}</span>
             </h3>
             {tools.length > 6 && (
-              <div className="flex w-48 shrink-0 items-center gap-1.5 border-l border-border-subtle bg-surface px-2.5">
+              <div className="flex w-48 shrink-0 items-center gap-1.5 bg-surface px-2.5">
                 <Search className="h-3.5 w-3.5 shrink-0 text-text-muted" />
                 <input
                   type="text"
@@ -284,7 +284,7 @@ export function McpServerDetail({
           ) : filteredTools.length === 0 ? (
             <div className="px-3 py-5 text-[12px] text-text-muted">{t('mcp.noMatchingTools')}</div>
           ) : (
-            <div className="divide-y divide-border-subtle">
+            <div className="space-y-0.5 px-1.5">
               {filteredTools.map((tool) => {
                 const parts = tool.name.split('__');
                 const displayName = parts.length > 1 ? parts[parts.length - 1] : tool.name;

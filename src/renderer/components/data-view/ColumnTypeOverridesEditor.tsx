@@ -82,7 +82,7 @@ export function ColumnTypeOverridesEditor({
       {overrides.map((entry, index) => (
         <div
           key={index}
-          className="grid min-h-[35px] grid-cols-[minmax(0,1fr)_9rem_40px] border-b border-border-subtle"
+          className="my-0.5 grid min-h-[34px] grid-cols-[minmax(0,1fr)_9rem_40px] gap-1.5"
         >
           <input
             type="text"
@@ -90,9 +90,9 @@ export function ColumnTypeOverridesEditor({
             placeholder={t('data.rawTables.editor.columnTypeNamePlaceholder')}
             disabled={disabled}
             onChange={(event) => setOverride(index, { name: event.target.value })}
-            className="h-full w-full border-0 bg-transparent px-[10px] text-[12.5px] text-text-primary outline-none placeholder:text-text-muted hover:bg-surface-hover focus:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-60"
+            className="h-full w-full rounded-full border border-border-subtle bg-surface px-3 text-[12.5px] text-text-primary outline-none placeholder:text-text-muted hover:bg-surface-hover focus:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-60"
           />
-          <div className="flex border-l border-border-subtle">
+          <div className="flex">
             <GlassSelect
               value={entry.type}
               onValueChange={(value) => setOverride(index, { type: value as DataFieldType })}
@@ -114,7 +114,7 @@ export function ColumnTypeOverridesEditor({
             }}
             aria-label={t('data.rawTables.editor.removeColumnType')}
             title={t('data.rawTables.editor.removeColumnType')}
-            className="flex items-center justify-center border-l border-border-subtle text-text-muted transition-colors hover:bg-error/10 hover:text-error disabled:cursor-not-allowed disabled:opacity-40"
+            className="m-auto flex h-7 w-7 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-error/10 hover:text-error disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>
@@ -130,7 +130,7 @@ export function ColumnTypeOverridesEditor({
           type="button"
           disabled={disabled}
           onClick={() => void openPicker()}
-          className="ui-accent-cell w-[120px] flex-shrink-0 border-l border-border-subtle"
+          className="ui-accent-cell my-auto mr-1 h-8 flex-shrink-0 rounded-full px-3.5"
         >
           <Eye className="h-3.5 w-3.5" />
           {t('data.rawTables.editor.pickColumnsFromFile')}
@@ -139,7 +139,7 @@ export function ColumnTypeOverridesEditor({
           type="button"
           disabled={disabled}
           onClick={() => onChange([...overrides, { name: '', type: 'text' }])}
-          className="ui-accent-cell w-[120px] flex-shrink-0 border-l border-border-subtle"
+          className="ui-accent-cell my-auto mr-1 h-8 flex-shrink-0 rounded-full px-3.5"
         >
           <Plus className="h-3.5 w-3.5" />
           {t('data.rawTables.editor.addColumnType')}

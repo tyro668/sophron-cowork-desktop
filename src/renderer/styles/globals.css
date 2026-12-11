@@ -1265,9 +1265,8 @@
   border-color: color-mix(in srgb, var(--color-error) 35%, transparent);
 }
 
-/* Flush config / detail pages: descendant groups share one edge-to-edge sheet,
-   separated by full-width 1px rules. Default .ui-group (wizard, dialogs,
-   settings) stays an inset rounded card. */
+/* Config / detail pages: every group is a light-grey rounded card; rows are
+   separated by spacing only (no per-property horizontal rules). */
 .ui-config-flush {
   padding: 4px 20px 20px;
 }
@@ -1278,24 +1277,21 @@
   margin: 0;
 }
 
-/* Full-width 1px rules stay, but row content keeps a 10px inset from the
-   pane edge — same as .ui-form-flush label padding — so flush controls
-   (select chevrons, trailing accent cells, checkboxes) do not kiss the edge. */
+/* Row content keeps a 10px inset from the card edge so controls do not kiss it. */
 .ui-config-flush .ui-group:not(.ui-group-fill) > ul {
   padding-right: 10px;
 }
-.ui-settings-section-head + * .ui-form-row:first-child,
-.ui-settings-section-head + .ui-form-row {
-  border-top: 1px solid var(--color-border-subtle);
+.ui-group:not(.ui-group-fill) {
+  padding-bottom: 6px;
 }
 
 /* Editor form groups (raw / result table editors): section title row + 104px label column grid */
 .ui-group-title {
   display: flex;
   align-items: center;
-  height: 40px;
+  height: 42px;
   padding: 0 16px;
-  border-bottom: 1px solid var(--color-border-subtle);
+  border-bottom: 0;
   background: transparent;
   font-size: 13px;
   font-weight: 600;
@@ -1306,14 +1302,14 @@
   grid-template-columns: 112px minmax(0, 1fr);
   min-height: 40px;
   margin: 0 16px;
-  border-bottom: 1px solid var(--color-border-subtle);
+  border-bottom: 0;
 }
 .ui-form-row.ui-form-row-wide {
   grid-template-columns: 200px minmax(0, 1fr);
 }
+/* 行与行之间只靠留白区分，不画逐行横线；所有行等高 40px。 */
 .ui-form-row:last-child {
-  /* 容器自身（.ui-group / border-t 分隔层）绘制底部 1px 线，末行扣减 1px 以保持总高恒为 36px */
-  min-height: 35px;
+  min-height: 40px;
   border-bottom: 0;
 }
 .ui-form-label {
@@ -1339,7 +1335,7 @@
   min-height: 40px;
 }
 .ui-form-flush .ui-form-row:last-child {
-  min-height: 39px;
+  min-height: 40px;
 }
 .ui-form-flush .ui-form-label {
   padding: 0;
@@ -1382,13 +1378,16 @@
 /* Prompt composer embedded in a flush form cell: no card frame of its own. */
 .ui-form-flush .ui-form-value > .chat-composer-panel.ui-composer-flush {
   min-height: 72px;
-  border: 0;
-  border-radius: 0;
+  margin: 4px 0;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 14px;
+  background: var(--color-surface);
   box-shadow: none;
-  padding: 8px 10px;
+  padding: 8px 12px;
 }
 .ui-form-flush .ui-form-value > .chat-composer-panel.ui-composer-flush:focus-within {
-  box-shadow: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgb(var(--color-accent-rgb) / 0.15);
 }
 .ui-form-flush .ui-form-value > .chat-composer-panel.ui-composer-flush textarea {
   min-height: 40px;

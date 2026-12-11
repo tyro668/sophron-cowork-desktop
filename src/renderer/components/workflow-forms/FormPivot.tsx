@@ -608,7 +608,7 @@ function PivotValueList({
 
   return (
     <div className="border-t border-border-subtle/80">
-      <div className="flex h-10 items-center gap-2 border-b border-border-subtle/70 px-3">
+      <div className="flex h-10 items-center gap-2 px-3">
         <Search className="h-3.5 w-3.5 flex-none text-text-muted" />
         <input
           type="text"
@@ -650,7 +650,7 @@ function PivotValueList({
         </label>
       </div>
       {addingCustomValue && (
-        <div className="flex h-10 items-center gap-2 border-b border-border-subtle/70 px-3">
+        <div className="flex h-10 items-center gap-2 px-3">
           <input
             autoFocus
             type="text"
@@ -696,7 +696,7 @@ function PivotValueList({
           </button>
         ) : (
           <>
-            <div className="flex h-8 items-center gap-2 border-b border-border-subtle/70 px-3 text-[13px] text-text-primary transition-colors hover:bg-surface-hover">
+            <div className="flex h-8 items-center gap-2 px-3 text-[13px] text-text-primary transition-colors hover:bg-surface-hover">
               <label
                 className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5"
                 title={tr('pivotAllValues')}

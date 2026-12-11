@@ -108,7 +108,7 @@ export function AdditionalChannelSettings({
         </>
       )}
       {channel.type === 'wechat' && (
-        <div className="border-b border-border-subtle px-4 py-3 text-[12.5px] text-text-secondary">
+        <div className="px-4 py-3 text-[12.5px] text-text-secondary">
           {t('remote.qr.wechatTextOnly')}
         </div>
       )}
@@ -127,7 +127,7 @@ export function AdditionalChannelSettings({
             <button
               type="submit"
               disabled={saving || !appId.trim() || !appSecret.trim()}
-              className="ui-accent-cell min-w-0 flex-1 border-l border-border-subtle"
+              className="ui-accent-cell min-w-0 flex-1 "
             >
               {t('common.save')}
             </button>

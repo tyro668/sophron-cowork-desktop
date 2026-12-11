@@ -61,7 +61,7 @@ export function ResultTableSourceTypeInfoTip({
         onMouseLeave={closeTip}
         onFocus={openTip}
         onBlur={closeTip}
-        className="inline-flex h-full w-10 flex-shrink-0 items-center justify-center border-l border-border-subtle text-text-muted transition-colors hover:bg-surface-hover hover:text-accent focus-visible:bg-surface-hover focus-visible:text-accent focus-visible:outline-none"
+        className="my-auto inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-surface-hover hover:text-accent focus-visible:bg-surface-hover focus-visible:text-accent focus-visible:outline-none"
       >
         <Info className="h-3.5 w-3.5" />
       </button>

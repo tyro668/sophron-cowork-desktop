@@ -446,7 +446,7 @@ export function SettingsSandbox() {
               />
               <StatusItem label="pip" available={status?.wsl?.pipAvailable || false} optional />
               {!status?.wsl?.available && (
-                <div className="flex min-h-9 items-center justify-between gap-3 border-t border-border-subtle bg-warning/10 px-3 py-2 text-[12px] text-warning">
+                <div className="flex min-h-9 items-center justify-between gap-3 bg-warning/10 px-3 py-2 text-[12px] text-warning">
                   <span className="truncate font-medium">{t('sandbox.wslNotInstalled')}</span>
                   <code className="shrink-0 border border-warning/30 bg-surface px-2 py-0.5 font-mono text-[11.5px] text-text-primary">
                     wsl --install
@@ -518,7 +518,7 @@ export function SettingsSandbox() {
                 }
               />
               {!status?.lima?.available && (
-                <div className="flex min-h-9 items-center justify-between gap-3 border-t border-border-subtle bg-warning/10 px-3 py-2 text-[12px] text-warning">
+                <div className="flex min-h-9 items-center justify-between gap-3 bg-warning/10 px-3 py-2 text-[12px] text-warning">
                   <span className="truncate font-medium">{t('sandbox.limaNotInstalled')}</span>
                   <code className="shrink-0 border border-warning/30 bg-surface px-2 py-0.5 font-mono text-[11.5px] text-text-primary">
                     brew install lima

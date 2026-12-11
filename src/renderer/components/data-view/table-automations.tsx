@@ -265,10 +265,7 @@ function TableAutomations({
       className="min-w-0 space-y-1"
     >
       {linked.length > 0 && (
-        <ul
-          aria-label={t('data.resultTables.automation.info')}
-          className="divide-y divide-border-muted"
-        >
+        <ul aria-label={t('data.resultTables.automation.info')} className="space-y-0.5 px-1.5">
           {linked.map((automation) => {
             return (
               <li
@@ -446,7 +443,7 @@ function TableAutomations({
           : t('data.resultTables.automation.nextRunNone');
     return (
       <section className="ui-group ui-form-flush bg-surface" data-testid="table-automation-grid">
-        <div className="flex border-b border-border-subtle bg-surface-muted">
+        <div className="flex items-center pr-1.5">
           <div className="ui-group-title flex-1 !border-b-0">
             {t('data.resultTables.automation.sectionTitle')}
           </div>
@@ -454,7 +451,7 @@ function TableAutomations({
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="ui-accent-cell w-[104px] border-l border-border-subtle"
+                className="ui-accent-cell h-8 rounded-full px-3.5"
                 disabled={busy || loading || available.length === 0}
               >
                 <Plus className="h-3.5 w-3.5" />

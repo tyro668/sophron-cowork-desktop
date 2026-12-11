@@ -82,7 +82,7 @@ export function AutomationDetailView({
         tr={tr}
       />
       {isDraftDirty && selectedAutomation && (
-        <div className="flex h-9 flex-shrink-0 items-center justify-between gap-3 border-b border-warning/20 bg-warning/8 px-4 text-[12.5px] text-text-primary">
+        <div className="mx-5 mt-2 flex h-9 flex-shrink-0 items-center justify-between gap-3 rounded-xl bg-warning/8 px-4 text-[12.5px] text-text-primary">
           <span className="flex min-w-0 items-center gap-2">
             <span className="h-1.5 w-1.5 flex-shrink-0 rounded-full bg-warning" />
             <span className="truncate">
@@ -100,8 +100,8 @@ export function AutomationDetailView({
         </div>
       )}
 
-      <div className="ui-config-flush min-h-0 flex-1 overflow-y-auto md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] md:overflow-hidden">
-        <div className="min-h-0 border-b border-border-subtle md:overflow-y-auto md:border-b-0 md:border-r">
+      <div className="ui-config-flush min-h-0 flex-1 overflow-y-auto md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] md:gap-4 md:overflow-hidden">
+        <div className="min-h-0 md:overflow-y-auto">
           <div>
             <ExecutionProjectPanel
               draft={draft}

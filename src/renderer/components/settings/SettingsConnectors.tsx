@@ -205,8 +205,8 @@ export function SettingsConnectors({ isActive }: { isActive: boolean }) {
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden bg-surface md:flex-row">
       {/* Left rail: flush, gapless connector list */}
-      <aside className="flex w-full shrink-0 flex-col border-b border-border-subtle bg-background-secondary md:w-[232px] md:border-b-0 md:border-r lg:w-[248px]">
-        <div className="flex h-9 shrink-0 items-stretch border-b border-border-subtle bg-surface-muted">
+      <aside className="m-3 flex w-auto shrink-0 flex-col overflow-hidden rounded-2xl bg-surface-muted md:mr-0 md:w-[232px] lg:w-[248px]">
+        <div className="flex h-11 shrink-0 items-center pr-1.5">
           <div className="flex min-w-0 flex-1 items-center gap-1.5 px-3">
             <Plug className="h-3.5 w-3.5 shrink-0 text-text-muted" />
             <h2 className="truncate text-[12px] font-semibold text-text-primary">
@@ -221,7 +221,7 @@ export function SettingsConnectors({ isActive }: { isActive: boolean }) {
               setShowAddForm(true);
             }}
             disabled={isLoading}
-            className="ui-accent-cell shrink-0 border-l border-border-subtle !px-2.5"
+            className="ui-accent-cell h-7 shrink-0 rounded-full !px-2.5"
           >
             <Plus className="h-3.5 w-3.5" />
             {t('common.add')}
@@ -249,7 +249,7 @@ export function SettingsConnectors({ isActive }: { isActive: boolean }) {
                     setSelectedServerId(server.id);
                   }}
                   aria-pressed={isSelected}
-                  className={`flex w-full min-w-0 flex-col gap-0.5 border-b border-border-subtle px-3 py-2 text-left transition-colors ${
+                  className={`flex w-full min-w-0 flex-col gap-0.5 rounded-xl px-3 py-2 text-left transition-colors ${
                     isSelected
                       ? 'bg-accent-muted text-text-primary shadow-[inset_3px_0_0_var(--color-accent)]'
                       : 'bg-surface text-text-secondary hover:bg-surface-hover hover:text-text-primary'
@@ -285,7 +285,7 @@ export function SettingsConnectors({ isActive }: { isActive: boolean }) {
           )}
         </div>
 
-        <div className="flex h-9 shrink-0 items-center border-t border-border-subtle bg-surface px-3 text-[11.5px] text-text-muted">
+        <div className="flex h-9 shrink-0 items-center bg-surface px-3 text-[11.5px] text-text-muted">
           {t('mcp.toolsAvailable', { count: tools.length })}
         </div>
       </aside>
