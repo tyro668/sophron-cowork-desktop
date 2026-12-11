@@ -21,7 +21,7 @@ export function SkillFilterCell({
       trigger={
         <button
           type="button"
-          className={`inline-flex h-8 my-auto min-w-[96px] flex-shrink-0 items-center justify-between gap-1.5 rounded-full px-2.5 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover ${className}`}
+          className={`inline-flex h-8 min-w-[96px] flex-shrink-0 items-center justify-between gap-1.5 rounded-full border border-border bg-surface px-3 text-xs font-medium text-text-primary transition-colors hover:bg-surface-hover ${className}`}
         >
           <span className="truncate">{label}</span>
           <ChevronDown className="h-3.5 w-3.5 shrink-0 text-text-muted" />
@@ -59,8 +59,8 @@ export function SkillTableRow({
           onSelect();
         }
       }}
-      className={`grid h-9 w-full cursor-pointer grid-cols-[minmax(0,1fr)_76px_86px_132px] items-center gap-2 rounded-lg px-3 text-left transition-colors ${
-        selected ? 'bg-accent-muted' : 'hover:bg-surface-hover/35'
+      className={`grid h-10 w-full cursor-pointer grid-cols-[minmax(0,1fr)_76px_86px_132px] items-center gap-2 border-b border-border-subtle px-3.5 text-left transition-colors ${
+        selected ? 'bg-accent-muted text-accent' : 'hover:bg-surface-hover'
       }`}
     >
       <span className="flex min-w-0 items-center gap-2.5">

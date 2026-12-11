@@ -27,9 +27,7 @@ export function MemoryListItem({
       onClick={onSelect}
       aria-pressed={selected}
       className={`flex w-full min-w-0 flex-col gap-0.5 rounded-xl px-3 py-2 text-left transition-colors ${
-        selected
-          ? 'bg-accent-muted text-text-primary'
-          : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
+        selected ? 'bg-accent-muted text-accent' : 'text-text-primary hover:bg-surface-hover'
       }`}
     >
       <div className="flex min-w-0 items-center gap-1.5">
@@ -76,17 +74,17 @@ export function MemoryDetailPanel({
   const updatedText = formatMemoryDate(record.raw.updatedAt || record.raw.createdAt);
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface">
-      {/* Header — 36px flush aligned with left tabs */}
-      <div className="flex h-11 shrink-0 items-center justify-between pr-1.5">
-        <div className="flex min-w-0 flex-1 items-center gap-2 px-3">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background-secondary">
+      {/* Header */}
+      <div className="flex min-h-12 shrink-0 items-center justify-between gap-3 border-b border-border-muted bg-surface px-5 py-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           <Badge tone={record.kind === 'core' ? 'accent' : 'default'}>
             {record.kind === 'core' ? t('memory.coreCapabilityTab') : t('memory.projectContextTab')}
           </Badge>
-          <h3 className="truncate text-[12.5px] font-semibold text-text-primary">{record.title}</h3>
+          <h3 className="truncate text-[13.5px] font-semibold text-text-primary">{record.title}</h3>
         </div>
 
-        <div className="flex shrink-0 items-stretch">
+        <div className="flex shrink-0 items-center gap-2">
           {isRecordConfirmable(record) && (
             <SettingsFlushButton variant="primary" onClick={onConfirm} disabled={isBusy}>
               <Check className="h-3.5 w-3.5" />
@@ -95,7 +93,7 @@ export function MemoryDetailPanel({
           )}
           <SettingsFlushButton
             variant="danger"
-            className="w-9 px-0"
+            className="w-8 px-0"
             onClick={onDelete}
             disabled={isBusy}
             title={t('common.delete')}
@@ -107,14 +105,14 @@ export function MemoryDetailPanel({
       </div>
 
       {/* Body */}
-      <div className="scrollbar-hover min-h-0 flex-1 overflow-y-auto">
-        <div className="px-3 py-3">
-          <p className="whitespace-pre-wrap break-words text-[13px] leading-6 text-text-primary">
+      <div className="scrollbar-hover min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
+        <div className="rounded-2xl border border-border-muted bg-surface p-4 shadow-soft">
+          <p className="whitespace-pre-wrap break-words text-[13.5px] leading-6 text-text-primary">
             {record.summary}
           </p>
         </div>
 
-        <div className="ui-form-flush mx-3 mt-3 rounded-2xl bg-surface-muted pb-1.5">
+        <div className="ui-form-flush overflow-hidden rounded-2xl border border-border-muted bg-surface py-2 shadow-soft">
           <div className="ui-form-row">
             <span className="ui-form-label items-center">{t('memory.confidenceLabel')}</span>
             <div className="ui-form-value !flex-row items-center px-[10px]">

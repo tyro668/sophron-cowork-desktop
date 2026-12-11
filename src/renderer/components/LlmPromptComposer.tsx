@@ -164,7 +164,7 @@ export function LlmPromptComposer({
               align={modelMenuAlign}
               triggerClassName={
                 modelTriggerClassName ||
-                'composer-flat-pill inline-flex h-8 min-w-0 max-w-full items-center gap-1.5 rounded-full px-2.5 text-[13px]'
+                'composer-flat-pill inline-flex h-8 min-w-0 max-w-full items-center gap-1.5 rounded-full px-2.5 text-xs font-medium'
               }
               onSelect={(configSetId) =>
                 onModelSelect({
@@ -179,7 +179,7 @@ export function LlmPromptComposer({
               type="button"
               onClick={onSubmit}
               disabled={disabled || submitDisabled}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-accent/25 disabled:text-white"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground shadow-soft transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-accent/25 disabled:text-accent/70 disabled:shadow-none"
               title={submitTitle ?? t('chat.sendMessage')}
             >
               <ArrowUp className="h-4 w-4" strokeWidth={2.25} />

@@ -45,16 +45,16 @@ export const CodeBlock = memo(function CodeBlock({ language, children }: CodeBlo
   };
 
   return (
-    <div className="group my-3 overflow-hidden rounded-xl border border-border-subtle bg-[var(--code-preview-background)]">
-      <div className="flex h-8 items-center justify-between border-b border-border-subtle bg-[var(--code-preview-gutter-background)] px-3">
-        <span className="font-mono text-[11px] font-medium lowercase text-text-muted">
+    <div className="group my-3 overflow-hidden rounded-2xl border border-border-muted bg-[var(--code-preview-background)]">
+      <div className="flex h-9 items-center justify-between border-b border-border-subtle bg-[var(--code-preview-gutter-background)] px-3.5">
+        <span className="font-mono text-[11.5px] font-medium lowercase text-text-secondary">
           {language}
         </span>
         <button
           type="button"
           onClick={handleCopy}
           title={copied ? t('messageCard.copied') : t('messageCard.copyCode')}
-          className="inline-flex h-6 items-center gap-1 rounded-full px-1.5 text-[11px] text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
+          className="inline-flex h-6 items-center gap-1 rounded-full px-2 text-[11px] font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
         >
           {copied ? (
             <>
@@ -69,7 +69,7 @@ export const CodeBlock = memo(function CodeBlock({ language, children }: CodeBlo
           )}
         </button>
       </div>
-      <pre className="code-block overflow-x-auto rounded-xl border-0 bg-transparent px-3.5 py-3 text-[12.5px] leading-[1.55] text-[var(--code-preview-text)]">
+      <pre className="code-block overflow-x-auto rounded-none border-0 bg-transparent px-3.5 py-3 text-[12.5px] leading-[1.55] text-[var(--code-preview-text)]">
         {highlightedHtml ? (
           // highlight.js sanitizes and escapes input before injecting span tokens
           <code dangerouslySetInnerHTML={{ __html: highlightedHtml }} />

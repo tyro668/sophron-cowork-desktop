@@ -67,7 +67,7 @@ function RawTableAddSplitButton({
   const [open, setOpen] = useState(false);
   return (
     <div
-      className="my-auto mr-2 flex h-8 flex-shrink-0 items-stretch overflow-hidden rounded-full bg-accent-muted/50"
+      className="inline-flex h-8 flex-shrink-0 items-stretch overflow-hidden rounded-full bg-cta text-cta-foreground shadow-soft"
       data-testid="raw-table-add-split"
     >
       <button
@@ -81,7 +81,7 @@ function RawTableAddSplitButton({
             setOpen(true);
           }
         }}
-        className={cn(tabBarNewCellClass, '!my-0 !mr-0 !h-full rounded-r-none pr-2.5')}
+        className={cn(tabBarNewCellClass, 'h-full rounded-none rounded-l-full shadow-none')}
       >
         <Plus className="h-3.5 w-3.5" />
         {t('data.rawTables.add')}
@@ -94,7 +94,7 @@ function RawTableAddSplitButton({
             disabled={disabled}
             aria-label={t('data.rawTables.addMenu')}
             className={cn(
-              'inline-flex h-full flex-shrink-0 items-center justify-center rounded-r-full border-l border-accent/15 pr-0.5 text-accent transition-colors hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50',
+              'inline-flex h-full flex-shrink-0 items-center justify-center rounded-r-full border-l border-cta-foreground/20 text-cta-foreground transition-colors hover:bg-cta-hover disabled:cursor-not-allowed disabled:opacity-50',
               toolbarEndControlWidthClass
             )}
           >
@@ -446,14 +446,14 @@ export function RawTablesPanel({
           open={automationsOpen}
           onOpenChange={setAutomationsOpen}
           ariaLabel={t('data.resultTables.automation.title')}
-          className="w-full max-w-2xl p-5"
+          className="w-full max-w-2xl rounded-[20px] p-6"
         >
           <RawTableAutomations
             rawTable={selectedRawTable}
             onNavigateAway={() => setAutomationsOpen(false)}
           />
           <div className="mt-4 flex justify-end">
-            <Button size="sm" onClick={() => setAutomationsOpen(false)}>
+            <Button variant="secondary" size="md" onClick={() => setAutomationsOpen(false)}>
               {t('common.close')}
             </Button>
           </div>

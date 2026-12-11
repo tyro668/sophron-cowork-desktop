@@ -23,15 +23,6 @@ module.exports = {
           muted: colorVar('--color-border-muted-rgb'),
           subtle: colorVar('--color-border-subtle-rgb'),
         },
-        primary: {
-          DEFAULT: colorVar('--color-primary-rgb'),
-          hover: colorVar('--color-primary-hover-rgb'),
-          foreground: colorVar('--color-primary-foreground-rgb'),
-        },
-        tooltip: {
-          DEFAULT: colorVar('--color-tooltip-rgb'),
-          foreground: colorVar('--color-tooltip-foreground-rgb'),
-        },
         accent: {
           DEFAULT: colorVar('--color-accent-rgb'),
           hover: colorVar('--color-accent-hover-rgb'),
@@ -42,6 +33,15 @@ module.exports = {
             muted: colorVar('--color-accent-text-muted-rgb'),
           },
           foreground: colorVar('--color-accent-foreground-rgb'),
+        },
+        cta: {
+          DEFAULT: colorVar('--color-cta-rgb'),
+          hover: colorVar('--color-cta-hover-rgb'),
+          foreground: colorVar('--color-cta-foreground-rgb'),
+        },
+        tooltip: {
+          DEFAULT: colorVar('--color-tooltip-bg-rgb'),
+          foreground: colorVar('--color-tooltip-text-rgb'),
         },
         mcp: {
           DEFAULT: colorVar('--color-mcp-rgb'),
@@ -75,22 +75,17 @@ module.exports = {
       },
       fontFamily: {
         sans: [
-          '-apple-system',
-          'BlinkMacSystemFont',
-          'Inter',
-          'Segoe UI',
           'PingFang SC',
-          'Hiragino Sans GB',
+          'Inter',
+          'SF Pro Text',
           'Microsoft YaHei UI',
           'Noto Sans SC',
-          'Noto Sans CJK SC',
-          'Roboto',
           'sans-serif',
         ],
-        mono: ['SF Mono', 'JetBrains Mono', 'Menlo', 'Consolas', 'DejaVu Sans Mono', 'monospace'],
+        mono: ['JetBrains Mono', 'SF Mono', 'Menlo', 'monospace'],
       },
       boxShadow: {
-        sm: '0 1px 2px 0 rgb(0 0 0 / 0.04)',
+        sm: '0 1px 2px 0 rgb(0 0 0 / 0.05)',
         soft: 'var(--shadow-soft)',
         card: 'var(--shadow-card)',
         elevated: 'var(--shadow-elevated)',
@@ -119,12 +114,11 @@ module.exports = {
         96: '0.96',
       },
       borderRadius: {
-        sm: '4px',
-        md: '6px',
+        sm: '2px',
         lg: '8px',
-        xl: '12px',
-        '2xl': '16px',
-        '3xl': '20px',
+        xl: '10px',
+        '2xl': '14px',
+        '3xl': '16px',
       },
       backgroundImage: {
         'grid-pattern': `url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23d4d2cc' fill-opacity='0.4'%3E%3Cpath d='M0 0h1v40H0V0zm39 0h1v40h-1V0z'/%3E%3Cpath d='M0 0h40v1H0V0zm0 39h40v1H0v-1z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,

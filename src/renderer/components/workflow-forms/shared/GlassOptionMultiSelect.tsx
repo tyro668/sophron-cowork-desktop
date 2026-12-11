@@ -248,7 +248,7 @@ export function GlassOptionMultiSelect({
               maxWidth: internal.position.maxWidth,
               maxHeight: internal.maxHeight,
             }}
-            className="operator-ui fixed z-[10000] overflow-hidden rounded-xl border border-border-subtle bg-surface shadow-elevated"
+            className="operator-ui fixed z-[10000] overflow-hidden rounded-2xl border border-border bg-surface shadow-elevated"
           >
             {list}
           </div>,

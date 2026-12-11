@@ -40,10 +40,7 @@ describe('raw table 自定义 flow matches config design c15–c19', () => {
     expect(workbench).not.toContain('mx-4 flex-shrink-0 rounded-lg border border-error/20');
   });
   it('review step: code pane directly in config tab without inline data grid, temporary modal preview for unconfirmed drafts', () => {
-    expect(reviewCode).toContain('grid-rows-[32px_minmax(0,1fr)]');
-    // Rounded card cells, no flush border-l / border-b divider grid.
-    expect(reviewCode).not.toContain('border-b border-l');
-    expect(reviewCode).toContain('rounded-[14px] bg-surface-muted/60');
+    expect(reviewCode).toContain('grid-rows-[36px_minmax(0,1fr)]');
     expect(reviewCode).toContain("'grid-cols-[minmax(0,1fr)_92px_240px_40px]'");
     // After an AI 修复 the header gains the 差异/全文 dropdown column.
     expect(reviewCode).toContain("'grid-cols-[minmax(0,1fr)_150px_92px_240px_40px]'");

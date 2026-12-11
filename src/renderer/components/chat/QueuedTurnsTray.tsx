@@ -82,7 +82,7 @@ export function QueuedTurnsTray({
   return (
     <div
       data-testid="queued-turns-tray"
-      className="mb-2 overflow-hidden rounded-xl border border-border-subtle bg-surface-muted"
+      className="mb-2 overflow-hidden rounded-2xl border border-border-muted bg-surface-muted"
     >
       {/* Header */}
       <div className="flex h-8 items-center justify-between gap-2 border-b border-border-subtle px-3 text-[11.5px] text-text-muted">
@@ -126,13 +126,13 @@ export function QueuedTurnsTray({
                       }
                     }}
                     rows={2}
-                    className="w-full resize-none rounded-xl border border-border-muted bg-surface px-2.5 py-1.5 text-[13px] leading-5 text-text-primary outline-none focus:border-accent"
+                    className="w-full resize-none rounded-lg border border-border-muted bg-surface px-2.5 py-1.5 text-[13px] leading-5 text-text-primary outline-none focus:border-accent"
                   />
                   <div className="flex items-center justify-end gap-1.5">
                     <button
                       type="button"
                       onClick={cancelEdit}
-                      className="inline-flex h-7 items-center rounded-full border border-border-muted bg-surface px-2.5 text-[12px] font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
+                      className="inline-flex h-7 items-center rounded-full border border-border bg-surface px-3 text-[12px] font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
                     >
                       {t('chat.queue.cancel')}
                     </button>
@@ -140,7 +140,7 @@ export function QueuedTurnsTray({
                       type="button"
                       onClick={() => void commitEdit(item)}
                       disabled={!draftText.trim() && attachmentCount === 0}
-                      className="inline-flex h-7 items-center gap-1 rounded-full bg-primary px-2.5 text-[12px] font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-surface-active disabled:text-text-muted"
+                      className="inline-flex h-7 items-center gap-1 rounded-full bg-cta px-3 text-[12px] font-medium text-cta-foreground transition-colors hover:bg-cta-hover disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       <Check className="h-3 w-3" />
                       <span>{t('chat.queue.save')}</span>
@@ -151,12 +151,12 @@ export function QueuedTurnsTray({
                 <div className="flex items-center gap-2">
                   {/* Status / order pill */}
                   {isSteering ? (
-                    <span className="inline-flex flex-shrink-0 items-center gap-1 rounded-full border border-accent/25 bg-accent-muted px-1.5 py-0.5 text-[11px] font-medium text-accent-text">
+                    <span className="inline-flex flex-shrink-0 items-center gap-1 rounded-md border border-accent/25 bg-accent-muted px-1.5 py-0.5 text-[11px] font-medium text-accent-text">
                       <CornerDownRight className="h-3 w-3" />
                       <span>{t('chat.queue.modeSteer')}</span>
                     </span>
                   ) : (
-                    <span className="inline-flex h-5 min-w-[24px] flex-shrink-0 items-center justify-center rounded-full border border-border-subtle bg-surface px-1 font-mono text-[11px] tabular-nums text-text-muted">
+                    <span className="inline-flex h-5 min-w-[24px] flex-shrink-0 items-center justify-center rounded-md border border-border-subtle bg-surface px-1 font-mono text-[11px] tabular-nums text-text-muted">
                       #{index + 1}
                     </span>
                   )}
@@ -170,7 +170,7 @@ export function QueuedTurnsTray({
                   </span>
 
                   {attachmentCount > 0 && item.prompt && (
-                    <span className="inline-flex flex-shrink-0 items-center gap-1 rounded-full border border-border-subtle bg-surface px-1.5 py-0.5 text-[11px] text-text-muted">
+                    <span className="inline-flex flex-shrink-0 items-center gap-1 rounded-md border border-border-subtle bg-surface px-1.5 py-0.5 text-[11px] text-text-muted">
                       <Paperclip className="h-3 w-3" />
                       <span>{attachmentCount}</span>
                     </span>
@@ -183,7 +183,7 @@ export function QueuedTurnsTray({
                         type="button"
                         onClick={() => void onSetMode(item.turnId, 'queue')}
                         title={t('chat.queue.queueTooltip')}
-                        className="inline-flex h-6 items-center gap-1 rounded-full border border-border-muted bg-surface px-2 text-[11.5px] font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
+                        className="inline-flex h-6 items-center gap-1 rounded-full border border-border bg-surface px-2.5 text-[11.5px] font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
                       >
                         <Clock className="h-3 w-3" />
                         <span>{t('chat.queue.actionQueue')}</span>
@@ -193,7 +193,7 @@ export function QueuedTurnsTray({
                         type="button"
                         onClick={() => void onSetMode(item.turnId, 'steer')}
                         title={t('chat.queue.steerTooltip')}
-                        className="inline-flex h-6 items-center gap-1 rounded-full border border-accent/25 bg-accent-muted px-2 text-[11.5px] font-medium text-accent-text transition-colors hover:bg-surface-active"
+                        className="inline-flex h-6 items-center gap-1 rounded-full border border-accent/25 bg-accent-muted px-2.5 text-[11.5px] font-medium text-accent-text transition-colors hover:bg-accent/15"
                       >
                         <CornerDownRight className="h-3 w-3" />
                         <span>{t('chat.queue.actionSteer')}</span>
@@ -208,7 +208,7 @@ export function QueuedTurnsTray({
                           disabled={index === 0}
                           title={t('chat.queue.actionMoveUp')}
                           aria-label={t('chat.queue.actionMoveUp')}
-                          className="flex h-6 w-6 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-35"
+                          className="flex h-6 w-6 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-35"
                         >
                           <ArrowUp className="h-3 w-3" />
                         </button>
@@ -218,7 +218,7 @@ export function QueuedTurnsTray({
                           disabled={index === items.length - 1}
                           title={t('chat.queue.actionMoveDown')}
                           aria-label={t('chat.queue.actionMoveDown')}
-                          className="flex h-6 w-6 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-35"
+                          className="flex h-6 w-6 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-35"
                         >
                           <ArrowDown className="h-3 w-3" />
                         </button>
@@ -230,7 +230,7 @@ export function QueuedTurnsTray({
                       onClick={() => startEdit(item)}
                       title={t('chat.queue.actionEdit')}
                       aria-label={t('chat.queue.actionEdit')}
-                      className="inline-flex h-6 items-center gap-1 rounded-full px-1.5 text-[11.5px] text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
+                      className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[11.5px] text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
                     >
                       <PencilLine className="h-3 w-3" />
                       <span>{t('chat.queue.actionEdit')}</span>
@@ -241,7 +241,7 @@ export function QueuedTurnsTray({
                       onClick={() => void onRemove(item.turnId)}
                       title={t('chat.queue.actionRemove')}
                       aria-label={t('chat.queue.actionRemove')}
-                      className="flex h-6 w-6 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-error/10 hover:text-error"
+                      className="flex h-6 w-6 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-error/10 hover:text-error"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>

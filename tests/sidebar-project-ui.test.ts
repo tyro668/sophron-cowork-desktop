@@ -47,9 +47,11 @@ describe('Sidebar project UI hierarchy', () => {
     const source = fs.readFileSync(sidebarPath, 'utf8');
 
     expect(source).toContain(
-      '<FolderOpen className="h-3.5 w-3.5 flex-shrink-0 text-text-muted" />'
+      '<FolderOpen className="h-3.5 w-3.5 flex-shrink-0 text-text-secondary" />'
     );
-    expect(source).toContain('<Folder className="h-3.5 w-3.5 flex-shrink-0 text-text-muted" />');
+    expect(source).toContain(
+      '<Folder className="h-3.5 w-3.5 flex-shrink-0 text-text-secondary" />'
+    );
     expect(source).not.toContain(
       '<ChevronDown className="h-3.5 w-3.5 flex-shrink-0 text-text-muted" />'
     );
@@ -69,10 +71,10 @@ describe('Sidebar Codex activity rail + task panel (no horizontal dividers)', ()
   const railSrc = fs.readFileSync(activityRailPath, 'utf8');
 
   it('separates narrow vertical rail and task panel cleanly without horizontal row dividers', () => {
-    expect(src).toContain("'relative mx-2.5 mt-2 flex h-10 items-stretch'");
+    expect(src).toContain('className="mx-2.5 mt-2.5 flex h-9 items-center"');
     expect(src).not.toContain("className={'border-b border-border-subtle bg-surface'}");
     expect(src).not.toContain("'flex h-12 items-stretch border-b border-border-subtle'");
-    expect(railSrc).toContain('border-r border-border-subtle');
+    expect(railSrc).toContain('border-r border-border-muted');
     expect(railSrc).not.toMatch(/(?:^|\s)border-b(?:\s|$)/);
   });
 });

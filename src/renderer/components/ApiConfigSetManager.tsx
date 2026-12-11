@@ -96,34 +96,34 @@ export function PendingConfigSetBanner({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="mx-4 mt-2 flex min-h-[40px] flex-wrap items-center justify-between gap-1 rounded-2xl bg-warning/10 pr-1.5">
-      <p className="flex min-w-0 flex-1 items-center px-3 py-1.5 text-[12px] font-medium text-text-primary">
+    <div className="mx-5 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-warning/30 bg-warning/10 px-4 py-2.5">
+      <p className="min-w-0 flex-1 text-[12.5px] font-medium text-text-primary">
         {t('api.unsavedSwitchPrompt', { name: pendingConfigSet?.name || '-' })}
       </p>
-      <div className="flex shrink-0 items-center gap-1">
+      <div className="flex shrink-0 items-center gap-2">
         <button
           type="button"
-          onClick={() => void onSaveAndContinue()}
+          onClick={onCancel}
           disabled={isMutatingConfigSet || isSaving}
-          className="ui-accent-cell h-7 rounded-full"
+          className="inline-flex h-8 items-center justify-center rounded-full border border-border bg-surface px-3.5 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:opacity-50"
         >
-          {t('api.saveAndContinue')}
+          {t('common.cancel')}
         </button>
         <button
           type="button"
           onClick={() => void onDiscardAndContinue()}
           disabled={isMutatingConfigSet || isSaving}
-          className="inline-flex h-7 items-center justify-center rounded-full px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:opacity-50"
+          className="inline-flex h-8 items-center justify-center rounded-full border border-border bg-surface px-3.5 text-xs font-medium text-text-primary transition-colors hover:bg-surface-hover disabled:opacity-50"
         >
           {t('api.discardAndContinue')}
         </button>
         <button
           type="button"
-          onClick={onCancel}
+          onClick={() => void onSaveAndContinue()}
           disabled={isMutatingConfigSet || isSaving}
-          className="inline-flex h-7 items-center justify-center rounded-full px-3 text-xs font-medium text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary disabled:opacity-50"
+          className="inline-flex h-8 items-center justify-center rounded-full bg-cta px-3.5 text-xs font-medium text-cta-foreground shadow-soft transition-colors hover:bg-cta-hover disabled:opacity-50"
         >
-          {t('common.cancel')}
+          {t('api.saveAndContinue')}
         </button>
       </div>
     </div>
@@ -229,14 +229,12 @@ export function ApiConfigSetManager({
           type="button"
           onClick={(event) => event.stopPropagation()}
           disabled={isMutatingConfigSet}
-          className={`flex shrink-0 items-center justify-center text-text-muted transition-colors hover:bg-surface-active hover:text-text-primary disabled:opacity-50 ${
+          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:opacity-50 ${
             variant === 'sidebar'
-              ? `w-8 self-stretch ${
-                  isSelected
-                    ? 'opacity-100'
-                    : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
-                }`
-              : 'h-6 w-6 rounded-md'
+              ? isSelected
+                ? 'opacity-100'
+                : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
+              : ''
           }`}
           aria-label={t('api.moreActions')}
         >
@@ -268,27 +266,29 @@ export function ApiConfigSetManager({
 
   if (variant === 'sidebar') {
     return (
-      <aside className="m-3 flex w-auto shrink-0 flex-col overflow-hidden rounded-2xl bg-surface-muted md:mr-0 md:w-[232px] lg:w-[248px]">
-        <div className="flex h-11 shrink-0 items-center pr-1.5">
-          <div className="flex min-w-0 flex-1 items-center gap-1.5 px-3">
-            <Layers3 className="h-3.5 w-3.5 shrink-0 text-text-muted" />
+      <aside className="flex w-full shrink-0 flex-col border-b border-border-muted bg-surface md:w-[240px] md:border-b-0 md:border-r lg:w-[256px]">
+        <div className="flex h-12 shrink-0 items-center justify-between gap-2 px-3.5">
+          <div className="flex min-w-0 flex-1 items-center gap-1.5">
+            <Layers3 className="h-3.5 w-3.5 shrink-0 text-text-secondary" />
             <h2 className="truncate text-[13px] font-semibold text-text-primary">
               {t('api.configSet')}
             </h2>
-            <span className="text-[11px] tabular-nums text-text-muted">{configSets.length}</span>
+            <span className="rounded-full bg-surface-muted px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-text-secondary">
+              {configSets.length}
+            </span>
           </div>
           <button
             type="button"
             onClick={() => void onRequestCreateBlankSet()}
             disabled={isMutatingConfigSet || Boolean(renameTargetId)}
-            className="ui-accent-cell h-7 shrink-0 rounded-full !px-2.5"
+            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full bg-accent-muted px-2.5 text-[12px] font-medium text-accent transition-colors hover:bg-accent/15 disabled:cursor-not-allowed disabled:opacity-45"
           >
             <Plus className="h-3.5 w-3.5" />
             {t('api.newSet')}
           </button>
         </div>
 
-        <div className="scrollbar-hover max-h-48 flex-1 space-y-0.5 overflow-y-auto px-1.5 pb-1.5 md:max-h-none">
+        <div className="scrollbar-hover max-h-48 flex-1 space-y-1 overflow-y-auto px-2.5 pb-3 md:max-h-none">
           {configSets.map((set) => {
             const isSelected = set.id === selectedConfigSetId;
             const isDefault = set.id === activeConfigSetId;
@@ -297,10 +297,10 @@ export function ApiConfigSetManager({
             return (
               <div
                 key={set.id}
-                className={`group flex min-w-0 items-stretch rounded-xl transition-colors ${
+                className={`group flex min-w-0 items-center gap-1 rounded-xl px-1 transition-colors ${
                   isSelected
-                    ? 'bg-surface text-text-primary shadow-soft ring-1 ring-accent/30'
-                    : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
+                    ? 'bg-accent-muted text-accent'
+                    : 'text-text-primary hover:bg-surface-hover'
                 }`}
               >
                 {isRenaming ? (
@@ -319,7 +319,7 @@ export function ApiConfigSetManager({
                       }
                     }}
                     autoFocus
-                    className="min-h-[40px] min-w-0 flex-1 rounded-xl bg-surface px-3 text-[12.5px] text-text-primary outline-none ring-1 ring-accent/40"
+                    className="my-1 min-h-[34px] min-w-0 flex-1 rounded-lg border border-accent bg-surface px-2.5 text-[12.5px] text-text-primary outline-none ring-2 ring-accent/20"
                     aria-label={t('api.currentSetName')}
                   />
                 ) : (
@@ -328,24 +328,24 @@ export function ApiConfigSetManager({
                     onClick={() => void onSelectSet(set.id)}
                     disabled={isMutatingConfigSet}
                     aria-pressed={isSelected}
-                    className="flex min-w-0 flex-1 flex-col gap-0.5 px-3 py-2 text-left disabled:cursor-not-allowed disabled:opacity-55"
+                    className="flex min-w-0 flex-1 flex-col gap-0.5 px-2.5 py-2 text-left disabled:cursor-not-allowed disabled:opacity-55"
                   >
                     <div className="flex min-w-0 items-center gap-1.5">
                       <span
-                        className={`truncate text-[12.5px] leading-4 ${
+                        className={`truncate text-[13px] leading-4 ${
                           isSelected ? 'font-semibold text-accent' : 'font-medium text-text-primary'
                         }`}
                       >
                         {set.name}
                       </span>
                       {isDefault && (
-                        <span className="shrink-0 rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-medium leading-none text-accent">
+                        <span className="shrink-0 rounded-full bg-accent/15 px-1.5 py-0.5 text-[10px] font-medium leading-none text-accent">
                           {t('api.defaultSetTag')}
                         </span>
                       )}
                     </div>
                     {subtitle && (
-                      <span className="truncate text-[11px] leading-3.5 text-text-muted">
+                      <span className="truncate text-[11.5px] leading-4 text-text-secondary">
                         {subtitle}
                       </span>
                     )}
@@ -359,7 +359,7 @@ export function ApiConfigSetManager({
         </div>
 
         {showPendingBanner && pendingConfigSetAction && (
-          <div className="mt-1">
+          <div className="border-t border-border-subtle">
             <PendingConfigSetBanner
               pendingConfigSet={pendingConfigSet}
               isMutatingConfigSet={isMutatingConfigSet}
@@ -381,7 +381,7 @@ export function ApiConfigSetManager({
           <Layers3 className="h-3.5 w-3.5 text-text-muted" />
           <h2>{t('api.configSet')}</h2>
           {hasUnsavedChanges && (
-            <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[10.5px] font-medium text-warning">
+            <span className="rounded bg-warning/15 px-1.5 py-0.5 text-[10.5px] font-medium text-warning">
               {t('api.unsavedBadge')}
             </span>
           )}
@@ -390,14 +390,14 @@ export function ApiConfigSetManager({
           type="button"
           onClick={() => void onRequestCreateBlankSet()}
           disabled={isMutatingConfigSet || Boolean(renameTargetId)}
-          className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11.5px] font-medium text-accent transition-colors hover:bg-accent-muted/75 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[11.5px] font-medium text-accent transition-colors hover:bg-accent-muted/75 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Plus className="h-3.5 w-3.5" />
           {t('api.newSet')}
         </button>
       </div>
 
-      <div className="space-y-0.5 px-1.5">
+      <div className="divide-y divide-border-subtle">
         {configSets.map((set) => {
           const isSelected = set.id === selectedConfigSetId;
           const isDefault = set.id === activeConfigSetId;
@@ -406,8 +406,8 @@ export function ApiConfigSetManager({
           return (
             <div
               key={set.id}
-              className={`group flex h-9 min-w-0 items-center rounded-xl pr-1.5 transition-colors ${
-                isSelected ? 'bg-accent-muted' : 'hover:bg-surface-hover'
+              className={`group flex h-9 min-w-0 items-center pr-1.5 transition-colors ${
+                isSelected ? 'bg-accent-muted/80' : 'hover:bg-surface-hover'
               }`}
             >
               {isRenaming ? (
@@ -426,7 +426,7 @@ export function ApiConfigSetManager({
                     }
                   }}
                   autoFocus
-                  className="mx-2 min-w-0 flex-1 rounded-full border border-accent bg-surface px-2 py-1 text-[12.5px] text-text-primary outline-none ring-2 ring-accent/15"
+                  className="mx-2 min-w-0 flex-1 rounded-md border border-accent bg-surface px-2 py-1 text-[12.5px] text-text-primary outline-none ring-2 ring-accent/15"
                   aria-label={t('api.currentSetName')}
                 />
               ) : (
@@ -441,7 +441,7 @@ export function ApiConfigSetManager({
                     {set.name}
                   </span>
                   {isDefault && (
-                    <span className="shrink-0 rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-medium leading-none text-accent">
+                    <span className="shrink-0 rounded bg-accent/15 px-1.5 py-0.5 text-[10px] font-medium leading-none text-accent">
                       {t('api.defaultSetTag')}
                     </span>
                   )}
@@ -461,7 +461,7 @@ export function ApiConfigSetManager({
       </div>
 
       {showPendingBanner && pendingConfigSetAction && (
-        <div className="mt-1">
+        <div className="border-t border-border-subtle">
           <PendingConfigSetBanner
             pendingConfigSet={pendingConfigSet}
             isMutatingConfigSet={isMutatingConfigSet}

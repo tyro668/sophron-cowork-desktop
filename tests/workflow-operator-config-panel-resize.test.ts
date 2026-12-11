@@ -69,7 +69,7 @@ describe('WorkflowOperatorConfigPanel inspector tabs', () => {
     expect(inspectorSource).toContain("mode={resolvedTab === 'dsl' ? 'dsl' : 'form'}");
   });
 
-  it('keeps an editable DSL tab with copy, format, expand, and the full DSL editing dialog in flat flush style', () => {
+  it('keeps an editable DSL tab with copy, format, expand, and the full DSL editing dialog in rounded pill style', () => {
     expect(source).toContain("t('data.workflow.copyDsl', 'Copy DSL')");
     expect(source).toContain("t('data.workflow.formatDsl', 'Format')");
     expect(source).toContain("t('common.expand', 'Expand')");
@@ -77,9 +77,9 @@ describe('WorkflowOperatorConfigPanel inspector tabs', () => {
     expect(source).toContain('onChange={onDslChange}');
     expect(source).toContain('isDslDialogOpen');
     expect(source).toContain('data-testid="operator-dsl-toolbar"');
-    // Rounded pill toolbar cells (no square flush cells left over from the old style).
-    expect(source).not.toContain('rounded-none');
-    expect(source).toContain('rounded-full');
+    expect(source).toContain('pillGhostClass');
+    expect(source).toContain('pillPrimaryClass');
+    expect(source).toContain('rounded-2xl');
   });
 
   it('renders the run logs tab in flat flush workbench style without nested rounded cards', () => {

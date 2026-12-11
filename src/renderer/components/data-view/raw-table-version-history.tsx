@@ -177,8 +177,8 @@ export function RawTableVersionHistoryPanel<V extends HistoryVersionLike>({
     ? 'grid-cols-[88px_84px_84px_108px_minmax(0,1fr)_108px_40px]'
     : 'grid-cols-[96px_88px_108px_minmax(0,1fr)_108px_40px]';
   const th =
-    'sticky top-0 z-10 flex h-9 items-center border-b border-border-subtle bg-surface-muted px-3 text-[11.5px] font-medium text-text-muted';
-  const tdBase = 'flex h-9 min-w-0 items-center border-border-subtle';
+    'sticky top-0 z-10 flex h-9 items-center border-b border-l border-border-subtle bg-surface-muted px-3 text-[11.5px] font-medium text-text-muted first:border-l-0';
+  const tdBase = 'flex h-9 min-w-0 items-center border-l border-border-subtle first:border-l-0';
   const body =
     versions.length > 0 ? (
       <div className="max-h-[min(60vh,420px)] overflow-y-auto bg-surface">
@@ -223,7 +223,11 @@ export function RawTableVersionHistoryPanel<V extends HistoryVersionLike>({
               : version.rulePrompt || '—';
             return (
               <div key={version.id} className="contents" data-testid="normalizer-version-row">
-                <div className={`${td} gap-1.5 px-3`}>
+                <div
+                  className={`${td} gap-1.5 px-3 ${
+                    isCurrent ? 'shadow-[inset_2px_0_0_var(--color-accent)]' : ''
+                  }`}
+                >
                   {onOpen ? (
                     <button
                       type="button"
@@ -245,7 +249,7 @@ export function RawTableVersionHistoryPanel<V extends HistoryVersionLike>({
                     </span>
                   )}
                   {isCurrent ? (
-                    <span className="rounded-full bg-accent-muted px-1.5 py-0.5 text-[10.5px] font-medium leading-none text-accent">
+                    <span className="rounded bg-accent-muted px-1.5 py-0.5 text-[10.5px] font-medium leading-none text-accent">
                       {t('data.rawTables.editor.currentVersion')}
                     </span>
                   ) : null}

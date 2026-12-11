@@ -15,11 +15,11 @@ export function RemoteLogsOverviewSection({ channels }: RemoteLogsOverviewSectio
       id="remote-panel-logs"
       role="tabpanel"
       aria-labelledby="remote-nav-tab-logs"
-      className="mx-4 mt-3 rounded-2xl bg-surface-muted p-1.5"
+      className="border-b border-border-subtle bg-surface"
     >
       <div className="ui-group-title">{t('remote.runtimeOverview')}</div>
 
-      <div className="space-y-0.5 px-1.5">
+      <div className="divide-y divide-border-subtle">
         {channels.map((channel) => {
           const channelState = getChannelState(channel);
           return (

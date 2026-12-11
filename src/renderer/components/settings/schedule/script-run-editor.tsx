@@ -12,6 +12,7 @@ import {
   type ScriptTestRunResult,
 } from '../../../../shared/automation/script-package';
 import { FlushSelect, FormRow } from './editor-controls';
+import { pillAccentClass, pillSecondaryClass } from '../../ui/pill-styles';
 import { useAppStore } from '../../../store';
 import { formatDateTime } from '../../data-view/shared';
 import { SCRIPT_SOURCE_KEYS } from '../../scripts/labels';
@@ -172,7 +173,7 @@ export function ScriptRunEditor({
   return (
     <div data-testid="script-run-editor">
       <FormRow label={t('schedule.script.package')}>
-        <div className="ui-flush-split flex min-h-[35px] flex-1 items-stretch">
+        <div className="ui-flush-split flex flex-1 items-center gap-2">
           <FlushSelect
             ariaLabel={t('schedule.script.package')}
             value={packageId}
@@ -200,7 +201,7 @@ export function ScriptRunEditor({
           />
           <button
             type="button"
-            className="ui-accent-cell my-1 ml-1 w-[28.5714%] flex-shrink-0 rounded-full"
+            className={`${pillSecondaryClass} h-9 flex-shrink-0 px-3 text-xs`}
             disabled={!packageId}
             onClick={() => void window.electronAPI.automation.scripts.open(packageId)}
           >
@@ -210,9 +211,9 @@ export function ScriptRunEditor({
         </div>
       </FormRow>
       <FormRow label={t('schedule.script.version')}>
-        <div className="ui-flush-split flex min-h-[35px] flex-1 items-stretch">
+        <div className="ui-flush-split flex flex-1 items-center gap-2">
           <span
-            className="ui-flush-text min-w-0 flex-1 truncate text-text-muted"
+            className="ui-flush-text min-w-0 flex-1 truncate text-text-secondary"
             data-testid="script-version-text"
           >
             {selected ? (
@@ -241,7 +242,7 @@ export function ScriptRunEditor({
           </span>
           <button
             type="button"
-            className="ui-accent-cell my-1 ml-1 w-[28.5714%] flex-shrink-0 rounded-full"
+            className={`${pillAccentClass} h-8 flex-shrink-0 px-3 text-xs`}
             disabled={!selected}
             data-testid="script-edit-cell"
             onClick={() =>

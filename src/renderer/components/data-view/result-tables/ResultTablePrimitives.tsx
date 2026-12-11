@@ -61,7 +61,7 @@ export function ResultTableSourceTypeInfoTip({
         onMouseLeave={closeTip}
         onFocus={openTip}
         onBlur={closeTip}
-        className="my-auto inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-surface-hover hover:text-accent focus-visible:bg-surface-hover focus-visible:text-accent focus-visible:outline-none"
+        className="inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:bg-surface-hover focus-visible:text-text-primary focus-visible:outline-none"
       >
         <Info className="h-3.5 w-3.5" />
       </button>
@@ -71,23 +71,24 @@ export function ResultTableSourceTypeInfoTip({
               role="tooltip"
               data-testid="result-table-source-type-tooltip"
               style={{ top: pos.top, left: pos.left, width: TOOLTIP_WIDTH }}
-              className="pointer-events-none fixed z-[10010] overflow-hidden rounded-2xl bg-tooltip p-1.5 text-left shadow-elevated"
+              className="pointer-events-none fixed z-[10010] overflow-hidden rounded-2xl border border-border bg-surface p-1.5 text-left shadow-elevated"
             >
-              {items.map((item, index) => {
+              {items.map((item) => {
                 const active = item.key === currentType;
                 return (
                   <div
                     key={item.key}
-                    className={cn(
-                      'rounded-xl px-3 py-2',
-                      index > 0 && 'mt-0.5',
-                      active && 'bg-white/10'
-                    )}
+                    className={cn('rounded-xl px-3 py-2', active && 'bg-accent-muted')}
                   >
-                    <div className={cn('text-[12px] font-semibold', 'text-tooltip-foreground')}>
+                    <div
+                      className={cn(
+                        'text-[12px] font-semibold',
+                        active ? 'text-accent' : 'text-text-primary'
+                      )}
+                    >
                       {item.title}
                     </div>
-                    <div className="mt-0.5 text-[12px] leading-[1.45] text-tooltip-foreground/70">
+                    <div className="mt-0.5 text-[12px] leading-[1.45] text-text-secondary">
                       {item.desc}
                     </div>
                   </div>
@@ -159,7 +160,7 @@ export function LineageChip({
   return (
     <span className="inline-flex max-w-[16rem] items-center gap-1.5">
       <span
-        className={`rounded-full px-2 py-px text-[11px] ${
+        className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
           active ? 'bg-accent-muted text-accent' : 'bg-surface-muted text-text-secondary'
         }`}
       >

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Clock3, Layers, ListTodo } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { GlassDropdownMenu } from '../GlassDropdownMenu';
+import { darkPillTooltipClass } from '../ui';
 
 export interface SidebarActivityRailProps {
   isMac: boolean;
@@ -92,13 +93,13 @@ export function SidebarActivityRail({
     },
   ];
 
-  // 展开与收起态均与主画布保持统一 bg-background 底色，并让右侧分割竖线始终贯通到顶部。
+  // 左侧导航轨使用画布底色，与右侧纯白主舞台形成清晰层次。
   const surfaceClass = 'bg-background-secondary';
 
   return (
     <div
       data-testid="sidebar-activity-rail"
-      className={`flex h-full shrink-0 flex-col border-r border-border-subtle ${surfaceClass} ${isMac ? 'w-[5rem]' : 'w-14'}`}
+      className={`flex h-full shrink-0 flex-col border-r border-border-muted ${surfaceClass} ${isMac ? 'w-[5rem]' : 'w-14'}`}
     >
       {isMac && (
         <div
@@ -131,20 +132,18 @@ export function SidebarActivityRail({
                 onBlur={hideTooltip}
                 aria-label={item.label}
                 aria-current={item.isActive ? 'page' : undefined}
-                className={`group flex w-full flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-0.5 transition-colors ${
-                  item.isActive
-                    ? 'text-text-primary'
-                    : 'text-text-secondary hover:text-text-primary'
+                className={`group flex w-full flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 transition-colors ${
+                  item.isActive ? 'text-accent' : 'text-text-secondary hover:text-text-primary'
                 }`}
               >
                 <span
-                  className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
+                  className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
                     item.isActive
-                      ? 'bg-accent text-accent-foreground'
-                      : 'group-hover:bg-surface-active'
+                      ? 'bg-accent text-accent-foreground shadow-soft'
+                      : 'group-hover:bg-surface-hover'
                   }`}
                 >
-                  <Icon className="h-[18px] w-[18px] flex-shrink-0" />
+                  <Icon className="h-4 w-4 flex-shrink-0" />
                 </span>
                 <span className="max-w-full truncate text-[11px] font-medium leading-[14px]">
                   {item.label}
@@ -207,7 +206,7 @@ export function SidebarActivityRail({
               role="tooltip"
               data-testid="rail-nav-tooltip"
               style={{ top: hoveredTooltip.top, left: hoveredTooltip.left }}
-              className="pointer-events-none fixed z-[10010] -translate-y-1/2 whitespace-nowrap rounded-full bg-tooltip px-3 py-1 text-[12px] font-medium leading-4 text-tooltip-foreground shadow-card"
+              className={`${darkPillTooltipClass} -translate-y-1/2 z-[10010]`}
             >
               {hoveredTooltip.label}
             </div>,

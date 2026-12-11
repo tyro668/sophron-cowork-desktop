@@ -9,7 +9,7 @@ export const MONTH_DAYS = Array.from({ length: 31 }, (_, index) => index + 1);
 
 /** Trigger classes for a picker that fills a flush form cell (no own frame). */
 export const flushPickerTriggerClass =
-  '!h-full !min-h-[35px] !w-full !rounded-lg !border-0 !bg-transparent !px-[10px] !shadow-none hover:!bg-surface-hover';
+  '!h-9 !min-h-[36px] !w-full !rounded-[10px] !border !border-border-muted !bg-surface !px-3 !shadow-none hover:!border-border hover:!bg-surface-hover';
 
 export function WeekdayPicker({
   value,
@@ -37,8 +37,8 @@ export function WeekdayPicker({
   };
   if (flush) {
     return (
-      <div className="grid min-h-[35px] flex-1 grid-cols-7" data-testid="weekday-picker-flush">
-        {WEEKDAY_ORDER.map((day, index) => {
+      <div className="flex flex-wrap gap-1.5" data-testid="weekday-picker-flush">
+        {WEEKDAY_ORDER.map((day) => {
           const active = selected.has(day);
           return (
             <button
@@ -46,12 +46,10 @@ export function WeekdayPicker({
               type="button"
               aria-pressed={active}
               onClick={() => toggle(day)}
-              className={`inline-flex items-center justify-center text-[12.5px] transition-colors ${
-                index > 0 ? 'ml-1' : ''
-              } ${
+              className={`inline-flex h-8 min-w-9 items-center justify-center rounded-full border px-2.5 text-[12.5px] font-medium transition-colors ${
                 active
-                  ? 'bg-accent-muted font-medium text-accent-text'
-                  : 'text-text-secondary hover:bg-surface-hover'
+                  ? 'border-accent/40 bg-accent-muted text-accent'
+                  : 'border-border-muted bg-surface text-text-secondary hover:bg-surface-hover hover:text-text-primary'
               }`}
             >
               {tr(`schedule.weekdayShort${day}`)}
@@ -145,7 +143,7 @@ export function MonthlyDayPicker({
         trigger={
           <button
             type="button"
-            className="inline-flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-full border border-border-subtle bg-surface px-3 text-left text-xs font-medium text-text-secondary shadow-soft outline-none transition-colors hover:border-accent/25 hover:bg-surface-hover focus:border-accent focus:ring-2 focus:ring-accent/20"
+            className="inline-flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-border-muted bg-surface px-2.5 text-left text-xs font-medium text-text-secondary shadow-soft outline-none transition-colors hover:border-accent/25 hover:bg-surface-hover focus:border-accent focus:ring-2 focus:ring-accent/20"
           >
             <span className="flex min-w-0 flex-1 items-center gap-1.5">
               {selectedTags.length > 0 ? (
@@ -251,12 +249,9 @@ export function TimesEditor({
   };
   if (flush) {
     return (
-      <div className="flex flex-1 flex-col" data-testid="times-editor-flush">
+      <div className="flex flex-1 flex-col gap-2" data-testid="times-editor-flush">
         {safeTimes.map((time, index) => (
-          <div
-            key={index}
-            className={`flex items-stretch ${index > 0 ? 'min-h-9' : 'min-h-[35px]'}`}
-          >
+          <div key={index} className="flex items-center gap-2">
             <div className="flex min-w-0 flex-1">
               <GlassTimePicker
                 value={time}
@@ -270,22 +265,20 @@ export function TimesEditor({
                 onClick={() => removeAt(index)}
                 title={tr('schedule.removeTime')}
                 aria-label={tr('schedule.removeTime')}
-                className="m-auto flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-surface-hover hover:text-error"
+                className="inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-error/10 hover:text-error"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
             )}
-            {index === safeTimes.length - 1 ? (
+            {index === safeTimes.length - 1 && (
               <button
                 type="button"
                 onClick={() => onChange([...safeTimes, DEFAULT_TIME])}
-                className="ui-accent-cell my-1 ml-1 w-[28.5714%] flex-shrink-0 rounded-full"
+                className="inline-flex h-8 flex-shrink-0 items-center gap-1 rounded-full bg-accent-muted px-3 text-xs font-medium text-accent transition-colors hover:bg-accent/15"
               >
                 <Plus className="h-3.5 w-3.5" />
                 {tr('schedule.addTime')}
               </button>
-            ) : (
-              <span className="w-[28.5714%] flex-shrink-0" />
             )}
           </div>
         ))}
@@ -304,7 +297,7 @@ export function TimesEditor({
               type="button"
               onClick={() => removeAt(index)}
               title={tr('schedule.removeTime')}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border-subtle text-text-muted transition-colors hover:border-error/30 hover:bg-error/10 hover:text-error"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border-muted text-text-muted transition-colors hover:border-error/30 hover:bg-error/10 hover:text-error"
             >
               <Trash2 className="h-3.5 w-3.5" />
               <span className="sr-only">{tr('schedule.removeTime')}</span>

@@ -44,7 +44,7 @@ export function PipelineExpectFailureBanner({
         <div className="absolute bottom-4 left-1/2 z-40 flex w-[min(92%,36rem)] -translate-x-1/2 flex-col items-center gap-2">
           <div
             role="alert"
-            className="w-full rounded-lg border border-error/30 bg-surface px-3.5 py-3 text-[13px] shadow-card"
+            className="w-full rounded-2xl border border-error/30 bg-surface px-4 py-3 text-[13px] shadow-card"
           >
             <div className="flex items-start gap-2">
               <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0 text-error" />
@@ -106,24 +106,24 @@ export function PipelineExpectFailureBanner({
           open={sampleOpen}
           onOpenChange={onSampleOpenChange}
           ariaLabel={t('data.workflow.expectSampleTitle')}
-          overlayClassName="operator-ui bg-black/15 px-4 py-6 dark:bg-black/50"
-          className="h-[28rem] w-[56rem] max-w-[calc(100vw-2rem)] gap-0 overflow-hidden rounded-[20px] p-0 shadow-elevated"
+          overlayClassName="operator-ui bg-black/35 px-4 py-6 dark:bg-black/55"
+          className="h-[28rem] w-[56rem] max-w-[calc(100vw-2rem)] gap-0 overflow-hidden rounded-[20px] border border-border bg-surface p-0 shadow-elevated"
         >
-          <div className="glass-panel-header flex h-12 flex-shrink-0 items-center justify-between gap-3 px-4">
-            <div className="text-[14px] font-semibold text-text-primary">
+          <div className="flex h-14 flex-shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-surface px-5">
+            <div className="text-[15px] font-semibold text-text-primary">
               {t('data.workflow.expectSampleTitle')}
             </div>
             <Button
-              variant="secondary"
-              size="sm"
+              variant="ghost"
+              size="icon"
               onClick={() => onSampleOpenChange(false)}
-              className="text-[11px]"
+              title={t('common.close')}
+              aria-label={t('common.close')}
             >
-              <X className="h-3.5 w-3.5" />
-              {t('common.close')}
+              <X className="h-4 w-4" />
             </Button>
           </div>
-          <div className="min-h-0 flex-1 p-3">
+          <div className="min-h-0 flex-1 p-4">
             <WorkflowNodeDataPreview
               preview={samplePreview}
               isLoading={false}

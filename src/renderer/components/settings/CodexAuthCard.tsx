@@ -117,14 +117,14 @@ export function CodexAuthCard() {
         <span className="ui-form-label items-center whitespace-nowrap">
           {t('api.codexAuthTitle')}
         </span>
-        <div className="ui-form-value !flex-row items-stretch">
+        <div className="ui-form-value !flex-row items-center gap-2">
           <span
             className={`ui-flush-text min-w-0 flex-1 gap-1.5 ${connected ? '!text-success' : ''}`}
           >
             {connected ? (
               <CheckCircle className="h-3.5 w-3.5 shrink-0 text-success" />
             ) : (
-              <KeyRound className="h-3.5 w-3.5 shrink-0 text-text-muted" />
+              <KeyRound className="h-3.5 w-3.5 shrink-0 text-text-secondary" />
             )}
             <span className="truncate">{statusText}</span>
           </span>
@@ -134,7 +134,7 @@ export function CodexAuthCard() {
               type="button"
               onClick={() => void handleLogout()}
               disabled={busy !== null}
-              className="inline-flex shrink-0 items-center justify-center gap-1.5 px-3 text-xs font-medium text-error transition-colors hover:bg-error/10 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full border border-error/35 bg-surface px-3.5 text-xs font-medium text-error transition-colors hover:bg-error/10 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {busy === 'logout' ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -150,7 +150,7 @@ export function CodexAuthCard() {
                 onClick={() => void handleImport()}
                 disabled={busy !== null}
                 title={t('api.codexRedetect')}
-                className="inline-flex shrink-0 items-center justify-center gap-1.5 px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full border border-border bg-surface px-3.5 text-xs font-medium text-text-primary transition-colors hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {busy === 'import' ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -163,7 +163,7 @@ export function CodexAuthCard() {
                 type="button"
                 onClick={() => void handleLogin()}
                 disabled={busy !== null}
-                className="ui-accent-cell h-7 shrink-0 rounded-full"
+                className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full bg-cta px-3.5 text-xs font-medium text-cta-foreground shadow-soft transition-colors hover:bg-cta-hover disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {busy === 'login' ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -185,20 +185,20 @@ export function CodexAuthCard() {
           >
             {t('api.codexManualCodeTitle')}
           </span>
-          <div className="ui-form-value !flex-row items-stretch">
+          <div className="ui-form-value !flex-row items-center gap-2">
             <input
               type="text"
               value={manualCode}
               onChange={(e) => setManualCode(e.target.value)}
               placeholder={t('api.codexManualCodePlaceholder')}
               aria-label={t('api.codexManualCodeLabel')}
-              className="min-w-0 flex-1 text-text-primary placeholder:text-text-muted focus:bg-surface-hover/40 focus:outline-none"
+              className="min-w-0 flex-1 text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none"
             />
             <button
               type="button"
               onClick={submitManualCode}
               disabled={!manualCode.trim()}
-              className="ui-accent-cell h-7 shrink-0 rounded-full"
+              className="inline-flex h-8 shrink-0 items-center justify-center rounded-full bg-cta px-3.5 text-xs font-medium text-cta-foreground shadow-soft transition-colors hover:bg-cta-hover disabled:cursor-not-allowed disabled:opacity-45"
             >
               {t('api.codexManualCodeSubmit')}
             </button>

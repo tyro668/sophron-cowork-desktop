@@ -59,17 +59,16 @@ export function DataToolbarButton({
 }) {
   return (
     <Button
-      variant="secondary"
-      size="md"
+      variant="ghost"
+      size="sm"
       onClick={onClick}
       disabled={disabled}
-      className={`h-8 my-auto rounded-full bg-transparent px-3 text-xs shadow-none disabled:opacity-45 ${
+      className={`h-8 rounded-full px-3 text-xs font-medium shadow-none disabled:opacity-45 ${
         active
-          ? 'border-accent/40 bg-accent-muted text-accent'
-          : 'text-text-secondary ' +
-            (danger
-              ? 'hover:border-error/30 hover:bg-error/10 hover:text-error'
-              : 'hover:border-accent/30 hover:bg-accent-muted hover:text-accent')
+          ? 'bg-accent-muted text-accent'
+          : danger
+            ? 'text-text-secondary hover:bg-error/10 hover:text-error'
+            : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
       }`}
       title={label}
     >
@@ -95,8 +94,8 @@ export function DataTableSearch({
   onChange: (value: string) => void;
 }) {
   return (
-    <div className={cn('relative flex min-w-[12rem] flex-1 items-center px-2', className)}>
-      <Search className="pointer-events-none absolute left-5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted" />
+    <div className={cn('relative min-w-[12rem] max-w-sm flex-1', className)}>
+      <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted" />
       <Input
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -104,7 +103,7 @@ export function DataTableSearch({
         aria-label={placeholder}
         disabled={disabled}
         data-testid={testId}
-        className="h-7 rounded-full border-transparent bg-surface-muted pl-8 pr-3 text-xs font-medium text-text-secondary shadow-none"
+        className="h-8 rounded-full border border-border-muted bg-surface-muted/40 pl-8 pr-3 text-xs font-medium text-text-primary shadow-none transition-colors focus:border-accent focus:bg-surface focus:ring-2 focus:ring-accent/20"
       />
     </div>
   );
@@ -136,9 +135,9 @@ export function DataMoreMenu({ items }: { items: DataMoreMenuItem[] }) {
       contentClassName="w-40"
       trigger={
         <Button
-          variant="secondary"
+          variant="ghost"
           size="icon"
-          className={`h-8 my-auto ${toolbarEndControlWidthClass} rounded-full border-transparent bg-transparent text-text-secondary shadow-none hover:bg-accent-muted hover:text-accent`}
+          className={`h-8 ${toolbarEndControlWidthClass} rounded-full text-text-secondary shadow-none hover:bg-surface-hover hover:text-text-primary`}
           title={t('data.actions.more')}
           aria-label={t('data.actions.more')}
         >

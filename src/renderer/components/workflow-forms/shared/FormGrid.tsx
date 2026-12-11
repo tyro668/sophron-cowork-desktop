@@ -21,7 +21,7 @@ export function FormGrid({
   testId?: string;
 }) {
   return (
-    <div className="opg-frame">
+    <div className="opg-frame rounded-2xl border border-border-muted bg-surface shadow-soft">
       <div
         className={`opg ${className}`}
         style={{ gridTemplateColumns: columns, ...style }}

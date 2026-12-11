@@ -109,16 +109,14 @@ describe('Codex activity rail, search modal & Settings modal layout', () => {
       chatHeader.compareDocumentPosition(toolbarControls) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
 
-    // Expanded: rail and task panel share the light-grey bg-background-secondary chrome with full-height vertical dividers
+    // Expanded: rail, top bar, and task panel sit on the neutral canvas separated from the white stage
     const expandedRail = screen.getByTestId('sidebar-activity-rail');
     const taskPanel = screen.getByTestId('sidebar-task-panel');
     const macTitlebarRow = screen.getByTestId('mac-sidebar-titlebar-row');
-    expect(expandedRail.className).toContain('bg-background');
-    expect(expandedRail.className).toContain('border-r border-border-subtle');
     expect(expandedRail.className).toContain('bg-background-secondary');
-    expect(taskPanel.className).toContain('bg-background');
-    expect(taskPanel.className).toContain('border-r border-border-subtle');
+    expect(expandedRail.className).toContain('border-r border-border-muted');
     expect(taskPanel.className).toContain('bg-background-secondary');
+    expect(taskPanel.className).toContain('border-r border-border-muted');
     expect(taskPanel.contains(macTitlebarRow)).toBe(true);
 
     // Left rail icons show visible labels underneath (任务 / 自动化 / 数据) and hover tooltips
@@ -154,9 +152,10 @@ describe('Codex activity rail, search modal & Settings modal layout', () => {
     });
     const rail = sidebarEl.querySelector('[data-testid="sidebar-activity-rail"]') as HTMLElement;
     expect(rail).toBeTruthy();
-    expect(rail.className).toContain('bg-background');
     expect(rail.className).toContain('bg-background-secondary');
-    expect(screen.getByTestId('mac-sidebar-rail-drag-row').className).toContain('bg-background');
+    expect(screen.getByTestId('mac-sidebar-rail-drag-row').className).toContain(
+      'bg-background-secondary'
+    );
     expect(screen.getByTestId('rail-personal-settings-trigger').textContent).toContain('RJ');
 
     // Clicking toggle again while in ChatView re-expands the task panel

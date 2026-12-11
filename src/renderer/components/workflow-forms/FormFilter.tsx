@@ -193,7 +193,7 @@ interface LeafRowContext {
 }
 
 const MENU_ITEM_CLASS =
-  'flex min-h-8 cursor-default select-none items-center gap-2 rounded-lg px-3 text-[13px] text-text-secondary outline-none transition-colors hover:bg-surface-hover hover:text-text-primary focus:bg-accent-muted focus:text-text-primary data-[disabled]:pointer-events-none data-[disabled]:opacity-45';
+  'flex min-h-8 cursor-default select-none items-center gap-2 rounded-xl px-2.5 text-[13px] text-text-primary outline-none transition-colors hover:bg-surface-hover focus:bg-accent-muted focus:text-accent data-[disabled]:pointer-events-none data-[disabled]:opacity-45';
 
 function ConditionLeafRow({
   row,
@@ -405,7 +405,7 @@ function ConditionLeafRow({
                   align="end"
                   sideOffset={4}
                   collisionPadding={12}
-                  className="operator-ui z-50 min-w-[150px] overflow-hidden rounded-xl border border-border-subtle bg-surface p-1.5 shadow-elevated"
+                  className="operator-ui z-50 min-w-[160px] space-y-0.5 overflow-hidden rounded-2xl border border-border bg-surface p-1.5 shadow-elevated"
                 >
                   <DropdownMenu.Item
                     disabled={!ctx.canAddAfter(leaf.id, 'and')}

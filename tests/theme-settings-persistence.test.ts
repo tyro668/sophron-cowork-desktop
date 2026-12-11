@@ -55,7 +55,7 @@ describe('theme settings persistence', () => {
     expect(source).toContain('updateSettings: (updates) =>');
   });
 
-  it('defaults accentTheme to mint (green) for fresh installs and missing preferences', () => {
+  it('defaults accentTheme to mint for fresh installs and missing preferences', () => {
     const configStore = fs.readFileSync(
       path.resolve(process.cwd(), 'src/main/config/config-store.ts'),
       'utf8'

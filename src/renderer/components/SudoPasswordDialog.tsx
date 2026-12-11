@@ -62,7 +62,7 @@ export function SudoPasswordDialog({ request }: SudoPasswordDialogProps) {
       onOpenChange={handleCancel}
       ariaLabelledBy="sudo-dialog-title"
       overlayClassName="animate-fade-in bg-black/20"
-      className="animate-slide-up gap-0 p-6"
+      className="animate-slide-up gap-0 rounded-[20px] p-6"
     >
       {/* Header */}
       <div className="flex items-start gap-4">
@@ -115,13 +115,13 @@ export function SudoPasswordDialog({ request }: SudoPasswordDialogProps) {
       </div>
 
       {/* Actions */}
-      <div className="mt-6 flex items-center gap-3">
-        <Button variant="secondary" onClick={handleCancel} className="flex-1">
+      <div className="mt-6 flex items-center justify-end gap-2.5">
+        <Button variant="secondary" size="lg" onClick={handleCancel}>
           <X className="w-4 h-4" />
           {t('sudo.cancel')}
         </Button>
 
-        <Button variant="primary" onClick={handleSubmit} className="flex-1">
+        <Button variant="primary" size="lg" onClick={handleSubmit}>
           <Play className="w-4 h-4" />
           {t('sudo.execute')}
         </Button>

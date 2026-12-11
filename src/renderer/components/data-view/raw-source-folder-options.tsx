@@ -130,7 +130,7 @@ export function FolderSourceOptionsSection({
       <div className="ui-form-row !pr-0">
         <div className="ui-form-label items-center">{tr('folder.strategy')}</div>
         <div className="ui-form-value !flex-row items-stretch text-[12.5px]">
-          <div className="ui-flush-split flex w-[140px] flex-none">
+          <div className="ui-flush-split flex w-[140px] flex-none border-r border-border-subtle">
             <GlassSelect
               ariaLabel={tr('folder.strategy')}
               triggerTestId="raw-source-folder-sheet-by"
@@ -159,7 +159,7 @@ export function FolderSourceOptionsSection({
             />
           ) : (
             <div className="flex items-stretch">
-              <span className="flex flex-none items-stretch">
+              <span className="flex flex-none items-stretch border-r border-border-subtle">
                 <button
                   type="button"
                   disabled={sheetDisabled || draft.sheetIndex <= 1}
@@ -325,7 +325,7 @@ export function FolderSourceOptionsSection({
               contentClassName="w-[var(--radix-select-trigger-width)]"
             />
             {draft.headerMode === 'manual' ? (
-              <label className="relative block">
+              <label className="relative block border-l border-border-subtle">
                 <input
                   type="number"
                   min={1}

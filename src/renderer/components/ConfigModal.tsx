@@ -179,20 +179,23 @@ export function ConfigModal({
       open
       onOpenChange={onClose}
       ariaLabelledBy="config-modal-title"
-      overlayClassName="bg-black/25"
-      className="max-h-[88vh] max-w-[880px] gap-0 overflow-hidden p-0"
+      overlayClassName="bg-black/40"
+      className="max-h-[88vh] max-w-[880px] gap-0 overflow-hidden rounded-[20px] p-0"
     >
       {/* Header */}
-      <div className="flex items-center justify-between px-5 py-4 bg-surface">
+      <div className="flex items-center justify-between px-6 py-4 border-b border-border-subtle bg-surface">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl border border-border-subtle bg-surface flex items-center justify-center text-accent shadow-soft">
+          <div className="w-10 h-10 rounded-2xl border border-border-muted bg-accent-muted flex items-center justify-center text-accent shadow-soft">
             <Key className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-[11px] uppercase tracking-[0.14em] text-text-muted">
+            <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-text-muted">
               {t('settings.title')}
             </p>
-            <h2 id="config-modal-title" className="mt-1 text-[17px] font-medium text-text-primary">
+            <h2
+              id="config-modal-title"
+              className="mt-0.5 text-[17px] font-semibold text-text-primary"
+            >
               {isFirstRun ? t('api.firstRunTitle') : t('api.settingsTitle')}
             </h2>
             <p className="text-[13px] text-text-secondary">
@@ -204,7 +207,7 @@ export function ConfigModal({
           variant="ghost"
           size="icon"
           onClick={onClose}
-          className="h-9 w-9 rounded-xl"
+          className="h-9 w-9 rounded-full"
           aria-label={t('common.close')}
         >
           <X className="w-5 h-5" />
@@ -212,7 +215,7 @@ export function ConfigModal({
       </div>
 
       {/* Content */}
-      <div className="ui-dialog-pad flex flex-col gap-2.5 p-5 flex-1 overflow-y-auto bg-surface">
+      <div className="ui-dialog-pad flex flex-col gap-3 p-6 flex-1 overflow-y-auto bg-background-secondary">
         {/* Config Set Switcher */}
         <ApiConfigSetManager {...pickApiConfigSetManagerProps(apiConfigState)} />
 
@@ -238,10 +241,10 @@ export function ConfigModal({
                         changeProvider(p);
                       }
                     }}
-                    className={`h-8 px-3.5 rounded-full text-[13px] font-medium transition-all ${
+                    className={`h-8 px-3 rounded-full text-[13px] font-medium transition-all ${
                       selectedProviderOption === p
-                        ? 'bg-primary text-primary-foreground'
-                        : 'bg-surface-hover text-text-secondary hover:bg-surface-active'
+                        ? 'bg-accent-muted text-accent ring-1 ring-inset ring-accent/30'
+                        : 'bg-surface-muted text-text-secondary hover:bg-surface-hover hover:text-text-primary'
                     }`}
                   >
                     {p === 'custom:openai' || p === 'custom:anthropic'
@@ -301,9 +304,9 @@ export function ConfigModal({
                     <button
                       key={mode.id}
                       onClick={() => changeProtocol(mode.id)}
-                      className={`h-8 px-3.5 rounded-full text-[13px] font-medium transition-all ${
+                      className={`h-8 px-3 rounded-md text-[13px] font-medium transition-all ${
                         customProtocol === mode.id
-                          ? 'bg-primary text-primary-foreground'
+                          ? 'bg-accent text-accent-foreground'
                           : 'bg-surface-hover text-text-secondary hover:bg-surface-active'
                       }`}
                     >
@@ -340,7 +343,7 @@ export function ConfigModal({
                         void discoverLocalOllama();
                       }}
                       disabled={isDiscoveringLocalOllama}
-                      className="h-auto gap-1 rounded-full bg-accent-muted px-2 py-1 text-xs text-text-primary hover:bg-accent-muted"
+                      className="h-auto gap-1 rounded-md bg-accent-muted px-2 py-1 text-xs text-text-primary hover:bg-accent-muted"
                     >
                       <Plug className="w-3 h-3" />
                       {isDiscoveringLocalOllama
@@ -383,7 +386,7 @@ export function ConfigModal({
                       onClick={() => {
                         void refreshModelOptions();
                       }}
-                      className="h-auto gap-1 rounded-full bg-surface-hover px-2 py-1 text-xs hover:bg-surface-active"
+                      className="h-auto gap-1 rounded-md bg-surface-hover px-2 py-1 text-xs hover:bg-surface-active"
                       disabled={isRefreshingModels}
                     >
                       <RefreshCw
@@ -397,7 +400,7 @@ export function ConfigModal({
                       variant="ghost"
                       size="sm"
                       onClick={toggleCustomModel}
-                      className={`h-auto gap-1 rounded-full px-2 py-1 text-xs ${
+                      className={`h-auto gap-1 rounded-md px-2 py-1 text-xs ${
                         useCustomModel
                           ? 'bg-accent-muted text-text-primary ring-1 ring-inset ring-accent/20 hover:bg-accent-muted'
                           : 'bg-surface-hover hover:bg-surface-active'
@@ -430,43 +433,43 @@ export function ConfigModal({
       </div>
 
       {/* Footer */}
-      <div className="glass-panel-header border-b-0 px-6 py-4">
-        <div className="grid grid-cols-2 gap-2">
-          <Button
-            variant="secondary"
-            onClick={handleTest}
-            loading={isTesting}
-            disabled={requiresApiKey && !apiKey.trim()}
-            className="h-auto w-full gap-2 rounded-xl px-4 py-3 shadow-soft"
-          >
-            {isTesting ? (
-              t('api.testingConnection')
-            ) : (
-              <>
-                <Plug className="w-4 h-4" />
-                {t('api.testConnection')}
-              </>
-            )}
-          </Button>
-          <Button
-            variant="primary"
-            onClick={() => {
-              void handleSave();
-            }}
-            loading={isSaving}
-            disabled={requiresApiKey && !apiKey.trim()}
-            className="h-auto w-full gap-2 rounded-xl px-4 py-3"
-          >
-            {isSaving ? (
-              t('common.saving')
-            ) : (
-              <>
-                <CheckCircle className="w-4 h-4" />
-                {isFirstRun ? t('api.getStarted') : t('api.saveSettings')}
-              </>
-            )}
-          </Button>
-        </div>
+      <div className="flex items-center justify-end gap-2.5 border-t border-border-subtle bg-surface px-6 py-4">
+        <Button
+          variant="secondary"
+          size="lg"
+          onClick={handleTest}
+          loading={isTesting}
+          disabled={requiresApiKey && !apiKey.trim()}
+          className="gap-2 px-5"
+        >
+          {isTesting ? (
+            t('api.testingConnection')
+          ) : (
+            <>
+              <Plug className="w-4 h-4" />
+              {t('api.testConnection')}
+            </>
+          )}
+        </Button>
+        <Button
+          variant="primary"
+          size="lg"
+          onClick={() => {
+            void handleSave();
+          }}
+          loading={isSaving}
+          disabled={requiresApiKey && !apiKey.trim()}
+          className="gap-2 px-5"
+        >
+          {isSaving ? (
+            t('common.saving')
+          ) : (
+            <>
+              <CheckCircle className="w-4 h-4" />
+              {isFirstRun ? t('api.getStarted') : t('api.saveSettings')}
+            </>
+          )}
+        </Button>
       </div>
     </Dialog>
   );

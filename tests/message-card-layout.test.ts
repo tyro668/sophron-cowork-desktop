@@ -25,7 +25,7 @@ describe('MessageCard layout', () => {
   it('uses flat full-width rows for tool and thinking blocks', () => {
     const source = readAllMessageContent();
     expect(source).toContain(
-      'flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-surface-hover/60'
+      'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-surface-hover/60'
     );
     expect(source).not.toContain('overflow-hidden rounded-xl border shadow-card');
     expect(source).not.toContain('bg-[var(--glass-card)] shadow-card');

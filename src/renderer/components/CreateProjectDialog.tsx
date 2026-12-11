@@ -122,7 +122,7 @@ export function CreateProjectDialog({
       onOpenChange={onOpenChange}
       busy={submitting}
       ariaLabelledBy={titleId}
-      className="max-w-[500px] gap-4 rounded-2xl p-5"
+      className="max-w-[500px] gap-4 rounded-[20px] p-6"
     >
       <DialogHeader className="items-center">
         <DialogTitle id={titleId} className="text-[17px]">
@@ -240,11 +240,11 @@ export function CreateProjectDialog({
         <DialogFooter className="pt-1">
           <Button
             type="button"
-            variant="ghost"
+            variant="secondary"
             size="lg"
             onClick={() => onOpenChange(false)}
             disabled={submitting}
-            className="rounded-xl px-4"
+            className="px-5"
           >
             {t('common.cancel')}
           </Button>
@@ -254,7 +254,7 @@ export function CreateProjectDialog({
             size="lg"
             loading={submitting}
             disabled={folders.length === 0 || submitting}
-            className="rounded-xl px-5"
+            className="px-5"
           >
             {t('welcome.createProjectConfirm')}
           </Button>

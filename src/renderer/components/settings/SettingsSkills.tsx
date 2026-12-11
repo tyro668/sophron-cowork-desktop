@@ -15,8 +15,6 @@ import {
   DataToolbarButton,
   EmptyState,
   flatToolbarRowClass,
-  underlineTabListClass,
-  underlineTabTriggerClass,
 } from '../data-view/shared';
 import { useConfirmDialog } from '../ConfirmDialog';
 import { Button } from '../ui/button';
@@ -479,21 +477,19 @@ export function SettingsSkills({ isActive }: { isActive: boolean }) {
           }}
           className="contents"
         >
-          <div className="flex h-9 flex-shrink-0 items-stretch bg-surface-muted/40 px-0">
-            <TabsList className={underlineTabListClass}>
-              <TabsTrigger value="installed" className={underlineTabTriggerClass}>
+          <div className="flex h-12 flex-shrink-0 items-center border-b border-border-muted bg-surface px-4">
+            <TabsList>
+              <TabsTrigger value="installed">
                 {t('skills.workspace.installedTab')}
-                <span className="ml-1.5 text-[11px] text-text-muted">{skills.length}</span>
+                <span className="ml-1.5 text-[11px] opacity-80">{skills.length}</span>
               </TabsTrigger>
-              <TabsTrigger value="builtin" className={underlineTabTriggerClass}>
+              <TabsTrigger value="builtin">
                 {t('skills.workspace.builtinTab')}
-                <span className="ml-1.5 text-[11px] text-text-muted">
+                <span className="ml-1.5 text-[11px] opacity-80">
                   {skills.filter((skill) => skill.type === 'builtin').length}
                 </span>
               </TabsTrigger>
-              <TabsTrigger value="market" className={underlineTabTriggerClass}>
-                {t('skills.workspace.marketTab')}
-              </TabsTrigger>
+              <TabsTrigger value="market">{t('skills.workspace.marketTab')}</TabsTrigger>
             </TabsList>
           </div>
 
@@ -593,7 +589,7 @@ export function SettingsSkills({ isActive }: { isActive: boolean }) {
               className={`grid min-h-0 min-w-0 flex-1 overflow-hidden ${selectedItem ? 'xl:grid-cols-[minmax(0,1fr)_320px]' : ''}`}
             >
               <div className="flex min-h-0 min-w-0 flex-col bg-surface">
-                <div className="grid h-9 flex-shrink-0 grid-cols-[minmax(0,1fr)_76px_86px_132px] items-center gap-2 bg-[var(--data-grid-header-surface)] px-3 text-xs font-medium text-text-muted">
+                <div className="grid h-9 flex-shrink-0 grid-cols-[minmax(0,1fr)_76px_86px_132px] items-center gap-2 border-b border-border-subtle bg-[var(--data-grid-header-surface)] px-3 text-xs font-medium text-text-muted">
                   <span>{t('skills.workspace.table.skill')}</span>
                   <span>{t('skills.workspace.table.type')}</span>
                   <span>{t('skills.workspace.table.status')}</span>
@@ -639,14 +635,14 @@ export function SettingsSkills({ isActive }: { isActive: boolean }) {
                   )}
                 </div>
 
-                <div className="flex h-9 flex-shrink-0 items-stretch justify-between bg-surface-muted/40 text-xs font-medium text-text-secondary">
-                  <span className="flex min-w-0 items-center truncate px-3">
+                <div className="flex h-11 flex-shrink-0 items-center justify-between border-t border-border-muted bg-surface px-4 text-xs font-medium text-text-secondary">
+                  <span className="flex min-w-0 items-center truncate">
                     {t('skills.workspace.totalCount', {
                       count: tableItems.length,
                     })}
                   </span>
-                  <div className="flex flex-shrink-0 items-stretch">
-                    <span className="inline-flex h-full items-center px-3 text-text-muted">
+                  <div className="flex flex-shrink-0 items-center gap-2">
+                    <span className="text-text-muted">
                       {t('data.rowsPerPage', { count: SKILL_TABLE_PAGE_SIZE })}
                     </span>
                     {pageCount > 1 && (
@@ -654,12 +650,12 @@ export function SettingsSkills({ isActive }: { isActive: boolean }) {
                         type="button"
                         onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
                         disabled={safeCurrentPage <= 1}
-                        className="inline-flex h-8 my-auto w-8 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-45"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-border bg-surface text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-45"
                       >
                         <ChevronLeft className="h-3.5 w-3.5" />
                       </button>
                     )}
-                    <span className="inline-flex h-full min-w-9 items-center justify-center bg-accent-muted px-2.5 tabular-nums text-accent">
+                    <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-accent-muted px-2.5 tabular-nums text-accent">
                       {safeCurrentPage}
                     </span>
                     {(pageCount > 1 || hasNextPage) && (
@@ -667,7 +663,7 @@ export function SettingsSkills({ isActive }: { isActive: boolean }) {
                         type="button"
                         onClick={() => void handleNextPage()}
                         disabled={!hasNextPage || isPluginLoadingMore}
-                        className="inline-flex h-8 my-auto w-8 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-45"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-border bg-surface text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-45"
                       >
                         {isPluginLoadingMore ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />

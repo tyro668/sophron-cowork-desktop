@@ -22,17 +22,19 @@ export function WorkflowOperatorPalette({
 
   return (
     <aside className="flex min-h-0 flex-col overflow-hidden border-r border-border-subtle bg-surface">
-      <label className="mx-2.5 mb-1 mt-2.5 flex h-8 flex-shrink-0 items-center gap-2 rounded-full bg-surface-muted px-3">
-        <Search className="h-3.5 w-3.5 flex-shrink-0 text-text-muted" aria-hidden />
-        <input
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder={t('data.workflow.searchOperators')}
-          aria-label={t('data.workflow.searchOperators')}
-          className="min-w-0 flex-1 bg-transparent text-xs text-text-primary outline-none placeholder:text-text-muted"
-        />
-      </label>
-      <div className="min-h-0 flex-1 overflow-y-auto pb-2" data-testid="operator-palette-list">
+      <div className="flex-shrink-0 border-b border-border-subtle bg-surface p-2">
+        <label className="flex h-8 items-center gap-2 rounded-xl border border-border-muted bg-surface-muted/40 px-2.5 transition-colors focus-within:border-accent focus-within:bg-surface focus-within:ring-2 focus-within:ring-accent/20">
+          <Search className="h-3.5 w-3.5 flex-shrink-0 text-text-muted" aria-hidden />
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={t('data.workflow.searchOperators')}
+            aria-label={t('data.workflow.searchOperators')}
+            className="min-w-0 flex-1 bg-transparent text-xs text-text-primary outline-none placeholder:text-text-muted"
+          />
+        </label>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3" data-testid="operator-palette-list">
         {OPERATOR_CATALOG_GROUPS.map(({ category, operators: allOperators }) => {
           const operators = normalizedQuery
             ? allOperators.filter(
@@ -54,7 +56,7 @@ export function WorkflowOperatorPalette({
                   id={headingId}
                   variant="ghost"
                   size="sm"
-                  className="mx-2.5 h-[30px] w-[calc(100%-20px)] justify-start gap-1.5 rounded-lg bg-transparent px-2 text-[11.5px] font-semibold text-text-secondary shadow-none hover:bg-transparent hover:text-text-primary"
+                  className="h-8 w-full justify-start gap-1.5 rounded-xl bg-transparent px-2 text-[12px] font-semibold text-text-secondary shadow-none hover:bg-surface-hover/70 hover:text-text-primary"
                   aria-expanded={expanded}
                   aria-controls={contentId}
                   onClick={() => setCollapsed((current) => ({ ...current, [category]: expanded }))}
@@ -64,7 +66,7 @@ export function WorkflowOperatorPalette({
                   <span className="ml-auto font-normal text-text-muted">{operators.length}</span>
                 </Button>
               </h3>
-              <div id={contentId} hidden={!expanded} className="">
+              <div id={contentId} hidden={!expanded} className="mt-0.5 space-y-0.5">
                 {operators.map(({ type, labelKey, Icon, colorClassName }) => (
                   <Button
                     key={type}
@@ -79,10 +81,10 @@ export function WorkflowOperatorPalette({
                     }}
                     title={`${t('data.workflow.addOperatorToCanvas')}\n${type} · DSL: ${OPERATOR_NAMING[type].dsl.join(' / ')}`}
                     aria-label={`${t(labelKey)} — ${t('data.workflow.addOperatorToCanvas')}`}
-                    className="relative mx-2.5 h-8 w-[calc(100%-20px)] cursor-grab justify-start gap-2 rounded-full border-0 bg-transparent pl-2.5 pr-2 text-xs text-text-primary shadow-none hover:bg-surface-hover focus-visible:bg-surface-hover active:cursor-grabbing"
+                    className="h-8 w-full cursor-grab justify-start gap-2 rounded-xl border-0 bg-transparent px-2.5 text-xs text-text-primary shadow-none hover:bg-accent-muted hover:text-accent focus-visible:bg-accent-muted focus-visible:text-accent active:cursor-grabbing"
                   >
                     <span
-                      className={`inline-flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-lg ${colorClassName}`}
+                      className={`inline-flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-md ${colorClassName}`}
                     >
                       <Icon className="h-3.5 w-3.5" aria-hidden />
                     </span>
@@ -90,7 +92,7 @@ export function WorkflowOperatorPalette({
                   </Button>
                 ))}
                 {operators.length === 0 && (
-                  <p className="mx-2.5 px-[18px] py-1 text-xs leading-5 text-text-muted">
+                  <p className="px-3 py-1 text-xs leading-5 text-text-muted">
                     {t('data.workflow.emptyOperatorCategory')}
                   </p>
                 )}

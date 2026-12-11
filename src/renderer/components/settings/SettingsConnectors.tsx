@@ -203,16 +203,18 @@ export function SettingsConnectors({ isActive }: { isActive: boolean }) {
   const selectedServer = servers.find((item) => item.id === selectedServerId) ?? null;
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-surface md:flex-row">
-      {/* Left rail: flush, gapless connector list */}
-      <aside className="m-3 flex w-auto shrink-0 flex-col overflow-hidden rounded-2xl bg-surface-muted md:mr-0 md:w-[232px] lg:w-[248px]">
-        <div className="flex h-11 shrink-0 items-center pr-1.5">
-          <div className="flex min-w-0 flex-1 items-center gap-1.5 px-3">
-            <Plug className="h-3.5 w-3.5 shrink-0 text-text-muted" />
-            <h2 className="truncate text-[12px] font-semibold text-text-primary">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-background-secondary md:flex-row">
+      {/* Left rail: connector list */}
+      <aside className="flex w-full shrink-0 flex-col border-b border-border-muted bg-surface md:w-[240px] md:border-b-0 md:border-r lg:w-[256px]">
+        <div className="flex h-12 shrink-0 items-center justify-between gap-2 px-3.5">
+          <div className="flex min-w-0 flex-1 items-center gap-1.5">
+            <Plug className="h-3.5 w-3.5 shrink-0 text-text-secondary" />
+            <h2 className="truncate text-[13px] font-semibold text-text-primary">
               {t('settings.connectors')}
             </h2>
-            <span className="text-[11px] tabular-nums text-text-muted">{servers.length}</span>
+            <span className="rounded-full bg-surface-muted px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-text-secondary">
+              {servers.length}
+            </span>
           </div>
           <button
             type="button"
@@ -221,16 +223,16 @@ export function SettingsConnectors({ isActive }: { isActive: boolean }) {
               setShowAddForm(true);
             }}
             disabled={isLoading}
-            className="ui-accent-cell h-7 shrink-0 rounded-full !px-2.5"
+            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full bg-accent-muted px-2.5 text-[12px] font-medium text-accent transition-colors hover:bg-accent/15 disabled:cursor-not-allowed disabled:opacity-45"
           >
             <Plus className="h-3.5 w-3.5" />
             {t('common.add')}
           </button>
         </div>
 
-        <div className="scrollbar-hover max-h-48 flex-1 overflow-y-auto md:max-h-none">
+        <div className="scrollbar-hover max-h-48 flex-1 space-y-1 overflow-y-auto px-2.5 pb-3 md:max-h-none">
           {servers.length === 0 ? (
-            <p className="px-3 py-6 text-center text-[12px] text-text-muted">
+            <p className="px-3 py-6 text-center text-[12.5px] text-text-muted">
               {t('mcp.noConnectors')}
             </p>
           ) : (
@@ -251,8 +253,8 @@ export function SettingsConnectors({ isActive }: { isActive: boolean }) {
                   aria-pressed={isSelected}
                   className={`flex w-full min-w-0 flex-col gap-0.5 rounded-xl px-3 py-2 text-left transition-colors ${
                     isSelected
-                      ? 'bg-accent-muted text-text-primary'
-                      : 'bg-surface text-text-secondary hover:bg-surface-hover hover:text-text-primary'
+                      ? 'bg-accent-muted text-accent'
+                      : 'text-text-primary hover:bg-surface-hover'
                   }`}
                 >
                   <div className="flex min-w-0 items-center gap-2">
@@ -260,20 +262,20 @@ export function SettingsConnectors({ isActive }: { isActive: boolean }) {
                       className={`h-2 w-2 shrink-0 rounded-full ${getMcpStatusDotClass(resolvedStatus)}`}
                     />
                     <span
-                      className={`min-w-0 flex-1 truncate text-[12.5px] leading-4 ${
+                      className={`min-w-0 flex-1 truncate text-[13px] leading-4 ${
                         isSelected ? 'font-semibold text-accent' : 'font-medium text-text-primary'
                       }`}
                     >
                       {server.name}
                     </span>
                     {serverTools.length > 0 && (
-                      <span className="shrink-0 font-mono text-[10.5px] tabular-nums text-text-muted">
+                      <span className="shrink-0 font-mono text-[11px] tabular-nums text-text-secondary">
                         {serverTools.length}
                       </span>
                     )}
                   </div>
-                  <div className="flex min-w-0 items-center gap-1.5 pl-4 text-[11px] leading-3.5 text-text-muted">
-                    <span className="shrink-0 font-mono text-[10px]">
+                  <div className="flex min-w-0 items-center gap-1.5 pl-4 text-[11.5px] leading-4 text-text-secondary">
+                    <span className="shrink-0 font-mono text-[10.5px]">
                       {formatMcpTypeLabel(server.type)}
                     </span>
                     <span>·</span>
@@ -285,7 +287,7 @@ export function SettingsConnectors({ isActive }: { isActive: boolean }) {
           )}
         </div>
 
-        <div className="flex h-9 shrink-0 items-center bg-surface px-3 text-[11.5px] text-text-muted">
+        <div className="flex h-10 shrink-0 items-center border-t border-border-subtle bg-surface px-4 text-[12px] text-text-secondary">
           {t('mcp.toolsAvailable', { count: tools.length })}
         </div>
       </aside>

@@ -134,7 +134,7 @@ export function LmbpPairing({ onModels, selectedModel }: Props) {
                     setNotice('');
                     setPairingOpen((open) => !open);
                   }}
-                  className="inline-flex shrink-0 items-center justify-center gap-1.5 px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex shrink-0 items-center justify-center gap-1.5 border-l border-border-subtle px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
                   {t(pairingOpen ? 'common.cancel' : 'api.lmbp.repair')}
@@ -150,7 +150,7 @@ export function LmbpPairing({ onModels, selectedModel }: Props) {
                     setPairingOpen(false);
                   })
                 }
-                className="inline-flex shrink-0 items-center justify-center gap-1.5 px-3 text-xs font-medium text-error transition-colors hover:bg-error/10 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex shrink-0 items-center justify-center gap-1.5 border-l border-border-subtle px-3 text-xs font-medium text-error transition-colors hover:bg-error/10 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Unlink className="h-3.5 w-3.5" />
                 {t('api.lmbp.revoke')}
@@ -178,7 +178,7 @@ export function LmbpPairing({ onModels, selectedModel }: Props) {
                 type="button"
                 disabled={busy}
                 onClick={handleCopyLink}
-                className="inline-flex shrink-0 items-center justify-center gap-1.5 px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex shrink-0 items-center justify-center gap-1.5 border-l border-border-subtle px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {copied ? (
                   <Check className="h-3.5 w-3.5 text-success" />
@@ -216,7 +216,7 @@ export function LmbpPairing({ onModels, selectedModel }: Props) {
                 type="button"
                 disabled={!canApprove}
                 onClick={handleApprove}
-                className="ui-accent-cell h-7 shrink-0 rounded-full"
+                className="ui-accent-cell shrink-0 border-l border-border-subtle"
               >
                 {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 {t('api.lmbp.approve')}
@@ -224,7 +224,7 @@ export function LmbpPairing({ onModels, selectedModel }: Props) {
             </div>
           </div>
 
-          <div className="bg-surface-muted/40 px-3 py-2 text-[12px] leading-5 text-text-muted">
+          <div className="border-b border-border-subtle bg-surface-muted/40 px-3 py-2 text-[12px] leading-5 text-text-muted last:border-b-0">
             {t('api.lmbp.instructions')}
           </div>
         </>
@@ -234,7 +234,7 @@ export function LmbpPairing({ onModels, selectedModel }: Props) {
         ((online && !status.models.length) ||
           (selectedModel && !selected) ||
           (selected && !selected.capabilities?.includes('tools'))) && (
-          <div className="space-y-1 px-3 py-2 text-[12px] leading-5 text-text-muted">
+          <div className="space-y-1 border-b border-border-subtle px-3 py-2 text-[12px] leading-5 text-text-muted last:border-b-0">
             {online && !status.models.length && <p>{t('api.lmbp.noAuthorizedModels')}</p>}
             {selectedModel && !selected && (
               <p className="break-all text-warning">
@@ -250,13 +250,16 @@ export function LmbpPairing({ onModels, selectedModel }: Props) {
         )}
 
       {notice && (
-        <p role="status" className="px-3 py-1.5 text-[12px] text-success">
+        <p
+          role="status"
+          className="border-b border-border-subtle px-3 py-1.5 text-[12px] text-success last:border-b-0"
+        >
           {t(notice)}
         </p>
       )}
 
       {(loadError || actionError) && (
-        <div className="px-3 py-2">
+        <div className="border-b border-border-subtle px-3 py-2 last:border-b-0">
           <InlineBanner title={actionError || loadError} />
         </div>
       )}

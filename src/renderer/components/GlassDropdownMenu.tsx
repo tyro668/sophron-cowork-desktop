@@ -6,7 +6,7 @@ import { cn, menuContentClass, menuItemClass } from './ui';
 // Shared trigger-button styling for dropdown/picker triggers
 // (GlassDateTimePicker, GlassTimePicker, …). Append a per-instance triggerClassName after it.
 export const glassTriggerButtonClass =
-  'inline-flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-border-muted bg-surface px-3 text-left text-xs font-medium text-text-secondary outline-none transition-colors hover:border-border hover:bg-surface-hover hover:text-text-primary focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/25 disabled:cursor-not-allowed disabled:opacity-55';
+  'inline-flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-xl border border-border bg-surface px-3 text-left text-xs font-medium text-text-primary outline-none transition-colors hover:bg-surface-hover focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/25 disabled:cursor-not-allowed disabled:opacity-55';
 
 interface GlassDropdownMenuProps {
   trigger: ReactNode;
@@ -144,5 +144,5 @@ export function GlassMenuSub({
 
 /** Thin divider between menu sections (e.g. before destructive actions). */
 export function GlassMenuSeparator({ className }: { className?: string }) {
-  return <DropdownMenu.Separator className={cn('my-0 h-px bg-border-subtle', className)} />;
+  return <DropdownMenu.Separator className={cn('my-1.5 h-px bg-border-subtle', className)} />;
 }

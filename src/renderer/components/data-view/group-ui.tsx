@@ -313,9 +313,9 @@ export function AssignGroupDialog({
 
   const optionClass = (value: string) =>
     cn(
-      'flex h-9 cursor-pointer items-center gap-2.5 rounded-lg px-3 text-[13px] font-medium transition-colors',
+      'flex h-9 cursor-pointer items-center gap-2.5 border-b border-border-subtle px-3 text-[13px] font-medium transition-colors last:border-b-0',
       selected === value
-        ? 'bg-accent-muted text-text-primary'
+        ? 'bg-accent-muted text-text-primary shadow-[inset_3px_0_0_var(--color-accent)]'
         : 'text-text-secondary hover:bg-surface-hover/40'
     );
 
@@ -331,7 +331,7 @@ export function AssignGroupDialog({
         <DialogTitle>{t('data.groups.assignTitle')}</DialogTitle>
       </DialogHeader>
       <DialogBody className="flex flex-col gap-2.5">
-        <div className="ui-group flex flex-col gap-0.5 bg-surface !p-1">
+        <div className="ui-group flex flex-col bg-surface">
           <label className={optionClass('')}>
             <input
               type="radio"

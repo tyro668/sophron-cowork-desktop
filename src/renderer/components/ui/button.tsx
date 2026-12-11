@@ -12,17 +12,17 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 }
 
 const variantClasses: Record<ButtonVariant, string> = {
-  primary: 'bg-primary text-primary-foreground hover:bg-primary-hover',
-  secondary: 'border border-border bg-surface text-text-primary hover:bg-surface-hover',
+  primary: 'bg-cta text-cta-foreground shadow-soft hover:bg-cta-hover',
+  secondary: 'border border-border bg-surface text-text-primary shadow-soft hover:bg-surface-hover',
   ghost: 'text-text-secondary hover:bg-surface-hover hover:text-text-primary',
-  danger: 'bg-error text-error-foreground hover:bg-error/90',
-  'danger-outline': 'border border-error/35 bg-transparent text-error hover:bg-error/10',
+  danger: 'bg-error text-error-foreground shadow-soft hover:bg-error/90',
+  'danger-outline': 'border border-error/40 bg-surface text-error hover:bg-error/10',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
   sm: 'h-7 rounded-full px-3 text-xs',
   md: 'h-8 rounded-full px-3.5 text-ui-body',
-  lg: 'h-9 rounded-full px-4 text-sm',
+  lg: 'h-9 rounded-full px-4 text-[13.5px]',
   icon: 'h-8 w-8 rounded-full',
 };
 

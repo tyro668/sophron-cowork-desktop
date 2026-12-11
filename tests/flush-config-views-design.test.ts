@@ -6,14 +6,12 @@ const read = (p: string) => readFileSync(p, 'utf8');
 describe('config / detail views use the flush group variant', () => {
   const css = read('src/renderer/styles/globals.css');
 
-  it('defines a descendant flush variant and keeps the default inset .ui-group card', () => {
+  it('defines a rounded-card config variant and keeps the default inset .ui-group card', () => {
     expect(css).toContain('.ui-config-flush .ui-group');
     expect(css).toContain('margin: var(--space-group) var(--space-inset) 0;');
-    expect(css).toContain('.ui-config-flush {\n  padding: 4px 20px 20px;');
     expect(css).toContain('border-radius: var(--radius-group);');
-    expect(css).toMatch(
-      /\.ui-config-flush \.ui-group:not\(\.ui-group-fill\) > ul[^{]*\{[^}]*padding-right: 10px;/s
-    );
+    expect(css).toContain('border-radius: 16px;');
+    expect(css).toContain('background: var(--color-background-secondary);');
   });
 
   it('applies the variant to the config / detail bodies', () => {
@@ -21,7 +19,7 @@ describe('config / detail views use the flush group variant', () => {
       'ui-config-flush'
     );
     expect(read('src/renderer/components/data-view/result-tables/ResultTableEditor.tsx')).toContain(
-      'ui-config-flush'
+      'configFlushBodyClass'
     );
     expect(read('src/renderer/components/settings/schedule/AutomationDetailView.tsx')).toContain(
       'ui-config-flush'
@@ -29,8 +27,8 @@ describe('config / detail views use the flush group variant', () => {
     expect(
       read('src/renderer/components/data-view/cloud-datasource/cloud-datasource-forms.tsx')
     ).toContain('configFlushBodyClass');
-    expect(read('src/renderer/components/data-view/data-view-styles.ts')).toContain(
-      "export const configFlushBodyClass = 'ui-config-flush min-h-0 flex-1 overflow-auto bg-surface'"
+    expect(read('src/renderer/components/data-view/data-view-styles.ts')).toMatch(
+      /export const configFlushBodyClass =\s*'ui-config-flush min-h-0 flex-1 overflow-auto bg-background-secondary'/
     );
     expect(read('src/renderer/components/data-view/raw-source-detail.tsx')).toContain(
       'configFlushBodyClass'

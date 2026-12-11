@@ -169,36 +169,35 @@ export function SettingsPanel({ onClose, initialTab = 'api' }: SettingsPanelProp
   return (
     <div
       data-testid="settings-modal-panel"
-      className="flex h-full w-full overflow-hidden bg-surface"
+      className="flex h-full w-full overflow-hidden bg-background-secondary"
     >
-      {/* 左侧分组导航栏：与右侧共享 48px 顶栏基线，导航项贴边 36px 行高 */}
+      {/* 左侧分组导航栏：圆角导航项 + 浅色画布，无左侧强调竖条 */}
       <aside
-        className={`${compactSidebar ? 'w-12' : 'w-48 lg:w-52'} flex flex-shrink-0 flex-col border-r border-border-subtle bg-surface`}
+        className={`${compactSidebar ? 'w-14' : 'w-52 lg:w-56'} flex flex-shrink-0 flex-col border-r border-border-muted bg-surface`}
       >
-        <div className="flex h-14 shrink-0 items-center px-5 pt-1">
+        <div className="flex h-14 shrink-0 items-center px-5">
           {!compactSidebar && (
-            <span className="truncate text-[14px] font-semibold text-text-primary">
+            <span className="truncate text-[16px] font-semibold text-text-primary">
               {t('settings.title')}
             </span>
           )}
         </div>
 
-        <nav aria-label={t('settings.title')} className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+        <nav
+          aria-label={t('settings.title')}
+          className="scrollbar-hover min-h-0 flex-1 overflow-y-auto px-2.5 pb-4"
+        >
           {tabGroups.map((group, groupIndex) => (
-            <div key={group.id}>
+            <div
+              key={group.id}
+              className={groupIndex > 0 ? 'mt-3 pt-3 border-t border-border-subtle' : ''}
+            >
               {!compactSidebar && (
-                <div
-                  className={`flex h-8 items-center px-3 text-[12px] text-text-muted ${
-                    groupIndex > 0 ? 'mx-3 mt-2 border-t border-border-subtle px-0 pt-2 h-10' : ''
-                  }`}
-                >
+                <div className="mb-1 flex h-6 items-center px-2.5 text-[11.5px] font-semibold text-text-muted">
                   {group.label}
                 </div>
               )}
-              {compactSidebar && groupIndex > 0 && (
-                <div aria-hidden="true" className="border-t border-border-subtle" />
-              )}
-              <div>
+              <div className="space-y-0.5">
                 {tabs
                   .filter((tab) => tab.group === group.id)
                   .map((tab) => {
@@ -210,15 +209,15 @@ export function SettingsPanel({ onClose, initialTab = 'api' }: SettingsPanelProp
                         onClick={() => setActiveTab(tab.id)}
                         aria-current={active ? 'page' : undefined}
                         title={compactSidebar ? tab.label : undefined}
-                        className={`my-0.5 flex h-8 w-full items-center rounded-lg text-left transition-colors ${
+                        className={`flex h-9 w-full items-center rounded-xl text-left transition-colors ${
                           compactSidebar ? 'justify-center px-0' : 'gap-2.5 px-3'
                         } ${
                           active
                             ? 'bg-accent-muted font-medium text-accent'
-                            : 'text-text-primary hover:bg-surface-hover'
+                            : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
                         }`}
                       >
-                        <tab.icon className="h-4 w-4 flex-shrink-0 text-text-secondary" />
+                        <tab.icon className="h-4 w-4 flex-shrink-0" />
                         {!compactSidebar && (
                           <span className="min-w-0 flex-1 truncate text-[13px]">{tab.label}</span>
                         )}
@@ -231,17 +230,17 @@ export function SettingsPanel({ onClose, initialTab = 'api' }: SettingsPanelProp
         </nav>
       </aside>
 
-      {/* 右侧内容区：48px 贴边标题栏 + 贴边无卡片内容画布 */}
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-surface">
-        <header className="flex h-16 shrink-0 items-center justify-between bg-surface pr-3 pt-2">
-          <h2 className="flex min-w-0 flex-1 items-center truncate px-6 text-[22px] font-semibold text-text-primary">
+      {/* 右侧内容区：清爽标题栏 + 画布底色承载纯白圆角配置卡片 */}
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background-secondary">
+        <header className="flex h-14 shrink-0 items-center justify-between border-b border-border-muted bg-surface px-6">
+          <h2 className="min-w-0 flex-1 truncate text-[16px] font-semibold text-text-primary">
             {activeTabMeta.label}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label={t('common.close')}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center self-start rounded-full text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
           >
             <X className="h-4 w-4" />
           </button>
@@ -263,7 +262,7 @@ export function SettingsPanel({ onClose, initialTab = 'api' }: SettingsPanelProp
           <div
             className={
               activeTab === 'skills'
-                ? 'flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-surface'
+                ? 'flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-background-secondary'
                 : 'hidden'
             }
           >
@@ -279,12 +278,12 @@ export function SettingsPanel({ onClose, initialTab = 'api' }: SettingsPanelProp
           </div>
         </div>
 
-        {/* 贴边平铺配置页：通用、云空间、沙盒、日志、快捷键 */}
+        {/* 圆角卡片式配置页：通用、云空间、沙盒、日志、快捷键 */}
         <div
           className={
             isWorkspaceTab
               ? 'hidden'
-              : 'ui-config-flush min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-surface'
+              : 'ui-config-flush scrollbar-hover min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-background-secondary p-5'
           }
           hidden={isWorkspaceTab}
         >

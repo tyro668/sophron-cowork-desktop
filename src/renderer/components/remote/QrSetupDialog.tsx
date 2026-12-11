@@ -168,7 +168,7 @@ export function QrSetupDialog({
           )}
         </div>
       </div>
-      <div className="flex shrink-0 flex-col gap-2 p-4">
+      <div className="flex shrink-0 flex-col gap-2 border-t border-border-subtle p-4">
         {success ? (
           <Button variant="primary" onClick={onClose}>
             {t('remote.qr.done')}

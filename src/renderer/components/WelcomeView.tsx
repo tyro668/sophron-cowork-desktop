@@ -331,11 +331,11 @@ export function WelcomeView() {
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto bg-transparent px-4 py-6 md:px-8">
       <div className="my-auto w-full max-w-[860px] animate-fade-in">
-        <div className="max-w-[40rem] text-left">
-          <h1 className="text-[24px] font-bold leading-8 tracking-normal text-text-primary">
+        <div className="mx-auto max-w-[36rem] text-center">
+          <h1 className="text-[26px] font-semibold tracking-tight text-text-primary">
             {t('welcome.title')}
           </h1>
-          <p className="mt-1 text-[14px] leading-6 text-text-secondary">{t('welcome.subtitle')}</p>
+          <p className="mt-2 text-[13.5px] text-text-secondary">{t('welcome.subtitle')}</p>
         </div>
 
         {/* API Not Configured Hint */}
@@ -442,7 +442,7 @@ export function WelcomeView() {
           />
 
           {/* Bottom Actions */}
-          <div className="mt-2 flex flex-wrap items-center gap-1.5 pt-1">
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-border-subtle pt-2.5">
             <div className="flex min-w-max flex-1 items-center gap-1">
               <button
                 type="button"
@@ -464,19 +464,19 @@ export function WelcomeView() {
                 <AtSign className="h-4 w-4" />
               </button>
 
-              <span className="mx-0.5 h-3.5 w-px bg-border-subtle" aria-hidden="true" />
+              <span className="mx-0.5 h-3.5 w-px bg-border-muted" aria-hidden="true" />
 
               <PermissionPolicySelector
                 open={showPermissionMenu}
                 onOpenChange={handlePermissionMenuOpenChange}
-                buttonClassName="composer-flat-pill inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[12.5px] font-medium"
+                buttonClassName="composer-flat-pill inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-medium"
               />
 
               <DropdownMenu open={showProjectMenu} onOpenChange={setShowProjectMenu}>
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
-                    className={`group inline-flex h-8 min-w-0 max-w-[11.5rem] shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[13px] transition-colors ${
+                    className={`group inline-flex h-8 min-w-0 max-w-[11.5rem] shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-medium transition-colors ${
                       hasWorkingDir
                         ? 'composer-flat-pill'
                         : 'border border-warning/35 bg-warning/10 text-text-primary hover:bg-warning/15'
@@ -485,7 +485,7 @@ export function WelcomeView() {
                   >
                     <FolderOpen
                       className={`h-3.5 w-3.5 shrink-0 ${
-                        hasWorkingDir ? 'text-text-muted' : 'text-warning'
+                        hasWorkingDir ? 'text-text-secondary' : 'text-warning'
                       }`}
                     />
                     <span className="truncate">{workingDirLabel}</span>
@@ -493,13 +493,16 @@ export function WelcomeView() {
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent side="top" align="start" sideOffset={6} className="w-72">
-                  <DropdownMenuLabel className="border-b border-border-subtle bg-surface-muted/40 px-3 py-1.5 text-[11px] font-medium text-text-muted">
+                  <DropdownMenuLabel className="px-3 py-1.5 text-[11px] font-semibold text-text-muted">
                     {t('welcome.projectDirectory')}
                   </DropdownMenuLabel>
                   {projectOptions.length > 0 ? (
-                    <div className="scrollbar-hover max-h-56 overflow-y-auto">
+                    <div className="scrollbar-hover max-h-56 space-y-0.5 overflow-y-auto">
                       {projectOptions.map((project) => (
-                        <div key={project.id} className="group/project-row flex items-stretch">
+                        <div
+                          key={project.id}
+                          className="group/project-row flex items-center gap-0.5"
+                        >
                           <DropdownMenuItem
                             title={project.folders.join('\n')}
                             onSelect={() => void handleSelectProjectDir(project.cwd)}
@@ -507,7 +510,7 @@ export function WelcomeView() {
                               project.active ? 'bg-accent-muted font-medium text-accent' : ''
                             }`}
                           >
-                            <Folder className="mr-2 h-3.5 w-3.5 shrink-0 text-text-muted" />
+                            <Folder className="mr-2 h-3.5 w-3.5 shrink-0 text-text-secondary" />
                             <span className="min-w-0 flex-1 truncate">{project.label}</span>
                             {project.folders.length > 1 && (
                               <span className="ml-1.5 shrink-0 text-[11px] tabular-nums text-text-muted">
@@ -527,7 +530,7 @@ export function WelcomeView() {
                             }}
                             aria-label={t('welcome.deleteProject', { name: project.label })}
                             title={t('sidebar.removeProject')}
-                            className="flex w-8 shrink-0 items-center justify-center rounded-lg text-text-muted opacity-0 transition-opacity hover:bg-error/10 hover:text-error group-hover/project-row:opacity-100 focus-visible:opacity-100"
+                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-text-muted opacity-0 transition-opacity hover:bg-error/10 hover:text-error group-hover/project-row:opacity-100 focus-visible:opacity-100"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -563,14 +566,14 @@ export function WelcomeView() {
                   }}
                   appConfig={appConfig}
                   fallbackLabel={modelLabel}
-                  triggerClassName="composer-flat-pill inline-flex h-8 min-w-0 max-w-[14rem] items-center gap-1.5 rounded-full px-2.5 text-[13px]"
+                  triggerClassName="composer-flat-pill inline-flex h-8 min-w-0 max-w-[14rem] items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-medium"
                   onSelect={(configSetId) => void handleModelOptionClick(configSetId)}
                 />
               ) : (
                 <button
                   type="button"
                   onClick={handleModelButtonClick}
-                  className="composer-flat-pill inline-flex h-8 min-w-0 max-w-[14rem] items-center gap-1.5 rounded-full px-2.5 text-[13px]"
+                  className="composer-flat-pill inline-flex h-8 min-w-0 max-w-[14rem] items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-medium"
                   title={modelLabel}
                 >
                   <span className="truncate">{modelLabel}</span>
@@ -580,14 +583,10 @@ export function WelcomeView() {
               <button
                 type="submit"
                 disabled={!canSubmit || isSubmitting}
-                aria-label={isSubmitting ? t('welcome.starting') : t('welcome.letsGo')}
-                title={isSubmitting ? t('welcome.starting') : t('welcome.letsGo')}
-                className="ml-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-accent/25 disabled:text-white"
+                className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full bg-accent px-3.5 text-[12.5px] font-medium text-accent-foreground shadow-soft transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-accent/25 disabled:text-accent/70 disabled:shadow-none"
               >
-                <span className="sr-only">
-                  {isSubmitting ? t('welcome.starting') : t('welcome.letsGo')}
-                </span>
-                <ArrowUp className="h-[18px] w-[18px]" strokeWidth={2.25} />
+                <span>{isSubmitting ? t('welcome.starting') : t('welcome.letsGo')}</span>
+                <ArrowUp className="h-3.5 w-3.5" strokeWidth={2.25} />
               </button>
             </div>
           </div>

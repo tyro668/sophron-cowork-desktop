@@ -8,7 +8,6 @@ import {
   type FixErrorReport,
 } from '../../../shared/fix-error';
 import { GlassSelect } from '../GlassSelect';
-import { pillPrimaryClass } from '../ui/pill-styles';
 import type { TranslateFn } from './shared';
 
 export type AutoFixRounds = (typeof AUTO_FIX_ROUND_OPTIONS)[number];
@@ -62,11 +61,12 @@ export function FixErrorPanel({
 }) {
   const [copied, setCopied] = useState(false);
   const footer = formatReportFooter(report, t);
-  const rowClass = 'grid grid-cols-[76px_minmax(0,1fr)]';
-  const labelClass = 'flex px-3 text-xs font-medium text-text-secondary';
+  const rowClass = 'grid grid-cols-[76px_minmax(0,1fr)] border-b border-border-subtle';
+  const labelClass =
+    'flex border-r border-border-subtle bg-surface-muted px-2.5 text-xs font-medium text-text-secondary';
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-surface" data-testid="fix-error-panel">
-      <div className="mx-3 mt-3 flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl bg-surface-muted p-1.5">
+      <div className="mx-3 mt-3 flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-border-subtle">
         <div className={rowClass}>
           <div className={`${labelClass} items-center`}>{t('fixError.error')}</div>
           <div
@@ -104,7 +104,7 @@ export function FixErrorPanel({
         <div className={`${rowClass} min-h-0 flex-1`}>
           <div className={`${labelClass} items-start pt-2`}>{t('fixError.log')}</div>
           <pre
-            className="my-1 min-h-0 overflow-auto whitespace-pre rounded-xl bg-surface px-3 py-2 font-mono text-[11.5px] leading-[1.6] text-text-primary"
+            className="min-h-0 overflow-auto whitespace-pre px-2.5 py-2 font-mono text-[11.5px] leading-[1.6] text-text-primary"
             data-testid="fix-error-log"
           >
             {report.traceback}
@@ -119,7 +119,7 @@ export function FixErrorPanel({
             placeholder={t('fixError.notePlaceholder')}
             disabled={busy}
             data-testid="fix-error-note"
-            className="my-0.5 h-[30px] min-w-0 rounded-full border border-border-subtle bg-surface px-3 text-[12.5px] text-text-primary outline-none placeholder:text-text-muted"
+            className="h-[34px] min-w-0 border-0 bg-transparent px-2.5 text-[12.5px] text-text-primary outline-none placeholder:text-text-muted"
           />
         </div>
         <div className="grid grid-cols-[76px_minmax(0,1fr)]">
@@ -135,14 +135,14 @@ export function FixErrorPanel({
                 label:
                   count === 0 ? t('fixError.autoFixOff') : t('fixError.autoFixRounds', { count }),
               }))}
-              triggerClassName="h-[34px] w-full justify-between rounded-lg border-0 bg-transparent px-2.5 text-[12.5px] text-text-primary shadow-none"
+              triggerClassName="h-[34px] w-full justify-between rounded-none border-0 bg-transparent px-2.5 text-[12.5px] text-text-primary shadow-none"
               contentClassName="w-[var(--radix-select-trigger-width)]"
             />
           </div>
         </div>
       </div>
-      <div className="flex flex-shrink-0 items-center gap-2 px-4 py-3">
-        <div className="flex min-w-0 flex-1 items-center text-[11.5px] text-text-muted">
+      <div className="mt-3 grid h-10 flex-shrink-0 grid-cols-[minmax(0,1fr)_104px_128px] border-t border-border-subtle">
+        <div className="flex min-w-0 items-center px-3 text-[11.5px] text-text-muted">
           <span className="truncate" data-testid="fix-error-footer-note">
             {footerNote}
           </span>
@@ -157,7 +157,7 @@ export function FixErrorPanel({
             setCopied(true);
             window.setTimeout(() => setCopied(false), 1500);
           }}
-          className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-border-subtle bg-surface px-3.5 text-xs font-medium transition-colors hover:bg-accent-muted ${
+          className={`inline-flex items-center justify-center gap-1.5 border-l border-border-subtle text-xs font-medium transition-colors hover:bg-accent-muted ${
             copied ? 'text-success' : 'text-text-secondary hover:text-accent'
           }`}
         >
@@ -169,7 +169,7 @@ export function FixErrorPanel({
           disabled={busy || disabled}
           onClick={onFix}
           data-testid="fix-error-fix"
-          className={pillPrimaryClass}
+          className="ui-accent-cell border-l border-border-subtle"
         >
           {busy ? (
             <RefreshCw className="h-3.5 w-3.5 animate-spin" />

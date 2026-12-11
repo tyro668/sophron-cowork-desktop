@@ -73,19 +73,14 @@ export function SidebarBatchSelectBar({
               {t('sidebar.nSelected', { count: selectedCount })}
             </Badge>
           </div>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="secondary"
-              size="md"
-              className="flex-1 rounded-xl"
-              onClick={onExitSelectMode}
-            >
+          <div className="flex items-center justify-end gap-2">
+            <Button variant="secondary" size="md" className="flex-1" onClick={onExitSelectMode}>
               {t('sidebar.cancel')}
             </Button>
             <Button
               variant="danger"
               size="md"
-              className="flex-1 rounded-xl"
+              className="flex-1"
               disabled={selectedCount === 0}
               onClick={onRequestDeleteConfirm}
             >

@@ -4,6 +4,7 @@ import { PanelRightClose, PanelRightOpen, Plug } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { mcpClient } from '../../features/mcp/api/mcp-client';
 import { useAppStore } from '../../store';
+import { darkPillTooltipClass } from '../ui';
 
 interface ChatHeaderProps {
   title: string;
@@ -142,10 +143,10 @@ export function ChatHeader({ title, isElectron }: ChatHeaderProps) {
           aria-expanded={!contextPanelCollapsed}
           aria-label={contextToggleLabel}
           aria-pressed={!contextPanelCollapsed}
-          className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors ${
+          className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors ${
             contextPanelCollapsed
               ? 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
-              : 'bg-surface-active/70 text-text-primary hover:bg-surface-hover'
+              : 'bg-surface-active text-text-primary hover:bg-surface-hover'
           }`}
         >
           {contextPanelCollapsed ? (
@@ -162,7 +163,7 @@ export function ChatHeader({ title, isElectron }: ChatHeaderProps) {
               role="tooltip"
               data-testid="chat-context-panel-tooltip"
               style={{ top: contextTooltip.top, right: contextTooltip.right }}
-              className="pointer-events-none fixed z-[10010] whitespace-nowrap rounded-full bg-tooltip px-3 py-1 text-[12px] font-medium leading-4 text-tooltip-foreground shadow-elevated"
+              className={`${darkPillTooltipClass} z-[10010]`}
             >
               {contextToggleLabel}
             </div>,

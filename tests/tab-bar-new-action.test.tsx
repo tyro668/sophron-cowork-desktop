@@ -48,10 +48,11 @@ describe('tab bar 新建 action', () => {
     expect(screen.getByText('inline')).toBeTruthy();
   });
 
-  it('is a restrained accent cell with a left divider, used by all list pages', () => {
-    expect(tabBarNewCellClass).toContain('rounded-full');
+  it('is a charcoal primary pill without a left divider, used by all list pages', () => {
     expect(tabBarNewCellClass).not.toContain('border-l');
-    expect(tabBarNewCellClass).toContain('text-accent');
+    expect(tabBarNewCellClass).toContain('rounded-full');
+    expect(tabBarNewCellClass).toContain('bg-cta');
+    expect(tabBarNewCellClass).toContain('text-cta-foreground');
     expect(tabBarNewCellClass).not.toContain('jade-primary-button');
     for (const f of [
       'src/renderer/components/data-view/data-pipelines/PipelinesPanel.tsx',
@@ -67,8 +68,6 @@ describe('tab bar 新建 action', () => {
       'utf8'
     );
     expect(rawTables).toContain('data-testid="raw-table-add-split"');
-    expect(rawTables).toContain(
-      "cn(tabBarNewCellClass, '!my-0 !mr-0 !h-full rounded-r-none pr-2.5')"
-    );
+    expect(rawTables).toContain('rounded-full bg-cta text-cta-foreground');
   });
 });

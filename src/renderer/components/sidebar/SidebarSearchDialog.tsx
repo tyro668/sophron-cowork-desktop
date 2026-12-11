@@ -176,7 +176,7 @@ export function SidebarSearchDialog({
       }}
       closeOnOverlayClick
       ariaLabel={t('sidebar.searchModalTitle')}
-      className="w-[min(560px,calc(100vw-2rem))] max-w-none gap-0 overflow-hidden p-0"
+      className="w-[min(560px,calc(100vw-2rem))] max-w-none gap-0 overflow-hidden rounded-[20px] p-0"
     >
       <div data-testid="sidebar-search-dialog" className="flex flex-col bg-surface">
         <div className="flex h-12 shrink-0 items-center gap-2.5 border-b border-border-subtle px-3.5">
@@ -220,7 +220,7 @@ export function SidebarSearchDialog({
           <Kbd size="xs">Esc</Kbd>
         </div>
 
-        <div className="max-h-[380px] min-h-[160px] overflow-y-auto p-1.5">
+        <div className="max-h-[380px] min-h-[160px] overflow-y-auto p-2">
           {!normalizedQuery && displayItems.length > 0 && (
             <div className="px-2.5 pb-1 pt-1 text-[11.5px] font-semibold text-text-muted">
               {t('sidebar.recents')}
@@ -246,8 +246,8 @@ export function SidebarSearchDialog({
                     aria-selected={isSelected}
                     onMouseEnter={() => setActiveIndex(index)}
                     onClick={() => handleConfirmIndex(index)}
-                    className={`flex w-full flex-col rounded-md px-2.5 py-2 text-left transition-colors ${
-                      isSelected ? 'bg-accent-muted' : 'hover:bg-surface-hover'
+                    className={`flex w-full flex-col rounded-xl px-3 py-2 text-left transition-colors ${
+                      isSelected ? 'bg-accent-muted text-accent' : 'hover:bg-surface-hover'
                     }`}
                   >
                     <div className="flex w-full min-w-0 items-center justify-between gap-3">

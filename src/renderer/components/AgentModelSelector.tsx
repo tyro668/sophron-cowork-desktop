@@ -238,11 +238,9 @@ export function AgentModelSelector({
   ) => {
     if (groupOptions.length === 0) return null;
     return (
-      <div className={cn(withTopDivider && 'border-t border-border-subtle')}>
-        <div className="bg-surface-muted/40 px-3 py-1 text-[11px] font-medium text-text-muted">
-          {title}
-        </div>
-        <div>
+      <div className={cn(withTopDivider && 'mt-1 border-t border-border-subtle pt-1')}>
+        <div className="px-3 py-1 text-[11px] font-semibold text-text-muted">{title}</div>
+        <div className="space-y-0.5">
           {groupOptions.map((option) => {
             const costMultiplier = formatCostMultiplier(option);
             return (
@@ -250,9 +248,9 @@ export function AgentModelSelector({
                 key={option.id}
                 onSelect={() => onSelect(option.id)}
                 className={cn(
-                  'flex w-full cursor-pointer select-none items-center gap-2 rounded-lg px-3 py-1.5 text-left outline-none transition-colors',
+                  'flex w-full cursor-pointer select-none items-center gap-2 rounded-xl px-3 py-2 text-left outline-none transition-colors',
                   'data-[highlighted]:bg-surface-hover',
-                  option.isActive ? 'bg-accent-muted text-text-primary' : 'text-text-primary'
+                  option.isActive ? 'bg-accent-muted text-accent' : 'text-text-primary'
                 )}
               >
                 <span className="min-w-0 flex-1 truncate text-[12.5px] font-medium leading-5">
@@ -260,7 +258,7 @@ export function AgentModelSelector({
                 </span>
                 <span className="flex shrink-0 items-center gap-1.5">
                   {costMultiplier ? (
-                    <span className="rounded-full border border-border-subtle bg-surface-muted px-1.5 py-0.5 font-mono text-[10.5px] font-medium leading-none tabular-nums text-text-muted">
+                    <span className="rounded-full border border-border-muted bg-surface-muted px-2 py-0.5 font-mono text-[10.5px] font-medium leading-none tabular-nums text-text-secondary">
                       {costMultiplier}
                     </span>
                   ) : null}
@@ -299,7 +297,7 @@ export function AgentModelSelector({
           align={align}
           sideOffset={6}
           collisionPadding={12}
-          className="z-[10000] w-[min(17.5rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-border-subtle bg-surface p-1.5 text-text-primary shadow-elevated"
+          className="z-[10000] w-[min(18rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-border bg-surface p-1.5 text-text-primary shadow-elevated"
         >
           <div className="scrollbar-hover max-h-[272px] overflow-y-auto">
             {options.length > 0 ? (
@@ -315,16 +313,16 @@ export function AgentModelSelector({
               <div className="px-3 py-2 text-[12.5px] text-text-muted">{label}</div>
             )}
           </div>
-          <div className="border-t border-border-subtle">
+          <div className="mt-1 border-t border-border-subtle pt-1">
             <DropdownMenu.Item
               onSelect={() => {
                 const store = useAppStore.getState();
                 store.setSettingsTab('api');
                 store.setShowSettings(true);
               }}
-              className="flex w-full cursor-pointer select-none items-center gap-2 rounded-lg px-3 py-2 text-left text-[12px] font-medium text-text-secondary outline-none transition-colors data-[highlighted]:bg-surface-hover data-[highlighted]:text-text-primary"
+              className="flex w-full cursor-pointer select-none items-center gap-2 rounded-xl px-3 py-2 text-left text-[12.5px] font-medium text-text-secondary outline-none transition-colors data-[highlighted]:bg-surface-hover data-[highlighted]:text-text-primary"
             >
-              <Settings2 className="h-3.5 w-3.5 shrink-0 text-text-muted" />
+              <Settings2 className="h-3.5 w-3.5 shrink-0 text-text-secondary" />
               <span className="truncate">{t('chat.manageModels')}</span>
             </DropdownMenu.Item>
           </div>

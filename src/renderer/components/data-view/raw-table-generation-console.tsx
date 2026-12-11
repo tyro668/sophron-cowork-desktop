@@ -300,30 +300,30 @@ export function RawTableGenerationConsole({
       ? errorMessage
       : null;
   const statusChip = isStreaming ? (
-    <span className="inline-flex h-5 items-center gap-1.5 rounded-full bg-accent-muted px-2 text-[11px] font-medium text-accent">
+    <span className="inline-flex h-5 items-center gap-1.5 rounded bg-accent-muted px-1.5 text-[11px] font-medium text-accent">
       <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-current" />
       {t('data.rawTables.editor.generationOutputStreaming')}
     </span>
   ) : failed ? (
-    <span className="inline-flex h-5 items-center gap-1.5 rounded-full bg-error/10 px-2 text-[11px] font-medium text-error">
+    <span className="inline-flex h-5 items-center gap-1.5 rounded bg-error/10 px-1.5 text-[11px] font-medium text-error">
       <span className="h-1.5 w-1.5 rounded-full bg-current" />
       {t('data.rawTables.editor.generationOutputFailedTitle')}
     </span>
   ) : cancelled ? (
     <span
-      className="inline-flex h-5 items-center gap-1.5 rounded-full bg-surface-muted px-2 text-[11px] font-medium text-text-muted"
+      className="inline-flex h-5 items-center gap-1.5 rounded bg-surface-muted px-1.5 text-[11px] font-medium text-text-muted"
       data-testid="generation-cancelled"
     >
       <Ban className="h-3 w-3" />
       {t('data.rawTables.editor.generationOutputCancelled')}
     </span>
   ) : log?.outcome ? (
-    <span className="inline-flex h-5 items-center gap-1.5 rounded-full bg-success/10 px-2 text-[11px] font-medium text-success">
+    <span className="inline-flex h-5 items-center gap-1.5 rounded bg-success/10 px-1.5 text-[11px] font-medium text-success">
       <span className="h-1.5 w-1.5 rounded-full bg-current" />
       {t('data.rawTables.editor.generationOutputDone')}
     </span>
   ) : (
-    <span className="inline-flex h-5 items-center gap-1.5 rounded-full bg-surface-muted px-2 text-[11px] font-medium text-text-muted">
+    <span className="inline-flex h-5 items-center gap-1.5 rounded bg-surface-muted px-1.5 text-[11px] font-medium text-text-muted">
       <CircleDashed className="h-3 w-3" />
       {t('data.rawTables.editor.generationOutputIdle')}
     </span>
@@ -332,7 +332,7 @@ export function RawTableGenerationConsole({
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden" data-testid="generation-console">
       <div
-        className="ui-form-row !mx-3 !mb-1.5 !mt-2 flex-shrink-0 !grid-cols-[104px_minmax(0,1fr)_120px_auto] items-center rounded-[14px] bg-surface-muted !pl-3 !pr-1"
+        className="ui-form-row flex-shrink-0 !grid-cols-[104px_minmax(0,1fr)_120px_92px] !border-b"
         data-testid="generation-status-row"
       >
         <div className="ui-form-label items-center">
@@ -368,7 +368,7 @@ export function RawTableGenerationConsole({
           ) : null}
         </div>
         <div
-          className="flex min-w-0 items-center px-2.5 text-xs text-text-muted"
+          className="flex min-w-0 items-center border-l border-border-subtle px-2.5 text-xs text-text-muted"
           title={modelLabel}
         >
           <span className="truncate">{modelLabel}</span>
@@ -384,7 +384,7 @@ export function RawTableGenerationConsole({
             setCopied(true);
             window.setTimeout(() => setCopied(false), 1500);
           }}
-          className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50 ${
+          className={`inline-flex items-center justify-center gap-1.5 border-l border-border-subtle text-xs font-medium transition-colors hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50 ${
             copied ? 'text-success' : 'text-text-secondary hover:text-accent'
           }`}
         >

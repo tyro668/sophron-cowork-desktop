@@ -35,7 +35,7 @@ export function RawTableCloudSourceDialog({
       className="w-[520px] max-w-[calc(100vw-2rem)] !gap-0 overflow-hidden !p-0"
     >
       <div
-        className="grid h-10 flex-shrink-0 grid-cols-[minmax(0,1fr)_40px]"
+        className="grid h-10 flex-shrink-0 grid-cols-[minmax(0,1fr)_40px] border-b border-border-subtle"
         data-testid="cloud-source-dialog-title"
       >
         <h2 className="flex items-center px-3 text-[14px] font-semibold text-text-primary">
@@ -46,7 +46,7 @@ export function RawTableCloudSourceDialog({
           onClick={onClose}
           aria-label={t('common.close')}
           title={t('common.close')}
-          className="m-auto inline-flex h-8 w-8 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-accent-muted hover:text-accent"
+          className="inline-flex items-center justify-center border-l border-border-subtle text-text-muted transition-colors hover:bg-accent-muted hover:text-accent"
         >
           <X className="h-4 w-4" />
         </button>
@@ -84,13 +84,13 @@ export function RawTableCloudSourceDialog({
         />
       </div>
       <div
-        className="flex flex-shrink-0 items-center justify-end gap-2 px-5 pb-4 pt-3"
+        className="grid h-10 flex-shrink-0 grid-cols-2 border-t border-border-subtle"
         data-testid="cloud-source-dialog-actions"
       >
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex h-9 items-center justify-center rounded-full border border-border-subtle bg-surface px-4 text-[13px] font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex items-center justify-center text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
         >
           {t('common.cancel')}
         </button>
@@ -102,7 +102,7 @@ export function RawTableCloudSourceDialog({
             onSelect({ ...source, tableKind });
             onClose();
           }}
-          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-primary px-4 text-[13px] font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-muted"
+          className="ui-accent-cell border-l border-border-subtle"
         >
           <Link2 className="h-3.5 w-3.5" />
           {t('data.rawTables.editor.cloudSource.bind')}

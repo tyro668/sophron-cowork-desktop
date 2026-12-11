@@ -52,7 +52,7 @@ export function WorkbenchVersionsDialog<V extends HistoryVersionLike>({
       className={`w-full ${maxWidthClassName} gap-0 overflow-hidden !p-0`}
     >
       <div
-        className="grid h-12 flex-shrink-0 grid-cols-[minmax(0,1fr)_44px] items-center bg-surface pl-2 pr-2"
+        className="grid h-10 flex-shrink-0 grid-cols-[minmax(0,1fr)_40px] border-b border-border-subtle bg-surface"
         data-testid={headerTestId}
       >
         <div className="flex min-w-0 items-baseline gap-2 self-center px-3">
@@ -68,7 +68,7 @@ export function WorkbenchVersionsDialog<V extends HistoryVersionLike>({
         <button
           type="button"
           onClick={() => onOpenChange(false)}
-          className="inline-flex h-8 w-8 my-auto items-center justify-center justify-self-end rounded-full text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
+          className="inline-flex h-full items-center justify-center rounded-none border-l border-border-subtle text-text-muted transition-colors hover:bg-accent-muted hover:text-accent"
           title={t('common.close')}
           aria-label={t('common.close')}
         >

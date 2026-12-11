@@ -185,17 +185,16 @@ export function WorkflowRunLogsPanel({
       data-testid="workflow-run-logs-panel"
       className="flex h-full min-h-0 flex-col overflow-hidden bg-surface"
     >
-      {/* 扁平贴边子工具栏：运行记录切换 + 状态与摘要 */}
-      <div className="flex h-12 shrink-0 items-center gap-2 px-3">
+      <div className="flex h-11 shrink-0 items-center gap-2.5 border-b border-border-subtle bg-surface px-3">
         <div className="w-[260px] shrink-0 sm:w-[300px]">
           <Select
             value={selectedRunId ?? ''}
             onValueChange={(value) => setSelectedRunId(value || null)}
           >
-            <SelectTrigger className="h-8 my-auto w-full rounded-full border border-border-subtle bg-surface px-3 text-xs font-medium text-text-primary shadow-none hover:bg-surface-hover">
+            <SelectTrigger className="h-8 w-full rounded-xl border border-border-muted bg-surface px-3 text-xs font-medium text-text-primary shadow-soft hover:bg-surface-hover/50">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent sideOffset={0}>
+            <SelectContent sideOffset={4}>
               {runs.map((run) => (
                 <SelectItem key={run.id} value={run.id} className="text-xs">
                   {`#${run.seq} · ${triggerLabel(run)} · ${statusLabel(run)} · ${formatTime(run.startedAt)}`}
@@ -206,7 +205,7 @@ export function WorkflowRunLogsPanel({
         </div>
 
         {selectedRun && (
-          <div className="flex min-w-0 flex-1 items-center gap-2 px-3 text-xs">
+          <div className="flex min-w-0 flex-1 items-center gap-2 text-xs">
             <span className="font-mono font-semibold tabular-nums text-text-primary">
               #{selectedRun.seq}
             </span>
@@ -214,7 +213,7 @@ export function WorkflowRunLogsPanel({
               {triggerLabel(selectedRun)}
             </Badge>
             <Badge tone={runStatusTone(selectedRun.status)}>{statusLabel(selectedRun)}</Badge>
-            <span className="ml-auto hidden items-center gap-3 font-mono text-[11.5px] tabular-nums text-text-muted md:flex">
+            <span className="ml-auto hidden items-center gap-3 font-mono text-[12px] tabular-nums text-text-secondary md:flex">
               <span>{formatDuration(selectedRun)}</span>
               <span>
                 {t('data.workflow.runRowsValue', {
@@ -228,7 +227,7 @@ export function WorkflowRunLogsPanel({
       </div>
 
       {selectedRun && (
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background-secondary">
           {selectedRun.status === 'failed' && selectedRun.error ? (
             <RunErrorDetail
               raw={selectedRun.error}
@@ -240,36 +239,37 @@ export function WorkflowRunLogsPanel({
           ) : null}
 
           <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto p-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:overflow-hidden">
-            {/* 左列：执行详情贴边键值表 */}
-            <div className="min-h-0 overflow-y-auto rounded-2xl bg-surface-muted p-1.5">
-              <div className="space-y-0.5 text-xs">
-                <div className="grid grid-cols-[88px_minmax(0,1fr)]">
-                  <span className="px-3 py-2 text-text-muted">
+            <div className="min-h-0 overflow-y-auto rounded-2xl border border-border-muted bg-surface p-3 shadow-soft">
+              <div className="space-y-1.5 text-xs">
+                <div className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2 py-1">
+                  <span className="font-medium text-text-secondary">
                     {t('data.workflow.runStartedAt')}
                   </span>
-                  <span className="px-3 py-2 font-mono tabular-nums text-text-primary">
+                  <span className="font-mono tabular-nums text-text-primary">
                     {formatTime(selectedRun.startedAt)}
                   </span>
                 </div>
-                <div className="grid grid-cols-[88px_minmax(0,1fr)]">
-                  <span className="px-3 py-2 text-text-muted">
+                <div className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2 py-1">
+                  <span className="font-medium text-text-secondary">
                     {t('data.workflow.runFinishedAt')}
                   </span>
-                  <span className="px-3 py-2 font-mono tabular-nums text-text-primary">
+                  <span className="font-mono tabular-nums text-text-primary">
                     {formatTime(selectedRun.finishedAt)}
                   </span>
                 </div>
-                <div className="grid grid-cols-[88px_minmax(0,1fr)]">
-                  <span className="px-3 py-2 text-text-muted">
+                <div className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2 py-1">
+                  <span className="font-medium text-text-secondary">
                     {t('data.workflow.runDuration')}
                   </span>
-                  <span className="px-3 py-2 font-mono tabular-nums text-text-primary">
+                  <span className="font-mono tabular-nums text-text-primary">
                     {formatDuration(selectedRun)}
                   </span>
                 </div>
-                <div className="grid grid-cols-[88px_minmax(0,1fr)]">
-                  <span className="px-3 py-2 text-text-muted">{t('data.workflow.runRows')}</span>
-                  <span className="px-3 py-2 font-mono tabular-nums text-text-primary">
+                <div className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2 py-1">
+                  <span className="font-medium text-text-secondary">
+                    {t('data.workflow.runRows')}
+                  </span>
+                  <span className="font-mono tabular-nums text-text-primary">
                     {t('data.workflow.runRowsValue', {
                       input: selectedRun.inputRows ?? '—',
                       output: selectedRun.outputRows ?? '—',
@@ -277,8 +277,8 @@ export function WorkflowRunLogsPanel({
                   </span>
                 </div>
                 {selectedRun.workflowSignature ? (
-                  <div className="grid grid-cols-[88px_minmax(0,1fr)]">
-                    <span className="px-3 py-2 text-text-muted">
+                  <div className="grid grid-cols-[88px_minmax(0,1fr)] items-start gap-2 py-1">
+                    <span className="pt-1 font-medium text-text-secondary">
                       {t('data.workflow.runVersion')}
                     </span>
                     <div className="min-w-0">
@@ -286,7 +286,7 @@ export function WorkflowRunLogsPanel({
                         type="button"
                         onClick={() => setVersionExpanded((open) => !open)}
                         aria-expanded={versionExpanded}
-                        className="flex w-full items-center gap-1.5 rounded-full px-3 py-2 text-left font-mono text-[11.5px] text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
+                        className="flex w-full items-center gap-1.5 rounded-xl px-2 py-1 text-left font-mono text-[11.5px] text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
                       >
                         {versionExpanded ? (
                           <ChevronDown className="h-3.5 w-3.5 shrink-0 text-text-muted" />
@@ -298,7 +298,7 @@ export function WorkflowRunLogsPanel({
                         </span>
                       </button>
                       {versionExpanded && (
-                        <pre className="mx-2 mb-2 max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-xl bg-surface px-3 py-2 font-mono text-[11px] leading-4 text-text-muted">
+                        <pre className="mt-1.5 max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-xl border border-border-muted bg-surface-muted/60 px-3 py-2 font-mono text-[11px] leading-4 text-text-secondary">
                           {formatWorkflowSignature(selectedRun.workflowSignature)}
                         </pre>
                       )}
@@ -308,17 +308,18 @@ export function WorkflowRunLogsPanel({
               </div>
             </div>
 
-            {/* 右列：各节点行数扁平列表 */}
-            <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl bg-surface-muted p-1.5">
-              <div className="flex h-9 shrink-0 items-center justify-between px-3 text-[12px] font-semibold text-text-primary">
+            <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-border-muted bg-surface shadow-soft">
+              <div className="flex h-9 shrink-0 items-center justify-between px-4 pt-1 text-xs font-semibold text-text-primary">
                 <span>{t('data.workflow.runNodeStats')}</span>
                 {mergedStats.size > 0 && (
-                  <span className="font-mono font-normal tabular-nums">{mergedStats.size}</span>
+                  <span className="font-mono font-normal tabular-nums text-text-secondary">
+                    {mergedStats.size}
+                  </span>
                 )}
               </div>
-              <div className="min-h-0 flex-1 overflow-y-auto">
+              <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
                 {statsLoading ? (
-                  <div className="px-3 py-3 text-xs text-text-muted">{t('common.loading')}</div>
+                  <div className="px-2 py-2 text-xs text-text-secondary">{t('common.loading')}</div>
                 ) : mergedStats.size > 0 ? (
                   <div className="space-y-0.5">
                     {[...mergedStats.values()].map((stat) => {
@@ -328,7 +329,7 @@ export function WorkflowRunLogsPanel({
                         <div
                           key={stat.nodeId}
                           onClick={onSelectNode ? () => onSelectNode(stat.nodeId) : undefined}
-                          className={`flex min-h-[34px] items-center justify-between gap-3 rounded-full px-3 py-1.5 text-xs transition-colors ${
+                          className={`flex min-h-[34px] items-center justify-between gap-3 rounded-xl px-3 py-1.5 text-xs transition-colors ${
                             isCurrent
                               ? 'bg-accent-muted font-medium text-accent'
                               : 'text-text-secondary'
@@ -343,7 +344,7 @@ export function WorkflowRunLogsPanel({
                           </span>
                           <span
                             className={`shrink-0 font-mono text-[11.5px] tabular-nums ${
-                              isCurrent ? 'text-accent' : 'text-text-muted'
+                              isCurrent ? 'text-accent' : 'text-text-secondary'
                             }`}
                           >
                             {formatNodeRunStatLine(stat, t)}
@@ -353,7 +354,7 @@ export function WorkflowRunLogsPanel({
                     })}
                   </div>
                 ) : (
-                  <div className="px-3 py-3 text-xs text-text-muted">
+                  <div className="px-2 py-2 text-xs text-text-secondary">
                     {selectedRun.status === 'running'
                       ? t('data.workflow.runInProgress')
                       : t('data.workflow.runNoNodeStats')}
@@ -424,7 +425,7 @@ function RunErrorDetail({
     (parsed.missingField ? closestFieldName(parsed.missingField, availableFields) : null);
 
   return (
-    <div className="mx-3 mt-3 shrink-0 rounded-2xl bg-error/10 px-3.5 py-2.5 text-xs">
+    <div className="mx-3 mt-3 shrink-0 rounded-2xl border border-error/25 bg-error/10 px-4 py-3 text-xs">
       <div className="flex items-start gap-2 text-error">
         <AlertCircle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
         <div className="min-w-0 flex-1">
@@ -433,9 +434,9 @@ function RunErrorDetail({
               ? t('data.workflow.runErrorMissingField', { field: parsed.missingField })
               : parsed.headline}
           </div>
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-text-muted">
+          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-text-secondary">
             {parsed.kind ? (
-              <span className="rounded-full border border-border-subtle bg-surface px-2 py-px font-mono text-[10.5px]">
+              <span className="rounded-full border border-border-muted bg-surface px-2 py-0.5 font-mono text-[10.5px]">
                 {parsed.kind}
               </span>
             ) : null}
@@ -447,7 +448,7 @@ function RunErrorDetail({
                 type="button"
                 onClick={() => onSelectNode?.(failedNode.id)}
                 title={t('data.workflow.runErrorNodeHint')}
-                className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-surface px-2.5 py-0.5 text-[11px] font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
+                className="inline-flex items-center gap-1 rounded-full border border-border-muted bg-surface px-2.5 py-0.5 text-[11px] font-medium text-text-primary transition-colors hover:bg-surface-hover"
               >
                 <Crosshair className="h-3 w-3" />
                 {t('data.workflow.runErrorNode', {
@@ -458,15 +459,15 @@ function RunErrorDetail({
           </div>
           {parsed.missingField && availableFields.length > 0 ? (
             <div className="mt-1.5 text-[11px]">
-              <span className="text-text-muted">{t('data.workflow.runErrorFields')}：</span>
-              <span className="font-mono text-text-secondary">
+              <span className="text-text-secondary">{t('data.workflow.runErrorFields')}：</span>
+              <span className="font-mono text-text-primary">
                 {availableFields.slice(0, 10).join(' · ')}
                 {availableFields.length > 10 ? ' …' : ''}
               </span>
             </div>
           ) : null}
           {suggestion ? (
-            <div className="mt-1 text-[11px] text-text-secondary">
+            <div className="mt-1 text-[11px] text-text-primary">
               {t('data.workflow.runErrorSuggestion', { field: suggestion })}
             </div>
           ) : null}
@@ -475,7 +476,7 @@ function RunErrorDetail({
               type="button"
               onClick={() => setDetailsOpen((open) => !open)}
               aria-expanded={detailsOpen}
-              className="inline-flex items-center gap-1 text-[11px] text-text-muted transition-colors hover:text-text-primary"
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-text-secondary transition-colors hover:text-text-primary"
             >
               {detailsOpen ? (
                 <ChevronDown className="h-3 w-3" />
@@ -485,7 +486,7 @@ function RunErrorDetail({
               {t('data.workflow.runErrorDetails')}
             </button>
             {detailsOpen && (
-              <pre className="mt-1 max-h-28 overflow-auto whitespace-pre-wrap break-all rounded-xl border border-border-subtle bg-surface p-2 font-mono text-[11px] text-text-muted">
+              <pre className="mt-1.5 max-h-28 overflow-auto whitespace-pre-wrap break-all rounded-xl border border-border-muted bg-surface p-2.5 font-mono text-[11px] text-text-secondary">
                 {raw}
               </pre>
             )}

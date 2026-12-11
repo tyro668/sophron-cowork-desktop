@@ -40,7 +40,7 @@ export function SelectedSkillChips({ skills, disabled, onRemove }: SelectedSkill
       {skills.map((skill) => (
         <span
           key={skill.id}
-          className="inline-flex h-6 max-w-[14rem] items-center gap-1 rounded-md border border-accent/20 bg-accent-muted px-2 text-[12px] font-medium text-accent-text"
+          className="inline-flex h-6 max-w-[14rem] items-center gap-1 rounded-full border border-accent/25 bg-accent-muted px-2.5 text-[12px] font-medium text-accent-text"
           title={skill.description || skill.name}
         >
           <Box className="h-3 w-3 shrink-0" />
@@ -158,25 +158,25 @@ export function SkillMentionMenu({
     <div
       className={
         portalLayout
-          ? 'z-[90] overflow-hidden rounded-xl border border-border-subtle bg-surface shadow-elevated'
-          : 'absolute bottom-full left-4 z-40 mb-2 w-[min(28rem,calc(100%-2rem))] overflow-hidden rounded-xl border border-border-subtle bg-surface shadow-elevated'
+          ? 'z-[90] overflow-hidden rounded-2xl border border-border bg-surface shadow-elevated'
+          : 'absolute bottom-full left-4 z-40 mb-2 w-[min(28rem,calc(100%-2rem))] overflow-hidden rounded-2xl border border-border bg-surface shadow-elevated'
       }
       style={portalLayout?.style}
     >
-      <div className="flex h-9 items-center gap-2 border-b border-border-subtle bg-surface-muted/40 px-3 text-[13px]">
-        <Search className="h-3.5 w-3.5 text-text-muted" />
+      <div className="flex h-10 items-center gap-2 border-b border-border-subtle bg-surface-muted/60 px-3.5 text-[13px]">
+        <Search className="h-3.5 w-3.5 text-text-secondary" />
         {query ? (
           <span className="truncate text-text-primary">{query}</span>
         ) : (
           <span className="truncate text-text-muted">{t('chat.searchSkills')}</span>
         )}
       </div>
-      <div className="px-3 py-1 text-[11.5px] font-medium text-text-muted">
+      <div className="px-3.5 pt-2 pb-1 text-[11.5px] font-semibold text-text-muted">
         {t('chat.skillsSection')}
       </div>
       {skills.length > 0 ? (
         <div
-          className="overflow-y-auto p-0"
+          className="space-y-0.5 overflow-y-auto px-1.5 pb-1.5"
           style={{ maxHeight: portalLayout?.listMaxHeight ?? MENU_MAX_LIST_HEIGHT }}
         >
           {skills.map((skill, index) => (
@@ -186,10 +186,10 @@ export function SkillMentionMenu({
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => onSelect(skill)}
               title={skill.description || skill.name}
-              className={`flex h-8 w-full items-center gap-2 rounded-lg px-3 text-left transition-colors ${
+              className={`flex h-9 w-full items-center gap-2 rounded-xl px-2.5 text-left transition-colors ${
                 index === highlightedIndex
-                  ? 'bg-accent-muted text-text-primary'
-                  : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
+                  ? 'bg-accent-muted text-accent'
+                  : 'text-text-primary hover:bg-surface-hover'
               }`}
             >
               <Box className="h-3.5 w-3.5 shrink-0 text-accent" />

@@ -120,7 +120,7 @@ export function NormalizerManagerDialog({ open, onClose }: { open: boolean; onCl
                       title={item.usedBy.length > 0 ? tr('inUseHint') : undefined}
                       onClick={() => void remove(item)}
                       data-testid="normalizer-delete"
-                      className="inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-full px-2 text-[12px] text-error hover:bg-error/5 disabled:cursor-not-allowed disabled:text-text-muted disabled:opacity-50 disabled:hover:bg-transparent"
+                      className="inline-flex h-7 items-center gap-1 whitespace-nowrap rounded px-2 text-[12px] text-error hover:bg-error/5 disabled:cursor-not-allowed disabled:text-text-muted disabled:opacity-50 disabled:hover:bg-transparent"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                       {t('common.delete')}

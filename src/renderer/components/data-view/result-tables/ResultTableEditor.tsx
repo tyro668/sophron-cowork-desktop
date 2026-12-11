@@ -34,6 +34,13 @@ import { GlassDataGridPreview } from '../../GlassDataGridPreview';
 import { GlassSelect } from '../../GlassSelect';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../ui/tabs';
 import {
+  pillAccentClass,
+  pillGhostClass,
+  pillPrimaryClass,
+  pillSecondaryClass,
+  roundIconButtonClass,
+} from '../../ui/pill-styles';
+import {
   bottomTabBarClass,
   bottomTabListClass,
   bottomTabTriggerClass,
@@ -242,16 +249,13 @@ export function ResultTableEditor({
 
   return (
     <section className="flex min-h-0 flex-1 flex-col">
-      <div className="flex h-12 flex-shrink-0 items-stretch justify-between px-2">
-        <div className="flex min-w-0 items-stretch">
-          <button
-            onClick={onBack}
-            className="my-auto inline-flex h-8 flex-shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
-          >
+      <div className="flex h-12 flex-shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-surface px-3">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <button onClick={onBack} className={`${pillGhostClass} h-8 px-3 text-xs`}>
             <ArrowLeft className="h-3.5 w-3.5" />
             {t('data.resultTables.editor.back')}
           </button>
-          <div className="flex min-w-0 items-center gap-2 px-3">
+          <div className="flex min-w-0 items-center gap-2">
             <RawTableStatusBadge label={t('data.resultTables.status.available')} tone="success" />
             {isNameEditing ? (
               <input
@@ -271,7 +275,7 @@ export function ResultTableEditor({
                 disabled={busy}
                 maxLength={50}
                 aria-label={t('data.resultTables.editor.name')}
-                className="h-8 min-w-0 max-w-[18rem] truncate border-0 bg-transparent px-0 text-[14px] font-semibold text-text-primary outline-none placeholder:text-text-muted disabled:cursor-not-allowed disabled:opacity-60"
+                className="h-8 min-w-0 max-w-[18rem] truncate rounded-xl border border-accent bg-surface px-2.5 text-[14px] font-semibold text-text-primary outline-none ring-2 ring-accent/15 placeholder:text-text-muted disabled:cursor-not-allowed disabled:opacity-60"
                 placeholder={t('data.resultTables.editor.title')}
               />
             ) : (
@@ -286,7 +290,7 @@ export function ResultTableEditor({
               type="button"
               onClick={() => setIsNameEditing(true)}
               disabled={busy || isNameEditing}
-              className="inline-flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-45"
+              className={`${roundIconButtonClass} h-7 w-7`}
               aria-label={t('common.edit')}
               title={t('common.edit')}
             >
@@ -294,14 +298,14 @@ export function ResultTableEditor({
             </button>
           </div>
         </div>
-        <div className="flex items-stretch">
+        <div className="flex shrink-0 items-center gap-1.5">
           {relatedPipeline && (
             <button
               type="button"
               onClick={() => void handleRunRelatedPipeline()}
               disabled={busy || runBusy}
               title={t('data.resultTables.editor.runPipelineTitle', { name: relatedPipeline.name })}
-              className="my-auto inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-60"
+              className={`${pillSecondaryClass} h-8 px-3.5 text-xs`}
             >
               <Play className="h-3.5 w-3.5" />
               {runBusy
@@ -314,11 +318,7 @@ export function ResultTableEditor({
             onClick={() => void handlePreviewToggle()}
             disabled={busy && activeTab !== 'data'}
             aria-pressed={activeTab === 'data'}
-            className={`my-auto inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-              activeTab === 'data'
-                ? 'bg-accent-muted text-accent'
-                : 'text-text-secondary hover:bg-accent-muted hover:text-accent'
-            }`}
+            className={`${activeTab === 'data' ? pillAccentClass : pillSecondaryClass} h-8 px-3.5 text-xs`}
           >
             {activeTab === 'data' ? (
               <EyeOff className="h-3.5 w-3.5" />
@@ -334,9 +334,7 @@ export function ResultTableEditor({
             onClick={() => void handleSave()}
             disabled={!canSave}
             data-testid="result-editor-save"
-            className={`my-auto inline-flex h-8 items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-medium transition-colors hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50 ${
-              canSave ? 'text-accent' : 'text-text-secondary hover:text-accent'
-            }`}
+            className={`${pillPrimaryClass} h-8 px-4 text-xs`}
           >
             <Check className="h-3.5 w-3.5" />
             {busy ? t('common.saving') : t('common.save')}
@@ -388,14 +386,11 @@ export function ResultTableEditor({
         onValueChange={(value) => setActiveTab(value as 'data' | 'config' | 'automation')}
         className="flex min-h-0 flex-1 flex-col"
       >
-        <TabsContent
-          value="config"
-          className="ui-config-flush min-h-0 flex-1 overflow-y-auto bg-surface"
-        >
+        <TabsContent value="config" className={configFlushBodyClass}>
           <div className="grid">
             <section className="ui-group ui-form-flush bg-surface">
               <div className="ui-group-title">{t('data.resultTables.sections.basic')}</div>
-              <div className="ui-form-row !pr-0">
+              <div className="ui-form-row">
                 <div className="ui-form-label items-center">
                   {t('data.resultTables.basic.nameLabel')}
                 </div>
@@ -411,11 +406,11 @@ export function ResultTableEditor({
                   />
                 </div>
               </div>
-              <div className="ui-form-row !pr-0">
+              <div className="ui-form-row">
                 <div className="ui-form-label items-center">
                   {t('data.resultTables.source.type')}
                 </div>
-                <div className="ui-form-value !flex-row items-stretch">
+                <div className="ui-form-value !flex-row items-center gap-2">
                   <GlassSelect
                     ariaLabel={t('data.resultTables.source.type')}
                     value={sourceType}
@@ -425,14 +420,14 @@ export function ResultTableEditor({
                       { value: 'pipeline', label: t('data.resultTables.source.typePipeline') },
                       { value: 'copy', label: t('data.resultTables.source.typeCopy') },
                     ]}
-                    triggerClassName="min-w-0 flex-1 justify-between text-[12.5px] text-text-primary disabled:opacity-60"
-                    contentClassName="w-[var(--radix-select-trigger-width)] rounded-lg border-border"
+                    triggerClassName="min-w-0 flex-1 justify-between text-[13px] text-text-primary disabled:opacity-60"
+                    contentClassName="w-[var(--radix-select-trigger-width)]"
                   />
                   <ResultTableSourceTypeInfoTip currentType={sourceType} />
                 </div>
               </div>
               {sourceType === 'copy' && (
-                <div className="ui-form-row !pr-0">
+                <div className="ui-form-row">
                   <div className="ui-form-label items-center">
                     {t('data.resultTables.source.rawTable')}
                   </div>
@@ -455,12 +450,12 @@ export function ResultTableEditor({
             </section>
             <section className="ui-group ui-form-flush bg-surface">
               <div className="ui-group-title">{t('data.resultTables.lineage.title')}</div>
-              <div className="ui-form-row !pr-0">
+              <div className="ui-form-row">
                 <div className="ui-form-label items-center">
                   {t('data.resultTables.lineage.flowLabel')}
                 </div>
-                <div className="ui-form-value !flex-row">
-                  <div className="flex min-h-[35px] min-w-0 flex-1 flex-wrap items-center gap-1.5 px-[10px] py-1 text-[12.5px]">
+                <div className="ui-form-value !flex-row items-center gap-2">
+                  <div className="flex min-h-[36px] min-w-0 flex-1 flex-wrap items-center gap-1.5 py-1 text-[12.5px]">
                     {upstreamRawNames(resultTable, relatedPipeline, rawTables).map((name) => (
                       <LineageChip
                         key={name}
@@ -484,7 +479,7 @@ export function ResultTableEditor({
                     <button
                       type="button"
                       onClick={() => onOpenPipeline(relatedPipeline)}
-                      className="ui-accent-cell my-auto mr-1 h-8 flex-shrink-0 rounded-full px-3.5"
+                      className={`${pillAccentClass} h-8 flex-shrink-0 px-3 text-xs`}
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
                       {t('data.resultTables.lineage.openPipeline')}
@@ -492,7 +487,7 @@ export function ResultTableEditor({
                   ) : null}
                 </div>
               </div>
-              <div className="ui-form-row !pr-0">
+              <div className="ui-form-row">
                 <div className="ui-form-label items-center">
                   {t('data.resultTables.lineage.downstreamLabel')}
                 </div>
@@ -560,7 +555,7 @@ export function ResultTableEditor({
                 type="button"
                 onClick={() => void loadPreview(previewPage)}
                 disabled={previewLoading}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-45"
+                className={`${roundIconButtonClass} h-7 w-7`}
                 aria-label={t('data.actions.refresh')}
                 title={t('data.actions.refresh')}
               >

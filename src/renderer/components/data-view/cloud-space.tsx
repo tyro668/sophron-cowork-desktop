@@ -241,7 +241,7 @@ export function CloudSpacePanel({
 
   const renderDrilledHeader = (current: string, badge?: ReactNode) => (
     <div
-      className="flex h-12 flex-shrink-0 items-center justify-between bg-surface px-4"
+      className="flex h-12 flex-shrink-0 items-center justify-between border-b border-border-subtle bg-surface px-3"
       data-testid="cloud-space-breadcrumb"
     >
       <div className="flex min-w-0 items-center gap-1.5">
@@ -276,79 +276,73 @@ export function CloudSpacePanel({
     >
       {activeArea === null ? (
         <div
-          className="min-h-0 flex-1 overflow-auto bg-surface"
+          className="min-h-0 flex-1 overflow-auto bg-background-secondary p-6"
           data-testid="cloud-space-root-list"
         >
-          <div className="flex flex-col gap-3 p-4">
+          <div className="mx-auto grid max-w-4xl gap-4 md:grid-cols-2">
             <div
               role="button"
               tabIndex={0}
               data-testid="cloud-space-entry-analysis-space"
               onClick={() => setActiveArea('analysis_space')}
               onKeyDown={onEntryKeyDown('analysis_space')}
-              className="group cursor-pointer overflow-hidden rounded-2xl bg-surface-muted pb-1.5 transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+              className="group cursor-pointer rounded-2xl border border-border-muted bg-surface p-5 shadow-card transition-all hover:border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
             >
-              <div className="flex h-11 items-center justify-between pr-2">
-                <div className="flex min-w-0 items-center gap-2 px-4">
-                  <Database className="h-4 w-4 flex-shrink-0 text-accent-text" />
-                  <span className="truncate text-[13px] font-semibold text-text-primary">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-accent-muted text-accent">
+                    <Database className="h-4 w-4" />
+                  </span>
+                  <span className="truncate text-[15px] font-semibold text-text-primary">
                     {t('analysisSpace.title')}
                   </span>
                 </div>
-                <div className="flex flex-shrink-0 items-center gap-1">
-                  <div className="flex items-center px-2">
-                    {analysis.serverUnavailable ? (
-                      <Badge tone="error" data-testid="analysis-space-mode-badge">
-                        {t('analysisSpace.serverUnavailableBadge')}
-                      </Badge>
-                    ) : analysis.isConnected ? (
-                      <Badge
-                        tone={analysis.usesStoredConnection ? 'accent' : 'success'}
-                        data-testid="analysis-space-mode-badge"
-                      >
-                        {t(
-                          analysis.usesStoredConnection
-                            ? 'analysisSpace.apiModeBadge'
-                            : 'analysisSpace.accountModeBadge'
-                        )}
-                      </Badge>
-                    ) : (
-                      <Badge tone="default" data-testid="analysis-space-mode-badge">
-                        {t('analysisSpace.notConnected')}
-                      </Badge>
-                    )}
-                  </div>
-                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-full text-text-muted transition-colors group-hover:bg-surface group-hover:text-accent">
-                    <ChevronRight className="h-4 w-4" />
-                  </span>
+                <div className="flex flex-shrink-0 items-center gap-2">
+                  {analysis.serverUnavailable ? (
+                    <Badge tone="error" data-testid="analysis-space-mode-badge">
+                      {t('analysisSpace.serverUnavailableBadge')}
+                    </Badge>
+                  ) : analysis.isConnected ? (
+                    <Badge
+                      tone={analysis.usesStoredConnection ? 'accent' : 'success'}
+                      data-testid="analysis-space-mode-badge"
+                    >
+                      {t(
+                        analysis.usesStoredConnection
+                          ? 'analysisSpace.apiModeBadge'
+                          : 'analysisSpace.accountModeBadge'
+                      )}
+                    </Badge>
+                  ) : (
+                    <Badge tone="default" data-testid="analysis-space-mode-badge">
+                      {t('analysisSpace.notConnected')}
+                    </Badge>
+                  )}
+                  <ChevronRight className="h-4 w-4 text-text-secondary transition-transform group-hover:translate-x-0.5 group-hover:text-text-primary" />
                 </div>
               </div>
-              <div className="ui-form-flush">
-                <div className="ui-form-row">
-                  <span className="ui-form-label items-center">
+              <div className="mt-4 space-y-2.5 text-[13px]">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-medium text-text-secondary">
                     {t('cloudSpace.fields.spaces')}
                   </span>
-                  <div className="ui-form-value">
-                    <span className="ui-flush-text tabular-nums text-text-primary">
-                      {analysis.isConnected && !analysis.serverUnavailable
-                        ? t('cloudSpace.analysisSpaceCount', { count: analysis.spaces.length })
-                        : '—'}
-                    </span>
-                  </div>
+                  <span className="font-medium tabular-nums text-text-primary">
+                    {analysis.isConnected && !analysis.serverUnavailable
+                      ? t('cloudSpace.analysisSpaceCount', { count: analysis.spaces.length })
+                      : '—'}
+                  </span>
                 </div>
-                <div className="ui-form-row">
-                  <span className="ui-form-label items-center">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="shrink-0 font-medium text-text-secondary">
                     {t('cloudSpace.fields.connection')}
                   </span>
-                  <div className="ui-form-value">
-                    <span
-                      className={`ui-flush-text truncate ${
-                        analysis.isConnected ? 'font-mono text-text-secondary' : 'text-text-muted'
-                      }`}
-                    >
-                      {analysis.connectionLabel}
-                    </span>
-                  </div>
+                  <span
+                    className={`truncate ${
+                      analysis.isConnected ? 'font-mono text-text-primary' : 'text-text-secondary'
+                    }`}
+                  >
+                    {analysis.connectionLabel}
+                  </span>
                 </div>
               </div>
             </div>
@@ -359,58 +353,52 @@ export function CloudSpacePanel({
               data-testid="cloud-space-entry-cloud-datasource"
               onClick={() => setActiveArea('cloud_datasource')}
               onKeyDown={onEntryKeyDown('cloud_datasource')}
-              className="group cursor-pointer overflow-hidden rounded-2xl bg-surface-muted pb-1.5 transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+              className="group cursor-pointer rounded-2xl border border-border-muted bg-surface p-5 shadow-card transition-all hover:border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
             >
-              <div className="flex h-11 items-center justify-between pr-2">
-                <div className="flex min-w-0 items-center gap-2 px-4">
-                  <Link2 className="h-4 w-4 flex-shrink-0 text-accent-text" />
-                  <span className="truncate text-[13px] font-semibold text-text-primary">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-accent-muted text-accent">
+                    <Link2 className="h-4 w-4" />
+                  </span>
+                  <span className="truncate text-[15px] font-semibold text-text-primary">
                     {t('cloudDatasource.title')}
                   </span>
                 </div>
-                <div className="flex flex-shrink-0 items-center gap-1">
-                  <div className="flex items-center px-2">
-                    {dsState ? (
-                      dsState.configured ? (
-                        datasourceStatusBadge
-                      ) : (
-                        <Badge tone="default" data-testid="cloud-datasource-status">
-                          {t('cloudDatasource.status.idle')}
-                        </Badge>
-                      )
-                    ) : null}
-                  </div>
-                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-full text-text-muted transition-colors group-hover:bg-surface group-hover:text-accent">
-                    <ChevronRight className="h-4 w-4" />
-                  </span>
+                <div className="flex flex-shrink-0 items-center gap-2">
+                  {dsState ? (
+                    dsState.configured ? (
+                      datasourceStatusBadge
+                    ) : (
+                      <Badge tone="default" data-testid="cloud-datasource-status">
+                        {t('cloudDatasource.status.idle')}
+                      </Badge>
+                    )
+                  ) : null}
+                  <ChevronRight className="h-4 w-4 text-text-secondary transition-transform group-hover:translate-x-0.5 group-hover:text-text-primary" />
                 </div>
               </div>
-              <div className="ui-form-flush">
-                <div className="ui-form-row">
-                  <span className="ui-form-label items-center">
+              <div className="mt-4 space-y-2.5 text-[13px]">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-medium text-text-secondary">
                     {t('cloudSpace.fields.groups')}
                   </span>
-                  <div className="ui-form-value">
-                    <span className="ui-flush-text tabular-nums text-text-primary">
-                      {dsState?.configured
-                        ? `${t('cloudSpace.datasourceGroupCount', { count: dsState.groups.length })} · ${t('cloudSpace.datasourceTableCount', { count: datasourceTableCount })}`
-                        : '—'}
-                    </span>
-                  </div>
+                  <span className="font-medium tabular-nums text-text-primary">
+                    {dsState?.configured
+                      ? `${t('cloudSpace.datasourceGroupCount', { count: dsState.groups.length })} · ${t('cloudSpace.datasourceTableCount', { count: datasourceTableCount })}`
+                      : '—'}
+                  </span>
                 </div>
-                <div className="ui-form-row">
-                  <span className="ui-form-label items-center">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="shrink-0 font-medium text-text-secondary">
                     {t('cloudDatasource.fields.server')}
                   </span>
-                  <div className="ui-form-value">
-                    <span
-                      className={`ui-flush-text truncate ${
-                        datasourceServerText ? 'font-mono text-text-secondary' : 'text-text-muted'
-                      }`}
-                    >
-                      {datasourceServerText ?? t('cloudDatasource.notConfigured')}
-                    </span>
-                  </div>
+                  <span
+                    className={`truncate ${
+                      datasourceServerText ? 'font-mono text-text-primary' : 'text-text-secondary'
+                    }`}
+                  >
+                    {datasourceServerText ?? t('cloudDatasource.notConfigured')}
+                  </span>
                 </div>
               </div>
             </div>

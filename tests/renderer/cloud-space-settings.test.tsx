@@ -181,7 +181,7 @@ describe('数据 → 云空间 → 云数据源', () => {
     const emptyRight = screen.getByTestId('cloud-datasource-pane-header');
     expect(left.className).toContain('h-12');
     expect(emptyRight.className).toContain('h-12');
-    expect(emptyRight.className).not.toContain('border-b');
+    expect(emptyRight.className).toContain('border-b');
     expect(emptyRight.textContent?.trim()).toBe('');
 
     fireEvent.click(await screen.findByText('本地文件'));
@@ -233,8 +233,7 @@ describe('数据 → 云空间 → 云数据源', () => {
     expect(dialog.className).toContain('p-0');
     expect(dialog.querySelector('.ui-group')).toBeNull();
     const header = dialog.querySelector('[data-testid="raw-table-preview-header"]') as HTMLElement;
-    expect(header.className).toContain('h-12');
-    expect(header.className).not.toContain('border-b');
+    expect(header.className).toContain('h-10');
     expect(header.textContent?.trim()).toBe('销售合并');
     expect(header.textContent).not.toContain(t('cloudDatasource.previewTitle'));
     expect(header.textContent).not.toContain('120');

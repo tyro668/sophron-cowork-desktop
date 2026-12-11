@@ -36,9 +36,10 @@ describe('automation editor follows config design c01–c04', () => {
     expect(actions).not.toMatch(/<div className="ui-group bg-surface">/);
   });
 
-  it('header actions are pills without dividers; 立即运行 is an accent-text pill, not a primary block', () => {
-    expect(panels).toContain('ui-accent-cell h-8 rounded-full');
-    expect(panels).not.toContain('border-l border-border-subtle');
+  it('header actions are pill buttons; 立即运行 is an accent pill and cloud error pill is deduplicated in header', () => {
+    expect(panels).toContain('pillAccentClass');
+    expect(panels).toContain('pillPrimaryClass');
+    expect(panels).toContain('data-testid="automation-cloud-error-pill"');
     expect(panels).not.toContain('variant="primary"');
   });
 
@@ -47,13 +48,11 @@ describe('automation editor follows config design c01–c04', () => {
     expect(formatNextRun(ts, 'zh-CN')).toBe('10-26 周一 09:00');
   });
 
-  it('keeps automation rows on an equal 40px grid with no per-row horizontal rules', () => {
+  it('renders automation config groups as rounded white cards without per-row dividers', () => {
     const css = read('src/renderer/styles/globals.css');
     const controls = read(dir + 'editor-controls.tsx');
-    expect(css).toMatch(/\.ui-group-title\s*\{[^}]*border-bottom:\s*0/);
-    expect(css).toMatch(/\.ui-form-row\s*\{[^}]*border-bottom:\s*0/);
-    expect(css).toMatch(/\.ui-form-flush\s+\.ui-form-row:last-child\s*\{[^}]*min-height:\s*40px/);
-    expect(actions).not.toContain('border-b border-border-subtle');
+    expect(css).toMatch(/\.ui-group-title\s*\{[^}]*min-height:\s*40px/);
+    expect(css).toMatch(/\.ui-config-flush\s+\.ui-group\s*\{[^}]*border-radius:\s*16px/);
     expect(actions).not.toContain('h-[30px]');
     expect(controls).not.toContain('h-[30px]');
   });
