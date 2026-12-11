@@ -438,9 +438,13 @@ describe('数据 → 云空间 → 云数据源', () => {
 describe('设置 → 云空间', () => {
   it('renders 分析空间 and 云数据源 sections side by side in SettingsCloudSpace', async () => {
     render(<SettingsCloudSpace />);
-    await screen.findByTestId('settings-cloud-space');
-    expect(screen.getByTestId('settings-analysis-space')).toBeTruthy();
-    expect(screen.getByTestId('settings-cloud-datasource')).toBeTruthy();
+    const container = await screen.findByTestId('settings-cloud-space');
+    const analysisSection = screen.getByTestId('settings-analysis-space');
+    const datasourceSection = await screen.findByTestId('settings-cloud-datasource');
+    expect(analysisSection.tagName).toBe('SECTION');
+    expect(datasourceSection.tagName).toBe('SECTION');
+    expect(analysisSection.parentElement).toBe(container);
+    expect(datasourceSection.parentElement).toBe(container);
   });
 
   it('imports config from settings when nothing is configured', async () => {

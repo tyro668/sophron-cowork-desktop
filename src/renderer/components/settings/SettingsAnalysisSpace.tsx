@@ -131,57 +131,15 @@ export function SettingsAnalysisSpace() {
   };
 
   return (
-    <div data-testid="settings-analysis-space">
-      <SettingsSection
-        title={t('settings.analysisSpace')}
-        action={
-          <div className="flex items-center px-3">
-            <Badge tone={isConnected ? 'success' : 'default'} data-testid="analysis-space-status">
-              {isConnected ? t('analysisSpace.connected') : t('analysisSpace.notConnected')}
-            </Badge>
-          </div>
-        }
-      >
-        <SettingsItemRow
-          label={t('personalAnalysis.apiOrigin')}
-          htmlFor={isEditing ? 'analysis-space-api-origin' : undefined}
-        >
-          {isEditing ? (
-            <input
-              id="analysis-space-api-origin"
-              type="text"
-              value={form.apiOrigin}
-              onChange={(event) => updateField('apiOrigin', event.target.value)}
-              placeholder={t('personalAnalysis.apiOriginPlaceholder')}
-              className="font-mono text-text-primary placeholder:font-sans placeholder:text-text-muted focus:bg-surface-hover/40 focus:outline-none"
-            />
-          ) : (
-            <span className="ui-flush-text truncate font-mono text-text-primary">
-              {storedConnection.apiOrigin}
-            </span>
-          )}
-        </SettingsItemRow>
-
-        <SettingsItemRow
-          label={t('personalAnalysis.apiKey')}
-          htmlFor={isEditing ? 'analysis-space-api-key' : undefined}
-        >
-          {isEditing ? (
-            <input
-              id="analysis-space-api-key"
-              type="password"
-              value={form.apiKey}
-              onChange={(event) => updateField('apiKey', event.target.value)}
-              placeholder={t('personalAnalysis.apiKeyPlaceholder')}
-              className="font-mono text-text-primary placeholder:font-sans placeholder:text-text-muted focus:bg-surface-hover/40 focus:outline-none"
-            />
-          ) : (
-            <span className="ui-flush-text font-mono text-text-primary">
-              {maskKey(storedConnection.apiKey)}
-            </span>
-          )}
-        </SettingsItemRow>
-
+    <SettingsSection
+      data-testid="settings-analysis-space"
+      title={t('settings.analysisSpace')}
+      action={
+        <Badge tone={isConnected ? 'success' : 'default'} data-testid="analysis-space-status">
+          {isConnected ? t('analysisSpace.connected') : t('analysisSpace.notConnected')}
+        </Badge>
+      }
+      footer={
         <SettingsCardFooter>
           {isEditing ? (
             <>
@@ -248,7 +206,47 @@ export function SettingsAnalysisSpace() {
             </>
           )}
         </SettingsCardFooter>
-      </SettingsSection>
-    </div>
+      }
+    >
+      <SettingsItemRow
+        label={t('personalAnalysis.apiOrigin')}
+        htmlFor={isEditing ? 'analysis-space-api-origin' : undefined}
+      >
+        {isEditing ? (
+          <input
+            id="analysis-space-api-origin"
+            type="text"
+            value={form.apiOrigin}
+            onChange={(event) => updateField('apiOrigin', event.target.value)}
+            placeholder={t('personalAnalysis.apiOriginPlaceholder')}
+            className="font-mono text-text-primary placeholder:font-sans placeholder:text-text-muted focus:bg-surface-hover/40 focus:outline-none"
+          />
+        ) : (
+          <span className="ui-flush-text truncate font-mono text-text-primary">
+            {storedConnection.apiOrigin}
+          </span>
+        )}
+      </SettingsItemRow>
+
+      <SettingsItemRow
+        label={t('personalAnalysis.apiKey')}
+        htmlFor={isEditing ? 'analysis-space-api-key' : undefined}
+      >
+        {isEditing ? (
+          <input
+            id="analysis-space-api-key"
+            type="password"
+            value={form.apiKey}
+            onChange={(event) => updateField('apiKey', event.target.value)}
+            placeholder={t('personalAnalysis.apiKeyPlaceholder')}
+            className="font-mono text-text-primary placeholder:font-sans placeholder:text-text-muted focus:bg-surface-hover/40 focus:outline-none"
+          />
+        ) : (
+          <span className="ui-flush-text font-mono text-text-primary">
+            {maskKey(storedConnection.apiKey)}
+          </span>
+        )}
+      </SettingsItemRow>
+    </SettingsSection>
   );
 }

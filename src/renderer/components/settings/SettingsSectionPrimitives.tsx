@@ -1,23 +1,31 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from 'react';
 import { cn } from '../ui/cn';
 
-interface SettingsSectionProps {
+interface SettingsSectionProps extends Omit<HTMLAttributes<HTMLElement>, 'title'> {
   title?: string;
   action?: ReactNode;
+  footer?: ReactNode;
   children: ReactNode;
-  className?: string;
 }
 
 /**
  * 圆角卡片设置分组：纯白表面与浅灰画布形成清晰层次，无逐行横线割裂感。
  */
-export function SettingsSection({ title, action, children, className = '' }: SettingsSectionProps) {
+export function SettingsSection({
+  title,
+  action,
+  footer,
+  children,
+  className = '',
+  ...rest
+}: SettingsSectionProps) {
   return (
     <section
       className={cn(
         'ui-group ui-form-flush mb-4 overflow-hidden rounded-2xl border border-border-muted bg-surface shadow-soft last:mb-0',
         className
       )}
+      {...rest}
     >
       {(title || action) && (
         <div className="flex min-h-11 items-center justify-between gap-3 px-4 pt-3 pb-1">
@@ -32,6 +40,7 @@ export function SettingsSection({ title, action, children, className = '' }: Set
         </div>
       )}
       <div className="py-1">{children}</div>
+      {footer}
     </section>
   );
 }

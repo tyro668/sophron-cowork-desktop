@@ -30,7 +30,7 @@ import {
   Plus,
   ListChecks,
   Check,
-  MoreHorizontal,
+  MoreVertical,
   PencilLine,
   Folder,
   FolderOpen,
@@ -810,13 +810,13 @@ export function Sidebar() {
               trigger={
                 <button
                   type="button"
-                  className={`flex h-6 w-6 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface-active hover:text-text-primary data-[state=open]:bg-surface-active data-[state=open]:opacity-100 ${
+                  className={`flex h-6 w-6 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-surface-active hover:text-text-primary data-[state=open]:bg-surface-active data-[state=open]:opacity-100 ${
                     hoveredSession === session.id ? 'opacity-100' : 'opacity-0'
                   } group-hover:opacity-100`}
                   title={t('sidebar.taskMenu')}
                   aria-label={t('sidebar.taskMenu')}
                 >
-                  <MoreHorizontal className="h-3.5 w-3.5" />
+                  <MoreVertical className="h-3.5 w-3.5" />
                 </button>
               }
             >
@@ -1319,10 +1319,11 @@ export function Sidebar() {
                               trigger={
                                 <button
                                   type="button"
-                                  className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-active hover:text-text-primary"
+                                  className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-surface-active hover:text-text-primary data-[state=open]:bg-surface-active data-[state=open]:text-text-primary"
                                   title={t('sidebar.projectMenu')}
+                                  aria-label={t('sidebar.projectMenu')}
                                 >
-                                  <MoreHorizontal className="h-3.5 w-3.5" />
+                                  <MoreVertical className="h-3.5 w-3.5" />
                                 </button>
                               }
                             >
