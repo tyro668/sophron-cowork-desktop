@@ -1,9 +1,7 @@
-import { Check, Minus, Plus, Table2 } from 'lucide-react';
+import { Minus, Plus } from 'lucide-react';
 import {
   RAW_FOLDER_SORT_VALUES,
-  type DataRawFolderMergeReport,
   type DataRawFolderSortBy,
-  type DataRawSourceCreateResult,
   type DataRawSourceFileScan,
   type DataRawSourceScan,
 } from '../../../../shared/contracts';
@@ -13,9 +11,6 @@ import {
   groupClass,
   NameField,
   OptionLabelWithTip,
-  panelClass,
-  primaryButton,
-  secondaryButton,
   stemOf,
   Toggle,
   type Tr,
@@ -338,102 +333,6 @@ export function FolderPerFileTable(props: {
           })}
         </tbody>
       </table>
-    </div>
-  );
-}
-
-export function DoneStep({
-  tr,
-  result,
-  isFolder,
-  onOpenData,
-  onCreatePipeline,
-}: {
-  tr: Tr;
-  result: DataRawSourceCreateResult;
-  isFolder: boolean;
-  onOpenData: (tableId: string) => void;
-  onCreatePipeline?: (tableId: string) => void;
-}) {
-  const { source, tables, skipped } = result;
-  const merged = source.buildMode === 'folder_merge' || source.buildMode === 'excel_merge_sheets';
-  const title =
-    tables.length > 1
-      ? tr('done.createdMany', { count: tables.length })
-      : merged
-        ? tr('done.createdMerged', { name: tables[0]?.name ?? '' })
-        : tr('done.createdOne', { name: tables[0]?.name ?? '' });
-  const report =
-    source.buildMode === 'folder_merge'
-      ? (tables[0]?.inputConfig as { mergeReport?: DataRawFolderMergeReport } | undefined)
-          ?.mergeReport
-      : undefined;
-  return (
-    <div className={panelClass} data-testid="raw-source-done">
-      <div className="mx-auto w-full max-w-2xl px-6 py-10">
-        <div className="flex items-center gap-2 text-[16px] font-medium text-text-primary">
-          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-success text-success-foreground">
-            <Check className="h-3.5 w-3.5" />
-          </span>
-          {title}
-        </div>
-        <div className="mt-2 text-[12.5px] text-text-muted">
-          {tr('done.sourceLine', { name: source.name })}
-          {source.config.autoInclude &&
-            ` · ${isFolder ? tr('done.autoFilesOn') : tr('done.autoOn')}`}
-        </div>
-        {report && (
-          <div className="mt-1 text-[12.5px] text-text-muted">
-            {tr('done.mergedLine', {
-              files: report.includedFiles.length,
-              rows: tables[0]?.rowCount ?? 0,
-              filled: report.filledColumns.length,
-            })}
-          </div>
-        )}
-        <div className="mt-4 rounded-lg border border-border-subtle">
-          {tables.map((table) => (
-            <div
-              key={table.id}
-              className="flex h-9 items-center gap-2 border-b border-dashed border-border-muted px-3 text-[13px] last:border-b-0"
-            >
-              <Table2 className="h-3.5 w-3.5 text-text-muted" />
-              <span className="truncate text-text-primary">{table.name}</span>
-              <span className="ml-auto tabular-nums text-text-muted">
-                {tr('done.rowsValue', { rows: table.rowCount })}
-              </span>
-            </div>
-          ))}
-        </div>
-        {skipped.length > 0 && (
-          <div className="mt-2 text-[12.5px] text-warning">
-            {tr('done.skipped', {
-              items: skipped.map((item) => `${item.key}（${item.reason}）`).join('；'),
-            })}
-          </div>
-        )}
-        <div className="mt-6 flex items-center gap-2">
-          {tables[0] && (
-            <button
-              type="button"
-              className={primaryButton}
-              onClick={() => onOpenData(tables[0].id)}
-              data-testid="raw-source-open-data"
-            >
-              {tr('done.openData')}
-            </button>
-          )}
-          {onCreatePipeline && tables[0] && (
-            <button
-              type="button"
-              className={secondaryButton}
-              onClick={() => onCreatePipeline(tables[0].id)}
-            >
-              {tr('done.newPipeline')}
-            </button>
-          )}
-        </div>
-      </div>
     </div>
   );
 }

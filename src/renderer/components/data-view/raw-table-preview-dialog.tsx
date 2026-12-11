@@ -104,7 +104,7 @@ export function RawTablePreviewDialog({
         )}
       </div>
       {footer && (
-        <div className="flex h-10 flex-shrink-0 items-center justify-end gap-2 border-t border-border-subtle bg-surface px-3">
+        <div className="flex h-9 flex-shrink-0 items-stretch justify-between border-t border-border-subtle bg-surface-muted/40">
           {footer}
         </div>
       )}

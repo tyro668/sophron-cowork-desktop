@@ -132,7 +132,6 @@ export function DataViewPage() {
   const [openSourceId, setOpenSourceId] = useState<string | null>(null);
   const [openSourceTableId, setOpenSourceTableId] = useState<string | null>(null);
   const [sourceTables, setSourceTables] = useState<DataRawTable[]>([]);
-  const [editorInitialTab, setEditorInitialTab] = useState<'data' | undefined>(undefined);
   const loadRawSources = useCallback(async () => {
     if (!isDataApiAvailable || !dataClient.has('listRawSources')) return;
     try {
@@ -144,9 +143,6 @@ export function DataViewPage() {
   useEffect(() => {
     void loadRawSources();
   }, [loadRawSources, rawTables.rawTables]);
-  useEffect(() => {
-    if (!editors.editingRawTableId) setEditorInitialTab(undefined);
-  }, [editors.editingRawTableId]);
   const openSource = rawSources.find((source) => source.id === openSourceId) ?? null;
   useEffect(() => {
     if (!openSource) return;
@@ -160,12 +156,6 @@ export function DataViewPage() {
       cancelled = true;
     };
   }, [openSource]);
-  const openRawTableOnData = (table: DataRawTable) => {
-    editors.setFocusedRawTable(table);
-    editors.setEditingRawTableDraftId(null);
-    setEditorInitialTab('data');
-    editors.setEditingRawTableId(table.id);
-  };
   const sourceRefresh = useRawSourceRefresh(() => {
     void loadRawTables({ preserveError: true });
     void loadRawSources();
@@ -339,54 +329,57 @@ export function DataViewPage() {
             }}
             onCreated={(result: DataRawSourceCreateResult) => {
               const current = sourceWizardRef.current;
-              // A rebuild deletes the tables that were open behind the wizard.
-              if (current?.rebuild) {
-                editors.setEditingRawTableId(null);
-                setOpenSourceId(null);
-              }
+              setRawSources((prev) => [
+                result.source,
+                ...prev.filter((source) => source.id !== result.source.id),
+              ]);
               void loadRawTables({ preserveError: true });
               void loadRawSources();
               const groupId = current?.bindToGroupId;
-              if (!groupId) return;
-              void (async () => {
-                const refs = result.tables.map((table) => ({
-                  kind: 'raw' as const,
-                  tableId: table.id,
-                }));
-                if (refs.length > 0) {
-                  try {
-                    const bindResult = await cloudDatasourceClient.addTableRefs(groupId, refs);
-                    if (!bindResult.success && bindResult.error) {
-                      showToast('error', bindResult.error);
+              if (groupId) {
+                void (async () => {
+                  const refs = result.tables.map((table) => ({
+                    kind: 'raw' as const,
+                    tableId: table.id,
+                  }));
+                  if (refs.length > 0) {
+                    try {
+                      const bindResult = await cloudDatasourceClient.addTableRefs(groupId, refs);
+                      if (!bindResult.success && bindResult.error) {
+                        showToast('error', bindResult.error);
+                      }
+                    } catch (error) {
+                      showToast('error', formatIpcError(error, String(error)));
                     }
-                  } catch (error) {
-                    showToast('error', formatIpcError(error, String(error)));
                   }
-                }
-                setSourceWizard(null);
-                ui.setActiveTab('cloud_space');
-                ui.setPendingNavigationTab(null);
-                ui.setLoadingTab(null);
-                setDatasourceFocus({
-                  nonce: Date.now(),
-                  groupId,
-                  tableId: result.tables[0]?.id,
-                });
-              })();
-            }}
-            onOpenData={(tableId) => {
-              if (sourceWizardRef.current?.bindToGroupId) return;
-              void dataClient.getRawTable(tableId).then((table) => {
-                setSourceWizard(null);
+                  setSourceWizard(null);
+                  ui.setActiveTab('cloud_space');
+                  ui.setPendingNavigationTab(null);
+                  ui.setLoadingTab(null);
+                  setDatasourceFocus({
+                    nonce: Date.now(),
+                    groupId,
+                    tableId: result.tables[0]?.id,
+                  });
+                })();
+                return;
+              }
+              setSourceWizard(null);
+              const [only, ...rest] = result.tables;
+              if (only && rest.length === 0) {
                 setOpenSourceId(null);
-                if (table) openRawTableOnData(table);
-              });
-            }}
-            onCreatePipeline={(tableId) => {
-              void dataClient.getRawTable(tableId).then((table) => {
-                setSourceWizard(null);
-                if (table) actions.handleCreatePipelineFromTable(table);
-              });
+                editors.setEditingRawTableDraftId(null);
+                editors.setFocusedRawTable(only);
+                editors.setEditingRawTableId(only.id);
+              } else if (result.tables.length > 1) {
+                editors.setEditingRawTableId(null);
+                setOpenSourceTableId(null);
+                setSourceTables(result.tables);
+                setOpenSourceId(result.source.id);
+              } else if (current?.rebuild) {
+                editors.setEditingRawTableId(null);
+                setOpenSourceId(null);
+              }
             }}
           />
         ) : editors.editingPipeline ? (
@@ -420,7 +413,6 @@ export function DataViewPage() {
             onSyncCloudSource={actions.handleRefreshCloudRawTable}
             onRefreshSource={actions.handleRefreshRawTable}
             onDelete={actions.handleDeleteRawTable}
-            initialViewTab={editorInitialTab}
             rawSource={
               rawSources.find((source) => source.id === editors.editingRawTable?.sourceId) ?? null
             }
@@ -434,7 +426,6 @@ export function DataViewPage() {
             rawTables={sourceTables}
             onBack={() => setOpenSourceId(null)}
             onOpenTable={(table) => {
-              setEditorInitialTab(undefined);
               editors.setFocusedRawTable(table);
               editors.setEditingRawTableId(table.id);
             }}

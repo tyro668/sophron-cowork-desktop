@@ -1,4 +1,4 @@
-import { RefreshCw, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Dialog } from '../ui/dialog';
 import {
@@ -18,7 +18,6 @@ interface WorkbenchVersionsDialogProps<V extends HistoryVersionLike> {
   publishingVersionId: string | null;
   maxWidthClassName?: string;
   headerTestId?: string;
-  onRefresh: () => void;
   onDelete: (version: V) => void;
   onPublish: (version: V) => void;
   sourceOf?: (version: V) => string;
@@ -35,9 +34,8 @@ export function WorkbenchVersionsDialog<V extends HistoryVersionLike>({
   loading,
   deletingVersionId,
   publishingVersionId,
-  maxWidthClassName = 'max-w-[760px]',
+  maxWidthClassName = 'max-w-[840px]',
   headerTestId,
-  onRefresh,
   onDelete,
   onPublish,
   sourceOf,
@@ -51,35 +49,26 @@ export function WorkbenchVersionsDialog<V extends HistoryVersionLike>({
       open={open}
       onOpenChange={onOpenChange}
       ariaLabel={t('data.rawTables.editor.versionHistory')}
-      className={`w-full ${maxWidthClassName} overflow-hidden !p-0`}
+      className={`w-full ${maxWidthClassName} gap-0 overflow-hidden !p-0`}
     >
       <div
-        className="grid h-10 grid-cols-[minmax(0,1fr)_92px_40px] border-b border-border-subtle"
+        className="grid h-10 flex-shrink-0 grid-cols-[minmax(0,1fr)_40px] border-b border-border-subtle bg-surface"
         data-testid={headerTestId}
       >
         <div className="flex min-w-0 items-baseline gap-2 self-center px-3">
-          <span className="text-[14px] font-semibold text-text-primary">
+          <span className="text-[13.5px] font-semibold text-text-primary">
             {t('data.rawTables.editor.versionHistory')}
           </span>
           {versions.length > 0 ? (
-            <span className="text-xs text-text-muted">
+            <span className="text-xs tabular-nums text-text-muted">
               {t('data.rawTables.editor.versionsCount', { count: versions.length })}
             </span>
           ) : null}
         </div>
         <button
           type="button"
-          disabled={loading}
-          onClick={onRefresh}
-          className="inline-flex items-center justify-center gap-1.5 border-l border-border-subtle text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          {t('common.refresh')}
-        </button>
-        <button
-          type="button"
           onClick={() => onOpenChange(false)}
-          className="inline-flex items-center justify-center border-l border-border-subtle text-text-muted transition-colors hover:bg-accent-muted hover:text-accent"
+          className="inline-flex h-full items-center justify-center rounded-none border-l border-border-subtle text-text-muted transition-colors hover:bg-accent-muted hover:text-accent"
           title={t('common.close')}
           aria-label={t('common.close')}
         >
@@ -92,7 +81,6 @@ export function WorkbenchVersionsDialog<V extends HistoryVersionLike>({
         deletingVersionId={deletingVersionId}
         embedded
         loading={loading}
-        onRefresh={onRefresh}
         onDelete={onDelete}
         onPublish={onPublish}
         publishingVersionId={publishingVersionId}

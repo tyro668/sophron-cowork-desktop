@@ -39,15 +39,14 @@ describe('raw table 自定义 flow matches config design c15–c19', () => {
     expect(workbench).toContain('regenerateTestId="raw-customize-regenerate"');
     expect(workbench).not.toContain('mx-4 flex-shrink-0 rounded-lg border border-error/20');
   });
-  it('review step: inline result/code switch on step row, shared 36px pane header, and flush action cells', () => {
+  it('review step: code pane directly in config tab without inline data grid, temporary modal preview for unconfirmed drafts', () => {
     expect(reviewCode).toContain('grid-rows-[36px_minmax(0,1fr)]');
     expect(reviewCode).toContain("'grid-cols-[minmax(0,1fr)_92px_240px_40px]'");
     // After an AI 修复 the header gains the 差异/全文 dropdown column.
     expect(reviewCode).toContain("'grid-cols-[minmax(0,1fr)_150px_92px_240px_40px]'");
-    expect(workbench).toContain('data-testid="raw-customize-review-tabs"');
-    expect(workbench).toContain('data-testid="raw-customize-tab-result"');
-    expect(workbench).toContain('data-testid="raw-customize-toggle-code"');
-    expect(workbench.indexOf('data-testid="raw-customize-review-tabs"')).toBeLessThan(
+    expect(workbench).toContain('data-testid="raw-customize-preview-result"');
+    expect(workbench).not.toContain('CustomizeReviewResultPane');
+    expect(workbench.indexOf('data-testid="raw-customize-preview-result"')).toBeLessThan(
       workbench.indexOf('data-testid="raw-customize-pane"')
     );
     expect(workbench).toContain('data-testid="raw-customize-version-summary"');
@@ -56,11 +55,12 @@ describe('raw table 自定义 flow matches config design c15–c19', () => {
     expect(workbench).toContain("'minmax(0,1fr) 104px 104px 104px'");
     expect(versions).not.toContain('ring-1 ring-inset ring-accent/20');
   });
-  it('version history: flush 6-column grid in a p-0 dialog', () => {
-    expect(versions).toContain('grid-cols-[120px_100px_120px_minmax(0,1fr)_92px_40px]');
+  it('version history: flush 6-column grid in a p-0 gap-0 dialog', () => {
+    expect(versions).toContain('grid-cols-[96px_88px_108px_minmax(0,1fr)_108px_40px]');
     expect(versions).toContain('data-testid="normalizer-version-publish"');
     expect(workbench).toContain('headerTestId="normalizer-versions-header"');
     expect(versionsDialog).toContain('data-testid={headerTestId}');
+    expect(versionsDialog).toContain('gap-0');
     expect(versionsDialog).not.toContain('className="w-full max-w-4xl p-5"');
   });
 });

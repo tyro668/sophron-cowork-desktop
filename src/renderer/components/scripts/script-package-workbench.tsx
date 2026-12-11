@@ -1539,7 +1539,6 @@ export function ScriptPackageWorkbench({
         deletingVersionId={deletingVersion != null ? String(deletingVersion) : null}
         publishingVersionId={busyVersion != null ? String(busyVersion) : null}
         maxWidthClassName="max-w-[820px]"
-        onRefresh={() => void refresh()}
         onDelete={(version) => void deleteVersion(version.version)}
         onPublish={(version) => void publish(version.version)}
         sourceOf={(version) => t(SCRIPT_SOURCE_KEYS[version.source])}

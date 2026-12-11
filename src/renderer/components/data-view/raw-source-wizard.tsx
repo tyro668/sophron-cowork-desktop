@@ -10,10 +10,13 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
+  ChevronRight,
   CloudDownload,
   FileSpreadsheet,
   Folder,
+  FolderSearch,
   Layers,
+  Loader2,
   Table2,
 } from 'lucide-react';
 import {
@@ -36,13 +39,9 @@ import {
   ConfigTabBar,
   ConfigTitleBar,
   type FileRange,
-  footerClass,
   formatScanTime,
   groupClass,
   hasSameColumns,
-  panelClass,
-  primaryButton,
-  secondaryButton,
   SourceCard,
   SourceGroup,
   SourceSummary,
@@ -54,7 +53,6 @@ import {
 } from './raw-source-wizard/shared';
 import { SheetConfigurator } from './raw-source-wizard/SheetConfigurator';
 import {
-  DoneStep,
   FolderMergeTable,
   FolderPerFileTable,
   ImportOptionsPanel,
@@ -65,16 +63,14 @@ export { formatScanTime, groupClass, stemOf, titleCellClass, Toggle };
 
 export interface RawSourceWizardProps {
   onBack: () => void;
-  onOpenData: (tableId: string) => void;
   onOpenCloud: () => void;
   onCreated?: (result: DataRawSourceCreateResult) => void;
-  onCreatePipeline?: (tableId: string) => void;
   /** Rebuild an existing source with a new build mode (tables are deleted after confirmation). */
   rebuild?: { source: DataRawSource; buildMode: DataRawSourceBuildMode };
   /**
-   * Inline mode for changing the build mode from an edit page: no title bar, tabs, source
-   * group or done step — the host page keeps its own header and drives 保存 / 取消 through
-   * `onControls`. `rebuild.buildMode` may change while mounted (the host's mode select).
+   * Inline mode for changing the build mode from an edit page: no title bar, tabs or source
+   * group — the host page keeps its own header and drives 保存 / 取消 through `onControls`.
+   * `rebuild.buildMode` may change while mounted (the host's mode select).
    */
   embedded?: boolean;
   onControls?: (controls: RawSourceWizardControls) => void;
@@ -88,10 +84,8 @@ export interface RawSourceWizardControls {
 
 export function RawSourceWizard({
   onBack,
-  onOpenData,
   onOpenCloud,
   onCreated,
-  onCreatePipeline,
   rebuild,
   embedded = false,
   onControls,
@@ -146,7 +140,6 @@ export function RawSourceWizard({
   const [overrides, setOverrides] = useState<Record<string, string>>({});
   const [unchecked, setUnchecked] = useState<string[]>([]);
   const [creating, setCreating] = useState(false);
-  const [result, setResult] = useState<DataRawSourceCreateResult | null>(null);
   const [impact, setImpact] = useState<DataRawSourceRebuildImpact | null>(null);
 
   const selector: DataRawSheetSelector | undefined = useMemo(() => {
@@ -397,8 +390,6 @@ export function RawSourceWizard({
           })
         : await dataClient.createRawSource({ ...input, name: sourceName });
       setImpact(null);
-      setResult(created);
-      if (!embedded) setStep(4);
       onCreated?.(created);
     } catch (err) {
       setImpact(null);
@@ -408,13 +399,7 @@ export function RawSourceWizard({
     }
   };
 
-  const isFolder = scan?.kind === 'folder' || rebuild?.source.sourceKind === 'folder';
-  const stepLabels = [
-    tr('steps.source'),
-    tr('steps.mode'),
-    tr('steps.configure'),
-    tr('steps.done'),
-  ];
+  const stepLabels = [tr('steps.source'), tr('steps.mode'), tr('steps.configure')];
   const createLabel = rebuild
     ? tr('rebuild.confirm')
     : effectiveMode === 'excel_per_sheet' || effectiveMode === 'folder_per_file'
@@ -663,31 +648,43 @@ export function RawSourceWizard({
           }
         />
       ) : (
-        <div className="flex h-11 flex-shrink-0 items-center gap-3 border-b border-border-subtle px-4">
-          <button type="button" className={secondaryButton} onClick={onBack}>
-            <ArrowLeft className="h-3.5 w-3.5" />
-            {tr('back')}
-          </button>
-          <span className="text-[14px] font-medium text-text-primary">
-            {rebuild ? rebuild.source.name : tr('newTitle')}
-          </span>
-          <div className="ml-auto flex items-center gap-2 text-[12.5px]">
+        <div className="flex h-12 flex-shrink-0 items-stretch justify-between border-b border-border-subtle bg-surface">
+          <div className="flex min-w-0 items-stretch">
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex w-[104px] flex-shrink-0 items-center justify-center gap-1.5 border-r border-border-subtle text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              {tr('back')}
+            </button>
+            <span className="flex min-w-0 items-center truncate px-3 text-[13.5px] font-semibold text-text-primary">
+              {rebuild ? rebuild.source.name : tr('newTitle')}
+            </span>
+          </div>
+          <div className="flex flex-shrink-0 items-center px-3 text-[12px]">
             {stepLabels.map((label, index) => {
               const n = (index + 1) as Step;
               const state = n < step ? 'done' : n === step ? 'current' : 'todo';
               return (
-                <span key={label} className="flex items-center gap-1.5">
-                  {index > 0 && <span className="h-px w-5 bg-border-subtle" />}
+                <span key={label} className="flex items-center">
+                  {index > 0 && (
+                    <ChevronRight className="mx-1.5 h-3.5 w-3.5 flex-shrink-0 text-text-muted" />
+                  )}
                   <span
-                    className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] ${
-                      state === 'todo'
-                        ? 'border border-border-subtle text-text-muted'
-                        : 'bg-accent text-accent-foreground'
+                    className={`inline-flex items-center gap-1 whitespace-nowrap ${
+                      state === 'current'
+                        ? 'font-semibold text-accent'
+                        : state === 'done'
+                          ? 'text-text-secondary'
+                          : 'text-text-muted'
                     }`}
                   >
-                    {state === 'done' ? <Check className="h-3 w-3" /> : n}
-                  </span>
-                  <span className={state === 'current' ? 'text-text-primary' : 'text-text-muted'}>
+                    {state === 'done' ? (
+                      <Check className="h-3 w-3 text-accent" />
+                    ) : (
+                      <span className="font-mono text-[11.5px] tabular-nums">{n}</span>
+                    )}
                     {label}
                   </span>
                 </span>
@@ -698,73 +695,82 @@ export function RawSourceWizard({
       )}
       {error && step !== 3 && (
         <div
-          className="mx-4 mt-3 rounded-md bg-error/[0.08] px-3 py-2 text-[12.5px] text-error"
+          className="flex min-h-9 flex-shrink-0 items-center border-b border-border-subtle bg-error/[0.08] px-3 py-1.5 text-[12px] text-error"
           data-testid="raw-source-error"
         >
           {error}
         </div>
       )}
       {step === 1 && (
-        <div className={panelClass}>
-          <div className="mx-auto w-full max-w-3xl px-6 py-8">
-            <div className="mb-4 text-[15px] font-medium text-text-primary">
-              {tr('source.question')}
-            </div>
-            <div className="grid grid-cols-3 gap-3">
+        <div className="flex min-h-0 flex-1 flex-col overflow-auto bg-background">
+          <div className="mx-auto w-full max-w-[720px] px-6 pb-16 pt-[14vh]">
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
               <SourceCard
                 icon={<FileSpreadsheet className="h-5 w-5" />}
+                tone="success"
                 title={tr('source.file')}
-                desc={tr('source.fileDesc')}
-                ext={tr('source.fileExt')}
-                action={tr('source.pick')}
+                meta={tr('source.fileExt').split(/\s+/).join(' · ')}
                 onClick={() => void pick('excel')}
                 testId="raw-source-pick-file"
               />
               <SourceCard
                 icon={<Folder className="h-5 w-5" />}
+                tone="warning"
                 title={tr('source.folder')}
-                desc={tr('source.folderDesc')}
-                ext={tr('source.folderExt')}
-                action={tr('source.pickFolder')}
+                meta={tr('source.folderExt')}
                 onClick={() => void pick('folder')}
                 testId="raw-source-pick-folder"
               />
               <SourceCard
                 icon={<CloudDownload className="h-5 w-5" />}
+                tone="accent"
                 title={tr('source.cloud')}
-                desc={tr('source.cloudDesc')}
-                ext={tr('source.cloudExt')}
-                action={tr('source.cloud')}
+                meta={tr('source.cloudExt')}
                 onClick={onOpenCloud}
                 testId="raw-source-pick-cloud"
               />
             </div>
-            <input
-              className="mt-4 h-9 w-full rounded-md border border-border-subtle bg-surface px-3 text-[13px]"
-              placeholder={tr('source.pathPlaceholder')}
-              value={pathInput}
-              onChange={(event) => setPathInput(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' && pathInput.trim()) void runScan(pathInput.trim());
-              }}
-              data-testid="raw-source-path-input"
-            />
-            {scanning && (
-              <div className="mt-3 text-[12.5px] text-text-muted">{tr('source.scanning')}</div>
-            )}
+            <div className="mt-4 flex h-11 items-center gap-2 rounded-xl border border-border-subtle bg-surface pl-3.5 pr-1.5 shadow-soft transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15">
+              <FolderSearch className="h-4 w-4 shrink-0 text-text-muted" />
+              <input
+                className="min-w-0 flex-1 bg-transparent font-mono text-[13px] text-text-primary outline-none placeholder:font-sans placeholder:text-text-muted"
+                placeholder={tr('source.pathPlaceholder')}
+                value={pathInput}
+                onChange={(event) => setPathInput(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && pathInput.trim()) void runScan(pathInput.trim());
+                }}
+                data-testid="raw-source-path-input"
+              />
+              <button
+                type="button"
+                disabled={!pathInput.trim() || scanning}
+                onClick={() => {
+                  if (pathInput.trim()) void runScan(pathInput.trim());
+                }}
+                className={`inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg px-3.5 text-[12px] font-medium transition-colors disabled:cursor-not-allowed ${
+                  pathInput.trim() && !scanning
+                    ? 'bg-accent text-accent-foreground hover:bg-accent-hover'
+                    : 'bg-surface-muted text-text-muted opacity-65'
+                }`}
+              >
+                {scanning ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+                {scanning ? tr('source.scanning') : tr('source.loadPath')}
+              </button>
+            </div>
           </div>
         </div>
       )}
       {step === 2 && scan && (
-        <div className={panelClass}>
-          <div className="mx-auto w-full max-w-3xl px-6 py-6">
+        <div className="flex min-h-0 flex-1 flex-col overflow-auto bg-background">
+          <div className="mx-auto w-full max-w-[720px] px-6 pb-12 pt-10">
             <SourceSummary scan={scan} tr={tr} onChange={() => setStep(1)} />
-            <div className="mb-3 mt-5 text-[15px] font-medium text-text-primary">
+            <h2 className="mb-4 mt-6 text-[16px] font-semibold tracking-tight text-text-primary">
               {scan.kind === 'excel'
                 ? tr('mode.excelQuestion', { count: scan.sheets.length })
                 : tr('mode.folderQuestion', { count: scan.files.length })}
-            </div>
-            <div className="grid grid-cols-2 gap-3">
+            </h2>
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               {(scan.kind === 'excel'
                 ? [
                     ['excel_single', tr('mode.excelSingle'), tr('mode.excelSingleDesc')],
@@ -785,25 +791,48 @@ export function RawSourceWizard({
                     type="button"
                     onClick={() => setMode(value as DataRawSourceBuildMode)}
                     data-testid={`raw-source-mode-${value}`}
-                    className={`rounded-lg border p-4 text-left ${
-                      active ? 'border-accent bg-accent/[0.06]' : 'border-border-subtle'
+                    className={`flex flex-col gap-2.5 rounded-xl border p-5 text-left transition-all ${
+                      active
+                        ? 'border-accent bg-accent-muted/35 shadow-soft'
+                        : 'border-border-subtle bg-surface shadow-soft hover:-translate-y-0.5 hover:border-accent/50 hover:shadow-card'
                     }`}
                   >
-                    <div className="flex items-center gap-2 text-[13.5px] font-medium text-text-primary">
-                      {value.includes('merge') ? (
-                        <Layers className="h-4 w-4" />
-                      ) : (
-                        <Table2 className="h-4 w-4" />
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`flex h-9 w-9 items-center justify-center rounded-lg ${
+                          active
+                            ? 'bg-accent text-accent-foreground'
+                            : 'bg-surface-muted text-text-secondary'
+                        }`}
+                      >
+                        {value.includes('merge') ? (
+                          <Layers className="h-4 w-4 shrink-0" />
+                        ) : (
+                          <Table2 className="h-4 w-4 shrink-0" />
+                        )}
+                      </span>
+                      {active && (
+                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-accent text-accent-foreground">
+                          <Check className="h-3 w-3" />
+                        </span>
                       )}
-                      {title}
                     </div>
-                    <div className="mt-1.5 text-[12.5px] leading-5 text-text-secondary">{desc}</div>
+                    <div>
+                      <div
+                        className={`text-[14px] font-semibold ${
+                          active ? 'text-accent' : 'text-text-primary'
+                        }`}
+                      >
+                        {title}
+                      </div>
+                      <div className="mt-1 text-[12px] leading-5 text-text-muted">{desc}</div>
+                    </div>
                   </button>
                 );
               })}
             </div>
             {scan.kind === 'excel' && (
-              <div className="mt-3 text-[12.5px] text-text-muted">{tr('mode.excelHint')}</div>
+              <div className="mt-3.5 text-[12px] text-text-muted">{tr('mode.excelHint')}</div>
             )}
           </div>
         </div>
@@ -831,27 +860,21 @@ export function RawSourceWizard({
         </div>
       )}
       {step === 3 && scan && <ConfigTabBar tr={tr} />}
-      {step === 4 && result && (
-        <DoneStep
-          tr={tr}
-          result={result}
-          isFolder={!!isFolder}
-          onOpenData={onOpenData}
-          onCreatePipeline={onCreatePipeline}
-        />
-      )}
       {step === 2 && (
-        <div className={footerClass}>
-          <span className="ml-auto" />
+        <div className="flex h-9 flex-shrink-0 items-stretch justify-end border-t border-border-subtle bg-surface-muted/40">
           {!rebuild && (
-            <button type="button" className={secondaryButton} onClick={() => setStep(1)}>
+            <button
+              type="button"
+              className="inline-flex h-full items-center justify-center gap-1.5 rounded-none border-l border-border-subtle px-4 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
+              onClick={() => setStep(1)}
+            >
               <ArrowLeft className="h-3.5 w-3.5" />
               {tr('back')}
             </button>
           )}
           <button
             type="button"
-            className={primaryButton}
+            className="inline-flex h-full items-center justify-center gap-1.5 rounded-none border-l border-border-subtle bg-accent px-4 text-xs font-semibold text-accent-foreground transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-muted"
             disabled={!mode}
             onClick={() => setStep(3)}
             data-testid="raw-source-next"

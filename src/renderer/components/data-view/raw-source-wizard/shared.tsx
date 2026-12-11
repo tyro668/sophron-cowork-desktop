@@ -1,6 +1,15 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, Check, FileSpreadsheet, Folder, Info, Layers, RefreshCw } from 'lucide-react';
+import {
+  ArrowLeft,
+  Check,
+  ChevronRight,
+  FileSpreadsheet,
+  Folder,
+  Info,
+  Layers,
+  RefreshCw,
+} from 'lucide-react';
 import type { DataRawSourceScan } from '../../../types';
 import { Switch } from '../../ui';
 import {
@@ -11,7 +20,7 @@ import {
   RawTableStatusBadge,
 } from '../shared';
 
-export type Step = 1 | 2 | 3 | 4;
+export type Step = 1 | 2 | 3;
 export type FileRange = 'excel_csv' | 'excel' | 'csv';
 export type Tr = (key: string, options?: Record<string, unknown>) => string;
 
@@ -32,27 +41,44 @@ export const primaryButton =
 export const secondaryButton =
   'inline-flex h-8 items-center gap-1.5 rounded-md border border-border-subtle bg-surface px-3 text-[13px] text-text-primary hover:bg-surface-hover disabled:opacity-50';
 
+const SOURCE_CARD_ICON_TONES = {
+  success: 'bg-success/10 text-success',
+  warning: 'bg-warning/10 text-warning',
+  accent: 'bg-accent-muted text-accent',
+} as const;
+
 export function SourceCard(props: {
   icon: ReactNode;
+  tone?: keyof typeof SOURCE_CARD_ICON_TONES;
   title: string;
-  desc: string;
-  ext: string;
-  action: string;
+  meta: string;
   onClick: () => void;
   testId: string;
 }) {
+  const toneClass = SOURCE_CARD_ICON_TONES[props.tone ?? 'accent'];
   return (
     <button
       type="button"
       onClick={props.onClick}
       data-testid={props.testId}
-      className="flex flex-col gap-2 rounded-lg border border-border-subtle p-4 text-left hover:border-accent"
+      className="group flex min-h-[136px] flex-col justify-between rounded-xl border border-border-subtle bg-surface p-5 text-left shadow-soft transition-all hover:-translate-y-0.5 hover:border-accent/60 hover:shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
     >
-      <span className="text-accent">{props.icon}</span>
-      <span className="text-[13.5px] font-medium text-text-primary">{props.title}</span>
-      <span className="text-[12.5px] leading-5 text-text-secondary">{props.desc}</span>
-      <span className="text-[11.5px] text-text-muted">{props.ext}</span>
-      <span className="mt-1 text-[12.5px] text-accent">{props.action}</span>
+      <div className="flex w-full items-center justify-between">
+        <span
+          className={`flex h-10 w-10 items-center justify-center rounded-xl transition-transform group-hover:scale-[1.03] ${toneClass}`}
+        >
+          {props.icon}
+        </span>
+        <span className="flex h-6 w-6 items-center justify-center rounded-md text-text-muted transition-colors group-hover:bg-accent-muted group-hover:text-accent">
+          <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+        </span>
+      </div>
+      <div className="mt-5 min-w-0">
+        <div className="truncate text-[14px] font-semibold tracking-tight text-text-primary">
+          {props.title}
+        </div>
+        <div className="mt-1 truncate text-[12px] text-text-muted">{props.meta}</div>
+      </div>
     </button>
   );
 }

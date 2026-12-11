@@ -17,7 +17,6 @@ import {
 } from './WorkbenchActionBarCells';
 import { WorkbenchCodeReviewPane } from './WorkbenchCodeReviewPane';
 import { WorkbenchVersionsDialog } from './WorkbenchVersionsDialog';
-import { CustomizeReviewResultPane } from './raw-table-editor/CustomizeReviewResultPane';
 import { CustomizeRulesStep } from './raw-table-editor/CustomizeRulesStep';
 import { ParsingDetailSection } from './raw-table-editor/ParsingDetailSection';
 import { useSecretReview } from '../secrets/secrets-ui';
@@ -259,8 +258,6 @@ export function RawTableEditorWorkbench({
     baseFiles: DataNormalizerProjectFile[];
   } | null>(null);
   const [codeView, setCodeView] = useState<'diff' | 'full'>('full');
-  // 确认结果 step: the output table first; the code is under 高级.
-  const [reviewView, setReviewView] = useState<'result' | 'code'>('result');
   const [focusLine, setFocusLine] = useState<{ path: string; line: number } | null>(null);
   const [continueText, setContinueText] = useState('');
   const lastFixFailureRef = useRef<FixFailure | null>(null);
@@ -599,7 +596,6 @@ export function RawTableEditorWorkbench({
         files: result.version.files,
         t,
       });
-      setReviewView('result');
       setCustomizeStep('review');
     } catch (err) {
       if (isCancelledError(err)) {
@@ -927,12 +923,12 @@ export function RawTableEditorWorkbench({
     };
   };
 
-  const previewCustomizeDraft = async (page = 1, inline = false) => {
+  const previewCustomizeDraft = async (page = 1) => {
     if (dataProcessing.strategy !== 'customize' || !dataProcessing.artifactVersionId || !rawTable) {
       return;
     }
     const versionId = dataProcessing.artifactVersionId;
-    if (!inline) setPreviewOpen(true);
+    setPreviewOpen(true);
     setPreviewLoading(true);
     setPreviewError(null);
     setPreviewData(null);
@@ -1190,7 +1186,6 @@ export function RawTableEditorWorkbench({
         setFocusLine(null);
         if (result.changedFiles[0]) setSelectedNormalizerFilePath(result.changedFiles[0]);
         if (result.passed) {
-          setReviewView('result');
           setCustomizeStep('review');
         }
       }
@@ -1322,18 +1317,6 @@ export function RawTableEditorWorkbench({
       setDeletingNormalizerVersionId(null);
     }
   };
-
-  // 确认结果: run the current version once so the step opens on its output table.
-  const reviewPreviewFor =
-    customizeStep === 'review' && reviewView === 'result' && !fixing && !customizeGenerating
-      ? (customizeArtifactVersionId ?? null)
-      : null;
-  useEffect(() => {
-    if (!reviewPreviewFor || previewLoading) return;
-    if (previewRun?.versionId === reviewPreviewFor) return;
-    void previewCustomizeDraft(1, true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reviewPreviewFor, previewRun === null]);
 
   const isCustomizeConfirmed =
     dataProcessing.strategy === 'customize' && dataProcessing.artifactVersionStatus === 'published';
@@ -1749,44 +1732,21 @@ export function RawTableEditorWorkbench({
                         activeStep={customizeStep}
                         onSelectStep={setCustomizeStep}
                       />
-                      {customizeStep === 'review' ? (
-                        <div
-                          role="tablist"
-                          aria-label={t('data.rawTables.editor.customizeStepReview')}
-                          data-testid="raw-customize-review-tabs"
-                          className="flex flex-shrink-0 items-stretch divide-x divide-border-subtle border-l border-border-subtle"
+                      {customizeStep === 'review' && !isCustomizeConfirmed ? (
+                        <button
+                          type="button"
+                          disabled={previewLoading || !customizeArtifactVersionId}
+                          data-testid="raw-customize-preview-result"
+                          onClick={() => void previewCustomizeDraft(1)}
+                          className="ui-accent-cell flex-shrink-0 border-l border-border-subtle"
                         >
-                          <button
-                            type="button"
-                            role="tab"
-                            aria-selected={reviewView === 'result'}
-                            data-testid="raw-customize-tab-result"
-                            onClick={() => setReviewView('result')}
-                            className={`inline-flex items-center justify-center gap-1.5 px-3.5 text-xs transition-colors ${
-                              reviewView === 'result'
-                                ? 'bg-accent-muted font-semibold text-accent'
-                                : 'font-medium text-text-secondary hover:bg-surface-hover hover:text-text-primary'
-                            }`}
-                          >
+                          {previewLoading ? (
+                            <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
                             <Table2 className="h-3.5 w-3.5" />
-                            {t('data.rawTables.editor.viewResult')}
-                          </button>
-                          <button
-                            type="button"
-                            role="tab"
-                            aria-selected={reviewView === 'code'}
-                            data-testid="raw-customize-toggle-code"
-                            onClick={() => setReviewView('code')}
-                            className={`inline-flex items-center justify-center gap-1.5 px-3.5 text-xs transition-colors ${
-                              reviewView === 'code'
-                                ? 'bg-accent-muted font-semibold text-accent'
-                                : 'font-medium text-text-secondary hover:bg-surface-hover hover:text-text-primary'
-                            }`}
-                          >
-                            <FileCode2 className="h-3.5 w-3.5" />
-                            {t('data.rawTables.editor.viewCodeAdvanced')}
-                          </button>
-                        </div>
+                          )}
+                          {t('data.rawTables.editor.viewResult')}
+                        </button>
                       ) : null}
                     </div>
                   </RawTableConfigRow>
@@ -1824,20 +1784,7 @@ export function RawTableEditorWorkbench({
                     />
                   ) : null}
 
-                  {customizeStep === 'review' && reviewView === 'result' ? (
-                    <CustomizeReviewResultPane
-                      previewLoading={previewLoading}
-                      hasPreviewRun={Boolean(previewRun)}
-                      previewFailed={previewFailedHere}
-                      normalizerReport={normalizerReport}
-                      previewData={previewData}
-                      previewPage={previewPage}
-                      fixInfoText={showingFix && fixInfo ? fixInfo.text : undefined}
-                      onOpenFixDialog={() => setPreviewOpen(true)}
-                      onOpenUserFix={openUserFix}
-                      onPageChange={(page) => void previewCustomizeDraft(page, true)}
-                    />
-                  ) : customizeStep === 'review' ? (
+                  {customizeStep === 'review' ? (
                     <WorkbenchCodeReviewPane
                       files={normalizerProjectFiles}
                       selectedFile={selectedNormalizerFile}
@@ -1975,7 +1922,6 @@ export function RawTableEditorWorkbench({
                         onContinueTextChange={(value) => setContinueText(value.slice(0, 2000))}
                         onSendContinue={sendNormalizerContinue}
                         onViewChanges={() => {
-                          setReviewView('code');
                           setCustomizeStep('review');
                         }}
                         toolCellClassName={toolCell}
@@ -2007,7 +1953,6 @@ export function RawTableEditorWorkbench({
                         onCancel={cancelNormalizerAgent}
                         onRegenerate={() => void generateCustomizeDraft()}
                         onViewCode={() => {
-                          setReviewView('result');
                           setCustomizeStep('review');
                         }}
                       />
@@ -2130,7 +2075,7 @@ export function RawTableEditorWorkbench({
                   }
                   return (
                     <div
-                      className="grid h-10 flex-shrink-0 border-t border-border-subtle bg-surface-muted/35"
+                      className="grid h-9 flex-shrink-0 border-t border-border-subtle bg-surface-muted/35"
                       style={{ gridTemplateColumns: cols }}
                       data-testid="raw-customize-actions"
                     >
@@ -2239,7 +2184,6 @@ export function RawTableEditorWorkbench({
                 : 'scripts.source.rule'
           )
         }
-        onRefresh={() => void refreshNormalizerVersions(customizeArtifactId)}
         onDelete={(version) => void deleteSpecificNormalizerVersion(version)}
         onPublish={(version) => void applyNormalizerVersion(version)}
       />
@@ -2272,7 +2216,6 @@ export function RawTableEditorWorkbench({
                 onOpenLocation={(location) => {
                   setPreviewOpen(false);
                   setCustomizeStep('review');
-                  setReviewView('code');
                   setSelectedNormalizerFilePath(location.file);
                   setCodeView('full');
                   setFocusLine({ path: location.file, line: location.line });
@@ -2301,6 +2244,65 @@ export function RawTableEditorWorkbench({
           currentPage={previewPage}
           onPageChange={(page) => void previewCustomizeDraft(page)}
           onClose={() => setPreviewOpen(false)}
+          subtitle={
+            !normalizerReport && currentNormalizerVersion
+              ? `${t('data.rawTables.editor.versionNumber', {
+                  version: currentNormalizerVersion.version,
+                })} · ${t(
+                  currentNormalizerVersion.status === 'published'
+                    ? 'data.rawTables.editor.publishedVersion'
+                    : currentNormalizerVersion.status === 'archived'
+                      ? 'data.rawTables.editor.versionStatusArchived'
+                      : 'data.rawTables.editor.versionStatusDraft'
+                )}`
+              : undefined
+          }
+          footer={
+            !normalizerReport && !previewLoading && previewData ? (
+              <>
+                <span
+                  className="flex min-w-0 flex-1 items-center gap-1.5 truncate px-3 text-[12px] text-text-primary"
+                  data-testid="raw-result-explain"
+                >
+                  <Check className="h-3.5 w-3.5 flex-shrink-0 text-success" />
+                  <span className="truncate">
+                    {showingFix && fixInfo
+                      ? fixInfo.text
+                      : t('data.rawTables.editor.resultExplain', {
+                          rows: previewData.totalRows,
+                          cols: previewData.columns.length,
+                        })}
+                  </span>
+                </span>
+                <div className="flex flex-shrink-0 items-stretch">
+                  <button
+                    type="button"
+                    onClick={openUserFix}
+                    data-testid="raw-result-wrong"
+                    className="inline-flex h-full items-center justify-center gap-1.5 rounded-none border-l border-border-subtle px-3 text-[12px] font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-accent"
+                  >
+                    <Wand2 className="h-3.5 w-3.5" />
+                    {t('data.rawTables.editor.resultWrong')}
+                  </button>
+                  {currentNormalizerVersion && !isCustomizeConfirmed ? (
+                    <button
+                      type="button"
+                      disabled={!!customizeVersionActionId}
+                      onClick={() => {
+                        setPreviewOpen(false);
+                        void applyNormalizerVersion(currentNormalizerVersion);
+                      }}
+                      data-testid="raw-preview-publish"
+                      className="inline-flex h-full items-center justify-center gap-1.5 rounded-none border-l border-border-subtle bg-accent px-3.5 text-[12px] font-semibold text-accent-foreground transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-muted"
+                    >
+                      <Upload className="h-3.5 w-3.5" />
+                      {t('data.rawTables.editor.publishNormalizer')}
+                    </button>
+                  ) : null}
+                </div>
+              </>
+            ) : undefined
+          }
         />
       )}
     </>

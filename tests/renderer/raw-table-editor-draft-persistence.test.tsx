@@ -250,9 +250,19 @@ describe('RawTableEditorWorkbench custom draft persistence', () => {
       publish,
       preview,
     }).render();
-    expect(await screen.findByText('Look right?')).toBeTruthy();
-    expect(screen.getByTestId('raw-result-explain').textContent).toContain('2 rows × 2 columns');
-    expect(screen.queryByTestId('raw-customize-review')).toBeNull();
+    // Config tab renders the code pane directly instead of embedding a duplicate data grid.
+    expect(await screen.findByTestId('raw-customize-review')).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    // Unconfirmed draft exposes a button to inspect execution output in a temporary preview dialog.
+    fireEvent.click(screen.getByTestId('raw-customize-preview-result'));
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+    expect((await screen.findByTestId('raw-result-explain')).textContent).toContain(
+      '2 rows × 2 columns'
+    );
+    expect(screen.getByTestId('raw-result-wrong')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Close|关闭/ }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
     // Before confirmation, stepping back to rules is still allowed.
     expect(screen.getByTestId('raw-customize-back')).toBeTruthy();
     expect(
@@ -263,21 +273,16 @@ describe('RawTableEditorWorkbench custom draft persistence', () => {
     await waitFor(() => expect(publish).toHaveBeenCalledWith({ versionId: 'ver_1' }));
     await waitFor(() => expect(onUpdateRawTableConfig).toHaveBeenCalledTimes(1));
 
-    // Once confirmed, returning to earlier steps is locked from both footer and breadcrumb.
+    // Once confirmed, returning to earlier steps is locked and the draft-only preview button hides
+    // because the published data is shown in the 数据 tab.
     expect(screen.queryByTestId('raw-customize-back')).toBeNull();
+    expect(screen.queryByTestId('raw-customize-preview-result')).toBeNull();
     expect(
       (screen.getByRole('button', { name: /Describe rules/ }) as HTMLButtonElement).disabled
     ).toBe(true);
     expect((screen.getByRole('button', { name: /Generate/ }) as HTMLButtonElement).disabled).toBe(
       true
     );
-
-    // Top tab strip switches directly between result and code views.
-    expect(screen.getByTestId('raw-customize-review-tabs')).toBeTruthy();
-    fireEvent.click(screen.getByTestId('raw-customize-toggle-code'));
-    expect(await screen.findByTestId('raw-customize-review')).toBeTruthy();
-    fireEvent.click(screen.getByTestId('raw-customize-tab-result'));
-    expect(await screen.findByTestId('raw-customize-result')).toBeTruthy();
 
     // Confirmed versions expose an explicit Regenerate entry to edit rules for a new draft.
     fireEvent.click(screen.getByTestId('raw-customize-reedit'));

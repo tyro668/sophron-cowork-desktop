@@ -70,7 +70,6 @@ export function useInlineModeChange(
           embedded
           rebuild={rebuild}
           onBack={cancel}
-          onOpenData={noop}
           onOpenCloud={noop}
           onControls={setControls}
           onCreated={(result) => {

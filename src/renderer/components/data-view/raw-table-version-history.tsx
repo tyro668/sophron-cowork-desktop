@@ -160,7 +160,7 @@ export function RawTableVersionHistoryPanel<V extends HistoryVersionLike>({
   deletingVersionId: string | null;
   embedded?: boolean;
   loading: boolean;
-  onRefresh: () => void;
+  onRefresh?: () => void;
   onDelete: (version: V) => void;
   onPublish: (version: V) => void;
   publishingVersionId: string | null;
@@ -174,142 +174,160 @@ export function RawTableVersionHistoryPanel<V extends HistoryVersionLike>({
   onOpen?: (version: V) => void;
 }) {
   const cols = sourceOf
-    ? 'grid-cols-[100px_90px_100px_110px_minmax(0,1fr)_92px_40px]'
-    : 'grid-cols-[120px_100px_120px_minmax(0,1fr)_92px_40px]';
+    ? 'grid-cols-[88px_84px_84px_108px_minmax(0,1fr)_108px_40px]'
+    : 'grid-cols-[96px_88px_108px_minmax(0,1fr)_108px_40px]';
   const th =
-    'flex h-9 items-center border-b border-l border-border-subtle bg-surface-muted px-2.5 text-[11.5px] font-medium text-text-muted first:border-l-0';
-  const td =
-    'flex min-h-9 min-w-0 items-center border-b border-l border-border-subtle first:border-l-0';
+    'sticky top-0 z-10 flex h-9 items-center border-b border-l border-border-subtle bg-surface-muted px-3 text-[11.5px] font-medium text-text-muted first:border-l-0';
+  const tdBase = 'flex h-9 min-w-0 items-center border-l border-border-subtle first:border-l-0';
   const body =
     versions.length > 0 ? (
-      <div className={`grid ${cols}`} data-testid="normalizer-version-grid">
-        <div className={th}>{t('data.rawTables.editor.versionsColumnVersion')}</div>
-        <div className={th}>{t('data.rawTables.editor.versionsColumnStatus')}</div>
-        {sourceOf ? (
-          <div className={th}>{t('data.rawTables.editor.versionsColumnSource')}</div>
-        ) : null}
-        <div className={th}>{t('data.rawTables.editor.versionsColumnUpdatedAt')}</div>
-        <div className={th}>{t('data.rawTables.editor.versionsColumnDiff')}</div>
-        <div className={th} aria-label={t('data.rawTables.editor.versionsColumnActions')} />
-        <div className={th} />
-        {versions.map((version) => {
-          const isCurrent = version.id === currentVersionId;
-          const isPublished = version.status === 'published';
-          const diff = diffOf
-            ? diffOf(version, currentVersion)
-            : getNormalizerVersionDiff(
-                version as unknown as DataRawTableNormalizerArtifactVersion,
-                currentVersion as unknown as DataRawTableNormalizerArtifactVersion | undefined
-              );
-          return (
-            <div key={version.id} className="contents" data-testid="normalizer-version-row">
-              <div className={`${td} gap-1.5 px-2.5`}>
-                {onOpen ? (
-                  <button
-                    type="button"
-                    onClick={() => onOpen(version)}
-                    data-testid="version-open"
-                    className="text-[13px] font-semibold text-text-primary hover:text-accent hover:underline"
-                  >
-                    {t('data.rawTables.editor.versionNumber', { version: version.version })}
-                  </button>
-                ) : (
-                  <span className="text-[13px] font-semibold text-text-primary">
-                    {t('data.rawTables.editor.versionNumber', { version: version.version })}
-                  </span>
-                )}
-                {isCurrent ? (
-                  <Badge tone="accent">{t('data.rawTables.editor.currentVersion')}</Badge>
-                ) : null}
-              </div>
-              <div className={`${td} px-2.5`}>
-                <Badge
-                  tone={
-                    isPublished ? 'success' : version.status === 'archived' ? 'default' : 'warning'
-                  }
-                >
-                  {isPublished
-                    ? t('data.rawTables.editor.publishedVersion')
-                    : version.status === 'archived'
-                      ? t('data.rawTables.editor.versionStatusArchived')
-                      : t('data.rawTables.editor.versionStatusDraft')}
-                </Badge>
-              </div>
-              {sourceOf ? (
-                <div className={`${td} px-2.5`} data-testid="version-source">
-                  <Badge tone="default">{sourceOf(version)}</Badge>
-                </div>
-              ) : null}
-              <div
-                className={`${td} whitespace-nowrap px-2.5 text-xs tabular-nums text-text-muted`}
-                title={formatDateTime(version.updatedAt)}
-              >
-                {formatDateTime(version.updatedAt).replace(/^\d{4}-/, '')}
-              </div>
-              <div className={`${td} px-2.5 text-xs text-text-muted`}>
-                <span className="truncate">
-                  {diff
-                    ? `${t('data.rawTables.editor.versionDiffLine', {
-                        changed: diff.changed,
-                        added: diff.added,
-                        removed: diff.removed,
-                      })}${
-                        diff.ruleSame === undefined
-                          ? ''
-                          : ` · ${
-                              diff.ruleSame
-                                ? t('data.rawTables.editor.versionRuleSameText')
-                                : t('data.rawTables.editor.versionRuleChangedText')
-                            }`
+      <div className="max-h-[min(60vh,420px)] overflow-y-auto bg-surface">
+        <div className={`grid ${cols}`} data-testid="normalizer-version-grid">
+          <div className={th}>{t('data.rawTables.editor.versionsColumnVersion')}</div>
+          <div className={th}>{t('data.rawTables.editor.versionsColumnStatus')}</div>
+          {sourceOf ? (
+            <div className={th}>{t('data.rawTables.editor.versionsColumnSource')}</div>
+          ) : null}
+          <div className={th}>{t('data.rawTables.editor.versionsColumnUpdatedAt')}</div>
+          <div className={th}>{t('data.rawTables.editor.versionsColumnDiff')}</div>
+          <div className={`${th} col-span-2`}>{t('data.rawTables.editor.versionsColumnActions')}</div>
+          {versions.map((version, index) => {
+            const isCurrent = version.id === currentVersionId;
+            const isPublished = version.status === 'published';
+            const isLast = index === versions.length - 1;
+            const rowBorder = isLast ? 'border-b-0' : 'border-b';
+            const rowBg = isCurrent ? 'bg-accent-muted/30' : 'bg-surface';
+            const td = `${tdBase} ${rowBorder} ${rowBg}`;
+            const diff = diffOf
+              ? diffOf(version, currentVersion)
+              : getNormalizerVersionDiff(
+                  version as unknown as DataRawTableNormalizerArtifactVersion,
+                  currentVersion as unknown as DataRawTableNormalizerArtifactVersion | undefined
+                );
+            const diffText = diff
+              ? `${t('data.rawTables.editor.versionDiffLine', {
+                  changed: diff.changed,
+                  added: diff.added,
+                  removed: diff.removed,
+                })}${
+                  diff.ruleSame === undefined
+                    ? ''
+                    : ` · ${
+                        diff.ruleSame
+                          ? t('data.rawTables.editor.versionRuleSameText')
+                          : t('data.rawTables.editor.versionRuleChangedText')
                       }`
-                    : version.rulePrompt || '-'}
-                </span>
-              </div>
-              <div className={td}>
-                {isPublished ? (
-                  <span className="flex h-full w-full items-center justify-center text-xs text-text-muted">
-                    {t('data.rawTables.editor.publishedVersion')}
-                  </span>
-                ) : (
+                }`
+              : version.rulePrompt || '—';
+            return (
+              <div key={version.id} className="contents" data-testid="normalizer-version-row">
+                <div
+                  className={`${td} gap-1.5 px-3 ${
+                    isCurrent ? 'shadow-[inset_2px_0_0_var(--color-accent)]' : ''
+                  }`}
+                >
+                  {onOpen ? (
+                    <button
+                      type="button"
+                      onClick={() => onOpen(version)}
+                      data-testid="version-open"
+                      className={`font-mono text-[12.5px] font-semibold tabular-nums hover:text-accent hover:underline ${
+                        isCurrent ? 'text-accent' : 'text-text-primary'
+                      }`}
+                    >
+                      {t('data.rawTables.editor.versionNumber', { version: version.version })}
+                    </button>
+                  ) : (
+                    <span
+                      className={`font-mono text-[12.5px] font-semibold tabular-nums ${
+                        isCurrent ? 'text-accent' : 'text-text-primary'
+                      }`}
+                    >
+                      {t('data.rawTables.editor.versionNumber', { version: version.version })}
+                    </span>
+                  )}
+                  {isCurrent ? (
+                    <span className="rounded bg-accent-muted px-1.5 py-0.5 text-[10.5px] font-medium leading-none text-accent">
+                      {t('data.rawTables.editor.currentVersion')}
+                    </span>
+                  ) : null}
+                </div>
+                <div className={`${td} px-3`}>
+                  <Badge
+                    tone={
+                      isPublished ? 'success' : version.status === 'archived' ? 'default' : 'warning'
+                    }
+                  >
+                    {isPublished
+                      ? t('data.rawTables.editor.publishedVersion')
+                      : version.status === 'archived'
+                        ? t('data.rawTables.editor.versionStatusArchived')
+                        : t('data.rawTables.editor.versionStatusDraft')}
+                  </Badge>
+                </div>
+                {sourceOf ? (
+                  <div
+                    className={`${td} px-3 text-[12px] text-text-secondary`}
+                    data-testid="version-source"
+                  >
+                    <span className="truncate">{sourceOf(version)}</span>
+                  </div>
+                ) : null}
+                <div
+                  className={`${td} whitespace-nowrap px-3 font-mono text-[12px] tabular-nums text-text-muted`}
+                  title={formatDateTime(version.updatedAt)}
+                >
+                  {formatDateTime(version.updatedAt).replace(/^\d{4}-/, '')}
+                </div>
+                <div className={`${td} px-3 text-[12px] text-text-secondary`} title={diffText}>
+                  <span className="truncate">{diffText}</span>
+                </div>
+                <div className={td}>
+                  {isPublished ? (
+                    <span className="flex h-full w-full items-center justify-center whitespace-nowrap text-[12px] text-text-muted">
+                      {t('data.rawTables.editor.publishedVersion')}
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={publishingVersionId === version.id}
+                      onClick={() => onPublish(version)}
+                      data-testid="normalizer-version-publish"
+                      className="ui-accent-cell h-full w-full whitespace-nowrap !px-2"
+                    >
+                      {publishingVersionId === version.id ? (
+                        <RefreshCw className="h-3.5 w-3.5 shrink-0 animate-spin" />
+                      ) : (
+                        <Upload className="h-3.5 w-3.5 shrink-0" />
+                      )}
+                      {t('data.rawTables.editor.publishVersionAction')}
+                    </button>
+                  )}
+                </div>
+                <div className={td}>
                   <button
                     type="button"
-                    disabled={publishingVersionId === version.id}
-                    onClick={() => onPublish(version)}
-                    data-testid="normalizer-version-publish"
-                    className="ui-accent-cell h-full w-full"
+                    disabled={isPublished || deletingVersionId === version.id}
+                    onClick={() => onDelete(version)}
+                    aria-label={t('data.rawTables.editor.deleteVersionAction')}
+                    title={
+                      isPublished
+                        ? t('data.rawTables.editor.deletePublishedVersionBlocked')
+                        : t('data.rawTables.editor.deleteVersionAction')
+                    }
+                    className="inline-flex h-full w-full items-center justify-center text-text-muted transition-colors hover:bg-error/10 hover:text-error disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-text-muted"
                   >
-                    {publishingVersionId === version.id ? (
+                    {deletingVersionId === version.id ? (
                       <RefreshCw className="h-3.5 w-3.5 animate-spin" />
                     ) : (
-                      <Upload className="h-3.5 w-3.5" />
+                      <Trash2 className="h-3.5 w-3.5" />
                     )}
-                    {t('data.rawTables.editor.publishVersionAction')}
                   </button>
-                )}
+                </div>
               </div>
-              <div className={td}>
-                <button
-                  type="button"
-                  disabled={isPublished || deletingVersionId === version.id}
-                  onClick={() => onDelete(version)}
-                  aria-label={t('data.rawTables.editor.deleteVersionAction')}
-                  title={
-                    isPublished
-                      ? t('data.rawTables.editor.deletePublishedVersionBlocked')
-                      : t('data.rawTables.editor.deleteVersionAction')
-                  }
-                  className="inline-flex h-full w-full items-center justify-center text-text-muted transition-colors hover:bg-error/10 hover:text-error disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-text-muted"
-                >
-                  {deletingVersionId === version.id ? (
-                    <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Trash2 className="h-3.5 w-3.5" />
-                  )}
-                </button>
-              </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
     ) : (
       <div className="flex flex-col items-center justify-center gap-2 px-3 py-10 text-center">

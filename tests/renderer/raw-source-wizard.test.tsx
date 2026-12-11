@@ -56,8 +56,8 @@ const table = (id: string, patch: Record<string, unknown> = {}) => ({
 function props(overrides: Record<string, unknown> = {}) {
   return {
     onBack: vi.fn(),
-    onOpenData: vi.fn(),
     onOpenCloud: vi.fn(),
+    onCreated: vi.fn(),
     ...overrides,
   };
 }
@@ -75,13 +75,14 @@ beforeEach(() => {
 });
 
 describe('RawSourceWizard', () => {
-  it('creates one table per selected sheet and opens the data tab of the first', async () => {
+  it('creates one table per selected sheet and hands off directly via onCreated without a Done step', async () => {
     client.scanRawSource.mockResolvedValue(excelScan);
-    client.createRawSource.mockResolvedValue({
+    const createdResult = {
       source: source(),
       tables: [table('t1', { name: '销售 / 1月' }), table('t2', { name: '销售 / 2月' })],
       skipped: [],
-    });
+    };
+    client.createRawSource.mockResolvedValue(createdResult);
     const p = props();
     render(<RawSourceWizard {...p} />);
     await scanPath('/d/销售.xlsx');
@@ -96,8 +97,9 @@ describe('RawSourceWizard', () => {
     expect(client.createRawSource).toHaveBeenCalledWith(
       expect.objectContaining({ buildMode: 'excel_per_sheet', sheets: ['1月', '2月'] })
     );
-    fireEvent.click(await screen.findByTestId('raw-source-open-data'));
-    expect(p.onOpenData).toHaveBeenCalledWith('t1');
+    expect(p.onCreated).toHaveBeenCalledWith(createdResult);
+    expect(screen.queryByTestId('raw-source-done')).toBeNull();
+    expect(screen.queryByTestId('raw-source-open-data')).toBeNull();
   });
 
   it('config page follows the grouped layout: select-all, counts, merge reason, tabs', async () => {
