@@ -17,7 +17,8 @@ describe('选择云端表 dialog matches config design c20–c23', () => {
     expect(dialog).toContain('<div className="ui-group-title">');
     expect(dialog).not.toContain('ui-form-value py-2');
     expect(dialog).toContain('data-testid="cloud-source-dialog-actions"');
-    expect(dialog).toContain('ui-accent-cell my-auto h-8 rounded-full');
+    expect(dialog).toContain('rounded-full bg-primary px-4');
+    expect(dialog).toContain('justify-end gap-2');
     expect(dialog).not.toContain('border-l border-border-subtle');
     expect(dialog).not.toContain('variant="primary"');
   });

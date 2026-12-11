@@ -668,7 +668,7 @@ export function GeneratedPipelineReviewCard({
             </div>
           ) : workflowDslLoadFailed ? (
             <div
-              className="rounded-md border border-warning/25 bg-warning/10 px-2.5 py-2 text-[12px] leading-5 text-warning"
+              className="rounded-xl bg-warning/10 px-3 py-2 text-[12px] leading-5 text-warning"
               role="alert"
             >
               {tr('schedule.workflowDslLoadFailed')}

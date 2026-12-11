@@ -59,18 +59,18 @@ export function SidebarLoginDialog({
           </div>
         </section>
       </div>
-      <div className="grid h-11 grid-cols-2 border-t border-border-subtle text-[13px] font-medium">
+      <div className="flex items-center justify-end gap-2 px-5 pb-4 pt-2 text-[13px] font-medium">
         <button
           type="button"
           onClick={onHide}
-          className="border-r border-border-subtle text-text-secondary transition-colors hover:bg-surface-hover"
+          className="inline-flex h-9 items-center justify-center rounded-full border border-border-subtle bg-surface px-4 text-text-secondary transition-colors hover:bg-surface-hover"
         >
           {t('sidebar.loginHideDialog')}
         </button>
         <button
           type="button"
           onClick={onCancelLogin}
-          className="text-error transition-colors hover:bg-error/10"
+          className="inline-flex h-9 items-center justify-center rounded-full px-4 text-error transition-colors hover:bg-error/10"
         >
           {t('sidebar.cancelLogin')}
         </button>

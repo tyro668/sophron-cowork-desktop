@@ -202,12 +202,12 @@ export function ResultTableCreateDialog({
         <div className="min-h-0 flex-1 bg-surface" />
       </DialogBody>
 
-      <div className="grid h-11 flex-shrink-0 grid-cols-2 border-t border-border-subtle bg-surface">
+      <div className="flex flex-shrink-0 items-center justify-end gap-2 px-5 pb-4 pt-3">
         <button
           type="button"
           disabled={busy}
           onClick={() => onOpenChange(false)}
-          className="inline-flex h-full items-center justify-center border-r border-border-subtle text-[13px] font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex h-9 items-center justify-center rounded-full border border-border-subtle bg-surface px-4 text-[13px] font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
         >
           {t('common.cancel')}
         </button>
@@ -216,7 +216,7 @@ export function ResultTableCreateDialog({
           disabled={!canSubmit}
           onClick={submit}
           data-testid="result-table-create-confirm"
-          className="ui-accent-cell h-full !text-[13px]"
+          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-primary px-4 text-[13px] font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-muted"
         >
           {busy ? t('common.saving') : t('data.resultTables.create.confirm')}
         </button>

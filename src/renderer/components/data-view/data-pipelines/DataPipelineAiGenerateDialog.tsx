@@ -195,10 +195,10 @@ export function DataPipelineAiGenerateDialog({
         </button>
       </div>
 
-      <DialogBody className="flex min-h-0 flex-1 flex-col overflow-hidden bg-surface p-0">
-        <div className="ui-form-flush bg-surface">
-          <div className="ui-form-row h-[42px] !min-h-[42px] !grid-cols-[104px_minmax(0,1fr)]">
-            <span className="ui-form-label items-center !px-3.5 text-[12.5px]">
+      <DialogBody className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-surface px-5 pb-1 pt-1">
+        <div className="ui-form-flush space-y-3 rounded-2xl bg-surface-muted px-1 py-2.5">
+          <div className="ui-form-row min-h-[36px] !grid-cols-[88px_minmax(0,1fr)] !px-3">
+            <span className="ui-form-label items-center text-[12.5px]">
               {t('data.workflow.aiInputLabel')}
             </span>
             <div className="ui-form-value">
@@ -258,8 +258,8 @@ export function DataPipelineAiGenerateDialog({
           </div>
 
           {showOutputRow && (
-            <div className="ui-form-row h-[42px] !min-h-[42px] !grid-cols-[104px_minmax(0,1fr)]">
-              <span className="ui-form-label items-center !px-3.5 text-[12.5px]">
+            <div className="ui-form-row min-h-[36px] !grid-cols-[88px_minmax(0,1fr)] !px-3">
+              <span className="ui-form-label items-center text-[12.5px]">
                 {t('data.workflow.aiOutputLabel')}
               </span>
               <div className="ui-form-value">
@@ -275,8 +275,8 @@ export function DataPipelineAiGenerateDialog({
             </div>
           )}
 
-          <div className="ui-form-row h-[42px] !min-h-[42px] !grid-cols-[104px_minmax(0,1fr)]">
-            <span className="ui-form-label items-center !px-3.5 text-[12.5px]">
+          <div className="ui-form-row min-h-[36px] !grid-cols-[88px_minmax(0,1fr)] !px-3">
+            <span className="ui-form-label items-center text-[12.5px]">
               {t('data.workflow.aiModelLabel')}
             </span>
             <div className="ui-form-value">
@@ -295,8 +295,8 @@ export function DataPipelineAiGenerateDialog({
             </div>
           </div>
 
-          <div className="ui-form-row !grid-cols-[104px_minmax(0,1fr)]">
-            <span className="ui-form-label items-start !px-3.5 pt-3 text-[12.5px]">
+          <div className="ui-form-row !grid-cols-[88px_minmax(0,1fr)] !px-3">
+            <span className="ui-form-label items-start pt-3 text-[12.5px]">
               {t('data.workflow.aiRequirementLabel')}
               <span className="ml-0.5 text-error">*</span>
             </span>
@@ -341,8 +341,8 @@ export function DataPipelineAiGenerateDialog({
         {showInputNotice && (
           <div
             role={inputs.error ? 'alert' : undefined}
-            className={`flex items-start gap-2 border-t border-border-subtle px-4 py-2 text-[12px] leading-5 ${
-              inputs.error ? 'bg-error/10 text-error' : 'bg-surface-muted/60 text-text-muted'
+            className={`mt-3 flex items-start gap-2 rounded-xl px-3.5 py-2.5 text-[12px] leading-5 ${
+              inputs.error ? 'bg-error/10 text-error' : 'bg-surface-muted text-text-muted'
             }`}
           >
             {inputs.error && <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />}
@@ -351,13 +351,13 @@ export function DataPipelineAiGenerateDialog({
         )}
 
         {anchorNode ? (
-          <div className="flex items-start gap-2 border-t border-border-subtle bg-accent-muted/45 px-4 py-2 text-[12px] leading-5 text-text-secondary">
+          <div className="mt-3 flex items-start gap-2 rounded-xl bg-accent-muted/45 px-3.5 py-2.5 text-[12px] leading-5 text-text-secondary">
             <GitBranch className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
             <span>{t('data.workflow.aiAnchorHint', { name: anchorNode.label })}</span>
           </div>
         ) : (
           (hasExistingNodes || isCanvasDirty) && (
-            <div className="flex items-start gap-2 border-t border-border-subtle bg-warning/10 px-4 py-2 text-[12px] leading-5 text-warning">
+            <div className="mt-3 flex items-start gap-2 rounded-xl bg-warning/10 px-3.5 py-2.5 text-[12px] leading-5 text-warning">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>{t('data.workflow.aiReplaceWarning')}</span>
             </div>
@@ -367,7 +367,7 @@ export function DataPipelineAiGenerateDialog({
         {error && (
           <div
             role="alert"
-            className="flex items-start gap-2 border-t border-border-subtle bg-error/10 px-4 py-2 text-[12px] leading-5 text-error"
+            className="mt-3 flex items-start gap-2 rounded-xl bg-error/10 px-3.5 py-2.5 text-[12px] leading-5 text-error"
           >
             <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>{error}</span>
@@ -375,12 +375,12 @@ export function DataPipelineAiGenerateDialog({
         )}
       </DialogBody>
 
-      <div className="grid h-11 flex-shrink-0 grid-cols-2 border-t border-border-subtle bg-surface">
+      <div className="flex flex-shrink-0 items-center justify-end gap-2 px-5 pb-4 pt-3">
         <button
           type="button"
           disabled={busy}
           onClick={() => onOpenChange(false)}
-          className="inline-flex h-full items-center justify-center border-r border-border-subtle text-[13px] font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex h-9 items-center justify-center rounded-full border border-border-subtle bg-surface px-4 text-[13px] font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
         >
           {t('common.cancel')}
         </button>
@@ -389,7 +389,7 @@ export function DataPipelineAiGenerateDialog({
           disabled={!canSend}
           onClick={() => void send()}
           data-testid="data-pipeline-ai-submit"
-          className="ui-accent-cell h-full gap-1.5 !text-[13px]"
+          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-primary px-4 !text-[13px] font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-muted"
         >
           {busy ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />

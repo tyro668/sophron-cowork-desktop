@@ -9,6 +9,7 @@ import {
 } from '../../../../shared/personal-analysis';
 import { CircleAlert, LogIn, RotateCcw, Settings } from 'lucide-react';
 import { FormRow, FlushSelect, RequiredLabel } from './editor-controls';
+import { useAutomationErrorNotice } from './automation-error-notices';
 
 /** Whether a cloud (personal analysis) connection is available. */
 export function useCloudConnected(): boolean {
@@ -117,6 +118,10 @@ export function CloudResourceSelector({
   const [hasMore, setHasMore] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const connected = useCloudConnected();
+  const errorInHeader = useAutomationErrorNotice(error, () => {
+    setError('');
+    setReloadKey((key) => key + 1);
+  });
   const clearTarget = { [targetKey]: undefined, [nameKey]: undefined, version: undefined };
   useEffect(() => {
     let active = true;
@@ -281,14 +286,14 @@ export function CloudResourceSelector({
           />
         </FormRow>
       )}
-      {error && (
+      {error && !errorInHeader && (
         <FormRow label="">
           <div
             className="flex min-h-[35px] flex-1 items-stretch"
             role="alert"
             data-testid="cloud-error-row"
           >
-            <span className="flex min-w-0 flex-1 items-center gap-1.5 bg-error/10 px-[10px] text-[12.5px] font-medium text-error">
+            <span className="my-1 flex min-w-0 flex-1 items-center gap-1.5 rounded-full bg-error/10 px-3 text-[12.5px] font-medium text-error">
               <CircleAlert className="h-3.5 w-3.5 flex-shrink-0" />
               <span className="truncate" title={error}>
                 {error}
