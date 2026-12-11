@@ -77,7 +77,7 @@ export function PairingRequestsSection({
                   <span className="text-[13px] font-medium text-text-primary">
                     {request.userName || t('remote.unknownUser')}
                   </span>
-                  <span className="rounded bg-accent-muted px-1.5 py-0.5 text-[10.5px] font-medium capitalize text-accent">
+                  <span className="rounded-full bg-accent-muted px-1.5 py-0.5 text-[10.5px] font-medium capitalize text-accent">
                     {t(`remote.channelName.${request.channelType}`, {
                       defaultValue: request.channelType,
                     })}

@@ -158,7 +158,7 @@ export function AnalysisSpaceContentList({
   return (
     <section className="flex min-w-0 flex-1 flex-col bg-surface">
       <div
-        className="flex h-12 flex-shrink-0 items-stretch justify-between border-b border-border-subtle"
+        className="flex h-12 flex-shrink-0 items-stretch justify-between pr-2"
         data-testid="analysis-space-content-header"
       >
         <div className="flex min-w-0 items-center gap-3 px-3">
@@ -540,7 +540,7 @@ export function AnalysisSpaceContentList({
               </DataListTable>
             )}
           </div>
-          <div className="flex h-12 flex-shrink-0 items-stretch border-t border-border-subtle bg-surface">
+          <div className="flex h-12 flex-shrink-0 items-center gap-1 bg-surface px-3">
             {(selectedProject ? (['tables', 'files'] as const) : (['tables'] as const)).map(
               (tab) => (
                 <button
@@ -549,13 +549,12 @@ export function AnalysisSpaceContentList({
                   onClick={() => onListTabChange(tab)}
                   title={t(tab === 'tables' ? 'analysisSpace.tablesTab' : 'analysisSpace.filesTab')}
                   data-fixed-tab
-                  className={`relative flex h-full items-center border-r border-border-subtle text-xs font-medium transition-colors ${fixedTabWidthClass} ${
+                  className={`relative flex h-8 items-center rounded-full text-xs font-medium transition-colors ${fixedTabWidthClass} ${
                     listTab === tab
                       ? 'bg-accent-muted text-accent'
                       : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
                   }`}
                 >
-                  {listTab === tab && <span className="absolute inset-x-0 top-0 h-0.5 bg-accent" />}
                   <span className="truncate">
                     {t(tab === 'tables' ? 'analysisSpace.tablesTab' : 'analysisSpace.filesTab')}
                   </span>

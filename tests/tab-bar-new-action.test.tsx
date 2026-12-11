@@ -49,7 +49,8 @@ describe('tab bar 新建 action', () => {
   });
 
   it('is a restrained accent cell with a left divider, used by all list pages', () => {
-    expect(tabBarNewCellClass).toContain('border-l');
+    expect(tabBarNewCellClass).toContain('rounded-full');
+    expect(tabBarNewCellClass).not.toContain('border-l');
     expect(tabBarNewCellClass).toContain('text-accent');
     expect(tabBarNewCellClass).not.toContain('jade-primary-button');
     for (const f of [
@@ -66,6 +67,8 @@ describe('tab bar 新建 action', () => {
       'utf8'
     );
     expect(rawTables).toContain('data-testid="raw-table-add-split"');
-    expect(rawTables).toContain("cn(tabBarNewCellClass, 'border-l-0')");
+    expect(rawTables).toContain(
+      "cn(tabBarNewCellClass, '!my-0 !mr-0 !h-full rounded-r-none pr-2.5')"
+    );
   });
 });

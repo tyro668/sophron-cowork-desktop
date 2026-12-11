@@ -34,12 +34,11 @@ export function hasSameColumns(a: string[], b: string[]): boolean {
 }
 
 export const panelClass = 'flex min-h-0 flex-1 flex-col overflow-auto bg-surface';
-export const footerClass =
-  'flex h-[3.25rem] flex-shrink-0 items-center gap-3 border-t border-border-subtle bg-surface px-4';
+export const footerClass = 'flex h-[3.25rem] flex-shrink-0 items-center gap-3 bg-surface px-4';
 export const primaryButton =
-  'inline-flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-[13px] font-medium text-accent-foreground hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex h-8 items-center gap-1.5 rounded-full bg-primary px-3 text-[13px] font-medium text-primary-foreground hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50';
 export const secondaryButton =
-  'inline-flex h-8 items-center gap-1.5 rounded-md border border-border-subtle bg-surface px-3 text-[13px] text-text-primary hover:bg-surface-hover disabled:opacity-50';
+  'inline-flex h-8 items-center gap-1.5 rounded-full border border-border-subtle bg-surface px-3 text-[13px] text-text-primary hover:bg-surface-hover disabled:opacity-50';
 
 const SOURCE_CARD_ICON_TONES = {
   success: 'bg-success/10 text-success',
@@ -69,7 +68,7 @@ export function SourceCard(props: {
         >
           {props.icon}
         </span>
-        <span className="flex h-6 w-6 items-center justify-center rounded-md text-text-muted transition-colors group-hover:bg-accent-muted group-hover:text-accent">
+        <span className="flex h-6 w-6 items-center justify-center rounded-full text-text-muted transition-colors group-hover:bg-accent-muted group-hover:text-accent">
           <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
         </span>
       </div>
@@ -90,7 +89,7 @@ const cellBaseClass =
   'h-full min-h-[35px] border-0 bg-transparent px-2.5 text-[12.5px] text-text-primary outline-none focus:shadow-[inset_0_0_0_1.5px_var(--color-accent)] disabled:text-text-muted';
 export const cellInputClass = `${cellBaseClass} w-full`;
 export const titleCellClass =
-  'inline-flex h-full items-center justify-center gap-1.5 whitespace-nowrap border-l border-border-subtle px-4 text-xs font-medium transition-colors hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50';
+  'my-auto mr-1 inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-medium transition-colors hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50';
 
 export function ConfigTitleBar(props: {
   tr: Tr;
@@ -288,7 +287,7 @@ export function InfoTip({ label }: { label: string }) {
             <div
               role="tooltip"
               style={{ top: pos.top, left: pos.left }}
-              className="pointer-events-none fixed z-[10010] max-w-[268px] -translate-y-1/2 border border-border bg-surface px-2.5 py-1.5 text-[12px] font-normal leading-5 text-text-secondary shadow-elevated"
+              className="pointer-events-none fixed z-[10010] max-w-[268px] -translate-y-1/2 rounded-xl bg-tooltip px-3 py-1.5 text-[12px] font-normal leading-5 text-tooltip-foreground shadow-elevated"
             >
               {label}
             </div>,
@@ -340,7 +339,7 @@ export function OptionLabelWithTip({
             <div
               role="tooltip"
               style={{ top: pos.top, left: pos.left }}
-              className="pointer-events-none fixed z-[10010] max-w-[268px] -translate-y-1/2 border border-border bg-surface px-2.5 py-1.5 text-[12px] font-normal leading-5 text-text-secondary shadow-elevated"
+              className="pointer-events-none fixed z-[10010] max-w-[268px] -translate-y-1/2 rounded-xl bg-tooltip px-3 py-1.5 text-[12px] font-normal leading-5 text-tooltip-foreground shadow-elevated"
             >
               {tip}
             </div>,
@@ -361,7 +360,7 @@ export function SourceSummary({
   onChange?: () => void;
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-border-subtle px-4 py-3">
+    <div className="flex items-center gap-3 rounded-xl border border-border-subtle px-4 py-3">
       {scan.kind === 'folder' ? (
         <Folder className="h-4 w-4 text-accent" />
       ) : (
@@ -403,7 +402,7 @@ export function NameField({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         data-testid={testId}
-        className="h-8 flex-1 rounded-md border border-border-subtle bg-surface px-2.5 text-[13px] text-text-primary"
+        className="h-8 flex-1 rounded-full border border-border-subtle bg-surface px-2.5 text-[13px] text-text-primary"
       />
     </label>
   );

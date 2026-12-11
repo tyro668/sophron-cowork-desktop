@@ -104,7 +104,7 @@ export const DataObjectCards = memo(function DataObjectCards({
             data-deleted={isDeleted || undefined}
             className="flex h-12 items-center gap-3 rounded-xl border border-border-muted bg-surface px-3 shadow-soft"
           >
-            <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg bg-accent-muted text-accent">
+            <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-xl bg-accent-muted text-accent">
               <Icon className="h-3.5 w-3.5" />
             </span>
             <span className="min-w-0 flex-1">
@@ -124,7 +124,7 @@ export const DataObjectCards = memo(function DataObjectCards({
               type="button"
               disabled={isDeleted}
               onClick={() => navigateToDataElement({ kind: object.kind, id: object.id })}
-              className="inline-flex h-7 flex-shrink-0 items-center gap-1 rounded-lg border border-border-muted px-2.5 text-xs text-text-secondary hover:border-accent/40 hover:text-text-primary disabled:pointer-events-none disabled:opacity-40"
+              className="inline-flex h-7 flex-shrink-0 items-center gap-1 rounded-xl border border-border-muted px-2.5 text-xs text-text-secondary hover:border-accent/40 hover:text-text-primary disabled:pointer-events-none disabled:opacity-40"
             >
               {t('messageCard.openDataObject')}
               <ArrowUpRight className="h-3 w-3" />

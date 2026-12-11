@@ -10,6 +10,7 @@ import {
 } from '../../../shared/secrets';
 import type { ScriptSecretInfo } from '../../../shared/automation/script-package';
 import { Dialog } from '../ui/dialog';
+import { pillPrimaryClass, pillSecondaryClass } from '../ui/pill-styles';
 
 const NAME_PATTERN = /^[A-Z][A-Z0-9_]{1,63}$/;
 
@@ -84,7 +85,7 @@ export function SecretsEditor({
           <span
             key={item.name}
             data-testid="secret-chip"
-            className="inline-flex h-6 items-center gap-1 rounded border border-border-subtle bg-surface px-2 font-mono text-[11.5px] text-text-primary"
+            className="inline-flex h-6 items-center gap-1 rounded-full border border-border-subtle bg-surface px-2 font-mono text-[11.5px] text-text-primary"
           >
             <KeyRound className="h-3 w-3 text-text-muted" />
             {item.name}
@@ -106,7 +107,7 @@ export function SecretsEditor({
               onChange={(event) => setName(event.target.value.toUpperCase())}
               placeholder={t('secrets.name')}
               aria-label={t('secrets.name')}
-              className="h-6 w-[120px] rounded border border-border-subtle bg-surface px-1.5 font-mono text-[11.5px] outline-none"
+              className="h-6 w-[120px] rounded-full border border-border-subtle bg-surface px-2.5 font-mono text-[11.5px] outline-none"
             />
             <input
               type="password"
@@ -115,12 +116,12 @@ export function SecretsEditor({
               onChange={(event) => setValue(event.target.value)}
               placeholder={t('secrets.value')}
               aria-label={t('secrets.value')}
-              className="h-6 w-[180px] rounded border border-border-subtle bg-surface px-1.5 text-[11.5px] outline-none"
+              className="h-6 w-[180px] rounded-full border border-border-subtle bg-surface px-2.5 text-[11.5px] outline-none"
             />
             <button
               type="button"
               onClick={() => void save()}
-              className="inline-flex h-6 items-center rounded border border-accent/25 px-2 text-[11.5px] font-medium text-accent hover:bg-accent-muted"
+              className="inline-flex h-6 items-center rounded-full border border-accent/25 px-2 text-[11.5px] font-medium text-accent hover:bg-accent-muted"
             >
               {t('secrets.save')}
             </button>
@@ -141,7 +142,7 @@ export function SecretsEditor({
             type="button"
             disabled={disabled}
             onClick={() => setAdding(true)}
-            className="inline-flex h-6 items-center gap-1 rounded border border-accent/25 bg-surface px-2 text-[11.5px] font-medium text-accent transition-colors hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-6 items-center gap-1 rounded-full border border-accent/25 bg-surface px-2 text-[11.5px] font-medium text-accent transition-colors hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Plus className="h-3 w-3" />
             {t('secrets.add')}
@@ -207,9 +208,12 @@ export function useSecretReview(): {
           {t('secrets.reviewTitle')}
         </div>
         <p className="text-[12.5px] leading-5 text-text-secondary">{t('secrets.reviewDesc')}</p>
-        <div className="flex flex-col divide-y divide-border-subtle rounded border border-border-subtle">
+        <div className="flex flex-col gap-1 rounded-2xl bg-surface-muted p-1.5">
           {rows.map((row, index) => (
-            <label key={row.value} className="flex items-center gap-2 px-2.5 py-2">
+            <label
+              key={row.value}
+              className="flex items-center gap-2 rounded-xl bg-surface px-3 py-2"
+            >
               <input
                 type="checkbox"
                 checked={row.keep}
@@ -235,7 +239,7 @@ export function useSecretReview(): {
                     )
                   )
                 }
-                className="h-7 w-[150px] rounded border border-border-subtle bg-surface px-1.5 font-mono text-[12px] outline-none disabled:opacity-50"
+                className="h-7 w-[150px] rounded-full border border-border-subtle bg-surface px-2.5 font-mono text-[12px] outline-none disabled:opacity-50"
               />
             </label>
           ))}
@@ -244,11 +248,7 @@ export function useSecretReview(): {
           <span className="text-[11.5px] text-error">{t('secrets.nameInvalid')}</span>
         ) : null}
         <div className="flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={() => close(null)}
-            className="h-8 rounded border border-border-subtle px-3 text-[12.5px] text-text-secondary hover:bg-surface-hover"
-          >
+          <button type="button" onClick={() => close(null)} className={pillSecondaryClass}>
             {t('common.cancel')}
           </button>
           <button
@@ -265,7 +265,7 @@ export function useSecretReview(): {
                 secretsReviewed: true,
               });
             }}
-            className="h-8 rounded bg-accent px-3 text-[12.5px] font-medium text-accent-foreground hover:opacity-90 disabled:opacity-50"
+            className={pillPrimaryClass}
           >
             {rows.some((row) => row.keep) ? t('secrets.reviewConfirm') : t('secrets.reviewKeep')}
           </button>

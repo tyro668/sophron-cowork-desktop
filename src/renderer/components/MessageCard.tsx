@@ -271,7 +271,7 @@ export const MessageCard = memo(function MessageCard({
                 onClick={handleCopy}
                 title={copied ? t('messageCard.copied') : t('messageCard.copy')}
                 aria-label={copied ? t('messageCard.copied') : t('messageCard.copy')}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors hover:bg-surface-hover hover:text-text-primary"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full transition-colors hover:bg-surface-hover hover:text-text-primary"
               >
                 {copied ? (
                   <Check className="h-3.5 w-3.5 text-success" />
@@ -284,7 +284,7 @@ export const MessageCard = memo(function MessageCard({
                 onClick={onRegenerate}
                 title={t('messageCard.regenerate')}
                 aria-label={t('messageCard.regenerate')}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors hover:bg-surface-hover hover:text-text-primary"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full transition-colors hover:bg-surface-hover hover:text-text-primary"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
               </button>
@@ -293,7 +293,7 @@ export const MessageCard = memo(function MessageCard({
                   type="button"
                   data-testid="chat-script-entry"
                   onClick={onConvertToScript}
-                  className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs text-accent transition-colors hover:bg-accent-muted"
+                  className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-xs text-accent transition-colors hover:bg-accent-muted"
                 >
                   <Wand2 className="h-3.5 w-3.5" />
                   {chatScript.entry === 'reconvert'
@@ -329,7 +329,7 @@ function MessageActionButton({
       onClick={onClick}
       title={title}
       aria-label={title}
-      className="flex h-6 w-6 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
+      className="flex h-6 w-6 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
     >
       {children}
     </button>

@@ -67,6 +67,6 @@ export const configFlushBodyClass = 'ui-config-flush min-h-0 flex-1 overflow-aut
 /** Width of the trailing icon cell (toolbar ⋯ and the tab-bar split-button arrow). */
 export const toolbarEndControlWidthClass = 'w-9';
 
-/** Compact flush "+ 新建…" cell at the right end of the tab bar: accent text, hover tint. */
+/** Compact "+ 新建…" pill at the right end of the tab bar: accent text, rounded hover tint. */
 export const tabBarNewCellClass =
-  'inline-flex h-full flex-shrink-0 items-center justify-center gap-1.5 border-l border-border-subtle px-4 text-xs font-medium text-accent transition-colors hover:bg-accent-muted/60 disabled:cursor-not-allowed disabled:opacity-50';
+  'my-auto mr-2 inline-flex h-8 flex-shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-medium text-accent transition-colors hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50';

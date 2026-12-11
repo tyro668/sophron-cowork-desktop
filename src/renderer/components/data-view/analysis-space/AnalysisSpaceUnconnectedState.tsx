@@ -43,7 +43,7 @@ export function AnalysisSpaceUnconnectedState({
   return (
     <div className="grid min-h-0 flex-1 place-items-center overflow-y-auto px-6 py-5">
       <div className="flex w-full max-w-[340px] flex-col items-center text-center">
-        <div className="flex h-11 w-11 items-center justify-center border border-border-subtle bg-accent-muted text-accent-text">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-muted text-accent-text">
           <Cloud className="h-5 w-5" />
         </div>
 
@@ -59,7 +59,7 @@ export function AnalysisSpaceUnconnectedState({
             type="button"
             onClick={onLogin}
             disabled={loginBusy}
-            className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 text-[13px] font-medium text-accent-foreground transition-colors hover:bg-accent-hover disabled:cursor-wait disabled:opacity-70"
+            className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-full bg-primary px-4 text-[13px] font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-wait disabled:opacity-70"
           >
             {loginBusy ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -71,7 +71,7 @@ export function AnalysisSpaceUnconnectedState({
           <button
             type="button"
             onClick={onOpenSettings}
-            className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-border-subtle bg-surface px-4 text-[13px] font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
+            className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-full border border-border-subtle bg-surface px-4 text-[13px] font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
           >
             <KeyRound className="h-4 w-4" />
             {t('analysisSpace.configureApiKey')}

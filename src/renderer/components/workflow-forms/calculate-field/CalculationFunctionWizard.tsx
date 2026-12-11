@@ -41,6 +41,7 @@ import { GlassFormTextInput } from '../shared/GlassFormTextInput';
 import { GlassOptionSingleSelect } from '../shared/GlassOptionSingleSelect';
 import { GlassRowList } from '../shared/GlassRowList';
 import { insertRowAfter, removeRowAt } from '../shared/rowListOperations';
+import { pillPrimaryClass, pillSecondaryClass } from '../../ui/pill-styles';
 
 interface CalculationFunctionWizardProps {
   fieldCompletions: string[];
@@ -390,7 +391,7 @@ export function CalculationFunctionWizard({
               inputMode={definition.extraParameter.kind === 'text' ? undefined : 'numeric'}
               value={effectiveExtraParameter}
               onChange={setExtraParameter}
-              className="h-8 w-full rounded-md px-2 text-[12px]"
+              className="h-8 w-full rounded-full px-3 text-[12px]"
             />
           </FieldError>
         </FormRow>
@@ -449,7 +450,7 @@ export function CalculationFunctionWizard({
                     [parameter.key]: nextValue,
                   }))
                 }
-                className="h-8 w-full rounded-md px-2 text-[12px]"
+                className="h-8 w-full rounded-full px-3 text-[12px]"
               />
             )}
           </FieldError>
@@ -630,9 +631,8 @@ export function CalculationFunctionWizard({
   const fnCount = windowCompare ? WINDOW_COMPARE_FUNCTIONS.length : definitions.length;
 
   const listRow =
-    'flex h-9 w-full shrink-0 items-center justify-between gap-2 px-3 text-left text-[12.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/30';
-  const activeRow =
-    'border-l-2 border-l-accent bg-accent-muted/80 pl-[10px] font-medium text-accent';
+    'mx-1.5 flex h-9 w-[calc(100%-0.75rem)] shrink-0 items-center justify-between gap-2 rounded-lg px-3 text-left text-[12.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/30';
+  const activeRow = 'bg-accent-muted font-medium text-accent';
   const paneHeader =
     'flex h-8 shrink-0 items-center justify-between bg-surface-muted px-3 text-[11.5px] font-medium text-text-secondary';
 
@@ -785,7 +785,7 @@ export function CalculationFunctionWizard({
           </div>
 
           <div
-            className="flex shrink-0 flex-col border-t border-border-subtle bg-surface-muted/45"
+            className="mx-3 mb-1 flex shrink-0 flex-col overflow-hidden rounded-[14px] bg-surface-muted"
             data-testid="calc-wizard-generated-preview"
           >
             <div className="flex h-7 items-center justify-between px-3.5">
@@ -802,7 +802,7 @@ export function CalculationFunctionWizard({
                 </span>
               )}
             </div>
-            <div className="min-h-[54px] max-h-[88px] overflow-y-auto bg-surface px-3.5 py-2.5">
+            <div className="mx-1.5 mb-1.5 min-h-[54px] max-h-[88px] overflow-y-auto rounded-xl bg-surface px-3 py-2.5">
               {preview.expression ? (
                 <FormulaSyntaxText text={preview.expression} wrap />
               ) : (
@@ -816,20 +816,20 @@ export function CalculationFunctionWizard({
       </div>
 
       {footerOverride ?? (
-        <div className="flex h-11 shrink-0 items-stretch justify-between border-t border-border-subtle bg-surface">
+        <div className="flex shrink-0 items-center justify-between gap-3 bg-surface px-4 py-3">
           <div
             key="wiz-hint"
-            className="flex min-w-0 flex-1 items-center px-3.5 text-[12px] text-text-muted"
+            className="flex min-w-0 flex-1 items-center text-[12px] text-text-muted"
           >
             <span className="truncate">{tr('calcFieldWizardFooterHint')}</span>
           </div>
-          <div className="flex shrink-0 items-stretch">
+          <div className="flex shrink-0 items-center gap-2">
             <button
               key="wiz-insert"
               type="button"
               disabled={!preview.expression}
               onClick={() => onInsertAtCursor(preview.expression)}
-              className="inline-flex h-full w-[124px] shrink-0 items-center justify-center border-l border-border-subtle bg-surface text-[13px] font-medium text-text-primary transition-colors hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
+              className={pillSecondaryClass}
             >
               {tr('calcFieldInsertAtCursor')}
             </button>
@@ -838,7 +838,7 @@ export function CalculationFunctionWizard({
               type="button"
               disabled={!preview.expression}
               onClick={() => onReplace(preview.expression)}
-              className="inline-flex h-full w-[132px] shrink-0 items-center justify-center border-l border-border-subtle bg-accent text-[13px] font-medium text-accent-foreground transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+              className={pillPrimaryClass}
             >
               {tr('calcFieldReplaceFormula')}
             </button>
@@ -922,7 +922,7 @@ function FieldError({ error, children }: { error?: string; children: React.React
                   left: tooltipStyle.left,
                   width: FIELD_ERROR_TOOLTIP_WIDTH,
                 }}
-                className="fixed z-[10000] whitespace-pre-line rounded-lg border border-border-subtle bg-surface px-2.5 py-1.5 text-[12px] leading-5 text-error shadow-elevated"
+                className="fixed z-[10000] whitespace-pre-line rounded-xl bg-tooltip px-3 py-1.5 text-[12px] leading-5 text-tooltip-foreground shadow-elevated"
               >
                 {error}
               </div>,
@@ -1053,7 +1053,7 @@ function BoundEditor(props: BoundEditorProps) {
             inputMode="numeric"
             value={props.offset}
             onChange={props.setOffset}
-            className="h-8 w-16 rounded-md px-1 text-center text-[12px]"
+            className="h-8 w-16 rounded-full px-1 text-center text-[12px]"
           />
         )}
         {needsOffset && props.usesTemporalRangeUnit && (

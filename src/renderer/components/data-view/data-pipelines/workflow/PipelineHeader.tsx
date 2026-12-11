@@ -70,15 +70,17 @@ export function PipelineHeader({
   return (
     <div className="flex h-12 flex-shrink-0 items-center justify-between border-b border-border-subtle bg-surface">
       <div className="flex h-full min-w-0 flex-1 items-stretch">
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex w-[232px] flex-shrink-0 items-center gap-1.5 border-r border-border-subtle px-4 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
-          data-testid="pipeline-back-cell"
-        >
-          <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
-          <span className="truncate">{t('data.editor.back')}</span>
-        </button>
+        <div className="flex w-[232px] flex-shrink-0 items-center px-2.5">
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex h-8 min-w-0 max-w-full items-center gap-1.5 rounded-full px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
+            data-testid="pipeline-back-cell"
+          >
+            <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{t('data.editor.back')}</span>
+          </button>
+        </div>
         <div className="flex min-w-0 flex-1 items-center gap-1.5 px-3">
           {isEditingPipelineTitle ? (
             <input

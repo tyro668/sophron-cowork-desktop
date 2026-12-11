@@ -59,10 +59,8 @@ export function SkillTableRow({
           onSelect();
         }
       }}
-      className={`grid h-9 w-full cursor-pointer grid-cols-[minmax(0,1fr)_76px_86px_132px] items-center gap-2 border-b border-border-subtle px-3 text-left transition-colors ${
-        selected
-          ? 'bg-accent-muted shadow-[inset_2px_0_0_var(--color-accent)]'
-          : 'hover:bg-surface-hover/35'
+      className={`grid h-9 w-full cursor-pointer grid-cols-[minmax(0,1fr)_76px_86px_132px] items-center gap-2 rounded-lg px-3 text-left transition-colors ${
+        selected ? 'bg-accent-muted' : 'hover:bg-surface-hover/35'
       }`}
     >
       <span className="flex min-w-0 items-center gap-2.5">

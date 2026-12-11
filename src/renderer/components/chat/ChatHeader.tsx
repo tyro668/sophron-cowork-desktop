@@ -162,7 +162,7 @@ export function ChatHeader({ title, isElectron }: ChatHeaderProps) {
               role="tooltip"
               data-testid="chat-context-panel-tooltip"
               style={{ top: contextTooltip.top, right: contextTooltip.right }}
-              className="pointer-events-none fixed z-[10010] whitespace-nowrap rounded-md border border-border-muted bg-surface px-2.5 py-1 text-[12px] font-medium leading-4 text-text-primary shadow-elevated"
+              className="pointer-events-none fixed z-[10010] whitespace-nowrap rounded-full bg-tooltip px-3 py-1 text-[12px] font-medium leading-4 text-tooltip-foreground shadow-elevated"
             >
               {contextToggleLabel}
             </div>,

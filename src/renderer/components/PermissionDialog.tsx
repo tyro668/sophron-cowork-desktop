@@ -165,9 +165,9 @@ export function PermissionDialog({ permission }: PermissionDialogProps) {
       className="max-h-[calc(100vh-40px)] max-w-[560px] animate-slide-up gap-0 overflow-hidden rounded-[20px] border-border-muted p-0"
     >
       {/* Header */}
-      <div className="flex flex-shrink-0 items-start gap-3 border-b border-border-subtle px-5 py-4">
+      <div className="flex flex-shrink-0 items-start gap-3 px-5 pb-2 pt-5">
         <span
-          className={`mt-0.5 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg border ${riskTileClass}`}
+          className={`mt-0.5 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border ${riskTileClass}`}
         >
           <RiskIcon className="h-4 w-4" strokeWidth={1.9} />
         </span>
@@ -195,9 +195,9 @@ export function PermissionDialog({ permission }: PermissionDialogProps) {
 
       {/* Inspection body */}
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4">
-        <div className="overflow-hidden rounded-lg border border-border-subtle bg-[var(--code-preview-background)]">
+        <div className="overflow-hidden rounded-2xl bg-[var(--code-preview-background)] ring-1 ring-border-subtle">
           {/* Preview toolbar */}
-          <div className="flex h-9 items-center justify-between gap-2 border-b border-border-subtle bg-[var(--code-preview-gutter-background)] px-3">
+          <div className="flex h-9 items-center justify-between gap-2 bg-[var(--code-preview-gutter-background)] px-3.5">
             <div className="flex min-w-0 items-center gap-2">
               <span className="flex-shrink-0 text-accent-text">
                 {getToolIcon(permission.toolName)}
@@ -236,7 +236,7 @@ export function PermissionDialog({ permission }: PermissionDialogProps) {
                 <button
                   type="button"
                   onClick={() => setIsPreviewExpanded((expanded) => !expanded)}
-                  className="inline-flex h-6 w-6 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary focus:outline-none focus:ring-2 focus:ring-accent/30"
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary focus:outline-none focus:ring-2 focus:ring-accent/30"
                   aria-label={
                     isPreviewExpanded
                       ? t('permission.collapsePreview')
@@ -268,11 +268,11 @@ export function PermissionDialog({ permission }: PermissionDialogProps) {
                 </pre>
               </div>
             ) : structuredEntries ? (
-              <dl className="divide-y divide-border-subtle">
+              <dl className="flex flex-col gap-1 p-1.5">
                 {structuredEntries.map(({ key, value, multiline }) => (
                   <div
                     key={key}
-                    className={`px-3.5 py-2.5 ${
+                    className={`rounded-xl bg-surface-muted/60 px-3 py-2 ${
                       multiline ? 'space-y-1' : 'flex items-baseline gap-3'
                     }`}
                   >
@@ -281,7 +281,7 @@ export function PermissionDialog({ permission }: PermissionDialogProps) {
                     </dt>
                     <dd className="min-w-0 flex-1 font-mono text-[12px] leading-5 text-[var(--code-preview-text)]">
                       {multiline ? (
-                        <pre className="max-h-36 overflow-auto whitespace-pre-wrap break-words rounded-md bg-surface-muted/70 p-2 font-mono text-[11.5px] leading-5">
+                        <pre className="max-h-36 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-surface p-2 font-mono text-[11.5px] leading-5">
                           {value}
                         </pre>
                       ) : (
@@ -300,7 +300,7 @@ export function PermissionDialog({ permission }: PermissionDialogProps) {
         </div>
 
         {isReadOnlyCommand && (
-          <div className="flex items-start gap-2.5 rounded-lg border border-border-subtle bg-surface-muted px-3 py-2.5">
+          <div className="flex items-start gap-2.5 rounded-[14px] bg-surface-muted px-3.5 py-2.5">
             <Info className="mt-0.5 h-4 w-4 flex-shrink-0 text-text-muted" strokeWidth={1.9} />
             <p className="text-[12px] leading-5 text-text-secondary">
               {t('permission.readOnlyNotice')}
@@ -309,7 +309,7 @@ export function PermissionDialog({ permission }: PermissionDialogProps) {
         )}
 
         {isHighRisk && (
-          <div className="flex items-start gap-2.5 rounded-lg border border-warning/25 bg-warning/10 px-3 py-2.5">
+          <div className="flex items-start gap-2.5 rounded-[14px] bg-warning/10 px-3.5 py-2.5">
             <AlertTriangle
               className="mt-0.5 h-4 w-4 flex-shrink-0 text-warning"
               strokeWidth={1.9}
@@ -320,14 +320,14 @@ export function PermissionDialog({ permission }: PermissionDialogProps) {
       </div>
 
       {/* Action footer */}
-      <div className="flex flex-shrink-0 items-center justify-between gap-2 border-t border-border-subtle bg-surface-muted/50 px-5 py-3">
+      <div className="flex flex-shrink-0 items-center justify-between gap-2 px-5 pb-5 pt-2">
         <button
           type="button"
           onClick={deny}
-          className="inline-flex h-8 items-center gap-2 rounded-lg border border-border-muted bg-surface px-3 text-[12.5px] font-medium text-text-secondary transition-colors hover:border-error/30 hover:bg-error/10 hover:text-error focus:outline-none focus:ring-2 focus:ring-accent/30"
+          className="inline-flex h-8 items-center gap-2 rounded-full border border-border-muted bg-surface px-3.5 text-[12.5px] font-medium text-text-secondary transition-colors hover:border-error/30 hover:bg-error/10 hover:text-error focus:outline-none focus:ring-2 focus:ring-accent/30"
         >
           <span>{t('permission.deny')}</span>
-          <kbd className="rounded border border-border-subtle bg-surface-muted px-1 py-px font-mono text-[10px] font-normal text-text-muted">
+          <kbd className="rounded-full border border-border-subtle bg-surface-muted px-1.5 py-px font-mono text-[10px] font-normal text-text-muted">
             Esc
           </kbd>
         </button>
@@ -336,14 +336,14 @@ export function PermissionDialog({ permission }: PermissionDialogProps) {
           <button
             type="button"
             onClick={() => respondToPermission(permission.toolUseId, 'allow')}
-            className="inline-flex h-8 items-center rounded-lg border border-border-muted bg-surface px-3 text-[12.5px] font-medium text-text-primary transition-colors hover:bg-surface-hover focus:outline-none focus:ring-2 focus:ring-accent/30"
+            className="inline-flex h-8 items-center rounded-full border border-border-muted bg-surface px-3.5 text-[12.5px] font-medium text-text-primary transition-colors hover:bg-surface-hover focus:outline-none focus:ring-2 focus:ring-accent/30"
           >
             {t('permission.scopeOnce')}
           </button>
           <button
             type="button"
             onClick={() => respondToPermission(permission.toolUseId, 'allow_always')}
-            className="inline-flex h-8 items-center rounded-lg bg-accent px-3.5 text-[12.5px] font-medium text-accent-foreground shadow-soft transition-colors hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-accent/30"
+            className="inline-flex h-8 items-center rounded-full bg-primary px-4 text-[12.5px] font-medium text-primary-foreground transition-colors hover:bg-primary-hover focus:outline-none focus:ring-2 focus:ring-accent/30"
           >
             {t('permission.allowForTask')}
           </button>

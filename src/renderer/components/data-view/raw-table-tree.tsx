@@ -614,7 +614,7 @@ function renderPageTableRow(
       <td
         className={`relative pr-2 ${
           isChild ? (indented ? 'pl-[4.25rem]' : 'pl-12') : indented ? 'pl-9' : 'pl-2'
-        } ${isChild && selected ? 'shadow-[inset_2px_0_0_var(--color-accent)]' : ''}`}
+        }`}
       >
         <div className="flex min-w-0 items-center gap-3">
           {isChild ? (
@@ -637,7 +637,7 @@ function renderPageTableRow(
             {rowName}
           </div>
           {parts && (
-            <span className="flex-shrink-0 rounded bg-warning/10 px-1.5 py-0.5 text-[11px] text-warning">
+            <span className="flex-shrink-0 rounded-full bg-warning/10 px-1.5 py-0.5 text-[11px] text-warning">
               {ctx.t('data.rawSources.list.mergeBadge')}
             </span>
           )}
@@ -784,7 +784,7 @@ function renderSourceRow(
             {source.name}
           </span>
           <span
-            className={`flex-shrink-0 rounded px-1.5 py-0.5 text-[11px] ${
+            className={`flex-shrink-0 rounded-full px-1.5 py-0.5 text-[11px] ${
               merged ? 'bg-warning/10 text-warning' : 'bg-accent-muted text-accent'
             }`}
           >
@@ -823,7 +823,7 @@ function renderSourceRow(
           />
           <button
             type="button"
-            className="ml-auto flex h-6 w-6 flex-shrink-0 items-center justify-center rounded text-text-muted hover:bg-surface-hover hover:text-accent disabled:opacity-50"
+            className="ml-auto flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-text-muted hover:bg-surface-hover hover:text-accent disabled:opacity-50"
             disabled={ctx.actionId === `refresh-source:${source.id}`}
             title={ctx.t('data.rawSources.list.refreshSource')}
             onClick={(event) => {

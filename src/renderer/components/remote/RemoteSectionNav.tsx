@@ -41,7 +41,7 @@ export function RemoteSectionNav({ activeSection, pendingPairings, onSectionChan
             <Icon className="h-3.5 w-3.5" />
             <span>{label}</span>
             {!!count && (
-              <span className="min-w-4 rounded bg-warning/15 px-1 py-0.5 text-center text-[10px] font-semibold leading-none tabular-nums text-warning">
+              <span className="min-w-4 rounded-full bg-warning/15 px-1 py-0.5 text-center text-[10px] font-semibold leading-none tabular-nums text-warning">
                 {count}
               </span>
             )}

@@ -195,7 +195,7 @@ export function CloudDatasourceLogDialog({
               {state.activities.map((a, i) => (
                 <li
                   key={`${a.at}-${i}`}
-                  className="flex h-8 items-center gap-3 border-b border-border-subtle px-3 last:border-b-0"
+                  className="flex h-8 items-center gap-3 rounded-lg px-3 hover:bg-surface-hover"
                 >
                   <span className="w-[72px] flex-shrink-0 text-text-muted">
                     {new Date(a.at).toLocaleTimeString(i18n.language, { hour12: false })}
@@ -219,7 +219,7 @@ export function CloudDatasourceLogDialog({
           )}
         </section>
       </DialogBody>
-      <div className="ui-footer-split mx-2 mb-2 rounded-lg">
+      <div className="ui-footer-split">
         <button type="button" onClick={() => onOpenChange(false)}>
           {t('cloudDatasource.actions.close')}
         </button>

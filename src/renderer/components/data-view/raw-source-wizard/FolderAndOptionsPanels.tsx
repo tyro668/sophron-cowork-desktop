@@ -33,7 +33,7 @@ export function SheetStrategyRow(props: {
     <div className="ui-form-row" data-testid="raw-source-sheet-strategy">
       <div className="ui-form-label items-center">{tr('folder.strategy')}</div>
       <div className="ui-form-value !flex-row items-stretch text-[12.5px]">
-        <div className="ui-flush-split flex w-[140px] flex-none border-r border-border-subtle">
+        <div className="ui-flush-split flex w-[140px] flex-none">
           <GlassSelect
             ariaLabel={tr('folder.strategy')}
             triggerTestId="raw-source-selector-by"
@@ -54,10 +54,10 @@ export function SheetStrategyRow(props: {
             onChange={(event) => props.setName(event.target.value)}
             aria-label={tr('folder.byName')}
             data-testid="raw-source-selector-name"
-            className={`${cellInputClass} !w-[200px] flex-none border-r border-border-subtle`}
+            className={`${cellInputClass} !w-[200px] flex-none`}
           />
         ) : (
-          <span className="flex flex-none items-stretch border-r border-border-subtle">
+          <span className="flex flex-none items-stretch">
             <button
               type="button"
               disabled={props.index <= 1}
@@ -447,9 +447,7 @@ export function ImportOptionsPanel(props: {
                   ariaLabel={tr('importOptions.header')}
                   triggerTestId="raw-source-folder-header-mode"
                   value={props.folderHeaderMode}
-                  onValueChange={(value) =>
-                    props.setFolderHeaderMode(value as 'auto' | 'manual')
-                  }
+                  onValueChange={(value) => props.setFolderHeaderMode(value as 'auto' | 'manual')}
                   options={[
                     { value: 'auto', label: tr('importOptions.headerAuto') },
                     { value: 'manual', label: tr('importOptions.headerManual') },
@@ -458,7 +456,7 @@ export function ImportOptionsPanel(props: {
                   contentClassName="w-[var(--radix-select-trigger-width)]"
                 />
                 {props.folderHeaderMode === 'manual' && (
-                  <div className="border-l border-border-subtle">
+                  <div>
                     <input
                       type="number"
                       min={1}
@@ -482,9 +480,7 @@ export function ImportOptionsPanel(props: {
                 triggerTestId="raw-source-system-fields"
                 value={props.systemFields}
                 onValueChange={(value) =>
-                  props.setSystemFields(
-                    value as 'none' | 'source_file' | 'local_agent'
-                  )
+                  props.setSystemFields(value as 'none' | 'source_file' | 'local_agent')
                 }
                 options={[
                   { value: 'source_file', label: tr('importOptions.systemSourceFile') },

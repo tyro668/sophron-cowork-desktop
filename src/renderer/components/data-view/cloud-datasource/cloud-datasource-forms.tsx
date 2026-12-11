@@ -48,7 +48,7 @@ export type CloudDatasourceRun = (
 const flushInputClass =
   'min-w-0 flex-1 outline-none hover:bg-surface-hover focus:bg-surface-hover disabled:cursor-default disabled:opacity-60';
 
-const paneToolbarClass = 'flex h-12 flex-shrink-0 border-b border-border-subtle';
+const paneToolbarClass = 'flex h-12 flex-shrink-0 pr-2';
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -116,7 +116,7 @@ export function CloudDatasourceUnconfiguredState({
       data-testid="cloud-datasource-unconfigured"
     >
       <div className="flex w-full max-w-[340px] flex-col items-center text-center">
-        <div className="flex h-11 w-11 items-center justify-center border border-border-subtle bg-accent-muted text-accent-text">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-muted text-accent-text">
           <Link2 className="h-5 w-5" />
         </div>
         <h3 className="mt-4 text-[15px] font-semibold leading-tight text-text-primary">
@@ -130,7 +130,7 @@ export function CloudDatasourceUnconfiguredState({
             type="button"
             data-testid="cloud-datasource-open-settings"
             onClick={onOpenSettings}
-            className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 text-[13px] font-medium text-accent-foreground transition-colors hover:bg-accent-hover"
+            className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-full bg-primary px-4 text-[13px] font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
           >
             <Settings2 className="h-4 w-4" />
             {t('cloudDatasource.actions.goToSettings')}

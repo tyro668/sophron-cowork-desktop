@@ -126,7 +126,7 @@ export function CloudDatasourceSidebar({
       data-testid="cloud-datasource-group-tree"
     >
       <div
-        className="flex h-12 flex-shrink-0 items-center justify-between border-b border-border-subtle bg-surface px-3"
+        className="flex h-12 flex-shrink-0 items-center justify-between bg-surface px-3"
         data-testid="cloud-datasource-tree-header"
       >
         <div className="flex min-w-0 flex-1 items-center gap-1.5">
@@ -253,9 +253,7 @@ export function CloudDatasourceSidebar({
                     onClick={() => onSelectGroup(group.id)}
                     className={cn(
                       'flex h-8 w-full items-center gap-2 rounded-lg px-3 text-left transition-colors',
-                      groupActive
-                        ? 'bg-accent-muted shadow-[inset_2px_0_0_var(--color-accent)]'
-                        : 'hover:bg-surface-hover'
+                      groupActive ? 'bg-accent-muted' : 'hover:bg-surface-hover'
                     )}
                   >
                     <ChevronRight
@@ -299,7 +297,7 @@ export function CloudDatasourceSidebar({
                             className={cn(
                               'flex h-8 w-full items-center gap-2 rounded-lg pl-8 pr-3 text-left text-[13px] font-medium transition-colors',
                               tableActive
-                                ? 'bg-accent-muted text-accent-text shadow-[inset_2px_0_0_var(--color-accent)]'
+                                ? 'bg-accent-muted text-accent-text'
                                 : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
                             )}
                             onClick={() => onSelectTable(group.id, table.reportName)}

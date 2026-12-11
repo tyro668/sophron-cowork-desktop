@@ -240,7 +240,7 @@ export function MiniIcon({
       title={title}
       aria-label={title}
       onClick={disabled ? undefined : onClick}
-      className={`flex h-5 w-5 items-center justify-center rounded text-text-muted ${
+      className={`flex h-5 w-5 items-center justify-center rounded-full text-text-muted ${
         disabled ? 'cursor-not-allowed opacity-35' : 'hover:bg-surface-muted'
       }`}
     >

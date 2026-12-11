@@ -183,7 +183,7 @@ export function ConfigModal({
       className="max-h-[88vh] max-w-[880px] gap-0 overflow-hidden p-0"
     >
       {/* Header */}
-      <div className="flex items-center justify-between px-5 py-4 border-b border-border-subtle bg-surface">
+      <div className="flex items-center justify-between px-5 py-4 bg-surface">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl border border-border-subtle bg-surface flex items-center justify-center text-accent shadow-soft">
             <Key className="w-5 h-5" />
@@ -238,9 +238,9 @@ export function ConfigModal({
                         changeProvider(p);
                       }
                     }}
-                    className={`h-8 px-3 rounded-md text-[13px] font-medium transition-all ${
+                    className={`h-8 px-3.5 rounded-full text-[13px] font-medium transition-all ${
                       selectedProviderOption === p
-                        ? 'bg-accent text-accent-foreground'
+                        ? 'bg-primary text-primary-foreground'
                         : 'bg-surface-hover text-text-secondary hover:bg-surface-active'
                     }`}
                   >
@@ -301,9 +301,9 @@ export function ConfigModal({
                     <button
                       key={mode.id}
                       onClick={() => changeProtocol(mode.id)}
-                      className={`h-8 px-3 rounded-md text-[13px] font-medium transition-all ${
+                      className={`h-8 px-3.5 rounded-full text-[13px] font-medium transition-all ${
                         customProtocol === mode.id
-                          ? 'bg-accent text-accent-foreground'
+                          ? 'bg-primary text-primary-foreground'
                           : 'bg-surface-hover text-text-secondary hover:bg-surface-active'
                       }`}
                     >
@@ -340,7 +340,7 @@ export function ConfigModal({
                         void discoverLocalOllama();
                       }}
                       disabled={isDiscoveringLocalOllama}
-                      className="h-auto gap-1 rounded-md bg-accent-muted px-2 py-1 text-xs text-text-primary hover:bg-accent-muted"
+                      className="h-auto gap-1 rounded-full bg-accent-muted px-2 py-1 text-xs text-text-primary hover:bg-accent-muted"
                     >
                       <Plug className="w-3 h-3" />
                       {isDiscoveringLocalOllama
@@ -383,7 +383,7 @@ export function ConfigModal({
                       onClick={() => {
                         void refreshModelOptions();
                       }}
-                      className="h-auto gap-1 rounded-md bg-surface-hover px-2 py-1 text-xs hover:bg-surface-active"
+                      className="h-auto gap-1 rounded-full bg-surface-hover px-2 py-1 text-xs hover:bg-surface-active"
                       disabled={isRefreshingModels}
                     >
                       <RefreshCw
@@ -397,7 +397,7 @@ export function ConfigModal({
                       variant="ghost"
                       size="sm"
                       onClick={toggleCustomModel}
-                      className={`h-auto gap-1 rounded-md px-2 py-1 text-xs ${
+                      className={`h-auto gap-1 rounded-full px-2 py-1 text-xs ${
                         useCustomModel
                           ? 'bg-accent-muted text-text-primary ring-1 ring-inset ring-accent/20 hover:bg-accent-muted'
                           : 'bg-surface-hover hover:bg-surface-active'

@@ -1504,7 +1504,7 @@ export function RawTableEditorWorkbench({
                 type="button"
                 disabled={isBusy}
                 onClick={() => openHealthFix(rawTable.health?.reason ?? '')}
-                className="inline-flex h-7 flex-shrink-0 items-center gap-1 rounded border border-error/30 bg-surface px-2.5 text-[12px] font-medium text-error hover:bg-error/10 disabled:opacity-50"
+                className="inline-flex h-7 flex-shrink-0 items-center gap-1 rounded-full border border-error/30 bg-surface px-2.5 text-[12px] font-medium text-error hover:bg-error/10 disabled:opacity-50"
               >
                 <Wand2 className="h-3.5 w-3.5" />
                 {t('data.rawTables.editor.abnormalFix')}
@@ -1515,7 +1515,7 @@ export function RawTableEditorWorkbench({
                 onClick={() =>
                   useAppStore.getState().openScriptEditor({ packageId: scriptPackageOfTable })
                 }
-                className="inline-flex h-7 flex-shrink-0 items-center gap-1 rounded border border-error/30 bg-surface px-2.5 text-[12px] font-medium text-error hover:bg-error/10"
+                className="inline-flex h-7 flex-shrink-0 items-center gap-1 rounded-full border border-error/30 bg-surface px-2.5 text-[12px] font-medium text-error hover:bg-error/10"
               >
                 <FileCode2 className="h-3.5 w-3.5" />
                 {t('data.rawTables.editor.abnormalOpenScript')}
@@ -1821,7 +1821,7 @@ export function RawTableEditorWorkbench({
                       disabled={customizeGenerating || fixing}
                       onClick={() => setCustomizeStep('rules')}
                       data-testid="raw-customize-back"
-                      className="inline-flex items-center justify-center gap-1.5 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-50"
+                      className="my-auto inline-flex h-8 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <ArrowLeft className="h-3.5 w-3.5" />
                       {t('data.rawTables.editor.customizeStepBack')}
@@ -1843,20 +1843,20 @@ export function RawTableEditorWorkbench({
                         role="alert"
                         data-testid="raw-customize-notice"
                         title={noticeError}
-                        className={`flex min-w-0 items-center gap-1.5 px-2.5 text-xs font-medium text-error ${first ? '' : 'border-l border-border-subtle'}`}
+                        className={`flex min-w-0 items-center gap-1.5 px-2.5 text-xs font-medium text-error ${first ? 'pl-1' : ''}`}
                       >
                         <XCircle className="h-3.5 w-3.5 flex-shrink-0" />
                         <span className="truncate">{noticeError}</span>
                       </div>
                     ) : (
                       <div
-                        className={`flex min-w-0 items-center px-2.5 text-xs text-text-muted ${first ? '' : 'border-l border-border-subtle'}`}
+                        className={`flex min-w-0 items-center px-2.5 text-xs text-text-muted ${first ? 'pl-1' : ''}`}
                       >
                         <span className="truncate">{text}</span>
                       </div>
                     );
                   const toolCell =
-                    'inline-flex items-center justify-center gap-1.5 border-l border-border-subtle text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-50';
+                    'my-auto inline-flex h-8 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-50';
                   const generateCancelled =
                     !customizeGenerating && generationLog?.outcome?.status === 'cancelled';
                   const generateFailed =
@@ -1980,8 +1980,8 @@ export function RawTableEditorWorkbench({
                             onClick={() => setPreviewOpen(true)}
                             title={normalizerReport.message}
                             data-testid="raw-customize-preview-failure"
-                            className={`flex min-w-0 items-center gap-1.5 px-2.5 text-left text-xs font-medium text-error hover:bg-error/5 ${
-                              showBackCell ? 'border-l border-border-subtle' : ''
+                            className={`my-auto flex h-8 min-w-0 items-center gap-1.5 rounded-full px-3 text-left text-xs font-medium text-error hover:bg-error/5 ${
+                              showBackCell ? '' : 'ml-0.5'
                             }`}
                           >
                             <XCircle className="h-3.5 w-3.5 flex-shrink-0" />
@@ -2041,7 +2041,7 @@ export function RawTableEditorWorkbench({
                         {isPublished ? (
                           <span
                             data-testid="raw-customize-published"
-                            className="inline-flex items-center justify-center gap-1.5 border-l border-border-subtle text-xs font-medium text-success"
+                            className="inline-flex items-center justify-center gap-1.5 text-xs font-medium text-success"
                           >
                             <Check className="h-3.5 w-3.5" />
                             {t('data.rawTables.editor.publishedVersion')}
@@ -2073,7 +2073,7 @@ export function RawTableEditorWorkbench({
                   }
                   return (
                     <div
-                      className="grid h-9 flex-shrink-0 border-t border-border-subtle bg-surface-muted/35"
+                      className="grid min-h-11 flex-shrink-0 items-center gap-1.5 bg-surface px-2 py-1.5"
                       style={{ gridTemplateColumns: cols }}
                       data-testid="raw-customize-actions"
                     >

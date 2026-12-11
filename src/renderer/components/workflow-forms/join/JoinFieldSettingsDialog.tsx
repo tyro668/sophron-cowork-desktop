@@ -275,7 +275,7 @@ export function JoinFieldSettingsDialog({
       closeOnOverlayClick
       ariaLabel={tr('joinFieldSettings')}
       overlayClassName="bg-black/28 px-4 py-6"
-      className="h-[560px] w-[800px] max-w-[92vw] gap-0 rounded-xl p-0 shadow-card"
+      className="h-[560px] w-[800px] max-w-[92vw] gap-0 rounded-[20px] p-0 shadow-card"
     >
       <div className="flex items-center justify-between px-4 py-3">
         <h3 className="text-[13px] font-semibold text-text-primary">{tr('joinFieldSettings')}</h3>
