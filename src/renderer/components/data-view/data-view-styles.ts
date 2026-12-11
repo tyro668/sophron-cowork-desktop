@@ -3,10 +3,9 @@
  * text + bottom-accent-line look on top of the semantic `Tabs` primitives.
  */
 export const underlineTabTriggerClass =
-  'relative h-full rounded-none border-r border-border-subtle bg-transparent px-4 text-ui-body font-medium text-text-secondary shadow-none ' +
-  'hover:bg-surface-hover/60 hover:text-text-primary data-[state=active]:bg-accent-muted data-[state=active]:text-accent ' +
-  'data-[state=active]:shadow-none after:absolute after:bottom-0 after:left-0 after:h-0.5 ' +
-  'after:w-full data-[state=active]:after:bg-accent';
+  'relative my-auto h-8 rounded-full border-0 bg-transparent px-4 text-[13.5px] font-medium text-text-muted shadow-none ' +
+  'hover:bg-surface-hover hover:text-text-primary data-[state=active]:bg-surface-active data-[state=active]:text-text-primary ' +
+  'data-[state=active]:shadow-none';
 
 /**
  * Fixed tab width shared by the data page top tabs, the raw/result editor
@@ -24,9 +23,9 @@ export const fixedUnderlineTabTriggerClass = `${underlineTabTriggerClass} ${fixe
  * trigger underline sits on. Keeps tab height/spacing identical across pages.
  */
 export const underlineTabBarClass =
-  'flex h-12 flex-shrink-0 items-stretch border-b border-border-subtle px-0';
+  'flex h-12 flex-shrink-0 items-stretch border-b border-border-subtle pl-3 pr-0';
 export const underlineTabListClass =
-  'inline-flex h-full items-stretch gap-0 rounded-none border-0 bg-transparent p-0';
+  'inline-flex h-full items-center gap-1 rounded-none border-0 bg-transparent p-0';
 
 /**
  * Bottom tab bar (cloud list panels style): the strip sits at the panel's

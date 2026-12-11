@@ -8,7 +8,8 @@ describe('WelcomeView layout', () => {
   it('uses a narrower landing column without the app brand or logo in the composer view', () => {
     const source = fs.readFileSync(welcomeViewPath, 'utf8');
     expect(source).toContain('max-w-[860px]');
-    expect(source).toContain('max-w-[36rem] text-center');
+    expect(source).toContain('max-w-[40rem] text-left');
+    expect(source).toContain('text-[24px] font-bold');
     expect(source).toContain("t('welcome.title')");
     expect(source).toContain("t('welcome.subtitle')");
     expect(source).not.toContain('ComposerShortcutHint');

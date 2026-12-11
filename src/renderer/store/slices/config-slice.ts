@@ -4,7 +4,7 @@ import type { AppSliceCreator, ConfigSlice } from '../types';
 
 const defaultSettings: Settings = {
   theme: 'light',
-  accentTheme: 'lavender',
+  accentTheme: 'mint',
   logoVariant: 'mark',
   defaultTools: [
     'askuserquestion',

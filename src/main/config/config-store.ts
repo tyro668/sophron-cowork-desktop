@@ -208,7 +208,7 @@ const defaultConfig: AppConfig = {
   globalSkillsPath: '',
   enableDevLogs: false,
   theme: 'light',
-  accentTheme: 'lavender',
+  accentTheme: 'mint',
   logoVariant: 'mark',
   permissionPolicy: DEFAULT_PERMISSION_POLICY,
   sandboxEnabled: false,

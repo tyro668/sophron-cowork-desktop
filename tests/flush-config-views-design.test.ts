@@ -9,9 +9,11 @@ describe('config / detail views use the flush group variant', () => {
   it('defines a descendant flush variant and keeps the default inset .ui-group card', () => {
     expect(css).toContain('.ui-config-flush .ui-group');
     expect(css).toContain('margin: var(--space-group) var(--space-inset) 0;');
+    expect(css).toContain('.ui-config-flush {\n  padding: 4px 20px 20px;');
     expect(css).toContain('border-radius: var(--radius-group);');
-    expect(css).toContain('.ui-config-flush .ui-form-row');
-    expect(css).toMatch(/\.ui-config-flush \.ui-form-row[^{]*\{[^}]*padding-right: 10px;/s);
+    expect(css).toMatch(
+      /\.ui-config-flush \.ui-group:not\(\.ui-group-fill\) > ul[^{]*\{[^}]*padding-right: 10px;/s
+    );
   });
 
   it('applies the variant to the config / detail bodies', () => {

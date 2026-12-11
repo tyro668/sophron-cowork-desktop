@@ -12,18 +12,13 @@ interface SettingsSectionProps {
  * 扁平贴边设置分组：在 `.ui-config-flush` 内自动去圆角去外边距，
  * 顶部标题栏固定 36px（`h-9`），内部以 1px 细线分隔各 36px 属性行。
  */
-export function SettingsSection({
-  title,
-  action,
-  children,
-  className = '',
-}: SettingsSectionProps) {
+export function SettingsSection({ title, action, children, className = '' }: SettingsSectionProps) {
   return (
-    <section className={cn('ui-group ui-form-flush bg-surface', className)}>
+    <section className={cn('ui-group ui-form-flush', className)}>
       {(title || action) && (
-        <div className="flex h-9 items-stretch justify-between border-b border-border-subtle bg-surface-muted">
+        <div className="ui-settings-section-head flex h-10 items-stretch justify-between">
           {title ? (
-            <h3 className="flex min-w-0 flex-1 items-center truncate px-3 text-[12px] font-semibold text-text-primary">
+            <h3 className="flex min-w-0 flex-1 items-center truncate px-4 text-[13px] font-semibold text-text-primary">
               {title}
             </h3>
           ) : (
@@ -59,12 +54,7 @@ export function SettingsItemRow({
   valueClassName = '',
 }: SettingsItemRowProps) {
   return (
-    <div
-      className={cn(
-        'ui-form-row !grid-cols-[164px_minmax(0,1fr)] !pr-0',
-        className
-      )}
-    >
+    <div className={cn('ui-form-row !grid-cols-[164px_minmax(0,1fr)] !pr-0', className)}>
       {htmlFor ? (
         <label
           htmlFor={htmlFor}
@@ -106,11 +96,11 @@ interface SettingsCardFooterProps {
 /** 36px 扁平贴边分组底栏：左侧可选状态提示，右侧贴边全高操作单元。 */
 export function SettingsCardFooter({ hint, children }: SettingsCardFooterProps) {
   return (
-    <div className="flex h-9 items-stretch justify-between border-t border-border-subtle bg-surface-muted/40">
-      <div className="flex min-w-0 flex-1 items-center truncate px-3 text-[12px] text-text-muted">
+    <div className="flex h-11 items-center justify-between gap-2 border-t border-border-subtle px-4">
+      <div className="flex min-w-0 flex-1 items-center truncate text-[12px] text-text-muted">
         {hint}
       </div>
-      <div className="flex shrink-0 items-stretch">{children}</div>
+      <div className="flex shrink-0 items-center gap-2">{children}</div>
     </div>
   );
 }
@@ -124,12 +114,10 @@ interface SettingsFlushButtonProps extends ButtonHTMLAttributes<HTMLButtonElemen
 const FLUSH_BUTTON_VARIANTS: Record<SettingsFlushButtonVariant, string> = {
   default:
     'text-text-secondary hover:bg-surface-hover hover:text-text-primary disabled:hover:bg-transparent',
-  accent:
-    'text-accent hover:bg-accent-muted/60 disabled:hover:bg-transparent',
+  accent: 'text-accent hover:bg-accent-muted/60 disabled:hover:bg-transparent',
   primary:
     'bg-accent font-semibold text-accent-foreground hover:bg-accent-hover disabled:bg-surface-muted disabled:text-text-muted',
-  danger:
-    'text-error hover:bg-error/10 disabled:hover:bg-transparent',
+  danger: 'text-error hover:bg-error/10 disabled:hover:bg-transparent',
 };
 
 /** 贴边全高直角操作单元（无圆角、左侧 1px 分隔线），用于设置页标题栏、行尾与底栏。 */

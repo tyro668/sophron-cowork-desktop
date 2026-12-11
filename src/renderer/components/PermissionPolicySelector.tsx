@@ -130,7 +130,7 @@ export function PermissionPolicySelect({
     >
       <Select.Trigger
         className={cn(
-          'group inline-flex h-7 w-auto min-w-0 items-center gap-1.5 rounded-lg px-2 text-[12.5px] font-medium outline-none transition-colors',
+          'group inline-flex h-8 w-auto min-w-0 items-center gap-1.5 rounded-full px-2.5 text-[13px] outline-none transition-colors',
           'focus-visible:ring-2 focus-visible:ring-accent/25',
           triggerClassName
         )}

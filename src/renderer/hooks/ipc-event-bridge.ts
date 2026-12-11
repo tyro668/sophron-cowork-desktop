@@ -120,7 +120,7 @@ const applyConfigSnapshot = (config: AppConfig, isConfigured: boolean) => {
   store.setAppConfig(config);
   store.setSettings({
     theme: config.theme || 'light',
-    accentTheme: config.accentTheme || 'lavender',
+    accentTheme: config.accentTheme || 'mint',
     logoVariant: config.logoVariant || 'mark',
     permissionPolicy: normalizePermissionPolicy(config.permissionPolicy),
   });
