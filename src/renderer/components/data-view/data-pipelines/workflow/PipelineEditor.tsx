@@ -1572,9 +1572,7 @@ export function PipelineEditor({
               {nodes.length === 0 && (
                 <PipelineStarterOverlay
                   isBusy={isBusy}
-                  hasBoundRawTable={Boolean(boundRawTable)}
                   onApplyStarterTemplate={applyStarterTemplate}
-                  onOpenAiDialog={() => setAiDialogOpen(true)}
                 />
               )}
             </div>
