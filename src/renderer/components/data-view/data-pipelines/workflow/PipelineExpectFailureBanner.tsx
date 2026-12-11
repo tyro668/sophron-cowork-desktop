@@ -107,7 +107,7 @@ export function PipelineExpectFailureBanner({
           onOpenChange={onSampleOpenChange}
           ariaLabel={t('data.workflow.expectSampleTitle')}
           overlayClassName="operator-ui bg-black/15 px-4 py-6 dark:bg-black/50"
-          className="h-[28rem] w-[56rem] max-w-[calc(100vw-2rem)] gap-0 overflow-hidden rounded-xl p-0 shadow-card"
+          className="h-[28rem] w-[56rem] max-w-[calc(100vw-2rem)] gap-0 overflow-hidden rounded-[20px] p-0 shadow-elevated"
         >
           <div className="glass-panel-header flex h-12 flex-shrink-0 items-center justify-between gap-3 px-4">
             <div className="text-[14px] font-semibold text-text-primary">

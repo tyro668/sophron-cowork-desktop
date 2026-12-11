@@ -2279,7 +2279,7 @@ export function RawTableEditorWorkbench({
                     type="button"
                     onClick={openUserFix}
                     data-testid="raw-result-wrong"
-                    className="inline-flex h-full items-center justify-center gap-1.5 rounded-none border-l border-border-subtle px-3 text-[12px] font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-accent"
+                    className="inline-flex h-8 my-auto items-center justify-center gap-1.5 rounded-full px-3 text-[12px] font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-accent"
                   >
                     <Wand2 className="h-3.5 w-3.5" />
                     {t('data.rawTables.editor.resultWrong')}
@@ -2293,7 +2293,7 @@ export function RawTableEditorWorkbench({
                         void applyNormalizerVersion(currentNormalizerVersion);
                       }}
                       data-testid="raw-preview-publish"
-                      className="inline-flex h-full items-center justify-center gap-1.5 rounded-none border-l border-border-subtle bg-accent px-3.5 text-[12px] font-semibold text-accent-foreground transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-muted"
+                      className="inline-flex h-8 my-auto items-center justify-center gap-1.5 rounded-full bg-accent px-3.5 text-[12px] font-semibold text-accent-foreground transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-muted"
                     >
                       <Upload className="h-3.5 w-3.5" />
                       {t('data.rawTables.editor.publishNormalizer')}

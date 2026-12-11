@@ -9,7 +9,7 @@ export const MONTH_DAYS = Array.from({ length: 31 }, (_, index) => index + 1);
 
 /** Trigger classes for a picker that fills a flush form cell (no own frame). */
 export const flushPickerTriggerClass =
-  '!h-full !min-h-[35px] !w-full !rounded-none !border-0 !bg-transparent !px-[10px] !shadow-none hover:!bg-surface-hover';
+  '!h-full !min-h-[35px] !w-full !rounded-lg !border-0 !bg-transparent !px-[10px] !shadow-none hover:!bg-surface-hover';
 
 export function WeekdayPicker({
   value,

@@ -285,7 +285,7 @@ export function SettingsMemory() {
               onValueChange={(value) => setActiveTab(value as MemoryTab)}
               className="contents"
             >
-              <TabsList className="flex h-9 w-full shrink-0 items-stretch gap-0 rounded-none border-0 border-b border-border-subtle bg-surface-muted/40 p-0">
+              <TabsList className="flex h-9 w-full shrink-0 items-stretch gap-0 rounded-lg border-0 border-b border-border-subtle bg-surface-muted/40 p-0">
                 <TabsTrigger
                   value="all"
                   className={`${underlineTabTriggerClass} flex-1 justify-center px-2 text-[12px]`}

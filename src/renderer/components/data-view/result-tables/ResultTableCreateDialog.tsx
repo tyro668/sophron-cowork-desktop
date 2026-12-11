@@ -168,7 +168,7 @@ export function ResultTableCreateDialog({
                   { value: 'copy', label: t('data.resultTables.source.typeCopy') },
                 ]}
                 triggerClassName="!min-h-[41px] min-w-0 flex-1 justify-between !px-3.5 !text-[13px] text-text-primary disabled:opacity-60"
-                contentClassName="w-[var(--radix-select-trigger-width)] rounded-none border-border"
+                contentClassName="w-[var(--radix-select-trigger-width)] rounded-lg border-border"
               />
               <ResultTableSourceTypeInfoTip currentType={sourceType} />
             </div>

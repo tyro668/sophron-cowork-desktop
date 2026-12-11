@@ -527,7 +527,7 @@ export function WelcomeView() {
                             }}
                             aria-label={t('welcome.deleteProject', { name: project.label })}
                             title={t('sidebar.removeProject')}
-                            className="flex w-8 shrink-0 items-center justify-center rounded-none text-text-muted opacity-0 transition-opacity hover:bg-error/10 hover:text-error group-hover/project-row:opacity-100 focus-visible:opacity-100"
+                            className="flex w-8 shrink-0 items-center justify-center rounded-lg text-text-muted opacity-0 transition-opacity hover:bg-error/10 hover:text-error group-hover/project-row:opacity-100 focus-visible:opacity-100"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>

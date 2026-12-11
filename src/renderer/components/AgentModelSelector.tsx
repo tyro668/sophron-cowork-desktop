@@ -250,7 +250,7 @@ export function AgentModelSelector({
                 key={option.id}
                 onSelect={() => onSelect(option.id)}
                 className={cn(
-                  'flex w-full cursor-pointer select-none items-center gap-2 rounded-none px-3 py-1.5 text-left outline-none transition-colors',
+                  'flex w-full cursor-pointer select-none items-center gap-2 rounded-lg px-3 py-1.5 text-left outline-none transition-colors',
                   'data-[highlighted]:bg-surface-hover',
                   option.isActive ? 'bg-accent-muted text-text-primary' : 'text-text-primary'
                 )}
@@ -299,7 +299,7 @@ export function AgentModelSelector({
           align={align}
           sideOffset={6}
           collisionPadding={12}
-          className="z-[10000] w-[min(17.5rem,calc(100vw-2rem))] overflow-hidden rounded-none border border-border bg-surface p-0 text-text-primary shadow-elevated"
+          className="z-[10000] w-[min(17.5rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-border-subtle bg-surface p-1.5 text-text-primary shadow-elevated"
         >
           <div className="scrollbar-hover max-h-[272px] overflow-y-auto">
             {options.length > 0 ? (
@@ -322,7 +322,7 @@ export function AgentModelSelector({
                 store.setSettingsTab('api');
                 store.setShowSettings(true);
               }}
-              className="flex w-full cursor-pointer select-none items-center gap-2 rounded-none px-3 py-2 text-left text-[12px] font-medium text-text-secondary outline-none transition-colors data-[highlighted]:bg-surface-hover data-[highlighted]:text-text-primary"
+              className="flex w-full cursor-pointer select-none items-center gap-2 rounded-lg px-3 py-2 text-left text-[12px] font-medium text-text-secondary outline-none transition-colors data-[highlighted]:bg-surface-hover data-[highlighted]:text-text-primary"
             >
               <Settings2 className="h-3.5 w-3.5 shrink-0 text-text-muted" />
               <span className="truncate">{t('chat.manageModels')}</span>

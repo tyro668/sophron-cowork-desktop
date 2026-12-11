@@ -506,9 +506,7 @@ export function SettingsSkills({ isActive }: { isActive: boolean }) {
                 className="min-w-0 border-l-0"
               />
               <div
-                className={`flex flex-shrink-0 items-stretch ${
-                  selectedItem ? 'xl:w-[320px]' : ''
-                }`}
+                className={`flex flex-shrink-0 items-stretch ${selectedItem ? 'xl:w-[320px]' : ''}`}
               >
                 <SkillFilterCell
                   value={skillStatusFilter}
@@ -656,7 +654,7 @@ export function SettingsSkills({ isActive }: { isActive: boolean }) {
                         type="button"
                         onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
                         disabled={safeCurrentPage <= 1}
-                        className="inline-flex h-full w-9 items-center justify-center rounded-none border-l border-border-subtle text-text-secondary transition-colors hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-45"
+                        className="inline-flex h-8 my-auto w-8 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-45"
                       >
                         <ChevronLeft className="h-3.5 w-3.5" />
                       </button>
@@ -669,7 +667,7 @@ export function SettingsSkills({ isActive }: { isActive: boolean }) {
                         type="button"
                         onClick={() => void handleNextPage()}
                         disabled={!hasNextPage || isPluginLoadingMore}
-                        className="inline-flex h-full w-9 items-center justify-center rounded-none border-l border-border-subtle text-text-secondary transition-colors hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-45"
+                        className="inline-flex h-8 my-auto w-8 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-45"
                       >
                         {isPluginLoadingMore ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />

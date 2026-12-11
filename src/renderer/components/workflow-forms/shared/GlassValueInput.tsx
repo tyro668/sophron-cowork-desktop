@@ -237,7 +237,7 @@ export function GlassValueInput({
               width: position.width,
               maxHeight,
             }}
-            className="operator-ui scrollbar-hover fixed z-[10000] overflow-y-auto overflow-x-hidden rounded-none border border-border bg-surface p-0 shadow-elevated"
+            className="operator-ui scrollbar-hover fixed z-[10000] overflow-y-auto overflow-x-hidden rounded-xl border border-border-subtle bg-surface p-1.5 shadow-elevated"
           >
             {filtered.map((s) => (
               <button

@@ -70,7 +70,7 @@ export function WorkflowDslDialog({
       onOpenChange={onClose}
       ariaLabel={isImport ? t('data.workflow.importDsl') : t('data.workflow.viewExportDsl')}
       overlayClassName="bg-black/28 px-4 py-6"
-      className="h-[34rem] w-[54rem] max-w-[calc(100vw-2rem)] gap-0 overflow-hidden rounded-xl border-border-muted p-0 shadow-card"
+      className="h-[34rem] w-[54rem] max-w-[calc(100vw-2rem)] gap-0 overflow-hidden rounded-[20px] border-border-muted p-0 shadow-elevated"
     >
       <div className="glass-panel-header flex h-12 flex-shrink-0 items-center justify-between px-4">
         <div className="flex min-w-0 items-center gap-2">
@@ -158,7 +158,7 @@ export const WorkflowOperatorNode = memo(function WorkflowOperatorNode({
     <div
       data-node-id={node.id}
       style={{ width: WORKFLOW_NODE_WIDTH, height: WORKFLOW_NODE_HEIGHT }}
-      className={`workflow-node-drag-handle relative flex items-center gap-2 rounded-lg border bg-surface px-2.5 text-left shadow-soft transition-colors ${
+      className={`workflow-node-drag-handle relative flex items-center gap-2 rounded-xl border bg-surface px-2.5 text-left shadow-soft transition-colors ${
         invalid
           ? 'border-error/60 text-error ring-2 ring-error/15'
           : selected
@@ -215,7 +215,7 @@ export const WorkflowOperatorNode = memo(function WorkflowOperatorNode({
                 className="workflow-node-handle !h-2.5 !w-2.5 !rounded-full !border-2 !border-current !bg-background !opacity-100"
               />
             ))}
-      <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md bg-current/10">
+      <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg bg-current/10">
         <Icon className="h-3.5 w-3.5 flex-shrink-0" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5 leading-tight">

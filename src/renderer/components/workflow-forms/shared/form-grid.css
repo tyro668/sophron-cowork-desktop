@@ -118,11 +118,11 @@
 .opg-c.hl {
   color: var(--color-accent-text);
   font-weight: 500;
-  background: rgba(240, 237, 255, 0.55);
+  background: rgb(var(--color-accent-rgb) / 0.08);
 }
 .opg-c.err {
-  box-shadow: inset 0 0 0 1px rgba(212, 77, 92, 0.7);
-  background: rgba(212, 77, 92, 0.04);
+  box-shadow: inset 0 0 0 1px rgb(var(--color-error-rgb) / 0.7);
+  background: rgb(var(--color-error-rgb) / 0.04);
 }
 .opg-c.err .v {
   color: var(--color-error);
@@ -130,7 +130,7 @@
 .opg-c.erow {
   min-height: 30px;
   color: var(--color-error);
-  background: rgba(212, 77, 92, 0.06);
+  background: rgb(var(--color-error-rgb) / 0.06);
   font-size: 12px;
   white-space: normal;
 }
@@ -143,7 +143,7 @@
 .opg-c.wrow {
   min-height: 30px;
   color: var(--color-warning);
-  background: rgba(180, 123, 22, 0.07);
+  background: rgb(var(--color-warning-rgb) / 0.07);
   font-size: 12px;
   white-space: normal;
 }
@@ -241,7 +241,7 @@
   box-shadow: inset 0 0 0 1px var(--color-accent);
 }
 .opg-c.ctl.err:focus-within {
-  box-shadow: inset 0 0 0 1px rgba(212, 77, 92, 0.9);
+  box-shadow: inset 0 0 0 1px rgb(var(--color-error-rgb) / 0.9);
 }
 .opg-c.ctl > *,
 .opg-c.ctl > div > * {

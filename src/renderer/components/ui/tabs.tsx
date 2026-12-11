@@ -124,9 +124,7 @@ export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>
           'inline-flex h-8 select-none items-center justify-center whitespace-nowrap rounded-full px-3.5 text-ui-body font-medium transition-colors',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50',
           'disabled:pointer-events-none disabled:opacity-50',
-          active
-            ? 'bg-surface-active text-text-primary'
-            : 'text-text-secondary hover:text-text-primary',
+          active ? 'bg-accent-muted text-accent' : 'text-text-secondary hover:text-text-primary',
           className
         )}
         {...rest}

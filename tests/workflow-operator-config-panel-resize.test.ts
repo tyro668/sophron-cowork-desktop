@@ -77,10 +77,9 @@ describe('WorkflowOperatorConfigPanel inspector tabs', () => {
     expect(source).toContain('onChange={onDslChange}');
     expect(source).toContain('isDslDialogOpen');
     expect(source).toContain('data-testid="operator-dsl-toolbar"');
-    expect(source).not.toContain('rounded-xl');
-    expect(source).not.toContain('rounded-lg');
-    expect(source).not.toContain('rounded-md');
-    expect(source).not.toContain('rounded-full');
+    // Rounded pill toolbar cells (no square flush cells left over from the old style).
+    expect(source).not.toContain('rounded-none');
+    expect(source).toContain('rounded-full');
   });
 
   it('renders the run logs tab in flat flush workbench style without nested rounded cards', () => {

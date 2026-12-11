@@ -650,7 +650,7 @@ function WorkflowCanvasContent({
   return (
     <section className="flex min-h-0 flex-col overflow-hidden">
       <div
-        className="flex h-9 shrink-0 items-stretch border-b border-border-subtle bg-surface-muted/50"
+        className="flex h-10 shrink-0 items-center border-b border-border-subtle bg-surface-muted/50"
         data-testid="workflow-canvas-toolbar"
       >
         {/* 左侧：选中节点状态与扁平节点操作组 */}
@@ -668,12 +668,12 @@ function WorkflowCanvasContent({
                 })
               : t('data.workflow.selectedOperators', { count: selectedNodes.length })}
         </span>
-        <div className="flex items-stretch border-x border-border-subtle">
+        <div className="flex items-center gap-1 px-1.5">
           <button
             type="button"
             disabled={!primaryNode}
             onClick={onDuplicateNode}
-            className="inline-flex h-full shrink-0 items-center gap-1.5 rounded-none px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-45"
+            className="inline-flex h-8 my-auto shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-45"
           >
             <Copy className="h-3.5 w-3.5" />
             <span>{t('data.workflow.copySelected')}</span>
@@ -682,7 +682,7 @@ function WorkflowCanvasContent({
             type="button"
             disabled={selectedNodes.length === 0}
             onClick={onToggleNodeDisabled}
-            className="inline-flex h-full shrink-0 items-center gap-1.5 rounded-none px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-45"
+            className="inline-flex h-8 my-auto shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-45"
           >
             <Ban className="h-3.5 w-3.5" />
             <span>
@@ -695,7 +695,7 @@ function WorkflowCanvasContent({
             type="button"
             disabled={selectedNodes.length === 0}
             onClick={onDeleteNode}
-            className="inline-flex h-full shrink-0 items-center gap-1.5 rounded-none px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-error/10 hover:text-error disabled:cursor-not-allowed disabled:opacity-45"
+            className="inline-flex h-8 my-auto shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-error/10 hover:text-error disabled:cursor-not-allowed disabled:opacity-45"
           >
             <Trash2 className="h-3.5 w-3.5" />
             <span>{t('data.workflow.deleteSelected')}</span>
@@ -706,12 +706,12 @@ function WorkflowCanvasContent({
 
         {/* 右侧：纯图标等宽扁平画布工具（撤销重做 | 自动规整 | 缩放与缩略图） */}
         {onUndo && onRedo && (
-          <div className="flex shrink-0 items-stretch border-l border-border-subtle">
+          <div className="flex shrink-0 items-center gap-1 px-1.5">
             <button
               type="button"
               onClick={onUndo}
               disabled={isBusy || !canUndo}
-              className="inline-flex h-full w-9 shrink-0 items-center justify-center rounded-none text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex h-8 my-auto w-8 shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-45"
               title={t('data.workflow.undo')}
               aria-label={t('data.workflow.undo')}
             >
@@ -721,7 +721,7 @@ function WorkflowCanvasContent({
               type="button"
               onClick={onRedo}
               disabled={isBusy || !canRedo}
-              className="inline-flex h-full w-9 shrink-0 items-center justify-center rounded-none text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex h-8 my-auto w-8 shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-45"
               title={t('data.workflow.redo')}
               aria-label={t('data.workflow.redo')}
             >
@@ -734,18 +734,18 @@ function WorkflowCanvasContent({
             type="button"
             onClick={onTidyCanvas}
             disabled={isBusy || nodes.length === 0}
-            className="inline-flex h-full w-9 shrink-0 items-center justify-center rounded-none border-l border-border-subtle text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-45"
+            className="inline-flex h-8 my-auto w-8 shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-45"
             title={t('data.workflow.tidyLayoutHint')}
             aria-label={t('data.workflow.tidyLayout')}
           >
             <Waypoints className="h-3.5 w-3.5" />
           </button>
         )}
-        <div className="flex shrink-0 items-stretch border-l border-border-subtle">
+        <div className="flex shrink-0 items-center gap-1 px-1.5">
           <button
             type="button"
             onClick={() => void zoomOut()}
-            className="inline-flex h-full w-9 shrink-0 items-center justify-center rounded-none text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
+            className="inline-flex h-8 my-auto w-8 shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
             title={t('data.workflow.zoomOut')}
             aria-label={t('data.workflow.zoomOut')}
           >
@@ -754,7 +754,7 @@ function WorkflowCanvasContent({
           <button
             type="button"
             onClick={() => void zoomIn()}
-            className="inline-flex h-full w-9 shrink-0 items-center justify-center rounded-none text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
+            className="inline-flex h-8 my-auto w-8 shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
             title={t('data.workflow.zoomIn')}
             aria-label={t('data.workflow.zoomIn')}
           >
@@ -763,7 +763,7 @@ function WorkflowCanvasContent({
           <button
             type="button"
             onClick={() => fitCanvas(200)}
-            className="inline-flex h-full w-9 shrink-0 items-center justify-center rounded-none text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
+            className="inline-flex h-8 my-auto w-8 shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
             title={t('data.workflow.fitView')}
             aria-label={t('data.workflow.fitView')}
           >
@@ -773,7 +773,7 @@ function WorkflowCanvasContent({
             type="button"
             onClick={() => setShowMinimap((v) => !v)}
             aria-pressed={showMinimap}
-            className={`inline-flex h-full w-9 shrink-0 items-center justify-center rounded-none transition-colors ${
+            className={`inline-flex h-8 my-auto w-8 shrink-0 items-center justify-center rounded-full transition-colors ${
               showMinimap
                 ? 'bg-accent-muted/60 text-accent hover:bg-accent-muted'
                 : 'text-text-secondary hover:bg-accent-muted hover:text-accent'

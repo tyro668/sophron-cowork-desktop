@@ -130,7 +130,7 @@ export function CloudDatasourceUnconfiguredState({
             type="button"
             data-testid="cloud-datasource-open-settings"
             onClick={onOpenSettings}
-            className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-none bg-accent px-4 text-[13px] font-medium text-accent-foreground transition-colors hover:bg-accent-hover"
+            className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 text-[13px] font-medium text-accent-foreground transition-colors hover:bg-accent-hover"
           >
             <Settings2 className="h-4 w-4" />
             {t('cloudDatasource.actions.goToSettings')}

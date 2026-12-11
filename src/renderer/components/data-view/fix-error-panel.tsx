@@ -135,7 +135,7 @@ export function FixErrorPanel({
                 label:
                   count === 0 ? t('fixError.autoFixOff') : t('fixError.autoFixRounds', { count }),
               }))}
-              triggerClassName="h-[34px] w-full justify-between rounded-none border-0 bg-transparent px-2.5 text-[12.5px] text-text-primary shadow-none"
+              triggerClassName="h-[34px] w-full justify-between rounded-lg border-0 bg-transparent px-2.5 text-[12.5px] text-text-primary shadow-none"
               contentClassName="w-[var(--radix-select-trigger-width)]"
             />
           </div>

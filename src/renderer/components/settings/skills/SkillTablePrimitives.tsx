@@ -21,7 +21,7 @@ export function SkillFilterCell({
       trigger={
         <button
           type="button"
-          className={`inline-flex h-full min-w-[96px] flex-shrink-0 items-center justify-between gap-1.5 rounded-none border-l border-border-subtle px-2.5 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover ${className}`}
+          className={`inline-flex h-8 my-auto min-w-[96px] flex-shrink-0 items-center justify-between gap-1.5 rounded-full px-2.5 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover ${className}`}
         >
           <span className="truncate">{label}</span>
           <ChevronDown className="h-3.5 w-3.5 shrink-0 text-text-muted" />

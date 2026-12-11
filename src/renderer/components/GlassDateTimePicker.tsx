@@ -282,7 +282,7 @@ export function GlassDateTimePicker({
               <ChevronDown className="h-3.5 w-3.5 shrink-0 text-text-muted" />
             </button>
             {timeOpen && (
-              <div className="absolute left-0 top-full z-10 mt-1 w-32 rounded-none border border-border bg-surface p-2 shadow-elevated">
+              <div className="absolute left-0 top-full z-10 mt-1 w-32 rounded-xl border border-border-subtle bg-surface p-2 shadow-elevated">
                 <GlassTimePickerColumns
                   value={getTimeValue(selectedDate)}
                   onChange={(time) =>

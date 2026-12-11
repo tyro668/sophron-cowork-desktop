@@ -248,7 +248,7 @@ export function ChannelDetailPanel({
         onValueChange={(v) => setActiveTab(v as ChannelConfigTab)}
         className="contents"
       >
-        <TabsList className="flex h-9 w-full items-stretch gap-0 overflow-x-auto rounded-none border-0 border-b border-border-subtle bg-surface-muted/35 p-0">
+        <TabsList className="flex h-9 w-full items-stretch gap-0 overflow-x-auto rounded-lg border-0 border-b border-border-subtle bg-surface-muted/35 p-0">
           {tabs.map(({ id, label, icon: Icon }) => (
             <TabsTrigger
               key={id}

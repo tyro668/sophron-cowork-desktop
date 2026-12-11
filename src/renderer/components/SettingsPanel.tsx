@@ -214,7 +214,7 @@ export function SettingsPanel({ onClose, initialTab = 'api' }: SettingsPanelProp
                           compactSidebar ? 'justify-center px-0' : 'gap-2.5 px-3'
                         } ${
                           active
-                            ? 'bg-surface-active text-text-primary'
+                            ? 'bg-accent-muted font-medium text-accent'
                             : 'text-text-primary hover:bg-surface-hover'
                         }`}
                       >

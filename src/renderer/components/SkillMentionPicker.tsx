@@ -158,8 +158,8 @@ export function SkillMentionMenu({
     <div
       className={
         portalLayout
-          ? 'z-[90] overflow-hidden rounded-none border border-border bg-surface shadow-elevated'
-          : 'absolute bottom-full left-4 z-40 mb-2 w-[min(28rem,calc(100%-2rem))] overflow-hidden rounded-none border border-border bg-surface shadow-elevated'
+          ? 'z-[90] overflow-hidden rounded-xl border border-border-subtle bg-surface shadow-elevated'
+          : 'absolute bottom-full left-4 z-40 mb-2 w-[min(28rem,calc(100%-2rem))] overflow-hidden rounded-xl border border-border-subtle bg-surface shadow-elevated'
       }
       style={portalLayout?.style}
     >
@@ -186,7 +186,7 @@ export function SkillMentionMenu({
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => onSelect(skill)}
               title={skill.description || skill.name}
-              className={`flex h-8 w-full items-center gap-2 rounded-none px-3 text-left transition-colors ${
+              className={`flex h-8 w-full items-center gap-2 rounded-lg px-3 text-left transition-colors ${
                 index === highlightedIndex
                   ? 'bg-accent-muted text-text-primary'
                   : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'

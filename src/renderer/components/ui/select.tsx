@@ -10,7 +10,7 @@ import { cn } from './cn';
  */
 export const selectTriggerClass =
   'flex h-8 w-full items-center justify-between gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-ui-body text-text-primary transition-colors ' +
-  'focus-visible:outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/25 ' +
+  'focus-visible:outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/20 ' +
   'disabled:cursor-not-allowed disabled:opacity-50 data-[placeholder]:text-text-muted [&>span]:truncate';
 
 export const selectContentClass =
@@ -18,7 +18,7 @@ export const selectContentClass =
 
 export const selectItemClass =
   'relative flex cursor-pointer select-none items-center rounded-lg py-1.5 pl-2.5 pr-7 text-ui-body text-text-primary outline-none transition-colors ' +
-  'data-[highlighted]:bg-surface-hover data-[state=checked]:font-medium data-[state=checked]:text-text-primary data-[disabled]:pointer-events-none data-[disabled]:opacity-50';
+  'data-[highlighted]:bg-surface-hover data-[state=checked]:bg-accent-muted data-[state=checked]:font-medium data-[state=checked]:text-accent data-[disabled]:pointer-events-none data-[disabled]:opacity-50';
 
 export const Select = SelectPrimitive.Root;
 export const SelectValue = SelectPrimitive.Value;

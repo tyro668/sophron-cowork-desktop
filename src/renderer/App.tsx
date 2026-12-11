@@ -158,14 +158,9 @@ function App() {
     }
   }, [settings.theme, systemDarkMode]);
 
-  // Apply accent color family — mint is the stylesheet default (no attribute); lavender/lake/orange/rose set data-accent-theme
+  // Apply accent color family: always set data-accent-theme (mint/lake/lavender/orange/rose), each has explicit light + dark token blocks
   useEffect(() => {
-    const accent = settings.accentTheme;
-    if (accent && accent !== 'mint') {
-      document.documentElement.setAttribute('data-accent-theme', accent);
-    } else {
-      document.documentElement.removeAttribute('data-accent-theme');
-    }
+    document.documentElement.setAttribute('data-accent-theme', settings.accentTheme || 'mint');
   }, [settings.accentTheme]);
 
   useEffect(() => {

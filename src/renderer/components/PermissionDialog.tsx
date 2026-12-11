@@ -162,7 +162,7 @@ export function PermissionDialog({ permission }: PermissionDialogProps) {
       closeOnOverlayClick={false}
       ariaLabelledBy="permission-dialog-title"
       overlayClassName="animate-fade-in bg-black/35 p-5"
-      className="max-h-[calc(100vh-40px)] max-w-[560px] animate-slide-up gap-0 overflow-hidden rounded-xl border-border-muted p-0"
+      className="max-h-[calc(100vh-40px)] max-w-[560px] animate-slide-up gap-0 overflow-hidden rounded-[20px] border-border-muted p-0"
     >
       {/* Header */}
       <div className="flex flex-shrink-0 items-start gap-3 border-b border-border-subtle px-5 py-4">

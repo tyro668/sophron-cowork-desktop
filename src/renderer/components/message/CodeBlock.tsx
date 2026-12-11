@@ -69,7 +69,7 @@ export const CodeBlock = memo(function CodeBlock({ language, children }: CodeBlo
           )}
         </button>
       </div>
-      <pre className="code-block overflow-x-auto rounded-none border-0 bg-transparent px-3.5 py-3 text-[12.5px] leading-[1.55] text-[var(--code-preview-text)]">
+      <pre className="code-block overflow-x-auto rounded-lg border-0 bg-transparent px-3.5 py-3 text-[12.5px] leading-[1.55] text-[var(--code-preview-text)]">
         {highlightedHtml ? (
           // highlight.js sanitizes and escapes input before injecting span tokens
           <code dangerouslySetInnerHTML={{ __html: highlightedHtml }} />

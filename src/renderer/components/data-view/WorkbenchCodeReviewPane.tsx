@@ -106,7 +106,7 @@ export function WorkbenchCodeReviewPane({
               { value: 'diff', label: t('fixError.viewDiff') },
               { value: 'full', label: t('fixError.viewFull') },
             ]}
-            triggerClassName="h-full w-full justify-between rounded-none border-0 bg-transparent px-2.5 text-xs text-text-primary shadow-none"
+            triggerClassName="h-full w-full justify-between rounded-lg border-0 bg-transparent px-2.5 text-xs text-text-primary shadow-none"
             contentClassName="w-[var(--radix-select-trigger-width)]"
           />
         </div>

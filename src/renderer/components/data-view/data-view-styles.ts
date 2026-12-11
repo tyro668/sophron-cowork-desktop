@@ -4,7 +4,7 @@
  */
 export const underlineTabTriggerClass =
   'relative my-auto h-8 rounded-full border-0 bg-transparent px-4 text-[13.5px] font-medium text-text-muted shadow-none ' +
-  'hover:bg-surface-hover hover:text-text-primary data-[state=active]:bg-surface-active data-[state=active]:text-text-primary ' +
+  'hover:bg-surface-hover hover:text-text-primary data-[state=active]:bg-accent-muted data-[state=active]:text-accent ' +
   'data-[state=active]:shadow-none';
 
 /**
@@ -32,14 +32,13 @@ export const underlineTabListClass =
  * bottom edge; the active tab is tinted and marked by a top accent line.
  */
 export const bottomTabBarClass =
-  'flex h-12 flex-shrink-0 items-stretch border-t border-border-muted';
+  'flex h-12 flex-shrink-0 items-center border-t border-border-muted px-2';
 export const bottomTabListClass =
-  'flex h-full items-stretch gap-0 rounded-none border-0 bg-transparent p-0';
+  'flex h-full items-center gap-1 rounded-none border-0 bg-transparent p-0';
 export const bottomTabTriggerClass =
-  'relative h-full w-[112px] min-w-0 flex-none justify-center rounded-none border-r border-border-subtle bg-transparent px-2 text-xs font-medium text-text-secondary shadow-none ' +
-  'hover:bg-surface-hover/50 hover:text-text-primary ' +
-  'data-[state=active]:bg-accent-muted data-[state=active]:text-accent data-[state=active]:shadow-none ' +
-  'after:absolute after:inset-x-0 after:top-0 after:h-0.5 data-[state=active]:after:bg-accent';
+  'relative h-8 w-[112px] min-w-0 flex-none justify-center rounded-full border-0 bg-transparent px-2 text-xs font-medium text-text-secondary shadow-none ' +
+  'hover:bg-surface-hover hover:text-text-primary ' +
+  'data-[state=active]:bg-accent-muted data-[state=active]:text-accent data-[state=active]:shadow-none';
 
 /**
  * Flat full-width header strip for workspace list pages: search/create on the
@@ -47,12 +46,12 @@ export const bottomTabTriggerClass =
  * the bar sits flush against the tab underline and the table below it.
  */
 export const flatToolbarRowClass =
-  'flex h-9 flex-shrink-0 items-stretch gap-0 border-b border-border-subtle p-0 ' +
-  '[&>div]:flex-nowrap [&>div]:items-stretch [&>div]:gap-0';
+  'flex h-11 flex-shrink-0 items-center gap-1 border-b border-border-subtle px-2 ' +
+  '[&>div]:flex-nowrap [&>div]:items-center [&>div]:gap-1';
 
 /** Primary create button rendered as a flush toolbar cell (no radius / gap). */
 export const toolbarPrimaryCellClass =
-  'inline-flex h-full flex-shrink-0 items-center justify-center gap-1.5 rounded-none jade-primary-button px-4 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60';
+  'inline-flex h-8 my-auto flex-shrink-0 items-center justify-center gap-1.5 rounded-full jade-primary-button px-4 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60';
 
 /**
  * Editor header strip (pipeline/raw-table/result-table editors): sits where the

@@ -26,7 +26,7 @@ export function MemoryListItem({
       type="button"
       onClick={onSelect}
       aria-pressed={selected}
-      className={`flex w-full min-w-0 flex-col gap-0.5 rounded-none border-b border-border-subtle px-3 py-2 text-left transition-colors ${
+      className={`flex w-full min-w-0 flex-col gap-0.5 rounded-lg border-b border-border-subtle px-3 py-2 text-left transition-colors ${
         selected
           ? 'bg-accent-muted text-text-primary shadow-[inset_2px_0_0_var(--color-accent)]'
           : 'bg-surface text-text-secondary hover:bg-surface-hover hover:text-text-primary'

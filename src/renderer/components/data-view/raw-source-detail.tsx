@@ -630,7 +630,7 @@ function TitleTableSwitcher({
       </button>
       {open && (
         <div
-          className="absolute left-0 top-full z-40 mt-1 w-[300px] overflow-hidden rounded-none border border-border bg-surface shadow-elevated"
+          className="absolute left-0 top-full z-40 mt-1 w-[300px] overflow-hidden rounded-xl border border-border-subtle bg-surface shadow-elevated"
           data-testid="raw-source-switcher"
         >
           {tables.length >= SWITCHER_SEARCH_MIN && (

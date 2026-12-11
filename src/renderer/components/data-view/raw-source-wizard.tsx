@@ -865,7 +865,7 @@ export function RawSourceWizard({
           {!rebuild && (
             <button
               type="button"
-              className="inline-flex h-full items-center justify-center gap-1.5 rounded-none border-l border-border-subtle px-4 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
+              className="inline-flex h-8 my-auto items-center justify-center gap-1.5 rounded-full px-4 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
               onClick={() => setStep(1)}
             >
               <ArrowLeft className="h-3.5 w-3.5" />
@@ -874,7 +874,7 @@ export function RawSourceWizard({
           )}
           <button
             type="button"
-            className="inline-flex h-full items-center justify-center gap-1.5 rounded-none border-l border-border-subtle bg-accent px-4 text-xs font-semibold text-accent-foreground transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-muted"
+            className="inline-flex h-8 my-auto items-center justify-center gap-1.5 rounded-full bg-accent px-4 text-xs font-semibold text-accent-foreground transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-muted"
             disabled={!mode}
             onClick={() => setStep(3)}
             data-testid="raw-source-next"

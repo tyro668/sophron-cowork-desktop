@@ -747,9 +747,9 @@ export function Sidebar() {
         onMouseLeave={() => setHoveredSession(null)}
         className={`group relative mx-2.5 flex h-8 cursor-pointer items-center rounded-full pl-[18px] pr-1.5 transition-colors ${
           isSelectMode && isSelected
-            ? 'bg-surface-active text-text-primary'
+            ? 'bg-accent-muted text-text-primary'
             : isActive && !isSelectMode
-              ? 'bg-surface-active'
+              ? 'bg-accent-muted'
               : 'hover:bg-surface-hover'
         }`}
       >
@@ -1175,7 +1175,7 @@ export function Sidebar() {
                 type="button"
                 onClick={handleNewSession}
                 className={
-                  'group flex h-full min-w-0 flex-1 items-center justify-start gap-2.5 rounded-full bg-surface-active pl-1 pr-16 text-text-primary transition-colors hover:bg-border-muted'
+                  'group flex h-full min-w-0 flex-1 items-center justify-start gap-2.5 rounded-full bg-accent-muted pl-1 pr-16 text-text-primary transition-colors hover:bg-accent-muted/70'
                 }
                 title={`${t('sidebar.newTask')} (${isMac ? '⌘N' : 'Ctrl+N'})`}
               >
@@ -1224,7 +1224,7 @@ export function Sidebar() {
                   }}
                   className={`flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md transition-colors ${
                     isSelectMode
-                      ? 'bg-primary text-primary-foreground'
+                      ? 'bg-accent text-accent-foreground'
                       : 'text-text-muted hover:bg-surface-hover hover:text-text-primary'
                   }`}
                   title={t('sidebar.manage')}
