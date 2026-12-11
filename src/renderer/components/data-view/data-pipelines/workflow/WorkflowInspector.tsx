@@ -455,7 +455,7 @@ export function WorkflowInspector({
     return (
       <aside
         data-testid="inspector-empty"
-        className="flex min-h-0 flex-col items-center justify-center gap-2 overflow-y-auto border-t border-border-subtle bg-surface p-3 text-xs text-text-muted"
+        className="flex min-h-0 flex-col items-center justify-center gap-2 overflow-y-auto bg-surface p-3 text-xs text-text-muted"
       >
         <MousePointerClick className="h-5 w-5" aria-hidden />
         <span>{t('data.workflow.noNodeSelected')}</span>
@@ -571,7 +571,7 @@ export function WorkflowInspector({
           ) : resolvedTab === 'data' ? (
             <div className="flex h-full min-h-0 flex-col">
               {firstZeroOutputNode && nodePreviewData && nodePreviewData.totalRows === 0 ? (
-                <div className="mx-2 mt-2 rounded-lg border border-warning/30 bg-warning/10 px-2.5 py-1.5 text-[11px] text-warning">
+                <div className="mx-3 mt-2 rounded-xl bg-warning/10 px-3 py-1.5 text-[11px] text-warning">
                   {firstZeroOutputNode.id === node?.id
                     ? t('data.workflow.firstZeroOutputHere')
                     : t('data.workflow.firstZeroOutputUpstream', {
@@ -579,7 +579,7 @@ export function WorkflowInspector({
                       })}
                 </div>
               ) : null}
-              <div className="min-h-0 flex-1">
+              <div className="mx-3 mb-3 mt-1 min-h-0 flex-1 overflow-hidden rounded-2xl border border-border-subtle bg-surface">
                 <WorkflowNodeDataPreview
                   preview={nodePreviewData}
                   isLoading={nodePreviewLoading}
@@ -599,7 +599,7 @@ export function WorkflowInspector({
                         disabled={!onPreviewToHere || isPreviewRunning}
                         title={t('data.workflow.previewToThisStepHint')}
                         data-testid="preview-to-here"
-                        className="-ml-3 inline-flex h-full flex-shrink-0 items-center gap-1.5 border-r border-border-subtle px-3 text-xs font-semibold text-accent transition-colors hover:bg-accent-muted/60 disabled:cursor-not-allowed disabled:text-text-muted disabled:opacity-60"
+                        className="inline-flex h-7 flex-shrink-0 items-center gap-1.5 rounded-full bg-accent-muted px-3 text-xs font-semibold text-accent transition-colors hover:bg-accent-muted/70 disabled:cursor-not-allowed disabled:text-text-muted disabled:opacity-60"
                       >
                         <Play className="h-3.5 w-3.5" />
                         {isPreviewRunning

@@ -35,7 +35,7 @@ export function AuthorizedUsersSection({ pairedUsers, onRevoke }: Props) {
           <span>{t('remote.noAuthorizedUsers')}</span>
         </div>
       ) : (
-        <div className="divide-y divide-border-subtle">
+        <div className="space-y-0.5 px-1.5">
           {pairedUsers.map((user) => (
             <div
               key={`${user.channelType}-${user.userId}`}

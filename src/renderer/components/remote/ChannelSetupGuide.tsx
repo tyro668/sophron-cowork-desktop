@@ -192,7 +192,7 @@ export function ChannelSetupGuide({ channelType, useLongConnection, webhookUrl, 
 
                 {step.copyValue && (
                   <div className="mt-2 overflow-hidden rounded-lg border border-border-subtle bg-surface-muted">
-                    <div className="flex items-center justify-between gap-2 border-b border-border-subtle px-2.5 py-1.5">
+                    <div className="flex items-center justify-between gap-2 px-2.5 py-1.5">
                       <span className="text-[10px] font-medium text-text-muted">
                         {step.copyLabelKey ? t(step.copyLabelKey) : t('remote.setupGuide.copy')}
                       </span>

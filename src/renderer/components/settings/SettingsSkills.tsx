@@ -479,7 +479,7 @@ export function SettingsSkills({ isActive }: { isActive: boolean }) {
           }}
           className="contents"
         >
-          <div className="flex h-9 flex-shrink-0 items-stretch border-b border-border-subtle bg-surface-muted/40 px-0">
+          <div className="flex h-9 flex-shrink-0 items-stretch bg-surface-muted/40 px-0">
             <TabsList className={underlineTabListClass}>
               <TabsTrigger value="installed" className={underlineTabTriggerClass}>
                 {t('skills.workspace.installedTab')}
@@ -593,7 +593,7 @@ export function SettingsSkills({ isActive }: { isActive: boolean }) {
               className={`grid min-h-0 min-w-0 flex-1 overflow-hidden ${selectedItem ? 'xl:grid-cols-[minmax(0,1fr)_320px]' : ''}`}
             >
               <div className="flex min-h-0 min-w-0 flex-col bg-surface">
-                <div className="grid h-9 flex-shrink-0 grid-cols-[minmax(0,1fr)_76px_86px_132px] items-center gap-2 border-b border-border-subtle bg-[var(--data-grid-header-surface)] px-3 text-xs font-medium text-text-muted">
+                <div className="grid h-9 flex-shrink-0 grid-cols-[minmax(0,1fr)_76px_86px_132px] items-center gap-2 bg-[var(--data-grid-header-surface)] px-3 text-xs font-medium text-text-muted">
                   <span>{t('skills.workspace.table.skill')}</span>
                   <span>{t('skills.workspace.table.type')}</span>
                   <span>{t('skills.workspace.table.status')}</span>
@@ -639,14 +639,14 @@ export function SettingsSkills({ isActive }: { isActive: boolean }) {
                   )}
                 </div>
 
-                <div className="flex h-9 flex-shrink-0 items-stretch justify-between border-t border-border-subtle bg-surface-muted/40 text-xs font-medium text-text-secondary">
+                <div className="flex h-9 flex-shrink-0 items-stretch justify-between bg-surface-muted/40 text-xs font-medium text-text-secondary">
                   <span className="flex min-w-0 items-center truncate px-3">
                     {t('skills.workspace.totalCount', {
                       count: tableItems.length,
                     })}
                   </span>
                   <div className="flex flex-shrink-0 items-stretch">
-                    <span className="inline-flex h-full items-center border-l border-border-subtle px-3 text-text-muted">
+                    <span className="inline-flex h-full items-center px-3 text-text-muted">
                       {t('data.rowsPerPage', { count: SKILL_TABLE_PAGE_SIZE })}
                     </span>
                     {pageCount > 1 && (
@@ -659,7 +659,7 @@ export function SettingsSkills({ isActive }: { isActive: boolean }) {
                         <ChevronLeft className="h-3.5 w-3.5" />
                       </button>
                     )}
-                    <span className="inline-flex h-full min-w-9 items-center justify-center border-l border-border-subtle bg-accent-muted px-2.5 tabular-nums text-accent">
+                    <span className="inline-flex h-full min-w-9 items-center justify-center bg-accent-muted px-2.5 tabular-nums text-accent">
                       {safeCurrentPage}
                     </span>
                     {(pageCount > 1 || hasNextPage) && (

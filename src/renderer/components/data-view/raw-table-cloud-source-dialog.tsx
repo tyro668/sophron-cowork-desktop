@@ -35,7 +35,7 @@ export function RawTableCloudSourceDialog({
       className="w-[520px] max-w-[calc(100vw-2rem)] !gap-0 overflow-hidden !p-0"
     >
       <div
-        className="grid h-10 flex-shrink-0 grid-cols-[minmax(0,1fr)_40px] border-b border-border-subtle"
+        className="grid h-10 flex-shrink-0 grid-cols-[minmax(0,1fr)_40px]"
         data-testid="cloud-source-dialog-title"
       >
         <h2 className="flex items-center px-3 text-[14px] font-semibold text-text-primary">
@@ -46,7 +46,7 @@ export function RawTableCloudSourceDialog({
           onClick={onClose}
           aria-label={t('common.close')}
           title={t('common.close')}
-          className="inline-flex items-center justify-center border-l border-border-subtle text-text-muted transition-colors hover:bg-accent-muted hover:text-accent"
+          className="m-auto inline-flex h-8 w-8 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-accent-muted hover:text-accent"
         >
           <X className="h-4 w-4" />
         </button>
@@ -102,7 +102,7 @@ export function RawTableCloudSourceDialog({
             onSelect({ ...source, tableKind });
             onClose();
           }}
-          className="ui-accent-cell border-l border-border-subtle"
+          className="ui-accent-cell my-auto h-8 rounded-full"
         >
           <Link2 className="h-3.5 w-3.5" />
           {t('data.rawTables.editor.cloudSource.bind')}

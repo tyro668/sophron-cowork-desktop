@@ -162,7 +162,7 @@ export const GlassFieldMultiSelect = memo(function GlassFieldMultiSelect({
         className={`flex min-h-8 min-w-0 max-w-full items-center overflow-hidden px-3 py-1 ${
           searchBordered
             ? 'mb-2 rounded-lg border border-border-muted bg-surface'
-            : 'border-b border-border-subtle bg-surface-muted/40'
+            : 'bg-surface-muted/40'
         } ${isGlass ? 'gap-1.5' : 'gap-2'}`}
       >
         <Search

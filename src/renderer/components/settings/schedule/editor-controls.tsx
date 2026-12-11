@@ -18,7 +18,7 @@ export function SegmentedControl<T extends string>({
 }) {
   return (
     <div
-      className={`min-h-9 flex-wrap items-center gap-1 rounded-lg border border-border-muted bg-surface-muted p-1 ${
+      className={`min-h-9 flex-wrap items-center gap-1 rounded-full border border-border-subtle bg-surface-muted p-1 ${
         fill ? 'flex w-full' : 'inline-flex'
       }`}
     >
@@ -93,7 +93,7 @@ export function ConfigSection({
   children: ReactNode;
 }) {
   return (
-    <section className="min-w-0 rounded-lg border border-border-muted bg-surface-muted/40 p-3">
+    <section className="min-w-0 rounded-2xl bg-surface-muted p-3">
       <div className="mb-2.5 flex items-center gap-1.5 text-[12px] font-medium text-text-secondary">
         {icon}
         <span className="min-w-0 truncate">{title}</span>
@@ -179,7 +179,7 @@ export function RequiredLabel({ children }: { children: ReactNode }) {
 export function SubGroupRow({ children }: { children: ReactNode }) {
   return (
     <div
-      className="flex h-9 items-center border-b border-border-subtle bg-surface-muted px-3 text-[11.5px] font-medium text-text-muted"
+      className="flex h-9 items-center px-3 text-[11.5px] font-medium text-text-muted"
       data-testid="action-subgroup-row"
     >
       {children}

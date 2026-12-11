@@ -807,8 +807,8 @@ const issueField = StateField.define<DecorationSet>({
 });
 
 const EDITOR_HEIGHT = 116;
-const ROW_BORDER = 'border-b border-border-subtle';
-const COL_BORDER = 'border-r border-border-subtle';
+const ROW_BORDER = '';
+const COL_BORDER = '';
 const PANE_HEADER = `flex h-8 shrink-0 items-center justify-between bg-surface-muted px-3 text-[11.5px] font-medium text-text-secondary ${ROW_BORDER}`;
 const PANE_SEARCH = `relative flex h-8 shrink-0 items-center bg-surface ${ROW_BORDER}`;
 const PANE_SEARCH_INPUT =
@@ -977,8 +977,8 @@ function FunctionDetailPanel({
         </div>
 
         <div className="border border-border-subtle bg-surface">
-          <div className="grid grid-cols-[72px_minmax(0,1fr)] border-b border-border-subtle">
-            <div className="flex items-center border-r border-border-subtle bg-surface-muted px-2.5 py-2 text-[11.5px] font-medium text-text-secondary">
+          <div className="grid grid-cols-[72px_minmax(0,1fr)]">
+            <div className="flex items-center bg-transparent px-2.5 py-2 text-[11.5px] font-medium text-text-secondary">
               {tr('expressionDetailParams')}
             </div>
             <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2 text-[12.5px]">
@@ -1000,7 +1000,7 @@ function FunctionDetailPanel({
             </div>
           </div>
           <div className="grid grid-cols-[72px_minmax(0,1fr)]">
-            <div className="flex items-center border-r border-border-subtle bg-surface-muted px-2.5 py-2 text-[11.5px] font-medium text-text-secondary">
+            <div className="flex items-center bg-transparent px-2.5 py-2 text-[11.5px] font-medium text-text-secondary">
               {tr('expressionDetailReturn')}
             </div>
             <div className="flex min-w-0 items-center px-3 py-2 text-[12.5px] text-text-primary">

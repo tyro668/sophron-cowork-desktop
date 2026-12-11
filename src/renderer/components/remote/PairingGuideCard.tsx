@@ -31,7 +31,7 @@ export function PairingGuideCard() {
   }
 
   return (
-    <div className="relative border-b border-border-subtle bg-accent-muted/40 px-4 py-3">
+    <div className="relative mx-4 mt-3 rounded-2xl bg-accent-muted/40 px-4 py-3">
       <button
         type="button"
         onClick={handleDismiss}

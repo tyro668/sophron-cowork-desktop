@@ -7,11 +7,7 @@ import { formatAppDateTime } from '../../utils/i18n-format';
 import { showToast } from '../../utils/toast';
 import { Switch } from '../ui';
 import { useConfirmDialog } from '../ConfirmDialog';
-import {
-  SettingsFlushButton,
-  SettingsItemRow,
-  SettingsSection,
-} from './SettingsSectionPrimitives';
+import { SettingsFlushButton, SettingsItemRow, SettingsSection } from './SettingsSectionPrimitives';
 
 const isElectron = typeof window !== 'undefined' && window.electronAPI !== undefined;
 
@@ -211,7 +207,7 @@ export function SettingsLogs({ isActive }: { isActive: boolean }) {
             {t('logs.noLogFiles')}
           </div>
         ) : (
-          <div className="divide-y divide-border-subtle">
+          <div className="space-y-0.5 px-1.5">
             {logFiles.map((file) => (
               <div
                 key={file.path}

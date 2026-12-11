@@ -273,7 +273,7 @@ export function GlassFieldSingleSelect({
             }}
             className="operator-ui fixed z-[10000] flex flex-col overflow-hidden rounded-xl border border-border-subtle bg-surface shadow-elevated"
           >
-            <div className="flex min-h-8 items-center gap-1.5 border-b border-border-subtle bg-surface-muted/40 px-3 py-1">
+            <div className="flex min-h-8 items-center gap-1.5 bg-surface-muted/40 px-3 py-1">
               <Search className="h-3.5 w-3.5 flex-shrink-0 text-text-muted" />
               <input
                 ref={inputRef}

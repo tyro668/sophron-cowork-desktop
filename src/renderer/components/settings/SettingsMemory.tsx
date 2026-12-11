@@ -235,7 +235,7 @@ export function SettingsMemory() {
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden bg-surface">
       {/* Compact 36px flush top control bar */}
-      <header className="flex h-9 shrink-0 items-stretch justify-between border-b border-border-subtle bg-surface-muted/40">
+      <header className="flex h-11 shrink-0 items-center justify-between pr-1.5">
         <div className="flex min-w-0 items-center gap-2 px-3">
           <BrainCircuit className="h-3.5 w-3.5 shrink-0 text-text-muted" />
           <span className="truncate text-[12px] font-semibold text-text-primary">
@@ -264,7 +264,7 @@ export function SettingsMemory() {
               {t('memory.organizeAction')}
             </SettingsFlushButton>
           )}
-          <div className="flex items-center border-l border-border-subtle px-3">
+          <div className="flex items-center px-3">
             <Switch
               size="sm"
               checked={enabled}
@@ -279,13 +279,13 @@ export function SettingsMemory() {
       {enabled ? (
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
           {/* Left rail: filter tabs, flush search, flush list */}
-          <aside className="flex w-full shrink-0 flex-col border-b border-border-subtle bg-surface md:w-[272px] md:border-b-0 md:border-r lg:w-[296px]">
+          <aside className="m-3 flex w-auto shrink-0 flex-col overflow-hidden rounded-2xl bg-surface-muted md:mr-0 md:w-[272px] lg:w-[296px]">
             <Tabs
               value={activeTab}
               onValueChange={(value) => setActiveTab(value as MemoryTab)}
               className="contents"
             >
-              <TabsList className="flex h-9 w-full shrink-0 items-stretch gap-0 rounded-lg border-0 border-b border-border-subtle bg-surface-muted/40 p-0">
+              <TabsList className="flex h-9 w-full shrink-0 items-stretch gap-0 rounded-full border-0 bg-transparent px-1.5 py-1">
                 <TabsTrigger
                   value="all"
                   className={`${underlineTabTriggerClass} flex-1 justify-center px-2 text-[12px]`}
@@ -307,7 +307,7 @@ export function SettingsMemory() {
               </TabsList>
 
               <TabsContent value={activeTab} forceMount className="contents">
-                <label className="relative flex h-9 shrink-0 items-center border-b border-border-subtle bg-surface-muted/50">
+                <label className="relative mx-1.5 mb-1 flex h-8 shrink-0 items-center rounded-full bg-surface">
                   <Search className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-text-muted" />
                   <input
                     value={query}
@@ -334,7 +334,7 @@ export function SettingsMemory() {
                   )}
                 </div>
 
-                <div className="flex h-9 shrink-0 items-center border-t border-border-subtle px-3 text-[11.5px] tabular-nums text-text-muted">
+                <div className="flex h-9 shrink-0 items-center px-3 text-[11.5px] tabular-nums text-text-muted">
                   {t('memory.totalMemories', { count: filteredRecords.length })}
                 </div>
               </TabsContent>

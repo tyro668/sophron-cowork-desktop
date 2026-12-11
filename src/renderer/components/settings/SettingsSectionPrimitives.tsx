@@ -96,7 +96,7 @@ interface SettingsCardFooterProps {
 /** 36px 扁平贴边分组底栏：左侧可选状态提示，右侧贴边全高操作单元。 */
 export function SettingsCardFooter({ hint, children }: SettingsCardFooterProps) {
   return (
-    <div className="flex h-11 items-center justify-between gap-2 border-t border-border-subtle px-4">
+    <div className="flex h-11 items-center justify-between gap-2 px-4">
       <div className="flex min-w-0 flex-1 items-center truncate text-[12px] text-text-muted">
         {hint}
       </div>
@@ -116,11 +116,11 @@ const FLUSH_BUTTON_VARIANTS: Record<SettingsFlushButtonVariant, string> = {
     'text-text-secondary hover:bg-surface-hover hover:text-text-primary disabled:hover:bg-transparent',
   accent: 'text-accent hover:bg-accent-muted/60 disabled:hover:bg-transparent',
   primary:
-    'bg-accent font-semibold text-accent-foreground hover:bg-accent-hover disabled:bg-surface-muted disabled:text-text-muted',
+    'bg-primary font-semibold text-primary-foreground hover:bg-primary-hover disabled:bg-surface-muted disabled:text-text-muted',
   danger: 'text-error hover:bg-error/10 disabled:hover:bg-transparent',
 };
 
-/** 贴边全高直角操作单元（无圆角、左侧 1px 分隔线），用于设置页标题栏、行尾与底栏。 */
+/** 胶囊操作按钮（无分隔线），用于设置页卡片头部、行尾与底栏。 */
 export function SettingsFlushButton({
   variant = 'default',
   className,

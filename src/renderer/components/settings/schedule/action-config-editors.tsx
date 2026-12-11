@@ -103,7 +103,7 @@ export function ActionChainSection({
         <button
           type="button"
           data-testid="automation-add-action"
-          className="ui-accent-cell h-full w-[120px] flex-shrink-0 border-l border-border-subtle"
+          className="ui-accent-cell my-auto mr-2 h-8 flex-shrink-0 rounded-full px-3.5"
         >
           <Plus size={13} />
           {tr('schedule.addAction')}
@@ -127,8 +127,8 @@ export function ActionChainSection({
         className="ui-group ui-form-flush flex min-w-0 flex-col bg-surface"
         data-testid="automation-actions-group"
       >
-        <div className="flex h-9 flex-shrink-0 items-stretch border-b border-border-subtle bg-surface-muted">
-          <h2 className="flex min-w-0 flex-1 items-center px-3 text-[12px] font-semibold text-text-primary">
+        <div className="flex h-[42px] flex-shrink-0 items-stretch">
+          <h2 className="flex min-w-0 flex-1 items-center px-4 text-[13px] font-semibold text-text-primary">
             {tr('schedule.actionsCount').replace('{{count}}', String(nodes.length))}
           </h2>
           {addActionButton}
@@ -200,15 +200,12 @@ function ActionDependencyConnector({
   const setAlways = (value: boolean) =>
     onChange(withActionOnFailure(previous, value ? 'continue' : 'stop'));
   return (
-    <div
-      className="flex h-9 items-center justify-center border-b border-border-subtle bg-surface"
-      data-testid="automation-action-connector"
-    >
+    <div className="flex h-9 items-center justify-center" data-testid="automation-action-connector">
       <GlassDropdownMenu
         trigger={
           <button
             type="button"
-            className="inline-flex h-full items-center gap-1 px-3 text-[12px] text-text-muted transition-colors hover:text-text-secondary"
+            className="my-auto inline-flex h-7 items-center gap-1 rounded-full bg-surface px-3 text-[12px] text-text-muted transition-colors hover:bg-surface-hover hover:text-text-secondary"
           >
             {always ? tr('schedule.dependencyAlways') : tr('schedule.dependencyOnSuccess')}
             <ChevronDown size={12} />
@@ -261,20 +258,20 @@ export function ActionStepCard({
 }) {
   const Icon = getActionIcon(node.type, node);
   const cellButton =
-    'flex w-10 flex-shrink-0 items-center justify-center border-l border-border-subtle text-text-muted transition-colors hover:bg-surface-hover hover:text-text-secondary disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent';
+    'my-auto flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-surface-hover hover:text-text-secondary disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent';
   return (
     <div
-      className="border-b border-border-subtle last:border-b-0"
+      className="mx-2 rounded-xl bg-surface/60 pb-1"
       data-testid="automation-action-step"
       data-step-index={index}
     >
       <div className="min-w-0">
-        <div className="flex h-9 items-stretch border-b border-border-subtle">
+        <div className="flex h-10 items-stretch gap-0.5 pr-2">
           <div className="flex min-w-0 flex-1 items-center gap-2 px-3 text-[12.5px] font-medium text-text-primary">
             <Icon className="h-3.5 w-3.5 flex-shrink-0 text-text-muted" />
             <span className="truncate">{getNodeLabel(node, tr)}</span>
             {modified && (
-              <span className="rounded-md bg-warning/10 px-1.5 py-0.5 text-[11px] font-medium text-warning">
+              <span className="rounded-full bg-warning/10 px-2 py-0.5 text-[11px] font-medium text-warning">
                 {tr('schedule.actionModified')}
               </span>
             )}
@@ -324,7 +321,7 @@ export function ActionStepCard({
           onChange={onChange}
           tr={tr}
         />
-        <div className="border-t border-border-subtle">
+        <div>
           <FormRow label={tr('schedule.onFailureLabel')}>
             <GlassSelect
               value={node.failurePolicy?.onFailure === 'continue' ? 'continue' : 'stop'}
@@ -625,7 +622,7 @@ export function GeneratedPipelineReviewCard({
   }, [loadCurrentWorkflowDsl]);
 
   return (
-    <div className="border-t border-border-subtle">
+    <div>
       <FormRow label={tr('schedule.dataPipelineLogic')}>
         {pipelineId ? (
           <button
@@ -677,7 +674,7 @@ export function GeneratedPipelineReviewCard({
               {tr('schedule.workflowDslLoadFailed')}
             </div>
           ) : (
-            <pre className="max-h-48 overflow-auto rounded-md border border-border-muted bg-surface p-2 text-[11px] leading-5 text-text-secondary">
+            <pre className="max-h-48 overflow-auto rounded-xl border border-border-subtle bg-surface p-2 text-[11px] leading-5 text-text-secondary">
               {workflowDsl || tr('schedule.workflowDslEmpty')}
             </pre>
           ))}

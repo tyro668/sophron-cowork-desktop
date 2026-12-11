@@ -648,12 +648,12 @@ export function RawSourceWizard({
           }
         />
       ) : (
-        <div className="flex h-12 flex-shrink-0 items-stretch justify-between border-b border-border-subtle bg-surface">
+        <div className="flex h-12 flex-shrink-0 items-stretch justify-between px-2">
           <div className="flex min-w-0 items-stretch">
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex w-[104px] flex-shrink-0 items-center justify-center gap-1.5 border-r border-border-subtle text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
+              className="my-auto inline-flex h-8 flex-shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               {tr('back')}
@@ -695,7 +695,7 @@ export function RawSourceWizard({
       )}
       {error && step !== 3 && (
         <div
-          className="flex min-h-9 flex-shrink-0 items-center border-b border-border-subtle bg-error/[0.08] px-3 py-1.5 text-[12px] text-error"
+          className="mx-3 mt-2 flex min-h-9 flex-shrink-0 items-center rounded-xl bg-error/[0.08] px-3 py-1.5 text-[12px] text-error"
           data-testid="raw-source-error"
         >
           {error}

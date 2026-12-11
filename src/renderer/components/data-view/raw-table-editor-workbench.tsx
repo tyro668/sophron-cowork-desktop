@@ -1346,18 +1346,16 @@ export function RawTableEditorWorkbench({
   return (
     <>
       <section className="flex min-h-0 flex-1 flex-col overflow-hidden">
-        <div
-          className={`flex h-12 flex-shrink-0 items-stretch justify-between border-b border-border-subtle`}
-        >
+        <div className={`flex h-12 flex-shrink-0 items-stretch justify-between px-2`}>
           <div className="flex min-w-0 items-stretch">
             <button
               onClick={() => void handleBack()}
-              className="inline-flex w-[104px] flex-shrink-0 items-center justify-center gap-1.5 border-r border-border-subtle text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
+              className="my-auto inline-flex h-8 flex-shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               {t('data.rawTables.editor.backShort')}
             </button>
-            <div className="flex min-w-0 items-center gap-2 border-r border-border-subtle px-3">
+            <div className="flex min-w-0 items-center gap-2 px-3">
               <RawTableStatusBadge
                 label={
                   rawTable?.health
@@ -1433,7 +1431,7 @@ export function RawTableEditorWorkbench({
                 onClick={() => void refreshData()}
                 disabled={!canPreview || previewLoading || cloudSyncBusy}
                 data-testid="raw-editor-refresh"
-                className="inline-flex h-full w-[92px] items-center justify-center gap-1.5 border-l border-border-subtle text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-50"
+                className="my-auto inline-flex h-8 items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <RefreshCw
                   className={`h-3.5 w-3.5 ${previewLoading || cloudSyncBusy ? 'animate-spin' : ''}`}
@@ -1447,7 +1445,7 @@ export function RawTableEditorWorkbench({
               onClick={() => void handlePreviewToggle()}
               disabled={!canPreview && activeViewTab !== 'data'}
               aria-pressed={activeViewTab === 'data'}
-              className={`inline-flex h-full w-[92px] items-center justify-center gap-1.5 whitespace-nowrap border-l border-border-subtle text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+              className={`my-auto inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                 activeViewTab === 'data'
                   ? 'bg-accent-muted text-accent'
                   : 'text-text-secondary hover:bg-accent-muted hover:text-accent'
@@ -1468,7 +1466,7 @@ export function RawTableEditorWorkbench({
               hidden={activeViewTab === 'data' || changingMode}
               disabled={!canSave}
               data-testid="raw-editor-save"
-              className={`inline-flex h-full w-[92px] items-center justify-center gap-1.5 border-l border-border-subtle text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+              className={`my-auto inline-flex h-8 items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                 canSave
                   ? 'text-accent hover:bg-accent-muted'
                   : 'text-text-secondary hover:bg-accent-muted hover:text-accent'
@@ -1494,7 +1492,7 @@ export function RawTableEditorWorkbench({
         </div>
         {rawTable?.health ? (
           <div
-            className="flex flex-shrink-0 items-center gap-2 border-b border-border-subtle bg-error/10 px-3 py-1.5 text-[12.5px] text-error"
+            className="mx-3 mt-2 flex flex-shrink-0 items-center gap-2 rounded-xl bg-error/10 px-3 py-1.5 text-[12.5px] text-error"
             data-testid="raw-table-abnormal"
           >
             <TriangleAlert className="h-3.5 w-3.5 flex-shrink-0" />
@@ -1587,7 +1585,7 @@ export function RawTableEditorWorkbench({
                         }
                         disabled={isBusy || !trimmedName}
                         data-testid="raw-source-change"
-                        className="ui-accent-cell w-[120px] flex-shrink-0 border-l border-border-subtle"
+                        className="ui-accent-cell my-auto mr-1 h-8 flex-shrink-0 rounded-full px-3.5"
                       >
                         <RefreshCw className="h-3.5 w-3.5" />
                         {localSourceKind === 'cloud'
@@ -1738,7 +1736,7 @@ export function RawTableEditorWorkbench({
                           disabled={previewLoading || !customizeArtifactVersionId}
                           data-testid="raw-customize-preview-result"
                           onClick={() => void previewCustomizeDraft(1)}
-                          className="ui-accent-cell flex-shrink-0 border-l border-border-subtle"
+                          className="ui-accent-cell my-auto h-8 flex-shrink-0 rounded-full"
                         >
                           {previewLoading ? (
                             <RefreshCw className="h-3.5 w-3.5 animate-spin" />
@@ -1876,7 +1874,7 @@ export function RawTableEditorWorkbench({
                           disabled={!canGenerateCustomizeDraft}
                           onClick={() => void generateCustomizeDraft()}
                           data-testid="raw-customize-generate"
-                          className="ui-accent-cell border-l border-border-subtle bg-accent-muted/45 font-medium hover:bg-accent-muted disabled:bg-transparent"
+                          className="ui-accent-cell my-auto h-8 rounded-full bg-accent-muted/45 font-medium hover:bg-accent-muted disabled:bg-transparent"
                           title={t('data.rawTables.editor.generateProjectDisabled')}
                         >
                           {customizeGenerating ? (
@@ -1900,7 +1898,7 @@ export function RawTableEditorWorkbench({
                           type="button"
                           onClick={cancelNormalizerAgent}
                           data-testid="raw-agent-cancel"
-                          className="ui-accent-cell border-l border-border-subtle"
+                          className="ui-accent-cell my-auto h-8 rounded-full"
                         >
                           <XCircle className="h-3.5 w-3.5" />
                           {t('scripts.editor.cancelAgent')}
@@ -2058,7 +2056,7 @@ export function RawTableEditorWorkbench({
                               }
                             }}
                             data-testid="raw-customize-publish"
-                            className="ui-accent-cell border-l border-border-subtle"
+                            className="ui-accent-cell my-auto h-8 rounded-full"
                           >
                             {customizeVersionActionId ? (
                               <RefreshCw className="h-3.5 w-3.5 animate-spin" />

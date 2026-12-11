@@ -101,7 +101,7 @@ export function ResultTableCreateDialog({
       className="flex h-[216px] w-full max-w-[460px] flex-col gap-0 overflow-hidden border-border bg-surface p-0 shadow-elevated"
     >
       <div
-        className="grid h-11 flex-shrink-0 grid-cols-[minmax(0,1fr)_44px] border-b border-border-subtle bg-surface"
+        className="grid h-11 flex-shrink-0 grid-cols-[minmax(0,1fr)_44px] bg-surface"
         data-testid="result-table-create-header"
       >
         <div className="flex min-w-0 items-center gap-2 px-4">
@@ -114,7 +114,7 @@ export function ResultTableCreateDialog({
           type="button"
           disabled={busy}
           onClick={() => onOpenChange(false)}
-          className="inline-flex h-full w-11 items-center justify-center border-l border-border-subtle text-text-muted transition-colors hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-50"
+          className="m-auto inline-flex h-8 w-8 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-50"
           title={t('common.close')}
           aria-label={t('common.close')}
         >

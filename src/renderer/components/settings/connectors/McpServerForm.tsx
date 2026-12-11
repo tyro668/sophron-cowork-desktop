@@ -227,14 +227,14 @@ export function McpServerForm({
       onSubmit={handleSubmit}
       className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface"
     >
-      <div className="flex h-9 shrink-0 items-center justify-between border-b border-border-subtle bg-surface-muted px-3">
+      <div className="flex h-9 shrink-0 items-center justify-between bg-surface-muted px-3">
         <h2 className="text-[12.5px] font-semibold text-text-primary">
           {server ? t('mcp.editConnector') : t('mcp.addConnectorTitle')}
         </h2>
       </div>
 
       <div className="scrollbar-hover ui-form-flush min-h-0 flex-1 overflow-y-auto">
-        <div className="border-b border-border-subtle">
+        <div className="mx-4 mt-3 rounded-2xl bg-surface-muted pb-1.5">
           <div className="ui-form-row">
             <label htmlFor="mcp-name-input" className="ui-form-label items-center">
               {t('mcp.name')}

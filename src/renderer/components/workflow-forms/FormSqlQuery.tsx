@@ -10,7 +10,7 @@ import { SQL_QUERY_GRID_COLUMNS } from './shared/gridColumns';
 import { SqlQueryEditor, type SqlQueryEditorHandle } from './sql-query/SqlQueryEditor';
 import { validateSqlText } from './sql-query/sqlLint';
 
-const ROW = 'flex h-8 shrink-0 items-center gap-2 border-b border-border-subtle px-3';
+const ROW = 'flex h-8 shrink-0 items-center gap-2 px-3';
 const PANE_HEAD = `${ROW} h-9 bg-background-secondary text-[11.5px] font-medium text-text-muted`;
 const FIELD_ROW = `${ROW} w-full cursor-pointer text-left text-[12.5px] text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary`;
 

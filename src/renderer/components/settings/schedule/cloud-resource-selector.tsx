@@ -34,7 +34,7 @@ export function CloudConnectionRow({ compact = false }: { compact?: boolean } = 
   return (
     <FormRow label={t('schedule.cloudSync.cloudLabel')}>
       <div className="flex min-h-[35px] flex-1 items-stretch" data-testid="cloud-not-connected">
-        <span className="flex min-w-0 flex-1 items-center gap-1.5 bg-warning/10 px-[10px] text-[12.5px] font-medium text-warning">
+        <span className="my-1 flex min-w-0 flex-1 items-center gap-1.5 rounded-full bg-warning/10 px-3 text-[12.5px] font-medium text-warning">
           <CircleAlert className="h-3.5 w-3.5 flex-shrink-0" />
           <span className="truncate">{error || t('schedule.cloudSync.notConnected')}</span>
         </span>
@@ -44,8 +44,8 @@ export function CloudConnectionRow({ compact = false }: { compact?: boolean } = 
           data-testid="cloud-login"
           className={
             compact
-              ? 'ui-accent-cell flex-shrink-0 bg-warning/10'
-              : 'ui-accent-cell min-w-0 flex-1 border-l border-border-subtle'
+              ? 'ui-accent-cell my-1 ml-1 flex-shrink-0 rounded-full'
+              : 'ui-accent-cell my-1 min-w-0 flex-1 rounded-full'
           }
           onClick={() => {
             setBusy(true);
@@ -63,7 +63,7 @@ export function CloudConnectionRow({ compact = false }: { compact?: boolean } = 
         {compact ? null : (
           <button
             type="button"
-            className="ui-accent-cell w-[120px] flex-shrink-0 border-l border-border-subtle"
+            className="ui-accent-cell my-1 ml-1 w-[120px] flex-shrink-0 rounded-full"
             onClick={() => {
               setSettingsTab('cloud-space');
               setShowSettings(true);
@@ -303,7 +303,7 @@ export function CloudResourceSelector({
                 setError('');
                 setReloadKey((key) => key + 1);
               }}
-              className="ui-accent-cell w-10 flex-shrink-0 !px-0 border-l border-border-subtle"
+              className="ui-accent-cell my-1 ml-1 w-10 flex-shrink-0 !px-0 rounded-full"
             >
               <RotateCcw className="h-3.5 w-3.5" />
             </button>

@@ -200,7 +200,7 @@ export function ScriptRunEditor({
           />
           <button
             type="button"
-            className="ui-accent-cell w-[28.5714%] flex-shrink-0 border-l border-border-subtle"
+            className="ui-accent-cell my-1 ml-1 w-[28.5714%] flex-shrink-0 rounded-full"
             disabled={!packageId}
             onClick={() => void window.electronAPI.automation.scripts.open(packageId)}
           >
@@ -241,7 +241,7 @@ export function ScriptRunEditor({
           </span>
           <button
             type="button"
-            className="ui-accent-cell w-[28.5714%] flex-shrink-0 border-l border-border-subtle"
+            className="ui-accent-cell my-1 ml-1 w-[28.5714%] flex-shrink-0 rounded-full"
             disabled={!selected}
             data-testid="script-edit-cell"
             onClick={() =>

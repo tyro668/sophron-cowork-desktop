@@ -26,10 +26,10 @@ export function MemoryListItem({
       type="button"
       onClick={onSelect}
       aria-pressed={selected}
-      className={`flex w-full min-w-0 flex-col gap-0.5 rounded-lg border-b border-border-subtle px-3 py-2 text-left transition-colors ${
+      className={`flex w-full min-w-0 flex-col gap-0.5 rounded-xl px-3 py-2 text-left transition-colors ${
         selected
-          ? 'bg-accent-muted text-text-primary shadow-[inset_2px_0_0_var(--color-accent)]'
-          : 'bg-surface text-text-secondary hover:bg-surface-hover hover:text-text-primary'
+          ? 'bg-accent-muted text-text-primary'
+          : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
       }`}
     >
       <div className="flex min-w-0 items-center gap-1.5">
@@ -78,7 +78,7 @@ export function MemoryDetailPanel({
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface">
       {/* Header — 36px flush aligned with left tabs */}
-      <div className="flex h-9 shrink-0 items-stretch justify-between border-b border-border-subtle bg-surface-muted/40">
+      <div className="flex h-11 shrink-0 items-center justify-between pr-1.5">
         <div className="flex min-w-0 flex-1 items-center gap-2 px-3">
           <Badge tone={record.kind === 'core' ? 'accent' : 'default'}>
             {record.kind === 'core' ? t('memory.coreCapabilityTab') : t('memory.projectContextTab')}
@@ -108,13 +108,13 @@ export function MemoryDetailPanel({
 
       {/* Body */}
       <div className="scrollbar-hover min-h-0 flex-1 overflow-y-auto">
-        <div className="border-b border-border-subtle px-3 py-3">
+        <div className="px-3 py-3">
           <p className="whitespace-pre-wrap break-words text-[13px] leading-6 text-text-primary">
             {record.summary}
           </p>
         </div>
 
-        <div className="ui-form-flush border-b border-border-subtle">
+        <div className="ui-form-flush mx-3 mt-3 rounded-2xl bg-surface-muted pb-1.5">
           <div className="ui-form-row">
             <span className="ui-form-label items-center">{t('memory.confidenceLabel')}</span>
             <div className="ui-form-value !flex-row items-center px-[10px]">

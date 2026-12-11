@@ -7,8 +7,11 @@ const automations = read('src/renderer/components/data-view/table-automations.ts
 const grid = read('src/renderer/components/GlassDataGridPreview.tsx');
 
 describe('raw table editor matches config design c05–c08', () => {
-  it('header uses 104 back cell, 92px tool cells and a ⋯ delete menu', () => {
-    expect(workbench).toContain('w-[104px] flex-shrink-0 items-center justify-center');
+  it('header uses pill back / tool buttons (no dividers) and a ⋯ delete menu', () => {
+    expect(workbench).toContain(
+      'my-auto inline-flex h-8 flex-shrink-0 items-center justify-center gap-1.5 rounded-full px-3'
+    );
+    expect(workbench).not.toContain('border-r border-border-subtle text-xs font-medium');
     expect(workbench).toContain("label: t('data.rawTables.actions.deleteEllipsis')");
     expect(workbench).not.toContain("'bg-accent text-accent-foreground hover:bg-accent-hover'");
   });
