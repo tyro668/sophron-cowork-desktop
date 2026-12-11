@@ -102,8 +102,8 @@ A screenshot walkthrough of the main workflows, using the bundled demo data. The
 
 <p align="center"><img src="docs/images/guide/01-home.png" alt="Home screen: icon rail, task sidebar and composer" width="100%" /></p>
 
-- **Icon rail (far left).** Three pages: tasks (chat), **自动化** (Automations, the clock icon) and **数据** (Data, the stacked-layers icon). The round avatar at the bottom opens a menu with **登录** (Sign in), **切换主题** (Switch theme) and **设置** (Settings, `Ctrl+,`).
-- **Task sidebar.** **新建任务** (New task, `Ctrl+N`) starts a conversation. Tasks are grouped under **项目** (Projects), one per workspace folder. A search button (`Ctrl+K`) sits in the title bar next to the sidebar toggle.
+- **Icon rail (far left).** Three labelled pages: **任务** (Tasks, chat), **自动化** (Automations, the clock icon) and **数据** (Data, the stacked-layers icon). The round avatar at the bottom opens a menu with **登录** (Sign in), **切换主题** (Switch theme) and **设置** (Settings, `Ctrl+,`).
+- **Task sidebar.** **新建任务** (New task, `Ctrl+N`) starts a conversation. Tasks are grouped under **项目** (Projects), one per workspace folder; tasks without a working directory (for example runs started by automations, titled “[定时任务]”) go under **无工作目录** (No working directory). A search button (`Ctrl+K`) sits in the title bar next to the sidebar toggle.
 - **Composer (centre).** Type a request, then press **开始** (Start) or `Enter`. The row under the input holds attach (`+`), skills (`@`), the permission mode, the workspace/project picker and the model scheme (for example **默认方案**, “Default scheme”).
 
 ### 2. Configure a model
@@ -117,7 +117,7 @@ Open the avatar menu → **设置** (or press `Ctrl+,`) → **模型配置** (Mo
 3. In **模型与推理** (Model and reasoning) choose the **模型** (Model), or add one with **自定义模型** (Custom model). **上下文窗口** (Context window) and **最大输出** (Max output) default to **自动检测** (Auto-detect). **思考强度** (Reasoning effort) ranges from **关闭** (Off) through **低 / 中 / 高 / 极高** to **最高** (Max).
 4. Click **测试连接** (Test connection), then **保存设置** (Save settings).
 
-The other settings pages are **远程控制** (Remote control), **沙盒** (Sandbox), **日志与诊断** (Logs and diagnostics), **通用** (General) and **快捷键** (Shortcuts).
+The settings window groups its pages in the left-hand list: **模型与连接** (Models and connections: **模型配置**, **MCP 连接器**, **技能**), **数据与隐私** (Data and privacy: **记忆**, **云空间**), **协作** (Collaboration: **远程控制** Remote control) and **应用** (App: **沙盒** Sandbox, **日志与诊断** Logs and diagnostics, **通用** General, **快捷键** Shortcuts). The footer shows the connection status, for example **连接尚未测试** (Connection not tested yet).
 
 ### 3. Start a task and chat
 
@@ -147,10 +147,9 @@ While the agent works you can watch the streamed answer and each tool call. A to
 
 The panel on the right (toggle it with the button at the top right of the conversation) summarises the task:
 
-- The active model, message and tool-call counts, and input/output tokens.
-- **上下文用量** (Context usage): how much of the model's context window is used.
-- **产物** (Artifacts): **数据对象** (Data objects, such as result tables, which you can click to open) and **文件** (Files) the task produced.
-- **工作目录** (Working directory), the linked data sources and MCP connectors.
+- The active model, message and tool-call counts, and input/output tokens; when the model reports a context window, **上下文用量** (Context usage) is shown too.
+- **产物** (Artifacts): **数据对象** (Data objects such as raw tables, pipelines and result tables, which you can click to open; deleted ones are struck through) and **文件** (Files) the task produced.
+- **工作目录** (Working directory), which you can copy or open in the file manager, and the linked MCP connectors.
 
 Hover a reply for quick actions such as copy and regenerate.
 
@@ -160,31 +159,31 @@ Press `Ctrl+K` (or click the search icon in the title bar) to open **搜索任�
 
 <p align="center"><img src="docs/images/guide/10-search.png" alt="Search dialog with results for a keyword" width="100%" /></p>
 
-To get more room, use the sidebar toggle in the title bar. The window then shows only the icon rail and the conversation.
+To get more room, use the sidebar toggle in the title bar. The window then shows only the icon rail and the conversation, and a **新建任务** (New task) icon appears in the title bar so you can still start a conversation at any time.
 
 <p align="center"><img src="docs/images/guide/11-sidebar-collapsed.png" alt="Sidebar collapsed to the icon rail" width="100%" /></p>
 
 ### 6. Skills, MCP connectors and memory
 
-**技能 (Skills).** Open **设置 → 技能**. Tabs: **已安装** (Installed), **内置** (Built-in) and **在线市场** (Online marketplace). Select a skill to read its description. **在对话中使用** (Use in chat) inserts it into the composer; **停用** (Disable) turns it off; **打开目录** (Open folder) shows its files on disk. The bundled skills are `docx`, `pdf`, `pptx`, `xlsx` and `skill-creator`.
+**技能 (Skills).** Open **设置 → 技能**. Tabs: **已安装** (Installed), **内置** (Built-in) and **在线市场** (Online marketplace). Filter with the search box, status and sort menus. Select a skill to read its description, supported features and details. **在对话中使用** (Use in chat) inserts it into the composer; **停用** (Disable) turns it off; **打开目录** (Open folder) shows its files on disk. The bundled skills are `docx`, `pdf`, `pptx`, `xlsx` and `skill-creator`.
 
 <p align="center"><img src="docs/images/guide/04-settings-skills.png" alt="Settings: Skills" width="100%" /></p>
 
-**MCP 连接器 (MCP connectors).** Open **设置 → MCP 连接器** and choose **添加自定义连接器** (Add custom connector).
+**MCP 连接器 (MCP connectors).** Open **设置 → MCP 连接器** and click **添加** (Add) above the list to open **添加自定义连接器** (Add custom connector). Existing connectors show their status in the list, with **编辑** (Edit) and **重新授权** (Re-authorize) actions.
 
 <p align="center"><img src="docs/images/guide/03-settings-mcp-add.png" alt="Add custom connector dialog" width="70%" /></p>
 
 Fill in **名称** (Name), choose a **类型** (Type): **HTTP (Streamable)**, **SSE (远程)** (remote) or **STDIO (本地)** (local), then the **URL** (or command), optional **请求头** (Request headers) and keep **启用此连接器** (Enable this connector) on. Click **保存** (Save). If the server needs authorization, the app sends you to the browser to sign in. Connected tools then show up in the context panel of each task.
 
-**记忆 (Memory).** Open **设置 → 记忆**. The switch at the top enables memory; **整理** (Tidy up) consolidates entries. The tabs **全部** (All), **核心能力** (Core abilities) and **项目上下文** (Project context) filter the list. Entries the agent proposes are marked as pending; use **确认** (Confirm) to keep one or the bin icon to delete it.
+**记忆 (Memory).** Open **设置 → 记忆**. The switch at the top enables memory; **整理** (Tidy up) consolidates entries. The tabs **全部** (All), **核心能力** (Core abilities) and **项目上下文** (Project context) and the search box filter the list; the detail view shows **可信等级** (Confidence), **来源** (Source) and **更新时间** (Updated). Entries the agent proposes are marked as pending; use **确认** (Confirm) to keep one or the bin icon to delete it.
 
 <p align="center"><img src="docs/images/guide/23-settings-memory.png" alt="Settings: Memory" width="100%" /></p>
 
 ### 7. Data workbench
 
-Click **数据** (Data) in the icon rail. The tabs are **数据加工** (Data pipelines), **原始表** (Raw tables), **结果表** (Result tables) and **云空间** (Cloud space). The usual order of work is: import raw tables → build a pipeline on them → read the result tables.
+Click **数据** (Data) in the icon rail. The tabs are, in order, **原始表** (Raw tables), **结果表** (Result tables), **数据加工** (Data pipelines) and **云空间** (Cloud space). The usual order of work is: import raw tables → build a pipeline on them → read the result tables.
 
-**7.1 Import raw tables.** On **原始表**, click **新建原始表** (New raw table). The wizard has three steps: **选择来源** (Choose source), **构建方式** (How to build) and **选择与配置** (Select and configure). A source can be **Excel / CSV 文件** (file), **文件夹** (folder) or **云盘 / 云表格** (cloud drive / cloud table).
+**7.1 Import raw tables.** On **原始表**, click **新增原始表** (Add raw table) in the top right; the arrow beside it offers other ways to import. The wizard has three steps: **选择来源** (Choose source), **构建方式** (How to build) and **选择与配置** (Select and configure). A source can be **Excel / CSV 文件** (`.xlsx`, `.xls`, `.csv`), **文件夹** (folder, scanned by file-matching rules) or **云盘 / 云端表** (cloud drive / cloud table, requires sign-in); you can also type a file or folder path, press Enter and click **加载** (Load). The list shows **数据集名称** (Dataset), **来源类型** (Source type: **云端表**, **CSV**, **Excel**), **关联数据加工** (Linked pipelines), **更新时间** (Updated) and **状态** (Status).
 
 <p align="center"><img src="docs/images/guide/12-raw-tables.png" alt="Raw tables list" width="100%" /></p>
 <p align="center"><img src="docs/images/guide/13-raw-import-start.png" alt="New raw table wizard, step 1" width="100%" /></p>
@@ -197,11 +196,11 @@ Select a row and click **预览** (Preview) to check columns, types and rows bef
 
 <p align="center"><img src="docs/images/guide/15-pipelines-list.png" alt="Pipelines list" width="100%" /></p>
 
-Click **新建数据加工** (New pipeline). A blank canvas opens and a draft named “新的数据加工 1” is saved to the list marked **草稿** (Draft); delete it if you do not need it. Start from **使用起始模板** (Use a starter template), or **AI 生成流程** (Generate the flow with AI) to describe the goal in plain language. Bind the **输入** (Input) node to a raw table first.
+Click **新建数据加工** (New pipeline). A blank canvas (**从空白流程开始**, “Start from a blank flow”) opens and a draft named “新的数据加工 1” is saved to the list marked **草稿** (Draft); delete it if you do not need it. Click **使用起始模板** (Use a starter template) to get an Input → Process → Output skeleton, or use **AI 生成** (AI generate) in the toolbar to describe the goal in plain language. Bind the **输入** (Input) node to a raw table first; **返回加工列表** (Back to pipelines) in the top left returns to the list.
 
 <p align="center"><img src="docs/images/guide/16-pipeline-new.png" alt="Blank pipeline canvas" width="100%" /></p>
 
-In the editor, drag operators from the left palette (**输入输出** Input/Output, **清洗** Cleaning, **数据变换** Transform, **高级计算** Advanced) onto the canvas and connect them; click a node to configure it in the bottom panel. The toolbar has undo/redo, **AI 生成** (AI generate), **规整** (Tidy layout), **保存** (Save), **试运行** (Trial run: preview without writing) and **保存并运行** (Save and run).
+In the editor, drag operators from the left palette (**输入输出** Input/Output, **清洗** Cleaning, **数据变换** Transform, **高级计算** Advanced) onto the canvas and connect them; click a node to configure it in the bottom panel, which has the tabs **可视化配置** (Visual config), **结构化表达式** (Structured expression), **数据** (Data) and **日志** (Log). Above the canvas are **复制** (Copy), **禁用** (Disable) and **删除** (Delete); the top right has **AI 生成** (AI generate), **保存** (Save), **试运行** (Trial run: preview without writing) and **保存并运行** (Save and run), and the canvas toolbar offers undo/redo, **规整** (Tidy layout), zoom and a minimap.
 
 <p align="center"><img src="docs/images/guide/17-pipeline-editor.png" alt="Pipeline editor with a multi-node flow" width="100%" /></p>
 
@@ -211,9 +210,13 @@ In the editor, drag operators from the left palette (**输入输出** Input/Outp
 
 ### 8. Cloud space
 
-The **云空间** tab (also under **设置 → 云空间**) is optional and sends data off the machine only when you use it. It has two groups: **分析空间** (Analysis space: **空间** space and **连接** connection address) and **云数据源** (Cloud data sources: **分组** group and **服务地址** service address, filled by importing a `config.yaml`). The badge shows **未连接** (Not connected) until you configure it; click a row to set it up.
+Cloud space is optional and sends data off the machine only when you use it. The **云空间** tab on the **数据** page summarises it in two cards: **分析空间** (Analysis space, with its **空间** space count) and **云数据源** (Cloud data sources, with its **分组** group count). The badge shows **未连接** (Not connected) until you configure it; click a row to expand it.
 
 <p align="center"><img src="docs/images/guide/22-cloud-space.png" alt="Cloud space tab" width="100%" /></p>
+
+The connection itself is set up under **设置 → 云空间**: for **分析空间** enter the **服务地址** (Service address) and **API Key**, click **测试连接** (Test connection), then **连接** (Connect); for **云数据源** load the **配置文件** (Config file) with **导入 config.yaml** (Import config.yaml).
+
+<p align="center"><img src="docs/images/guide/25-settings-cloud-space.png" alt="Settings: Cloud space" width="100%" /></p>
 
 ### 9. Automations
 
@@ -221,9 +224,9 @@ Click **自动化** (Automations) in the icon rail. Tabs: **自动化** (the lis
 
 <p align="center"><img src="docs/images/guide/19-automation-list.png" alt="Automation list" width="100%" /></p>
 
-The list shows each automation's switch, trigger or schedule, number of actions, next run and last update. Use **新建自动化** (New automation) to create one, or select a row and click **立即运行** (Run now).
+The list shows **自动化名称** (Name), **状态** (Status: the switch and the latest result), **触发 / 说明** (Trigger / description), **动作** (Actions count), **下次执行** (Next run) and **更新时间** (Updated). Use **新建自动化** (New automation) in the top right to create one; select a row to **运行** (Run) it manually, **配置** (Configure) it or **移动到分组** (Move to group).
 
-An automation has two halves:
+The editor's top bar has **返回列表** (Back to list), the name, the **已启用** (Enabled) switch, **立即运行** (Run now) and **保存** (Save). Below it the page has two halves:
 
 - **Left: 执行项目** (Project to run in) and **触发条件** (Trigger). **触发方式** (Trigger type) is one of **手动触发** (Manual: only when you click **立即运行**), **定时触发** (Scheduled) or **关联表更新后执行** (Run after a linked table updates). Scheduled tasks run inside the desktop app, so the app must be open when they are due.
 - **Right: 执行动作** (Actions). Click **添加动作** (Add action) and choose one of four types, which run in order (each can be set to run only after the previous one succeeds, and to stop later actions on failure via **失败时**):
@@ -237,7 +240,7 @@ An automation has two halves:
 
 <p align="center"><img src="docs/images/guide/20-automation-config.png" alt="Automation editor with a data-processing action and a general task" width="100%" /></p>
 
-Flip the **已启用** (Enabled) switch, then click **保存** (Save) in the top right. **执行日志** records every run (status, trigger, start time, duration, outputs); expand a run to see each action's result.
+Flip the **已启用** (Enabled) switch, then click **保存** (Save) in the top right. **执行日志** records every run (status, trigger, start time, duration, outputs and a result summary). Filter with the search box, the status menu (**全部状态** All, **成功** Succeeded, **失败** Failed, **运行中** Running) and the time range, use **刷新** (Refresh) to reload, and expand a run to see each action's result.
 
 <p align="center"><img src="docs/images/guide/21-automation-logs.png" alt="Automation run logs with an expanded run" width="100%" /></p>
 
