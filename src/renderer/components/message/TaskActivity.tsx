@@ -100,7 +100,7 @@ export function TaskActivity({
           {status}
         </span>
         {idleSeconds >= 15 && (
-          <span className="flex-shrink-0 rounded-md border border-border-subtle bg-surface-muted px-1.5 py-px text-[11px] text-text-muted">
+          <span className="flex-shrink-0 rounded-xl border border-border-subtle bg-surface-muted px-1.5 py-px text-[11px] text-text-muted">
             {t('chat.activity.lastActivity', { count: idleSeconds })}
           </span>
         )}
@@ -116,7 +116,7 @@ export function TaskActivity({
         <div className="ml-2 mt-1 border-l border-accent/35 pl-3">
           <button
             type="button"
-            className="inline-flex max-w-full items-center gap-1.5 rounded-md py-0.5 text-left text-[12px] text-text-muted transition-colors hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
+            className="inline-flex max-w-full items-center gap-1.5 rounded-xl py-0.5 text-left text-[12px] text-text-muted transition-colors hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
             onClick={() => {
               outputWasAtBottomRef.current = true;
               setExpandedToolId(expanded ? null : activeTool.id);
@@ -154,7 +154,7 @@ export function TaskActivity({
                       outputWasAtBottomRef.current =
                         element.scrollHeight - element.scrollTop - element.clientHeight <= 24;
                     }}
-                    className="max-h-56 overflow-auto whitespace-pre-wrap break-all rounded-lg border border-border-subtle bg-[var(--code-preview-background)] p-2.5 font-mono text-[11.5px] leading-5 text-[var(--code-preview-text)]"
+                    className="max-h-56 overflow-auto whitespace-pre-wrap break-all rounded-xl border border-border-subtle bg-[var(--code-preview-background)] p-2.5 font-mono text-[11.5px] leading-5 text-[var(--code-preview-text)]"
                   >
                     {liveOutput.text}
                   </pre>
@@ -169,7 +169,7 @@ export function TaskActivity({
                   )}
                 </>
               ) : (
-                <p className="rounded-lg border border-border-subtle bg-surface-muted/60 px-2.5 py-2 text-[11.5px] text-text-muted">
+                <p className="rounded-xl border border-border-subtle bg-surface-muted/60 px-2.5 py-2 text-[11.5px] text-text-muted">
                   {t(showingInput ? 'chat.activity.noInputYet' : 'chat.activity.noOutputYet')}
                 </p>
               )}

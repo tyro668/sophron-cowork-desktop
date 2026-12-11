@@ -592,7 +592,7 @@ export function RawSourceWizard({
       <div className="flex min-h-0 flex-col" data-testid="raw-source-mode-editor">
         {error && (
           <div
-            className="mb-2 rounded-md bg-error/[0.08] px-3 py-2 text-[12.5px] text-error"
+            className="mb-2 rounded-xl bg-error/[0.08] px-3 py-2 text-[12.5px] text-error"
             data-testid="raw-source-error"
           >
             {error}
@@ -750,7 +750,7 @@ export function RawSourceWizard({
                 }}
                 className={`inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg px-3.5 text-[12px] font-medium transition-colors disabled:cursor-not-allowed ${
                   pathInput.trim() && !scanning
-                    ? 'bg-accent text-accent-foreground hover:bg-accent-hover'
+                    ? 'bg-primary text-primary-foreground hover:bg-primary-hover'
                     : 'bg-surface-muted text-text-muted opacity-65'
                 }`}
               >
@@ -844,7 +844,7 @@ export function RawSourceWizard({
         >
           {error && (
             <div
-              className="mb-2 rounded-md bg-error/[0.08] px-3 py-2 text-[12.5px] text-error"
+              className="mb-2 rounded-xl bg-error/[0.08] px-3 py-2 text-[12.5px] text-error"
               data-testid="raw-source-error"
             >
               {error}
@@ -861,7 +861,7 @@ export function RawSourceWizard({
       )}
       {step === 3 && scan && <ConfigTabBar tr={tr} />}
       {step === 2 && (
-        <div className="flex h-9 flex-shrink-0 items-stretch justify-end border-t border-border-subtle bg-surface-muted/40">
+        <div className="flex flex-shrink-0 items-center justify-end gap-2 px-4 py-3">
           {!rebuild && (
             <button
               type="button"
@@ -874,7 +874,7 @@ export function RawSourceWizard({
           )}
           <button
             type="button"
-            className="inline-flex h-8 my-auto items-center justify-center gap-1.5 rounded-full bg-accent px-4 text-xs font-semibold text-accent-foreground transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-muted"
+            className="inline-flex h-8 my-auto items-center justify-center gap-1.5 rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-muted"
             disabled={!mode}
             onClick={() => setStep(3)}
             data-testid="raw-source-next"

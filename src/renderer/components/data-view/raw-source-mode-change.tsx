@@ -11,7 +11,7 @@ import type { DataRawSource, DataRawSourceBuildMode, DataRawSourceCreateResult }
 import { RawSourceWizard, type RawSourceWizardControls } from './raw-source-wizard';
 
 const cellClass =
-  'inline-flex h-full items-center justify-center gap-1.5 whitespace-nowrap border-l border-border-subtle px-4 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50';
+  'my-auto mr-1 inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50';
 
 export interface InlineModeChange {
   /** Target mode while a change is pending, else null. */

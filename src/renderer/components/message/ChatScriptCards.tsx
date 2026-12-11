@@ -25,9 +25,9 @@ export interface ChatScriptMessageInfo {
 const cardClass =
   'flex min-h-12 items-center gap-3 rounded-xl border border-border-muted bg-surface px-3 py-2 shadow-soft';
 const iconClass =
-  'flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg bg-accent-muted text-accent';
+  'flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-xl bg-accent-muted text-accent';
 const openClass =
-  'inline-flex h-7 flex-shrink-0 items-center gap-1 rounded-lg border border-border-muted px-2.5 text-xs text-text-secondary hover:border-accent/40 hover:text-text-primary disabled:pointer-events-none disabled:opacity-40';
+  'inline-flex h-7 flex-shrink-0 items-center gap-1 rounded-xl border border-border-muted px-2.5 text-xs text-text-secondary hover:border-accent/40 hover:text-text-primary disabled:pointer-events-none disabled:opacity-40';
 
 /** 「由本轮生成 · v1 草稿 · 试运行 10 行」 + 在编辑器中查看. */
 const BacklinkCard = memo(function BacklinkCard({ pkg }: { pkg: ScriptPackageSummary }) {
@@ -163,7 +163,7 @@ function ProposalCard({
             ...(time ? { scheduleTime: time } : {}),
           })
         }
-        className="inline-flex h-7 flex-shrink-0 items-center gap-1 rounded-lg bg-accent px-2.5 text-xs text-accent-foreground hover:bg-accent-hover disabled:pointer-events-none disabled:opacity-50"
+        className="inline-flex h-7 flex-shrink-0 items-center gap-1 rounded-full bg-primary px-3 text-xs text-primary-foreground hover:bg-primary-hover disabled:pointer-events-none disabled:opacity-50"
       >
         <Wand2 className="h-3 w-3" />
         {t('chatScript.convert')}

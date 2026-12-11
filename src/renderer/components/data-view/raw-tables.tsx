@@ -67,7 +67,7 @@ function RawTableAddSplitButton({
   const [open, setOpen] = useState(false);
   return (
     <div
-      className="flex h-full flex-shrink-0 items-stretch border-l border-border-subtle"
+      className="my-auto mr-2 flex h-8 flex-shrink-0 items-stretch overflow-hidden rounded-full bg-accent-muted/50"
       data-testid="raw-table-add-split"
     >
       <button
@@ -81,7 +81,7 @@ function RawTableAddSplitButton({
             setOpen(true);
           }
         }}
-        className={cn(tabBarNewCellClass, 'border-l-0')}
+        className={cn(tabBarNewCellClass, '!my-0 !mr-0 !h-full rounded-r-none pr-2.5')}
       >
         <Plus className="h-3.5 w-3.5" />
         {t('data.rawTables.add')}
@@ -94,7 +94,7 @@ function RawTableAddSplitButton({
             disabled={disabled}
             aria-label={t('data.rawTables.addMenu')}
             className={cn(
-              'inline-flex h-full flex-shrink-0 items-center justify-center border-l border-border-subtle text-accent transition-colors hover:bg-accent-muted/60 disabled:cursor-not-allowed disabled:opacity-50',
+              'inline-flex h-full flex-shrink-0 items-center justify-center rounded-r-full border-l border-accent/15 pr-0.5 text-accent transition-colors hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50',
               toolbarEndControlWidthClass
             )}
           >

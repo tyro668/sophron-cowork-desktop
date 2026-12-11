@@ -58,7 +58,7 @@ const DATE_PICKER_SIDE_OFFSET = 4;
 // Includes the calendar, footer controls, and the time columns opened below the footer.
 const EXPANDED_PICKER_HEIGHT = 620;
 const NAV_BUTTON_CLASS =
-  'inline-flex h-7 w-7 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary disabled:pointer-events-none disabled:opacity-30';
+  'inline-flex h-7 w-7 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary disabled:pointer-events-none disabled:opacity-30';
 
 function GlassDatePickerNav({
   className,
@@ -248,16 +248,16 @@ export function GlassDateTimePicker({
             caption_label: 'truncate text-[13px] font-semibold text-text-primary',
             nav: 'absolute left-0 right-0 top-0 flex h-8 items-center justify-between',
             button_previous:
-              'inline-flex h-7 w-7 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary',
+              'inline-flex h-7 w-7 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary',
             button_next:
-              'inline-flex h-7 w-7 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary',
+              'inline-flex h-7 w-7 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary',
             month_grid: 'w-full table-fixed border-separate border-spacing-y-1',
             weekdays: '',
             weekday: 'h-7 text-center text-[11px] font-medium text-text-muted',
             week: 'h-9',
             day: 'h-8 w-8 p-0 text-center align-middle',
             day_button:
-              'mx-auto flex h-8 w-8 items-center justify-center rounded-lg text-[12px] font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent focus:outline-none focus:ring-2 focus:ring-accent/20',
+              'mx-auto flex h-8 w-8 items-center justify-center rounded-full text-[12px] font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent focus:outline-none focus:ring-2 focus:ring-accent/20',
             selected:
               '[&>button]:bg-accent [&>button]:text-accent-foreground [&>button]:shadow-soft',
             today: '[&>button]:ring-1 [&>button]:ring-accent/45',
@@ -273,7 +273,7 @@ export function GlassDateTimePicker({
                 updatePickerSide();
                 setTimeOpen((next) => !next);
               }}
-              className="inline-flex h-8 w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-border-muted bg-surface px-2.5 text-left text-xs font-medium text-text-secondary shadow-soft outline-none transition-colors hover:bg-surface-hover hover:text-text-primary focus:border-accent focus:ring-2 focus:ring-accent/25"
+              className="inline-flex h-8 w-full min-w-0 items-center justify-between gap-2 rounded-full border border-border-muted bg-surface px-2.5 text-left text-xs font-medium text-text-secondary shadow-soft outline-none transition-colors hover:bg-surface-hover hover:text-text-primary focus:border-accent focus:ring-2 focus:ring-accent/25"
             >
               <span className="inline-flex min-w-0 items-center gap-2">
                 <Clock className="h-3.5 w-3.5 shrink-0 text-text-muted" />
@@ -295,14 +295,14 @@ export function GlassDateTimePicker({
           <button
             type="button"
             onClick={handleToday}
-            className="inline-flex h-8 items-center justify-center rounded-lg border border-border-muted bg-surface px-2.5 text-xs font-medium text-text-secondary shadow-soft transition-colors hover:bg-surface-hover hover:text-text-primary"
+            className="inline-flex h-8 items-center justify-center rounded-full border border-border-muted bg-surface px-2.5 text-xs font-medium text-text-secondary shadow-soft transition-colors hover:bg-surface-hover hover:text-text-primary"
           >
             {t('datePicker.today')}
           </button>
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-accent/40 bg-accent-muted px-2.5 text-xs font-semibold text-accent transition-colors hover:bg-accent/15"
+            className="inline-flex h-8 items-center justify-center gap-1 rounded-full border border-accent/40 bg-accent-muted px-2.5 text-xs font-semibold text-accent transition-colors hover:bg-accent/15"
           >
             <Check className="h-3.5 w-3.5" />
             {t('common.confirm')}

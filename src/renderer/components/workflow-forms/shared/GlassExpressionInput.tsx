@@ -46,6 +46,14 @@ import { closerFor, lintExpression, type ExpressionIssue } from './expressionLin
 import { isCalculationSceneDslId } from '../../../../shared/calculate-field/function-registry';
 import { Dialog } from '../../ui/dialog';
 import {
+  pillAccentGhostClass,
+  pillDangerClass,
+  pillPrimaryClass,
+  pillSecondaryClass,
+  pillSmClass,
+  roundIconButtonClass,
+} from '../../ui/pill-styles';
+import {
   analyzeExpression,
   analyzeExpressionList,
   lookupExpressionFunction,
@@ -813,7 +821,7 @@ const PANE_HEADER = `flex h-8 shrink-0 items-center justify-between bg-surface-m
 const PANE_SEARCH = `relative flex h-8 shrink-0 items-center bg-surface ${ROW_BORDER}`;
 const PANE_SEARCH_INPUT =
   'h-full w-full bg-transparent pl-8 pr-7 text-[12.5px] text-text-primary outline-none placeholder:text-text-muted';
-const LIST_ROW = `group flex h-8 w-full shrink-0 cursor-pointer items-center gap-2 px-3 text-left text-[12.5px] transition-colors ${ROW_BORDER} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/30`;
+const LIST_ROW = `group mx-1.5 flex h-8 w-[calc(100%-0.75rem)] shrink-0 cursor-pointer items-center gap-2 rounded-lg px-3 text-left text-[12.5px] transition-colors ${ROW_BORDER} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/30`;
 
 const QUICK_OPERATORS: Array<{ label: string; apply: string; cursorOffset?: number }> = [
   { label: '+', apply: ' + ' },
@@ -933,7 +941,7 @@ function FunctionDetailPanel({
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-surface">
       <div
-        className={`flex h-8 shrink-0 items-stretch justify-between bg-surface-muted ${ROW_BORDER}`}
+        className={`flex h-9 shrink-0 items-center justify-between bg-surface-muted pr-1.5 ${ROW_BORDER}`}
       >
         <div className="flex min-w-0 items-center gap-1.5 px-3.5 text-[11.5px] font-medium text-text-secondary">
           <span className="shrink-0">{tr('expressionFunctionDetailLabel')}</span>
@@ -942,7 +950,7 @@ function FunctionDetailPanel({
           type="button"
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => onInsert(token.apply, token.cursorOffset)}
-          className="ui-accent-cell h-full shrink-0 border-l border-border-subtle px-3 text-[12px]"
+          className={`${pillAccentGhostClass} ${pillSmClass}`}
         >
           <CornerDownLeft className="h-3.5 w-3.5" />
           {tr('expressionInsertAtCursor')}
@@ -963,7 +971,7 @@ function FunctionDetailPanel({
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => onInsert(`${alias}()`, alias.length + 1)}
-                    className="border border-border-subtle bg-surface-muted px-1.5 py-0.5 font-mono text-[11px] text-text-secondary transition-colors hover:border-accent/40 hover:text-accent"
+                    className="rounded-full border border-border-subtle bg-surface-muted px-2 py-0.5 font-mono text-[11px] text-text-secondary transition-colors hover:border-accent/40 hover:text-accent"
                   >
                     {alias}()
                   </button>
@@ -976,7 +984,7 @@ function FunctionDetailPanel({
           </p>
         </div>
 
-        <div className="border border-border-subtle bg-surface">
+        <div className="rounded-[14px] bg-surface-muted">
           <div className="grid grid-cols-[72px_minmax(0,1fr)]">
             <div className="flex items-center bg-transparent px-2.5 py-2 text-[11.5px] font-medium text-text-secondary">
               {tr('expressionDetailParams')}
@@ -1020,7 +1028,7 @@ function FunctionDetailPanel({
                 return (
                   <div
                     key={`ex-${i}`}
-                    className="group flex items-start justify-between gap-2 border border-border-subtle bg-surface-muted/50 px-3 py-2"
+                    className="group flex items-start justify-between gap-2 rounded-xl bg-surface-muted px-3 py-2"
                   >
                     <FormulaSyntaxText text={localized} wrap />
                     <button
@@ -1159,7 +1167,7 @@ function FunctionList({
                         }}
                         className={`${LIST_ROW} justify-between font-mono text-[12px] ${
                           isSelected
-                            ? 'border-l-2 border-l-accent bg-accent-muted/80 pl-[10px] font-medium text-accent'
+                            ? 'bg-accent-muted font-medium text-accent'
                             : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
                         }`}
                       >
@@ -1259,7 +1267,7 @@ export function GlassExpressionInput({
           )}
         </span>
         {issueCount > 0 && (
-          <span className="inline-flex h-[18px] shrink-0 items-center rounded-md bg-error/[0.08] px-1.5 font-sans text-[11px] text-error">
+          <span className="inline-flex h-[18px] shrink-0 items-center rounded-full bg-error/[0.08] px-2 font-sans text-[11px] text-error">
             {tr('expressionIssueCount', { count: issueCount })}
           </span>
         )}
@@ -1469,41 +1477,34 @@ function ExpressionEditorDialog({
   const wizard = mode === 'wizard' && assistantPanel;
 
   const tabClass = (active: boolean) =>
-    `inline-flex h-full w-[112px] shrink-0 items-center justify-center gap-1.5 border-l border-border-subtle text-[12.5px] font-medium transition-colors ${
+    `inline-flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-medium transition-colors ${
       active
-        ? 'bg-accent-muted/70 text-accent shadow-[inset_0_-2px_0_var(--color-accent)]'
-        : 'bg-surface text-text-secondary hover:bg-surface-hover hover:text-text-primary'
+        ? 'bg-surface text-accent shadow-soft'
+        : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
     }`;
-
-  const footerButton =
-    'inline-flex h-full shrink-0 items-center justify-center border-l border-border-subtle text-[13px] font-medium transition-colors';
 
   const discardFooter = confirmDiscard && (
     <div
       key="discard"
-      className="flex h-11 shrink-0 items-stretch justify-between border-t border-border-subtle bg-surface"
+      className="flex shrink-0 items-center justify-between gap-3 bg-surface px-4 py-3"
     >
       <div
-        className="flex min-w-0 flex-1 items-center gap-2 px-4 text-[12.5px] text-text-primary"
+        className="flex min-w-0 flex-1 items-center gap-2 text-[12.5px] text-text-primary"
         role="alert"
       >
         <AlertCircle className="h-3.5 w-3.5 shrink-0 text-warning" />
         <span className="truncate">{tr('expressionDiscardPrompt')}</span>
       </div>
-      <div className="flex shrink-0 items-stretch">
+      <div className="flex shrink-0 items-center gap-2">
         <button
           type="button"
           autoFocus
           onClick={() => setConfirmDiscard(false)}
-          className={`${footerButton} w-[108px] bg-surface text-text-primary hover:bg-surface-hover`}
+          className={pillSecondaryClass}
         >
           {tr('expressionKeepEditing')}
         </button>
-        <button
-          type="button"
-          onClick={onClose}
-          className={`${footerButton} w-[116px] bg-error text-error-foreground hover:bg-error/90`}
-        >
+        <button type="button" onClick={onClose} className={pillDangerClass}>
           {tr('expressionDiscardChanges')}
         </button>
       </div>
@@ -1525,7 +1526,7 @@ function ExpressionEditorDialog({
         className="flex h-full min-h-0 w-full flex-col bg-surface"
       >
         <div
-          className={`flex h-11 shrink-0 items-stretch justify-between bg-surface ${ROW_BORDER}`}
+          className={`flex h-12 shrink-0 items-center justify-between bg-surface pr-2.5 ${ROW_BORDER}`}
         >
           <div className="flex min-w-0 items-center gap-2.5 px-4">
             <SquareFunction className="h-4 w-4 shrink-0 text-accent" />
@@ -1537,9 +1538,12 @@ function ExpressionEditorDialog({
               </>
             )}
           </div>
-          <div className="flex shrink-0 items-stretch">
+          <div className="flex shrink-0 items-center gap-2">
             {assistantPanel && (
-              <>
+              <div
+                role="group"
+                className="flex items-center gap-0.5 rounded-full bg-surface-muted p-0.5"
+              >
                 <button
                   key="tab-fn"
                   type="button"
@@ -1560,14 +1564,14 @@ function ExpressionEditorDialog({
                   <Wand2 className="h-3.5 w-3.5 shrink-0" />
                   {assistantPanel.openLabel}
                 </button>
-              </>
+              </div>
             )}
             <button
               key="close"
               type="button"
               onClick={requestClose}
               aria-label={tr('cancel')}
-              className="inline-flex h-full w-11 shrink-0 items-center justify-center border-l border-border-subtle text-text-muted transition-colors hover:bg-accent-muted hover:text-accent"
+              className={roundIconButtonClass}
             >
               <X className="h-4 w-4" />
             </button>
@@ -1589,7 +1593,7 @@ function ExpressionEditorDialog({
                     e.preventDefault();
                     editAtCursor(op.apply, op.cursorOffset);
                   }}
-                  className="inline-flex h-6 shrink-0 items-center justify-center px-2 font-mono text-[11.5px] font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-accent"
+                  className="inline-flex h-6 shrink-0 items-center justify-center rounded-full px-2.5 font-mono text-[11.5px] font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-accent"
                 >
                   {op.label}
                 </button>
@@ -1599,7 +1603,7 @@ function ExpressionEditorDialog({
               {issues.length === 0 && analysis?.ok && analysis.type && (
                 <span
                   data-testid="expression-result-type"
-                  className="inline-flex shrink-0 items-center border border-accent/25 bg-accent-muted/70 px-2 py-0.5 text-[11.5px] font-medium text-accent"
+                  className="inline-flex shrink-0 items-center rounded-full bg-accent-muted px-2.5 py-0.5 text-[11.5px] font-medium text-accent"
                 >
                   {tr('expressionResultType', {
                     type: helpTerm(tr, 'types', EXPR_TYPE_HELP[analysis.type] ?? 'any'),
@@ -1611,7 +1615,7 @@ function ExpressionEditorDialog({
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => replaceExpression('')}
-                  className="inline-flex h-6 items-center px-1.5 text-[11.5px] text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
+                  className="inline-flex h-6 items-center rounded-full px-2.5 text-[11.5px] text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
                 >
                   {tr('expressionClearFormula')}
                 </button>
@@ -1680,7 +1684,7 @@ function ExpressionEditorDialog({
                     type="button"
                     data-testid="expression-aggregate-fix"
                     onClick={() => replaceExpression(aggregateIssue.fixText!)}
-                    className="ml-auto shrink-0 border border-border-subtle bg-surface px-2 py-0.5 text-[11.5px] font-medium text-accent hover:bg-accent-muted"
+                    className="ml-auto shrink-0 rounded-full border border-border-subtle bg-surface px-2.5 py-0.5 text-[11.5px] font-medium text-accent hover:bg-accent-muted"
                   >
                     {tr('expressionAddOverFix')}
                   </button>
@@ -1762,13 +1766,13 @@ function ExpressionEditorDialog({
             </div>
 
             {discardFooter || (
-              <div className="flex h-11 shrink-0 items-stretch justify-between border-t border-border-subtle bg-surface">
+              <div className="flex shrink-0 items-center justify-between gap-3 bg-surface px-4 py-3">
                 <div
                   key="status"
-                  className="flex min-w-0 flex-1 items-center gap-2.5 px-3.5 text-[12px] text-text-muted"
+                  className="flex min-w-0 flex-1 items-center gap-2.5 text-[12px] text-text-muted"
                 >
                   {issues.length > 0 && (
-                    <span className="inline-flex shrink-0 items-center gap-1.5 border border-error/25 bg-error/[0.07] px-2 py-0.5 text-[12px] text-error">
+                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-error/[0.08] px-2.5 py-0.5 text-[12px] text-error">
                       <span className="h-1.5 w-1.5 rounded-full bg-error" />
                       {tr('expressionIssueCount', { count: issues.length })}
                     </span>
@@ -1777,7 +1781,7 @@ function ExpressionEditorDialog({
                     <span
                       data-testid="expression-grammar-error"
                       title={analysis.error?.message}
-                      className="inline-flex min-w-0 items-center gap-1.5 truncate border border-error/25 bg-error/[0.07] px-2 py-0.5 text-[12px] text-error"
+                      className="inline-flex min-w-0 items-center gap-1.5 truncate rounded-full bg-error/[0.08] px-2.5 py-0.5 text-[12px] text-error"
                     >
                       <AlertCircle className="h-3.5 w-3.5 shrink-0" />
                       <span className="truncate">{analysis.error?.message}</span>
@@ -1789,19 +1793,19 @@ function ExpressionEditorDialog({
                       data-testid="expression-case-quickfix"
                       onClick={applyCaseRewrite}
                       title={caseRewrite}
-                      className="shrink-0 border border-accent/35 bg-accent-muted/50 px-2 py-0.5 text-[12px] font-medium text-accent transition-colors hover:bg-accent-muted"
+                      className="shrink-0 rounded-full bg-accent-muted px-2.5 py-0.5 text-[12px] font-medium text-accent transition-colors hover:bg-accent-muted/80"
                     >
                       {tr('expressionCaseQuickFix')}
                     </button>
                   )}
                   <span className="truncate">{tr('expressionShortcutHint')}</span>
                 </div>
-                <div className="flex shrink-0 items-stretch">
+                <div className="flex shrink-0 items-center gap-2">
                   <button
                     key="cancel"
                     type="button"
                     onClick={requestClose}
-                    className={`${footerButton} w-[100px] bg-surface text-text-secondary hover:bg-surface-hover hover:text-text-primary`}
+                    className={pillSecondaryClass}
                   >
                     {tr('cancel')}
                   </button>
@@ -1812,7 +1816,7 @@ function ExpressionEditorDialog({
                     disabled={confirmBlocked}
                     aria-disabled={confirmBlocked}
                     title={confirmBlocked ? tr('expressionConfirmBlocked') : undefined}
-                    className={`${footerButton} w-[116px] bg-accent text-accent-foreground hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-accent`}
+                    className={`${pillPrimaryClass} min-w-[84px]`}
                   >
                     {tr('confirm')}
                   </button>

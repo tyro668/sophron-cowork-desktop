@@ -293,10 +293,10 @@ export function ContextPanel() {
       data-testid="context-panel"
       className="flex w-80 shrink-0 flex-col overflow-hidden border-l border-border-subtle bg-background text-[13px]"
     >
-      <div className="min-h-0 flex-1 overflow-y-auto divide-y divide-border-subtle">
+      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2">
         {/* Session Stats */}
         {activeSession && (
-          <section className="space-y-2 px-3.5 py-3">
+          <section className="space-y-2 rounded-2xl bg-surface-muted px-3.5 py-3">
             <div className="flex items-center gap-2 font-medium text-text-primary">
               <Cpu className="h-3.5 w-3.5 shrink-0 text-text-muted" />
               <span className="truncate text-[13px]">{modelName}</span>
@@ -322,7 +322,7 @@ export function ContextPanel() {
 
         {/* Context Usage */}
         {activeSession && contextUsage && (
-          <section className="space-y-2 px-3.5 py-3">
+          <section className="space-y-2 rounded-2xl bg-surface-muted px-3.5 py-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11.5px] font-semibold leading-5 text-text-muted">
                 {t('context.contextUsage')}
@@ -361,7 +361,7 @@ export function ContextPanel() {
         )}
 
         {/* Artifacts Section */}
-        <section className="py-2">
+        <section className="rounded-2xl bg-surface-muted py-2">
           <button
             type="button"
             onClick={() => setArtifactsOpen(!artifactsOpen)}
@@ -399,7 +399,7 @@ export function ContextPanel() {
                     data-deleted={isDeleted || undefined}
                     title={isDeleted ? t('messageCard.dataObjectDeleted') : undefined}
                     onClick={() => navigateToDataElement({ kind: object.kind, id: object.id })}
-                    className="mx-1.5 flex w-[calc(100%-0.75rem)] items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12.5px] text-text-primary transition-colors hover:bg-surface-hover disabled:cursor-default disabled:hover:bg-transparent"
+                    className="mx-1.5 flex w-[calc(100%-0.75rem)] items-center gap-2 rounded-xl px-2 py-1.5 text-left text-[12.5px] text-text-primary transition-colors hover:bg-surface-hover disabled:cursor-default disabled:hover:bg-transparent"
                   >
                     <Icon className="h-3.5 w-3.5 shrink-0 text-accent" />
                     <span
@@ -463,7 +463,7 @@ export function ContextPanel() {
                     return (
                       <div
                         key={artifact.path || artifact.label || `artifact-${index}`}
-                        className={`mx-1.5 flex items-center gap-2 rounded-md px-2 py-1.5 transition-colors ${
+                        className={`mx-1.5 flex items-center gap-2 rounded-xl px-2 py-1.5 transition-colors ${
                           canClick ? 'cursor-pointer hover:bg-surface-hover' : ''
                         }`}
                         onClick={async () => {
@@ -495,7 +495,7 @@ export function ContextPanel() {
         </section>
 
         {/* Working Directory */}
-        <section className="space-y-1.5 px-3.5 py-3">
+        <section className="space-y-1.5 rounded-2xl bg-surface-muted px-3.5 py-3">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11.5px] font-semibold leading-5 text-text-muted">
               {t('context.workingDirectory')}
@@ -505,7 +505,7 @@ export function ContextPanel() {
                 <button
                   type="button"
                   onClick={() => desktopClient.reveal(currentWorkingDir)}
-                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
+                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
                   aria-label={t('context.openInFileManager')}
                   title={t('context.openInFileManager')}
                 >
@@ -542,7 +542,7 @@ export function ContextPanel() {
                   }
                 }}
                 disabled={isChangingDir}
-                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary disabled:opacity-50"
+                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary disabled:opacity-50"
                 aria-label={t('context.changeDir')}
                 title={t('context.changeDir')}
               >
@@ -556,7 +556,7 @@ export function ContextPanel() {
           </div>
 
           <div
-            className={`-mx-2 flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5 transition-colors ${
+            className={`-mx-2 flex min-w-0 items-center gap-2 rounded-xl px-2 py-1.5 transition-colors ${
               currentWorkingDir ? 'cursor-pointer hover:bg-surface-hover' : ''
             }`}
             title={currentWorkingDir ? t('context.openInFileManager') : ''}
@@ -573,11 +573,11 @@ export function ContextPanel() {
           </div>
 
           {activeSession?.mountedPaths && activeSession.mountedPaths.length > 1 && (
-            <div className="mt-1 space-y-0.5 border-t border-border-subtle pt-1.5">
+            <div className="mt-1 space-y-0.5 pt-1">
               {activeSession.mountedPaths.slice(1).map((mount) => (
                 <div
                   key={mount.real}
-                  className="-mx-2 flex min-w-0 cursor-pointer items-center gap-2 rounded-md px-2 py-1 transition-colors hover:bg-surface-hover"
+                  className="-mx-2 flex min-w-0 cursor-pointer items-center gap-2 rounded-xl px-2 py-1 transition-colors hover:bg-surface-hover"
                   title={mount.real}
                   onClick={() => desktopClient.reveal(mount.real)}
                 >
@@ -592,7 +592,7 @@ export function ContextPanel() {
         </section>
 
         {/* MCP Connectors */}
-        <section className="py-2.5">
+        <section className="rounded-2xl bg-surface-muted py-2.5">
           <div className="px-3.5 pb-1.5 text-[11.5px] font-semibold leading-5 text-text-muted">
             {t('context.mcpConnectors')}
           </div>
@@ -667,7 +667,7 @@ function ConnectorItem({
         type="button"
         onClick={onToggle}
         aria-expanded={server.connected ? expanded : undefined}
-        className="mx-1.5 flex w-[calc(100%-0.75rem)] items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-surface-hover"
+        className="mx-1.5 flex w-[calc(100%-0.75rem)] items-center gap-2 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-surface-hover"
       >
         <Plug
           className={`h-3.5 w-3.5 shrink-0 ${server.connected ? 'text-mcp' : 'text-text-muted'}`}
@@ -713,7 +713,7 @@ function ConnectorItem({
                 return (
                   <div
                     key={index}
-                    className="flex items-center gap-2 rounded-md px-2 py-1 transition-colors hover:bg-surface-hover"
+                    className="flex items-center gap-2 rounded-xl px-2 py-1 transition-colors hover:bg-surface-hover"
                   >
                     <Wrench className="h-3 w-3 shrink-0 text-text-muted" />
                     <span className="min-w-0 flex-1 truncate text-[12px] text-text-secondary">

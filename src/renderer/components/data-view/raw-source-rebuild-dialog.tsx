@@ -101,7 +101,7 @@ export function RebuildConfirmDialog({
           </tbody>
         </table>
         {pipelines.length > 0 && (
-          <div className="mx-5 mt-3 rounded-md bg-error/[0.08] px-3 py-2 text-[12.5px] text-error">
+          <div className="mx-5 mt-3 rounded-xl bg-error/[0.08] px-3 py-2 text-[12.5px] text-error">
             {tr('warning', { count: pipelines.length, names: pipelines.join('、') })}
           </div>
         )}
@@ -119,7 +119,7 @@ export function RebuildConfirmDialog({
           <button
             type="button"
             onClick={onCancel}
-            className="ml-auto h-8 rounded-md border border-border-subtle px-3 text-[13px]"
+            className="ml-auto h-8 rounded-full border border-border-subtle px-3 text-[13px]"
           >
             {tr('cancel')}
           </button>
@@ -128,7 +128,7 @@ export function RebuildConfirmDialog({
             disabled={!ack || busy}
             onClick={onConfirm}
             data-testid="raw-source-rebuild-confirm"
-            className="h-8 rounded-md bg-error px-3 text-[13px] font-medium text-error-foreground disabled:cursor-not-allowed disabled:opacity-50"
+            className="h-8 rounded-full bg-error px-3 text-[13px] font-medium text-error-foreground disabled:cursor-not-allowed disabled:opacity-50"
           >
             {tr('confirm')}
           </button>

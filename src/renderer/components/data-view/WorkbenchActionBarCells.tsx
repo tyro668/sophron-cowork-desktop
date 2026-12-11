@@ -98,7 +98,7 @@ export function FixContinueActionCells({
         }}
         placeholder={t('fixError.continuePlaceholder')}
         data-testid="fix-continue-input"
-        className="min-w-0 border-0 border-l border-border-subtle bg-transparent px-2.5 text-xs text-text-primary outline-none placeholder:text-text-muted"
+        className="my-auto h-8 min-w-0 rounded-full border border-border-subtle bg-surface px-3 text-xs text-text-primary outline-none placeholder:text-text-muted focus:border-accent"
       />
       <button
         type="button"
@@ -114,7 +114,7 @@ export function FixContinueActionCells({
         type="button"
         onClick={onViewChanges}
         data-testid="fix-view-changes"
-        className="ui-accent-cell border-l border-border-subtle"
+        className="ui-accent-cell my-auto h-8 rounded-full"
       >
         <FileCode2 className="h-3.5 w-3.5" />
         {t('fixError.viewChanges')}
@@ -164,7 +164,7 @@ export function GenerateActionCells({
           type="button"
           onClick={onCancel}
           data-testid={cancelTestId}
-          className="ui-accent-cell border-l border-border-subtle"
+          className="ui-accent-cell my-auto h-8 rounded-full"
         >
           <XCircle className="h-3.5 w-3.5" />
           {t('scripts.editor.cancelAgent')}
@@ -175,7 +175,7 @@ export function GenerateActionCells({
           disabled={!canRegenerate}
           onClick={onRegenerate}
           data-testid={regenerateTestId}
-          className="ui-accent-cell border-l border-border-subtle"
+          className="ui-accent-cell my-auto h-8 rounded-full"
         >
           <RotateCcw className="h-3.5 w-3.5" />
           {t('data.rawTables.editor.regenerateProjectDraft')}
@@ -186,7 +186,7 @@ export function GenerateActionCells({
           disabled={!canViewCode}
           onClick={onViewCode}
           data-testid={viewCodeTestId}
-          className="ui-accent-cell border-l border-border-subtle"
+          className="ui-accent-cell my-auto h-8 rounded-full"
         >
           <FileCode2 className="h-3.5 w-3.5" />
           {t('data.rawTables.editor.generationViewCode')}

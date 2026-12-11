@@ -43,3 +43,17 @@ export { InlineBanner } from './inline-banner';
 export type { InlineBannerProps, InlineBannerTone } from './inline-banner';
 export { Kbd } from './kbd';
 export type { KbdProps } from './kbd';
+export {
+  pillPrimaryClass,
+  pillSecondaryClass,
+  pillGhostClass,
+  pillAccentGhostClass,
+  pillDangerClass,
+  pillDangerOutlineClass,
+  pillSmClass,
+  roundIconButtonClass,
+  pillFooterClass,
+  pillInputClass,
+  darkTooltipClass,
+  pillTabClass,
+} from './pill-styles';

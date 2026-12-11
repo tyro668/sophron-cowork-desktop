@@ -251,7 +251,7 @@ export function SettingsConnectors({ isActive }: { isActive: boolean }) {
                   aria-pressed={isSelected}
                   className={`flex w-full min-w-0 flex-col gap-0.5 rounded-xl px-3 py-2 text-left transition-colors ${
                     isSelected
-                      ? 'bg-accent-muted text-text-primary shadow-[inset_3px_0_0_var(--color-accent)]'
+                      ? 'bg-accent-muted text-text-primary'
                       : 'bg-surface text-text-secondary hover:bg-surface-hover hover:text-text-primary'
                   }`}
                 >

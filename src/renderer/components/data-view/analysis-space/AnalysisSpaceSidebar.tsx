@@ -65,7 +65,7 @@ export function AnalysisSpaceSidebar({
       data-testid="analysis-space-tree"
     >
       <div
-        className="flex h-12 flex-shrink-0 items-center justify-between border-b border-border-subtle bg-surface px-3"
+        className="flex h-12 flex-shrink-0 items-center justify-between bg-surface px-3"
         data-testid="analysis-space-tree-header"
       >
         <div className="flex min-w-0 flex-1 items-center gap-1.5">
@@ -208,9 +208,7 @@ export function AnalysisSpaceSidebar({
                             <div
                               key={project.projectId}
                               className={`group flex h-8 items-stretch rounded-lg transition-colors ${
-                                active
-                                  ? 'bg-accent-muted shadow-[inset_2px_0_0_var(--color-accent)]'
-                                  : 'hover:bg-surface-hover'
+                                active ? 'bg-accent-muted' : 'hover:bg-surface-hover'
                               }`}
                             >
                               <button

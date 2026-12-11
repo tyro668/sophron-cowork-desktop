@@ -102,7 +102,7 @@ export function CommonProviderSetupsCard({
                     <div className="flex items-center gap-1.5">
                       <span>{setup.name}</span>
                       {setup.isDetected && (
-                        <span className="rounded bg-accent-muted px-1.5 py-0.5 text-[10px] font-medium text-accent">
+                        <span className="rounded-full bg-accent-muted px-1.5 py-0.5 text-[10px] font-medium text-accent">
                           {t('api.guidance.detectedBadge')}
                         </span>
                       )}

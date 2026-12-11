@@ -71,7 +71,7 @@ export function ResultTableSourceTypeInfoTip({
               role="tooltip"
               data-testid="result-table-source-type-tooltip"
               style={{ top: pos.top, left: pos.left, width: TOOLTIP_WIDTH }}
-              className="pointer-events-none fixed z-[10010] border border-border bg-surface text-left shadow-elevated"
+              className="pointer-events-none fixed z-[10010] overflow-hidden rounded-2xl bg-tooltip p-1.5 text-left shadow-elevated"
             >
               {items.map((item, index) => {
                 const active = item.key === currentType;
@@ -79,20 +79,15 @@ export function ResultTableSourceTypeInfoTip({
                   <div
                     key={item.key}
                     className={cn(
-                      'px-3 py-2.5',
-                      index > 0 && 'border-t border-border-subtle',
-                      active && 'bg-accent-muted/35'
+                      'rounded-xl px-3 py-2',
+                      index > 0 && 'mt-0.5',
+                      active && 'bg-white/10'
                     )}
                   >
-                    <div
-                      className={cn(
-                        'text-[12px] font-semibold',
-                        active ? 'text-accent' : 'text-text-primary'
-                      )}
-                    >
+                    <div className={cn('text-[12px] font-semibold', 'text-tooltip-foreground')}>
                       {item.title}
                     </div>
-                    <div className="mt-0.5 text-[12px] leading-[1.45] text-text-secondary">
+                    <div className="mt-0.5 text-[12px] leading-[1.45] text-tooltip-foreground/70">
                       {item.desc}
                     </div>
                   </div>
@@ -164,7 +159,7 @@ export function LineageChip({
   return (
     <span className="inline-flex max-w-[16rem] items-center gap-1.5">
       <span
-        className={`rounded px-1.5 py-px text-[11px] ${
+        className={`rounded-full px-2 py-px text-[11px] ${
           active ? 'bg-accent-muted text-accent' : 'bg-surface-muted text-text-secondary'
         }`}
       >

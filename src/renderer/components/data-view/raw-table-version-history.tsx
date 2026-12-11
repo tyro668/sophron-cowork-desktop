@@ -177,8 +177,8 @@ export function RawTableVersionHistoryPanel<V extends HistoryVersionLike>({
     ? 'grid-cols-[88px_84px_84px_108px_minmax(0,1fr)_108px_40px]'
     : 'grid-cols-[96px_88px_108px_minmax(0,1fr)_108px_40px]';
   const th =
-    'sticky top-0 z-10 flex h-9 items-center border-b border-l border-border-subtle bg-surface-muted px-3 text-[11.5px] font-medium text-text-muted first:border-l-0';
-  const tdBase = 'flex h-9 min-w-0 items-center border-l border-border-subtle first:border-l-0';
+    'sticky top-0 z-10 flex h-9 items-center border-b border-border-subtle bg-surface-muted px-3 text-[11.5px] font-medium text-text-muted';
+  const tdBase = 'flex h-9 min-w-0 items-center border-border-subtle';
   const body =
     versions.length > 0 ? (
       <div className="max-h-[min(60vh,420px)] overflow-y-auto bg-surface">
@@ -190,7 +190,9 @@ export function RawTableVersionHistoryPanel<V extends HistoryVersionLike>({
           ) : null}
           <div className={th}>{t('data.rawTables.editor.versionsColumnUpdatedAt')}</div>
           <div className={th}>{t('data.rawTables.editor.versionsColumnDiff')}</div>
-          <div className={`${th} col-span-2`}>{t('data.rawTables.editor.versionsColumnActions')}</div>
+          <div className={`${th} col-span-2`}>
+            {t('data.rawTables.editor.versionsColumnActions')}
+          </div>
           {versions.map((version, index) => {
             const isCurrent = version.id === currentVersionId;
             const isPublished = version.status === 'published';
@@ -221,11 +223,7 @@ export function RawTableVersionHistoryPanel<V extends HistoryVersionLike>({
               : version.rulePrompt || '—';
             return (
               <div key={version.id} className="contents" data-testid="normalizer-version-row">
-                <div
-                  className={`${td} gap-1.5 px-3 ${
-                    isCurrent ? 'shadow-[inset_2px_0_0_var(--color-accent)]' : ''
-                  }`}
-                >
+                <div className={`${td} gap-1.5 px-3`}>
                   {onOpen ? (
                     <button
                       type="button"
@@ -247,7 +245,7 @@ export function RawTableVersionHistoryPanel<V extends HistoryVersionLike>({
                     </span>
                   )}
                   {isCurrent ? (
-                    <span className="rounded bg-accent-muted px-1.5 py-0.5 text-[10.5px] font-medium leading-none text-accent">
+                    <span className="rounded-full bg-accent-muted px-1.5 py-0.5 text-[10.5px] font-medium leading-none text-accent">
                       {t('data.rawTables.editor.currentVersion')}
                     </span>
                   ) : null}
@@ -255,7 +253,11 @@ export function RawTableVersionHistoryPanel<V extends HistoryVersionLike>({
                 <div className={`${td} px-3`}>
                   <Badge
                     tone={
-                      isPublished ? 'success' : version.status === 'archived' ? 'default' : 'warning'
+                      isPublished
+                        ? 'success'
+                        : version.status === 'archived'
+                          ? 'default'
+                          : 'warning'
                     }
                   >
                     {isPublished

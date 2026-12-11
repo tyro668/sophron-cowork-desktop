@@ -56,7 +56,7 @@ export const TodoWriteBlock = memo(function TodoWriteBlock({ block }: TodoWriteB
         type="button"
         onClick={() => setExpanded(!expanded)}
         aria-expanded={expanded}
-        className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-surface-hover/60"
+        className="flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-surface-hover/60"
       >
         <span className="flex h-4 w-4 flex-shrink-0 items-center justify-center text-accent">
           <ListTodo className="h-3.5 w-3.5" />
@@ -92,7 +92,7 @@ export const TodoWriteBlock = memo(function TodoWriteBlock({ block }: TodoWriteB
             {todos.map((todo, index) => (
               <div
                 key={todo.id || index}
-                className={`flex items-start gap-2 rounded-md px-1.5 py-1 transition-colors ${
+                className={`flex items-start gap-2 rounded-xl px-1.5 py-1 transition-colors ${
                   todo.status === 'in_progress' ? 'bg-accent-muted' : ''
                 }`}
               >

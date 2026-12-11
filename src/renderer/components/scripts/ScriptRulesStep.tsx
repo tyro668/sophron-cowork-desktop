@@ -131,7 +131,7 @@ export function ScriptRulesStep({
                 type="button"
                 disabled={generating}
                 onClick={() => onAppendRuleExample(example)}
-                className="inline-flex h-6 items-center gap-1 rounded border border-accent/25 bg-surface px-2 text-[11.5px] font-medium text-accent transition-colors hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex h-6 items-center gap-1 rounded-full border border-accent/25 bg-surface px-2 text-[11.5px] font-medium text-accent transition-colors hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Plus className="h-3 w-3" />
                 {t(`scripts.editor.${key}Label`)}

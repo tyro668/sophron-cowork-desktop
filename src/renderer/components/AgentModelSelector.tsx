@@ -260,7 +260,7 @@ export function AgentModelSelector({
                 </span>
                 <span className="flex shrink-0 items-center gap-1.5">
                   {costMultiplier ? (
-                    <span className="rounded border border-border-subtle bg-surface-muted px-1.5 py-0.5 font-mono text-[10.5px] font-medium leading-none tabular-nums text-text-muted">
+                    <span className="rounded-full border border-border-subtle bg-surface-muted px-1.5 py-0.5 font-mono text-[10.5px] font-medium leading-none tabular-nums text-text-muted">
                       {costMultiplier}
                     </span>
                   ) : null}

@@ -46,7 +46,7 @@ export function ScriptResultPane({
               type="button"
               onClick={onOpenTrialFixDialog}
               data-testid="script-result-fix"
-              className="inline-flex h-7 flex-shrink-0 items-center gap-1 rounded border border-error/30 px-2.5 text-[12px] font-medium text-error hover:bg-error/10"
+              className="inline-flex h-7 flex-shrink-0 items-center gap-1 rounded-full border border-error/30 px-2.5 text-[12px] font-medium text-error hover:bg-error/10"
             >
               <Wand2 className="h-3.5 w-3.5" />
               {t('data.rawTables.editor.abnormalFix')}
@@ -77,7 +77,7 @@ export function ScriptResultPane({
               type="button"
               onClick={onOpenUserFix}
               data-testid="script-result-wrong"
-              className="inline-flex h-7 flex-shrink-0 items-center gap-1 rounded border border-border-subtle px-2.5 text-[12px] font-medium text-text-secondary hover:bg-accent-muted hover:text-accent"
+              className="inline-flex h-7 flex-shrink-0 items-center gap-1 rounded-full border border-border-subtle px-2.5 text-[12px] font-medium text-text-secondary hover:bg-accent-muted hover:text-accent"
             >
               <Wand2 className="h-3.5 w-3.5" />
               {t('data.rawTables.editor.resultWrong')}

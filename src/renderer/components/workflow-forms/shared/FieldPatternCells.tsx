@@ -67,7 +67,7 @@ export function FieldPatternCells({
             onClick={() => onApply(matched)}
             data-testid="field-pattern-apply"
             style={{ flex: '0 0 auto', width: 'auto' }}
-            className="h-full shrink-0 border-l border-border-subtle px-3 text-ui-control text-accent hover:bg-accent-muted disabled:cursor-not-allowed disabled:text-text-muted disabled:hover:bg-transparent"
+            className="my-auto h-8 shrink-0 rounded-full px-3 text-ui-control text-accent hover:bg-accent-muted disabled:cursor-not-allowed disabled:text-text-muted disabled:hover:bg-transparent"
           >
             {tr('apply', { count: active ? matched.length : 0 })}
           </button>

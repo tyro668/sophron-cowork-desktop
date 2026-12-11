@@ -355,7 +355,7 @@ export function RawSourceDetail({
                   contentClassName="w-[var(--radix-select-trigger-width)]"
                 />
                 {modesForSource(source).length > 1 && (
-                  <div className="flex w-[128px] flex-shrink-0 items-center justify-center whitespace-nowrap border-l border-border-subtle text-[12px] text-text-muted">
+                  <div className="flex w-[128px] flex-shrink-0 items-center justify-center whitespace-nowrap text-[12px] text-text-muted">
                     {tr('detail.rebuildHint')}
                   </div>
                 )}

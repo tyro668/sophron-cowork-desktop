@@ -621,7 +621,7 @@ function PivotValueList({
           type="button"
           disabled={!canAddCustomValue}
           onClick={() => setAddingCustomValue((current) => !current)}
-          className="flex h-8 flex-none items-center gap-1 rounded-md px-1.5 text-[12px] text-text-secondary transition-colors hover:bg-surface-hover hover:text-accent disabled:cursor-not-allowed disabled:opacity-35"
+          className="flex h-8 flex-none items-center gap-1 rounded-full px-1.5 text-[12px] text-text-secondary transition-colors hover:bg-surface-hover hover:text-accent disabled:cursor-not-allowed disabled:opacity-35"
           aria-expanded={addingCustomValue}
           title={
             configuredValueCount >= MAX_PIVOT_VALUES_PER_FIELD
@@ -661,20 +661,20 @@ function PivotValueList({
               if (event.key === 'Escape') closeCustomValueInput();
             }}
             placeholder={tr('pivotCustomValuePlaceholder')}
-            className="h-8 min-w-0 flex-1 rounded-md border border-border-muted bg-background px-2 text-[12px] text-text-primary outline-none placeholder:text-text-muted focus:border-accent"
+            className="h-8 min-w-0 flex-1 rounded-full border border-border-muted bg-background px-2 text-[12px] text-text-primary outline-none placeholder:text-text-muted focus:border-accent"
           />
           <button
             type="button"
             disabled={!customValue.trim()}
             onClick={submitCustomValue}
-            className="h-8 flex-none rounded-md bg-accent px-2.5 text-[12px] font-medium text-accent-foreground transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
+            className="h-8 flex-none rounded-full bg-primary px-2.5 text-[12px] font-medium text-primary-foreground transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
           >
             {tr('confirm')}
           </button>
           <button
             type="button"
             onClick={closeCustomValueInput}
-            className="h-8 flex-none rounded-md px-2 text-[12px] text-text-secondary hover:bg-surface-hover"
+            className="h-8 flex-none rounded-full px-2 text-[12px] text-text-secondary hover:bg-surface-hover"
           >
             {tr('cancel')}
           </button>
@@ -734,7 +734,7 @@ function PivotValueList({
                       <button
                         type="button"
                         onClick={() => onCustomValueRemove(value.display)}
-                        className="flex h-8 w-8 flex-none items-center justify-center rounded-md text-text-muted transition-colors hover:bg-error/10 hover:text-error"
+                        className="flex h-8 w-8 flex-none items-center justify-center rounded-full text-text-muted transition-colors hover:bg-error/10 hover:text-error"
                         title={tr('pivotRemoveCustomValue')}
                         aria-label={tr('pivotRemoveCustomValue')}
                       >

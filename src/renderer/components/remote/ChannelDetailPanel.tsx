@@ -659,7 +659,7 @@ function ConnectionOption({
           <Icon className={`h-3.5 w-3.5 ${selected ? 'text-accent' : 'text-text-muted'}`} />
           <span className="text-[12.5px] font-medium text-text-primary">{title}</span>
           {recommended && (
-            <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[10px] font-medium leading-none text-accent">
+            <span className="rounded-full bg-accent/15 px-1.5 py-0.5 text-[10px] font-medium leading-none text-accent">
               {t('remote.recommended')}
             </span>
           )}

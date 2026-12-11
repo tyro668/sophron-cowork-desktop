@@ -101,6 +101,7 @@
 - **多选控件**：
   - 少量开关型多选（如执行星期）使用多选切换按钮。
   - 字段/选项多选统一复用 `workflow-forms/shared/GlassOptionMultiSelect`（支持 `overflow: collapse | scroll`、`dropdown: portal | inline`、`onClear` 及受控开关），已选标签统一通过 `GlassValueChip` / `GlassOverflowTagList` 渲染，禁止手写内联 chip 复刻（受 `glass-overflow-tag-list.test.ts` 保护）。
+- **胶囊按钮 class 常量**：无法直接使用 `Button` 的位置（grid 单元、条件 class 拼接等）统一引用 `components/ui/pill-styles.ts`：`pillPrimaryClass`（炭黑主按钮）、`pillSecondaryClass` / `pillGhostClass` / `pillAccentGhostClass`、`pillDangerClass`、`roundIconButtonClass`（圆形图标按钮/关闭）、`pillFooterClass`（右对齐留白底栏）、`darkTooltipClass`（深色胶囊提示）。禁止再写 `h-full border-l` 竖线分隔单元、`divide-y` 行线、`shadow-[inset_2px_0_0_…]` 左侧强调条或 `bg-accent` 实色主按钮（受 `tests/renderer/finish-remaining-ui-gaps.test.ts` 保护）。
 - **图标**：统一使用 `lucide-react`，尺寸常规为 `h-3.5 w-3.5`（紧凑行/工具栏）或 `h-4 w-4`（导航/弹窗），禁止用字符符号代替图标。
 
 ---
