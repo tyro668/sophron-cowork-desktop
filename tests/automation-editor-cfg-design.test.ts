@@ -46,11 +46,11 @@ describe('automation editor follows config design c01–c04', () => {
     expect(formatNextRun(ts, 'zh-CN')).toBe('10-26 周一 09:00');
   });
 
-  it('keeps left and right automation rows strictly aligned on a 36px grid without :last-child border drift', () => {
+  it('keeps left and right automation rows strictly aligned on a 40px grid without :last-child border drift', () => {
     const css = read('src/renderer/styles/globals.css');
     const controls = read(dir + 'editor-controls.tsx');
     expect(css).toMatch(/\.ui-group-title\s*\{[^}]*height:\s*40px/);
-    expect(css).toMatch(/\.ui-form-flush\s+\.ui-form-row:last-child\s*\{[^}]*min-height:\s*35px/);
+    expect(css).toMatch(/\.ui-form-flush\s+\.ui-form-row:last-child\s*\{[^}]*min-height:\s*39px/);
     expect(actions).not.toContain('h-[30px]');
     expect(controls).not.toContain('h-[30px]');
   });

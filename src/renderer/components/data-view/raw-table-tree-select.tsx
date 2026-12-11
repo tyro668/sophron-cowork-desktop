@@ -213,7 +213,7 @@ export function RawTableTreeSelect({
               width: dropdown.position.width,
               maxHeight: dropdown.maxHeight,
             }}
-            className="fixed z-[10000] flex flex-col overflow-hidden rounded-none border border-border bg-surface text-text-primary shadow-elevated"
+            className="fixed z-[10000] flex flex-col overflow-hidden rounded-xl border border-border-subtle bg-surface text-text-primary shadow-elevated"
           >
             <div className="relative flex flex-shrink-0 items-center border-b border-border-subtle bg-surface-muted/40">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted" />

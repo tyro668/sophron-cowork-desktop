@@ -59,7 +59,7 @@ export function AnalysisSpaceUnconnectedState({
             type="button"
             onClick={onLogin}
             disabled={loginBusy}
-            className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-none bg-accent px-4 text-[13px] font-medium text-accent-foreground transition-colors hover:bg-accent-hover disabled:cursor-wait disabled:opacity-70"
+            className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 text-[13px] font-medium text-accent-foreground transition-colors hover:bg-accent-hover disabled:cursor-wait disabled:opacity-70"
           >
             {loginBusy ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -71,7 +71,7 @@ export function AnalysisSpaceUnconnectedState({
           <button
             type="button"
             onClick={onOpenSettings}
-            className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-none border border-border-subtle bg-surface px-4 text-[13px] font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
+            className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-border-subtle bg-surface px-4 text-[13px] font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
           >
             <KeyRound className="h-4 w-4" />
             {t('analysisSpace.configureApiKey')}

@@ -22,7 +22,7 @@ export function WorkflowOperatorPalette({
 
   return (
     <aside className="flex min-h-0 flex-col overflow-hidden border-r border-border-subtle bg-surface">
-      <label className="flex h-9 flex-shrink-0 items-center gap-2 border-b border-border-subtle bg-surface-muted/50 px-3">
+      <label className="mx-2.5 mb-1 mt-2.5 flex h-8 flex-shrink-0 items-center gap-2 rounded-full bg-surface-muted px-3">
         <Search className="h-3.5 w-3.5 flex-shrink-0 text-text-muted" aria-hidden />
         <input
           value={query}
@@ -54,7 +54,7 @@ export function WorkflowOperatorPalette({
                   id={headingId}
                   variant="ghost"
                   size="sm"
-                  className="mx-2.5 h-[30px] w-[calc(100%-20px)] justify-start gap-1.5 rounded-none bg-transparent px-2 text-[11.5px] font-semibold text-text-secondary shadow-none hover:bg-transparent hover:text-text-primary"
+                  className="mx-2.5 h-[30px] w-[calc(100%-20px)] justify-start gap-1.5 rounded-lg bg-transparent px-2 text-[11.5px] font-semibold text-text-secondary shadow-none hover:bg-transparent hover:text-text-primary"
                   aria-expanded={expanded}
                   aria-controls={contentId}
                   onClick={() => setCollapsed((current) => ({ ...current, [category]: expanded }))}
@@ -79,10 +79,10 @@ export function WorkflowOperatorPalette({
                     }}
                     title={`${t('data.workflow.addOperatorToCanvas')}\n${type} · DSL: ${OPERATOR_NAMING[type].dsl.join(' / ')}`}
                     aria-label={`${t(labelKey)} — ${t('data.workflow.addOperatorToCanvas')}`}
-                    className="relative mx-2.5 h-8 w-[calc(100%-20px)] cursor-grab justify-start gap-2 rounded-none border-0 bg-transparent pl-[18px] pr-2 text-xs text-text-secondary shadow-none before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-accent before:opacity-0 hover:bg-accent-muted hover:text-accent hover:before:opacity-100 focus-visible:bg-accent-muted focus-visible:before:opacity-100 active:cursor-grabbing"
+                    className="relative mx-2.5 h-8 w-[calc(100%-20px)] cursor-grab justify-start gap-2 rounded-full border-0 bg-transparent pl-2.5 pr-2 text-xs text-text-primary shadow-none hover:bg-surface-hover focus-visible:bg-surface-hover active:cursor-grabbing"
                   >
                     <span
-                      className={`inline-flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-[5px] ${colorClassName}`}
+                      className={`inline-flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-lg ${colorClassName}`}
                     >
                       <Icon className="h-3.5 w-3.5" aria-hidden />
                     </span>

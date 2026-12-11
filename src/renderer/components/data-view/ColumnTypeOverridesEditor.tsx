@@ -101,7 +101,7 @@ export function ColumnTypeOverridesEditor({
                 label: dataTypeLabel(type),
               }))}
               disabled={disabled}
-              triggerClassName="!h-full !min-h-[35px] w-full justify-between !rounded-none !border-0 !bg-transparent !shadow-none !px-[10px] text-text-primary hover:!bg-surface-hover disabled:opacity-60"
+              triggerClassName="!h-full !min-h-[35px] w-full justify-between !rounded-lg !border-0 !bg-transparent !shadow-none !px-[10px] text-text-primary hover:!bg-surface-hover disabled:opacity-60"
               contentClassName="w-[var(--radix-select-trigger-width)]"
             />
           </div>

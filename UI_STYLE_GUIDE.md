@@ -140,3 +140,9 @@
   3. 焦点可见性（键盘 Tab/Esc）、下拉/弹层定位不遮挡、窄窗口与侧栏折叠无溢出截断。
   4. 改动后至少回归检查：欢迎页、对话页、数据工作台（加工/原始表/结果表/云数据）、工作流画布、技能、自动化与设置页。
   5. 运行渲染层样式回归测试（`tests/*design*.test.ts`、`tests/dark-theme-palette.test.ts`、`tests/sidebar-project-ui.test.ts`、`tests/chat-view-layout.test.ts`、`tests/glass-overflow-tag-list.test.ts` 等），确保视觉规范约束不被破坏。
+
+## 色系 (accent theme) visibility & ETL editor
+
+- Charcoal (`bg-primary`) is only for primary action pills. Selection, active nav/tabs/rows, focus rings, switches, links, badges and the active activity-rail icon must use `accent` / `accent-muted` tokens so the 色系 setting stays visible. Never hardcode a green/lavender hex or rgba; use `var(--color-accent*)` / `rgb(var(--color-accent-rgb) / a)`.
+- Every accent theme (mint, lake, lavender, orange, rose) needs both a `:root:not(.light)[data-accent-theme=X]` and a `:root.light[data-accent-theme=X]` block; `tests/dark-theme-palette.test.ts` enforces it.
+- 数据加工 editor toolbars use pill cells (`rounded-full`, h-8 in an h-10/h-11 row), dropdowns/popovers are rounded white panels with rounded rows and soft shadows, and data grids keep dense square-free but readable cells.

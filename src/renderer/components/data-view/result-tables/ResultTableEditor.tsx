@@ -426,7 +426,7 @@ export function ResultTableEditor({
                       { value: 'copy', label: t('data.resultTables.source.typeCopy') },
                     ]}
                     triggerClassName="min-w-0 flex-1 justify-between text-[12.5px] text-text-primary disabled:opacity-60"
-                    contentClassName="w-[var(--radix-select-trigger-width)] rounded-none border-border"
+                    contentClassName="w-[var(--radix-select-trigger-width)] rounded-lg border-border"
                   />
                   <ResultTableSourceTypeInfoTip currentType={sourceType} />
                 </div>

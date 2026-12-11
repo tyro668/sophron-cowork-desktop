@@ -238,7 +238,7 @@ export function GlassOptionSingleSelect({
               maxWidth: position.maxWidth,
               maxHeight,
             }}
-            className="operator-ui scrollbar-hover fixed z-[10000] overflow-y-auto rounded-none border border-border bg-surface p-0 shadow-elevated"
+            className="operator-ui scrollbar-hover fixed z-[10000] overflow-y-auto rounded-xl border border-border-subtle bg-surface p-1.5 shadow-elevated"
           >
             {groups.map((g, gi) => (
               <div key={g.key}>
@@ -265,7 +265,7 @@ export function GlassOptionSingleSelect({
                       aria-selected={selected}
                       title={o.title}
                       data-index={globalIdx}
-                      className={`flex min-h-8 w-full items-center justify-between gap-2 rounded-none px-3 py-1.5 text-left text-ui-body outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/30 ${
+                      className={`flex min-h-8 w-full items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-left text-ui-body outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/30 ${
                         selected
                           ? 'bg-accent-muted font-medium text-accent'
                           : highlighted

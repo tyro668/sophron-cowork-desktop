@@ -219,7 +219,7 @@ export function CloudDatasourceLogDialog({
           )}
         </section>
       </DialogBody>
-      <div className="ui-footer-split mx-2 mb-2 rounded-none">
+      <div className="ui-footer-split mx-2 mb-2 rounded-lg">
         <button type="button" onClick={() => onOpenChange(false)}>
           {t('cloudDatasource.actions.close')}
         </button>

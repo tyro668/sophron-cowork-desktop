@@ -186,13 +186,13 @@ export function WorkflowRunLogsPanel({
       className="flex h-full min-h-0 flex-col overflow-hidden bg-surface"
     >
       {/* 扁平贴边子工具栏：运行记录切换 + 状态与摘要 */}
-      <div className="flex h-9 shrink-0 items-stretch border-b border-border-subtle bg-surface-muted/50">
+      <div className="flex h-10 shrink-0 items-center border-b border-border-subtle bg-surface-muted/50">
         <div className="w-[260px] shrink-0 border-r border-border-subtle sm:w-[300px]">
           <Select
             value={selectedRunId ?? ''}
             onValueChange={(value) => setSelectedRunId(value || null)}
           >
-            <SelectTrigger className="h-full w-full rounded-none border-0 bg-transparent px-3 text-xs font-medium text-text-primary shadow-none hover:bg-surface-hover focus-visible:ring-0">
+            <SelectTrigger className="h-8 my-auto w-full rounded-full bg-transparent px-3 text-xs font-medium text-text-primary shadow-none hover:bg-surface-hover focus-visible:ring-0">
               <SelectValue />
             </SelectTrigger>
             <SelectContent sideOffset={0}>

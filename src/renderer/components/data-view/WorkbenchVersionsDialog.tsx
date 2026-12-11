@@ -68,7 +68,7 @@ export function WorkbenchVersionsDialog<V extends HistoryVersionLike>({
         <button
           type="button"
           onClick={() => onOpenChange(false)}
-          className="inline-flex h-full items-center justify-center rounded-none border-l border-border-subtle text-text-muted transition-colors hover:bg-accent-muted hover:text-accent"
+          className="inline-flex h-8 my-auto items-center justify-center rounded-full text-text-muted transition-colors hover:bg-accent-muted hover:text-accent"
           title={t('common.close')}
           aria-label={t('common.close')}
         >

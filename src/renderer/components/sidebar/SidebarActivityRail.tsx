@@ -140,7 +140,7 @@ export function SidebarActivityRail({
                 <span
                   className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
                     item.isActive
-                      ? 'bg-primary text-primary-foreground'
+                      ? 'bg-accent text-accent-foreground'
                       : 'group-hover:bg-surface-active'
                   }`}
                 >

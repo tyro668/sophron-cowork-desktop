@@ -5,10 +5,10 @@ import path from 'node:path';
 const sidebarPath = path.resolve(process.cwd(), 'src/renderer/components/Sidebar.tsx');
 
 describe('Sidebar active session styling', () => {
-  it('uses a grey rounded pill (no leading accent line) for the active conversation', () => {
+  it('uses a accent-tinted rounded pill (no leading accent line) for the active conversation', () => {
     const source = fs.readFileSync(sidebarPath, 'utf8');
 
-    expect(source).toContain("? 'bg-surface-active'");
+    expect(source).toContain("? 'bg-accent-muted'");
     expect(source).not.toContain('absolute left-0 w-[2px] bg-accent');
     expect(source).toContain('rounded-full pl-[18px]');
     expect(source).not.toContain('top-1.5 bottom-1.5 rounded-r-full');

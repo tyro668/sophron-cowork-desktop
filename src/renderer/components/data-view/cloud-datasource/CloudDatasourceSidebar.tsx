@@ -170,7 +170,7 @@ export function CloudDatasourceSidebar({
         />
         <button
           type="button"
-          className="inline-flex h-full flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-none border-l border-border-subtle px-2.5 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
+          className="inline-flex h-8 my-auto flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
           data-testid="cloud-datasource-add-group"
           onClick={onAddGroup}
         >
@@ -183,7 +183,7 @@ export function CloudDatasourceSidebar({
           trigger={
             <button
               type="button"
-              className="inline-flex h-full w-9 flex-shrink-0 items-center justify-center rounded-none border-l border-border-subtle text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
+              className="inline-flex h-8 my-auto w-8 flex-shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
               aria-label={t('data.actions.more')}
               title={t('data.actions.more')}
               data-testid="cloud-datasource-more"
@@ -252,7 +252,7 @@ export function CloudDatasourceSidebar({
                     type="button"
                     onClick={() => onSelectGroup(group.id)}
                     className={cn(
-                      'flex h-8 w-full items-center gap-2 rounded-none px-3 text-left transition-colors',
+                      'flex h-8 w-full items-center gap-2 rounded-lg px-3 text-left transition-colors',
                       groupActive
                         ? 'bg-accent-muted shadow-[inset_2px_0_0_var(--color-accent)]'
                         : 'hover:bg-surface-hover'
@@ -297,7 +297,7 @@ export function CloudDatasourceSidebar({
                             type="button"
                             key={`m-${table.reportName}`}
                             className={cn(
-                              'flex h-8 w-full items-center gap-2 rounded-none pl-8 pr-3 text-left text-[13px] font-medium transition-colors',
+                              'flex h-8 w-full items-center gap-2 rounded-lg pl-8 pr-3 text-left text-[13px] font-medium transition-colors',
                               tableActive
                                 ? 'bg-accent-muted text-accent-text shadow-[inset_2px_0_0_var(--color-accent)]'
                                 : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'

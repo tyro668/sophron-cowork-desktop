@@ -131,7 +131,7 @@ export function SettingsFlushButton({
     <button
       type={type}
       className={cn(
-        'inline-flex h-full shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-none border-l border-border-subtle px-3 text-[12px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45',
+        'inline-flex h-8 my-auto shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[12px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45',
         FLUSH_BUTTON_VARIANTS[variant],
         className
       )}

@@ -24,7 +24,7 @@ export function RemoteSectionNav({ activeSection, pendingPairings, onSectionChan
     <Tabs value={activeSection} onValueChange={(v) => onSectionChange(v as RemoteSection)}>
       <TabsList
         aria-label={t('remote.navigationLabel')}
-        className="flex h-9 w-full items-stretch gap-0 overflow-x-auto rounded-none border-0 border-b border-border-subtle bg-surface-muted/35 p-0"
+        className="flex h-9 w-full items-stretch gap-0 overflow-x-auto rounded-lg border-0 border-b border-border-subtle bg-surface-muted/35 p-0"
       >
         {items.map(({ id, label, icon: Icon, count }) => (
           <TabsTrigger

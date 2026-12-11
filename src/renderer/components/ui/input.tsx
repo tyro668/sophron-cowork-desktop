@@ -18,7 +18,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         'disabled:cursor-not-allowed disabled:opacity-50',
         error
           ? 'border-error focus-visible:border-error focus-visible:ring-error/25'
-          : 'border-border focus-visible:border-text-muted focus-visible:ring-0',
+          : 'border-border focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/20',
         className
       )}
       {...rest}

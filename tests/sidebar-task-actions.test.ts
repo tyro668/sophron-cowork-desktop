@@ -70,13 +70,13 @@ describe('new task shortcut', () => {
 });
 
 describe('sidebar task rows', () => {
-  it('has no per-row dividers, no indent guide, hover-only menu and grey pill active row', () => {
+  it('has no per-row dividers, no indent guide, hover-only menu and accent-tinted pill active row', () => {
     expect(source).not.toContain(
       'border-b border-border-subtle py-1.5 pl-7 pr-2.5 last:border-b-0'
     );
     expect(source).toContain('h-8 cursor-pointer items-center rounded-full');
     expect(source).not.toContain('sidebar-task-guide');
-    expect(source).toContain("? 'bg-surface-active'");
+    expect(source).toContain("? 'bg-accent-muted'");
     expect(source).toContain("hoveredSession === session.id ? 'opacity-100' : 'opacity-0'");
   });
 });

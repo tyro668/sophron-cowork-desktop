@@ -117,7 +117,7 @@ function ConfirmDialogOverlay({
       }}
       closeOnOverlayClick
       overlayClassName="px-4"
-      className="max-w-[24rem] gap-0 overflow-hidden rounded-xl p-0"
+      className="max-w-[24rem] gap-0 overflow-hidden rounded-[20px] p-0"
       ariaLabelledBy={dialog ? titleId : undefined}
       ariaDescribedBy={dialog ? descriptionId : undefined}
     >

@@ -63,7 +63,7 @@ export function DataToolbarButton({
       size="md"
       onClick={onClick}
       disabled={disabled}
-      className={`h-full rounded-none border-0 border-l border-border-subtle bg-transparent px-3 text-xs shadow-none disabled:opacity-45 ${
+      className={`h-8 my-auto rounded-full bg-transparent px-3 text-xs shadow-none disabled:opacity-45 ${
         active
           ? 'border-accent/40 bg-accent-muted text-accent'
           : 'text-text-secondary ' +
@@ -95,8 +95,8 @@ export function DataTableSearch({
   onChange: (value: string) => void;
 }) {
   return (
-    <div className={cn('relative min-w-[12rem] flex-1 border-l border-border-subtle', className)}>
-      <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted" />
+    <div className={cn('relative flex min-w-[12rem] flex-1 items-center px-2', className)}>
+      <Search className="pointer-events-none absolute left-5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted" />
       <Input
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -104,7 +104,7 @@ export function DataTableSearch({
         aria-label={placeholder}
         disabled={disabled}
         data-testid={testId}
-        className="h-full rounded-none border-0 bg-transparent pl-8 pr-3 text-xs font-medium text-text-secondary shadow-none focus:ring-0 focus-visible:ring-0"
+        className="h-7 rounded-full border-transparent bg-surface-muted pl-8 pr-3 text-xs font-medium text-text-secondary shadow-none"
       />
     </div>
   );
@@ -138,7 +138,7 @@ export function DataMoreMenu({ items }: { items: DataMoreMenuItem[] }) {
         <Button
           variant="secondary"
           size="icon"
-          className={`h-full ${toolbarEndControlWidthClass} rounded-none border-0 border-l border-border-subtle bg-transparent text-text-secondary shadow-none hover:bg-accent-muted hover:text-accent`}
+          className={`h-8 my-auto ${toolbarEndControlWidthClass} rounded-full border-transparent bg-transparent text-text-secondary shadow-none hover:bg-accent-muted hover:text-accent`}
           title={t('data.actions.more')}
           aria-label={t('data.actions.more')}
         >

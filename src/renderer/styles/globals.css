@@ -258,6 +258,38 @@
   }
 
   /* Optional accent palettes. Chrome stays neutral grey (QwenWork-style); only accent tokens change. */
+  :root:not(.light)[data-accent-theme='mint'] {
+    --color-accent: #26c265;
+    --color-accent-hover: #20a656;
+    --color-accent-muted: #1f3a2a;
+    --color-accent-text: #5fd892;
+    --color-accent-text-hover: #8fe6b3;
+    --color-accent-text-muted: #74dea1;
+    --color-brand-mark: var(--color-accent-text);
+    --color-accent-rgb: 38 194 101;
+    --color-accent-hover-rgb: 32 166 86;
+    --color-accent-muted-rgb: 31 58 42;
+    --color-accent-text-rgb: 95 216 146;
+    --color-accent-text-hover-rgb: 143 230 179;
+    --color-accent-text-muted-rgb: 116 222 161;
+  }
+
+  :root.light[data-accent-theme='mint'] {
+    --color-accent: #26c265;
+    --color-accent-hover: #20a656;
+    --color-accent-muted: #e6f7ed;
+    --color-accent-text: #1a8f4b;
+    --color-accent-text-hover: #14773e;
+    --color-accent-text-muted: #1d8547;
+    --color-brand-mark: #26c265;
+    --color-accent-rgb: 38 194 101;
+    --color-accent-hover-rgb: 32 166 86;
+    --color-accent-muted-rgb: 230 247 237;
+    --color-accent-text-rgb: 26 143 75;
+    --color-accent-text-hover-rgb: 20 119 62;
+    --color-accent-text-muted-rgb: 29 133 71;
+  }
+
   :root:not(.light)[data-accent-theme='lake'] {
     --color-accent: #2f9fd1;
     --color-accent-hover: #2485b2;
@@ -289,8 +321,6 @@
     --color-accent-text-rgb: 36 125 165;
     --color-accent-text-hover-rgb: 28 104 140;
     --color-accent-text-muted-rgb: 43 115 149;
-    --color-accent-foreground: #0c1210;
-    --color-accent-foreground-rgb: 12 18 16;
   }
 
   :root:not(.light)[data-accent-theme='lavender'] {
@@ -361,8 +391,6 @@
     --color-accent-text-rgb: 184 92 29;
     --color-accent-text-hover-rgb: 151 73 22;
     --color-accent-text-muted-rgb: 165 82 26;
-    --color-accent-foreground: #0c1210;
-    --color-accent-foreground-rgb: 12 18 16;
   }
 
   :root:not(.light)[data-accent-theme='rose'] {
@@ -396,8 +424,6 @@
     --color-accent-text-rgb: 184 58 99;
     --color-accent-text-hover-rgb: 152 46 80;
     --color-accent-text-muted-rgb: 169 54 90;
-    --color-accent-foreground: #0c1210;
-    --color-accent-foreground-rgb: 12 18 16;
   }
 
   * {
@@ -660,8 +686,10 @@
   }
 
   .chat-composer-panel:focus-within {
-    border-color: var(--color-border);
-    box-shadow: var(--shadow-card);
+    border-color: rgb(var(--color-accent-rgb) / 0.55);
+    box-shadow:
+      var(--shadow-card),
+      0 0 0 3px rgb(var(--color-accent-rgb) / 0.1);
   }
 
   .composer-flat-button {
@@ -780,8 +808,9 @@
   }
 
   .workflow-react-flow .react-flow__minimap {
+    background: var(--color-background);
     border: 1px solid var(--color-border-subtle);
-    border-radius: 0;
+    border-radius: 12px;
     overflow: hidden;
     box-shadow: none;
   }
@@ -1307,10 +1336,10 @@
 /* Flush form cells (config design c01–c12): value controls fill the entire value cell —
    no inner padding, border or radius; the cell's 1px grid lines are the only frame. */
 .ui-form-flush .ui-form-row {
-  min-height: 36px;
+  min-height: 40px;
 }
 .ui-form-flush .ui-form-row:last-child {
-  min-height: 35px;
+  min-height: 39px;
 }
 .ui-form-flush .ui-form-label {
   padding: 0;
@@ -1328,7 +1357,7 @@
   width: 100%;
   height: auto;
   min-height: 30px;
-  margin: 5px 0;
+  margin: 4px 0;
   border: 1px solid var(--color-border-subtle);
   border-radius: 9999px;
   box-shadow: none;

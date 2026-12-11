@@ -121,7 +121,7 @@ export function AnalysisSpaceSidebar({
           trigger={
             <button
               type="button"
-              className="inline-flex h-full w-9 flex-shrink-0 items-center justify-center rounded-none border-l border-border-subtle text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
+              className="inline-flex h-8 my-auto w-8 flex-shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
               aria-label={t('data.actions.more')}
               title={t('data.actions.more')}
               data-testid="analysis-space-more"
@@ -169,7 +169,7 @@ export function AnalysisSpaceSidebar({
                   <button
                     type="button"
                     onClick={() => onToggleSpace(space.spaceId)}
-                    className="flex h-8 w-full items-center gap-2 rounded-none px-3 text-left transition-colors hover:bg-surface-hover"
+                    className="flex h-8 w-full items-center gap-2 rounded-lg px-3 text-left transition-colors hover:bg-surface-hover"
                   >
                     <ChevronRight
                       className={`h-3.5 w-3.5 flex-shrink-0 text-text-muted transition-transform ${
@@ -207,7 +207,7 @@ export function AnalysisSpaceSidebar({
                           return (
                             <div
                               key={project.projectId}
-                              className={`group flex h-8 items-stretch rounded-none transition-colors ${
+                              className={`group flex h-8 items-stretch rounded-lg transition-colors ${
                                 active
                                   ? 'bg-accent-muted shadow-[inset_2px_0_0_var(--color-accent)]'
                                   : 'hover:bg-surface-hover'
@@ -240,7 +240,7 @@ export function AnalysisSpaceSidebar({
                                 trigger={
                                   <button
                                     type="button"
-                                    className={`inline-flex h-full w-8 flex-shrink-0 items-center justify-center rounded-none text-text-muted transition-all hover:bg-accent-muted hover:text-accent ${
+                                    className={`inline-flex h-8 my-auto w-8 flex-shrink-0 items-center justify-center rounded-full text-text-muted transition-all hover:bg-accent-muted hover:text-accent ${
                                       refreshing
                                         ? 'opacity-100'
                                         : 'opacity-0 focus-visible:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100'

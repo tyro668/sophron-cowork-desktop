@@ -150,7 +150,7 @@ export function SkillDetailSidebar({
         <div className="grid h-9 flex-shrink-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] border-t border-border-subtle">
           <Button
             variant="primary"
-            className="h-full rounded-none"
+            className="h-full rounded-lg"
             disabled={!selectedSkill.enabled}
             onClick={() => {
               const store = useAppStore.getState();
@@ -165,7 +165,7 @@ export function SkillDetailSidebar({
           </Button>
           <Button
             variant="ghost"
-            className="h-full rounded-none border-l border-border-subtle"
+            className="h-full rounded-lg border-l border-border-subtle"
             disabled={isLoading}
             onClick={() => onToggleEnabled(selectedSkill)}
           >
@@ -190,7 +190,7 @@ export function SkillDetailSidebar({
               pluginActionKey !== null ||
               isLoading
             }
-            className={`inline-flex h-9 w-full items-center justify-center gap-2 rounded-none px-3 text-[12px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
+            className={`inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg px-3 text-[12px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
               selectedPlugin
                 ? 'bg-accent-muted text-accent hover:bg-accent-muted'
                 : 'text-error hover:bg-error/10'

@@ -303,7 +303,7 @@ export function TableRefPickerDialog({
               {tab === 'raw' && !isSearchEmpty && (
                 <Button
                   variant="secondary"
-                  className="rounded-none"
+                  className="rounded-lg"
                   data-testid="cloud-datasource-create-raw-table-empty"
                   onClick={onCreateRawTable}
                   disabled={!onCreateRawTable}
@@ -376,7 +376,7 @@ export function TableRefPickerDialog({
             {tab === 'raw' && (
               <Button
                 variant="ghost"
-                className="ml-auto flex-shrink-0 rounded-none text-accent hover:bg-accent-muted hover:text-accent"
+                className="ml-auto flex-shrink-0 rounded-lg text-accent hover:bg-accent-muted hover:text-accent"
                 data-testid="cloud-datasource-create-raw-table"
                 onClick={onCreateRawTable}
                 disabled={!onCreateRawTable}
@@ -387,16 +387,12 @@ export function TableRefPickerDialog({
             )}
           </div>
           <div className="flex flex-shrink-0 items-center gap-2">
-            <Button
-              variant="secondary"
-              className="rounded-none"
-              onClick={() => onOpenChange(false)}
-            >
+            <Button variant="secondary" className="rounded-lg" onClick={() => onOpenChange(false)}>
               {t('common.cancel')}
             </Button>
             <Button
               variant="primary"
-              className="rounded-none"
+              className="rounded-lg"
               data-testid="cloud-datasource-save-table"
               disabled={picked.size === 0 || saving || busy}
               loading={saving}

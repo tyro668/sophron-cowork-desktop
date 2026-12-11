@@ -532,14 +532,14 @@ export function WorkflowInspector({
             data-testid="inspector-tabs"
           >
             {/* Flush segmented tabs: fixed shared width; scrolls horizontally if the panel is narrow. */}
-            <TabsList className="flex h-full flex-none gap-0 rounded-none border-0 border-l border-border-subtle bg-transparent p-0 text-xs">
+            <TabsList className="flex h-8 my-auto flex-none gap-1 rounded-full bg-transparent p-0 pr-2 text-xs">
               {inspectorTabs.map((tab) => (
                 <TabsTrigger
                   key={tab.id}
                   value={tab.id}
                   title={tab.label}
                   data-fixed-tab
-                  className={`${fixedTabWidthClass} h-full rounded-none border-r border-border-subtle text-[12px] font-medium text-text-secondary shadow-none last:border-r-0 data-[state=active]:bg-accent-muted data-[state=active]:text-accent-text data-[state=active]:shadow-[inset_0_-2px_0_var(--color-accent)]`}
+                  className={`${fixedTabWidthClass} h-8 my-auto rounded-full text-[12px] font-medium text-text-secondary shadow-none last:border-r-0 data-[state=active]:bg-accent-muted data-[state=active]:text-accent-text data-[state=active]:shadow-[inset_0_-2px_0_var(--color-accent)]`}
                 >
                   <span className="truncate">{tab.label}</span>
                 </TabsTrigger>

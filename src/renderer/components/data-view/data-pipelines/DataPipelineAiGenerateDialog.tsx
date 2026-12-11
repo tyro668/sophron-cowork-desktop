@@ -251,7 +251,7 @@ export function DataPipelineAiGenerateDialog({
                   searchPlaceholder={t('data.aiPipelineInputSearch')}
                   searchEmptyText={t('common.noResults')}
                   triggerClassName="!min-h-[41px] w-full justify-between !px-3.5 !text-[13px] text-text-primary disabled:opacity-60"
-                  contentClassName="w-[var(--radix-select-trigger-width)] rounded-none border-border"
+                  contentClassName="w-[var(--radix-select-trigger-width)] rounded-lg border-border"
                 />
               )}
             </div>

@@ -4,11 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { authClient } from '../../features/auth/api/auth-client';
 import { pad2 } from '../../utils/i18n-format';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '../ui/select';
-import {
-  SettingsFlushButton,
-  SettingsItemRow,
-  SettingsSection,
-} from './SettingsSectionPrimitives';
+import { SettingsFlushButton, SettingsItemRow, SettingsSection } from './SettingsSectionPrimitives';
 import { useAppStore } from '../../store';
 import { BrandMark } from '../BrandMark';
 
@@ -69,7 +65,7 @@ export function SettingsGeneral() {
 
   // Swatch hexes mirror each accent family's --color-accent in globals.css.
   const accentOptions = [
-    { value: 'mint' as const, label: t('general.accentMint'), swatch: '#2f8f63' },
+    { value: 'mint' as const, label: t('general.accentMint'), swatch: '#26c265' },
     { value: 'lake' as const, label: t('general.accentLake'), swatch: '#2f9fd1' },
     { value: 'lavender' as const, label: t('general.accentLavender'), swatch: '#7656e8' },
     { value: 'orange' as const, label: t('general.accentOrange'), swatch: '#e47b2e' },
@@ -84,7 +80,8 @@ export function SettingsGeneral() {
   const ActiveThemeIcon = activeTheme.icon;
   const activeAccent =
     accentOptions.find((opt) => opt.value === settings.accentTheme) ?? accentOptions[0];
-  const activeLogo = logoOptions.find((opt) => opt.value === settings.logoVariant) ?? logoOptions[0];
+  const activeLogo =
+    logoOptions.find((opt) => opt.value === settings.logoVariant) ?? logoOptions[0];
   const activeLanguage = languages.find((lang) => lang.code === currentLang) ?? languages[0];
 
   return (
