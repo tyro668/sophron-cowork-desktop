@@ -93,7 +93,7 @@ export function SidebarActivityRail({
   ];
 
   // 展开与收起态均与主画布保持统一 bg-background 底色，并让右侧分割竖线始终贯通到顶部。
-  const surfaceClass = 'bg-background';
+  const surfaceClass = 'bg-background-secondary';
 
   return (
     <div
@@ -110,7 +110,10 @@ export function SidebarActivityRail({
       <div
         className={`flex min-h-0 flex-1 flex-col items-center justify-between pb-3 pt-2 ${surfaceClass}`}
       >
-        <nav className="flex w-full flex-col items-center gap-1.5 px-1.5" aria-label={t('mainNav.label')}>
+        <nav
+          className="flex w-full flex-col items-center gap-1.5 px-1.5"
+          aria-label={t('mainNav.label')}
+        >
           {navItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -128,13 +131,21 @@ export function SidebarActivityRail({
                 onBlur={hideTooltip}
                 aria-label={item.label}
                 aria-current={item.isActive ? 'page' : undefined}
-                className={`flex w-full flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 transition-colors ${
+                className={`group flex w-full flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-0.5 transition-colors ${
                   item.isActive
-                    ? 'bg-accent-muted text-accent'
-                    : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
+                    ? 'text-text-primary'
+                    : 'text-text-secondary hover:text-text-primary'
                 }`}
               >
-                <Icon className="h-4 w-4 flex-shrink-0" />
+                <span
+                  className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
+                    item.isActive
+                      ? 'bg-primary text-primary-foreground'
+                      : 'group-hover:bg-surface-active'
+                  }`}
+                >
+                  <Icon className="h-[18px] w-[18px] flex-shrink-0" />
+                </span>
                 <span className="max-w-full truncate text-[11px] font-medium leading-[14px]">
                   {item.label}
                 </span>
@@ -168,7 +179,7 @@ export function SidebarActivityRail({
                 }}
                 onBlur={hideTooltip}
                 aria-label={t('sidebar.personalSettings')}
-                className="relative flex h-9 w-9 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary data-[state=open]:bg-surface-active data-[state=open]:text-text-primary disabled:cursor-wait disabled:opacity-70"
+                className="relative flex h-9 w-9 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary data-[state=open]:bg-surface-active data-[state=open]:text-text-primary disabled:cursor-wait disabled:opacity-70"
               >
                 {renderAuthAvatar('h-7 w-7', 'h-3.5 w-3.5')}
                 {authenticated && isDisconnected ? (
@@ -196,7 +207,7 @@ export function SidebarActivityRail({
               role="tooltip"
               data-testid="rail-nav-tooltip"
               style={{ top: hoveredTooltip.top, left: hoveredTooltip.left }}
-              className="pointer-events-none fixed z-[10010] -translate-y-1/2 whitespace-nowrap rounded-md border border-border-muted bg-surface px-2.5 py-1 text-[12px] font-medium leading-4 text-text-primary shadow-elevated"
+              className="pointer-events-none fixed z-[10010] -translate-y-1/2 whitespace-nowrap rounded-full bg-tooltip px-3 py-1 text-[12px] font-medium leading-4 text-tooltip-foreground shadow-card"
             >
               {hoveredTooltip.label}
             </div>,

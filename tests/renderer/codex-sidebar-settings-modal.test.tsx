@@ -2,7 +2,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ConfirmDialogProvider } from '../../src/renderer/components/ConfirmDialog';
-import { Sidebar, isOpenSettingsShortcut, isSearchTasksShortcut } from '../../src/renderer/components/Sidebar';
+import {
+  Sidebar,
+  isOpenSettingsShortcut,
+  isSearchTasksShortcut,
+} from '../../src/renderer/components/Sidebar';
 import { ChatHeader } from '../../src/renderer/components/chat/ChatHeader';
 import { Titlebar } from '../../src/renderer/components/Titlebar';
 import { SettingsPanel } from '../../src/renderer/components/SettingsPanel';
@@ -101,18 +105,20 @@ describe('Codex activity rail, search modal & Settings modal layout', () => {
     expect(toolbarControls.className).toContain('titlebar-no-drag');
     expect(toolbarControls.className).toContain('fixed');
     // Portaled to document.body AFTER ChatHeader in DOM order so Electron draggable regions cannot shadow it
-    expect(chatHeader.compareDocumentPosition(toolbarControls) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      chatHeader.compareDocumentPosition(toolbarControls) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
 
-    // Expanded: rail, top bar, and task panel keep unified bg-background and full-height vertical dividers
+    // Expanded: rail and task panel share the light-grey bg-background-secondary chrome with full-height vertical dividers
     const expandedRail = screen.getByTestId('sidebar-activity-rail');
     const taskPanel = screen.getByTestId('sidebar-task-panel');
     const macTitlebarRow = screen.getByTestId('mac-sidebar-titlebar-row');
     expect(expandedRail.className).toContain('bg-background');
     expect(expandedRail.className).toContain('border-r border-border-subtle');
-    expect(expandedRail.className).not.toContain('bg-background-secondary');
+    expect(expandedRail.className).toContain('bg-background-secondary');
     expect(taskPanel.className).toContain('bg-background');
     expect(taskPanel.className).toContain('border-r border-border-subtle');
-    expect(taskPanel.className).not.toContain('bg-background-secondary');
+    expect(taskPanel.className).toContain('bg-background-secondary');
     expect(taskPanel.contains(macTitlebarRow)).toBe(true);
 
     // Left rail icons show visible labels underneath (任务 / 自动化 / 数据) and hover tooltips
@@ -149,7 +155,7 @@ describe('Codex activity rail, search modal & Settings modal layout', () => {
     const rail = sidebarEl.querySelector('[data-testid="sidebar-activity-rail"]') as HTMLElement;
     expect(rail).toBeTruthy();
     expect(rail.className).toContain('bg-background');
-    expect(rail.className).not.toContain('bg-background-secondary');
+    expect(rail.className).toContain('bg-background-secondary');
     expect(screen.getByTestId('mac-sidebar-rail-drag-row').className).toContain('bg-background');
     expect(screen.getByTestId('rail-personal-settings-trigger').textContent).toContain('RJ');
 
@@ -271,8 +277,8 @@ describe('Codex activity rail, search modal & Settings modal layout', () => {
 
     // Switching to Shortcuts renders its items under the unified page header without duplicating headings
     fireEvent.click(screen.getByRole('button', { name: /^快捷键$|^Shortcuts$/i }));
-    expect(screen.getAllByRole('heading', { level: 2, name: /^快捷键$|^Shortcuts$/i })).toHaveLength(
-      1
-    );
+    expect(
+      screen.getAllByRole('heading', { level: 2, name: /^快捷键$|^Shortcuts$/i })
+    ).toHaveLength(1);
   });
 });

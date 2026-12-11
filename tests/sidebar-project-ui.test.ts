@@ -69,7 +69,7 @@ describe('Sidebar Codex activity rail + task panel (no horizontal dividers)', ()
   const railSrc = fs.readFileSync(activityRailPath, 'utf8');
 
   it('separates narrow vertical rail and task panel cleanly without horizontal row dividers', () => {
-    expect(src).toContain("'mx-2.5 mt-2 flex h-[34px] items-stretch'");
+    expect(src).toContain("'relative mx-2.5 mt-2 flex h-10 items-stretch'");
     expect(src).not.toContain("className={'border-b border-border-subtle bg-surface'}");
     expect(src).not.toContain("'flex h-12 items-stretch border-b border-border-subtle'");
     expect(railSrc).toContain('border-r border-border-subtle');

@@ -176,7 +176,7 @@ export function ChatComposerForm({
                 <button
                   type="button"
                   onClick={onFileSelect}
-                  className="composer-flat-button flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
+                  className="composer-flat-button flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
                   title={t('welcome.attachFiles')}
                 >
                   <Plus className="h-4 w-4" />
@@ -186,7 +186,7 @@ export function ChatComposerForm({
                   type="button"
                   onClick={skillMentions.insertMentionTrigger}
                   disabled={isSubmitting}
-                  className="composer-flat-button flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
+                  className="composer-flat-button flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
                   title={t('welcome.mentionSkill')}
                   aria-label={t('welcome.mentionSkill')}
                 >
@@ -196,7 +196,7 @@ export function ChatComposerForm({
                 <PermissionPolicySelector
                   open={showPermissionMenu}
                   onOpenChange={onPermissionMenuOpenChange}
-                  buttonClassName="composer-flat-pill inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[12.5px] font-medium"
+                  buttonClassName="composer-flat-pill inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[13px]"
                 />
               </div>
 
@@ -207,14 +207,14 @@ export function ChatComposerForm({
                     onOpenChange={onModelMenuOpenChange}
                     appConfig={appConfig}
                     fallbackLabel={modelLabel}
-                    triggerClassName="composer-flat-pill hidden h-7 min-w-0 max-w-[16rem] items-center gap-1.5 rounded-lg px-2 text-[12.5px] font-medium sm:inline-flex"
+                    triggerClassName="composer-flat-pill hidden h-8 min-w-0 max-w-[16rem] items-center gap-1.5 rounded-full px-2.5 text-[13px] sm:inline-flex"
                     onSelect={onModelOptionClick}
                   />
                 ) : (
                   <button
                     type="button"
                     onClick={onModelButtonClick}
-                    className="composer-flat-pill hidden h-7 min-w-0 max-w-[16rem] items-center gap-1.5 rounded-lg px-2 text-[12.5px] font-medium sm:inline-flex"
+                    className="composer-flat-pill hidden h-8 min-w-0 max-w-[16rem] items-center gap-1.5 rounded-full px-2.5 text-[13px] sm:inline-flex"
                     title={modelLabel}
                   >
                     <span className="truncate">{modelLabel}</span>
@@ -242,7 +242,7 @@ export function ChatComposerForm({
                     !hasSelectedModel ||
                     isSubmitting
                   }
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground shadow-soft transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-surface-active disabled:text-text-muted disabled:shadow-none"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-accent/25 disabled:text-white"
                   title={t('chat.sendMessage')}
                 >
                   <ArrowUp className="h-4 w-4" strokeWidth={2.25} />

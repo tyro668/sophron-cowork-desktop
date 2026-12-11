@@ -30,15 +30,15 @@ describe('cn custom Tailwind token merging', () => {
     expect(menuItemClass({ danger: true })).toContain('text-ui-body');
   });
 
-  it('uses flat zero-radius flush styles for select and dropdown menu popovers', () => {
-    expect(selectContentClass).toContain('rounded-none');
-    expect(selectContentClass).not.toContain('rounded-lg');
-    expect(selectItemClass).toContain('rounded-none');
-    expect(selectItemClass).not.toContain('rounded-md');
-    expect(menuContentClass).toContain('rounded-none');
-    expect(menuContentClass).not.toContain('rounded-lg');
-    expect(menuItemClass()).toContain('rounded-none');
-    expect(menuItemClass()).not.toContain('rounded-md');
+  it('uses rounded white popovers with rounded item rows for select and dropdown menus', () => {
+    expect(selectContentClass).toContain('rounded-xl');
+    expect(selectContentClass).not.toContain('rounded-none');
+    expect(selectItemClass).toContain('rounded-lg');
+    expect(selectItemClass).not.toContain('rounded-none');
+    expect(menuContentClass).toContain('rounded-xl');
+    expect(menuContentClass).toContain('shadow-elevated');
+    expect(menuItemClass()).toContain('rounded-lg');
+    expect(menuItemClass()).not.toContain('rounded-none');
   });
 
   it('resolves custom shadow tokens against shadow-none', () => {

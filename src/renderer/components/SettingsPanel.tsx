@@ -173,23 +173,23 @@ export function SettingsPanel({ onClose, initialTab = 'api' }: SettingsPanelProp
     >
       {/* 左侧分组导航栏：与右侧共享 48px 顶栏基线，导航项贴边 36px 行高 */}
       <aside
-        className={`${compactSidebar ? 'w-12' : 'w-48 lg:w-52'} flex flex-shrink-0 flex-col border-r border-border-subtle bg-background`}
+        className={`${compactSidebar ? 'w-12' : 'w-48 lg:w-52'} flex flex-shrink-0 flex-col border-r border-border-subtle bg-surface`}
       >
-        <div className="flex h-12 shrink-0 items-center border-b border-border-subtle px-3">
+        <div className="flex h-14 shrink-0 items-center px-5 pt-1">
           {!compactSidebar && (
-            <span className="truncate text-[13.5px] font-semibold text-text-primary">
+            <span className="truncate text-[14px] font-semibold text-text-primary">
               {t('settings.title')}
             </span>
           )}
         </div>
 
-        <nav aria-label={t('settings.title')} className="min-h-0 flex-1 overflow-y-auto">
+        <nav aria-label={t('settings.title')} className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
           {tabGroups.map((group, groupIndex) => (
             <div key={group.id}>
               {!compactSidebar && (
                 <div
-                  className={`flex h-9 items-center px-3 text-[11px] font-medium text-text-muted ${
-                    groupIndex > 0 ? 'border-t border-border-subtle' : ''
+                  className={`flex h-8 items-center px-3 text-[12px] text-text-muted ${
+                    groupIndex > 0 ? 'mx-3 mt-2 border-t border-border-subtle px-0 pt-2 h-10' : ''
                   }`}
                 >
                   {group.label}
@@ -210,17 +210,17 @@ export function SettingsPanel({ onClose, initialTab = 'api' }: SettingsPanelProp
                         onClick={() => setActiveTab(tab.id)}
                         aria-current={active ? 'page' : undefined}
                         title={compactSidebar ? tab.label : undefined}
-                        className={`flex h-9 w-full items-center rounded-none text-left transition-colors ${
+                        className={`my-0.5 flex h-8 w-full items-center rounded-lg text-left transition-colors ${
                           compactSidebar ? 'justify-center px-0' : 'gap-2.5 px-3'
                         } ${
                           active
-                            ? 'bg-accent-muted font-medium text-accent shadow-[inset_2px_0_0_var(--color-accent)]'
-                            : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
+                            ? 'bg-surface-active text-text-primary'
+                            : 'text-text-primary hover:bg-surface-hover'
                         }`}
                       >
-                        <tab.icon className="h-3.5 w-3.5 flex-shrink-0" />
+                        <tab.icon className="h-4 w-4 flex-shrink-0 text-text-secondary" />
                         {!compactSidebar && (
-                          <span className="min-w-0 flex-1 truncate text-[12.5px]">{tab.label}</span>
+                          <span className="min-w-0 flex-1 truncate text-[13px]">{tab.label}</span>
                         )}
                       </button>
                     );
@@ -233,15 +233,15 @@ export function SettingsPanel({ onClose, initialTab = 'api' }: SettingsPanelProp
 
       {/* 右侧内容区：48px 贴边标题栏 + 贴边无卡片内容画布 */}
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-surface">
-        <header className="flex h-12 shrink-0 items-stretch justify-between border-b border-border-subtle bg-surface">
-          <h2 className="flex min-w-0 flex-1 items-center truncate px-4 text-[14px] font-semibold text-text-primary">
+        <header className="flex h-16 shrink-0 items-center justify-between bg-surface pr-3 pt-2">
+          <h2 className="flex min-w-0 flex-1 items-center truncate px-6 text-[22px] font-semibold text-text-primary">
             {activeTabMeta.label}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label={t('common.close')}
-            className="inline-flex h-full w-12 shrink-0 items-center justify-center rounded-none border-l border-border-subtle text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center self-start rounded-full text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
           >
             <X className="h-4 w-4" />
           </button>
@@ -249,9 +249,7 @@ export function SettingsPanel({ onClose, initialTab = 'api' }: SettingsPanelProp
 
         {/* 全高工作台型设置页：模型配置、MCP 连接器、技能、记忆、远程控制 */}
         <div
-          className={
-            isWorkspaceTab ? 'flex min-h-0 flex-1 flex-col overflow-hidden' : 'hidden'
-          }
+          className={isWorkspaceTab ? 'flex min-h-0 flex-1 flex-col overflow-hidden' : 'hidden'}
           hidden={!isWorkspaceTab}
         >
           <div className={activeTab === 'api' ? 'h-full min-h-0 flex-1' : 'hidden'}>
@@ -274,7 +272,9 @@ export function SettingsPanel({ onClose, initialTab = 'api' }: SettingsPanelProp
           <div className={activeTab === 'memory' ? 'h-full min-h-0 flex-1' : 'hidden'}>
             {viewedTabs.has('memory') && <SettingsMemory />}
           </div>
-          <div className={activeTab === 'remote' ? 'h-full min-h-0 flex-1 overflow-y-auto' : 'hidden'}>
+          <div
+            className={activeTab === 'remote' ? 'h-full min-h-0 flex-1 overflow-y-auto' : 'hidden'}
+          >
             {viewedTabs.has('remote') && <RemoteControlPanel isActive={activeTab === 'remote'} />}
           </div>
         </div>

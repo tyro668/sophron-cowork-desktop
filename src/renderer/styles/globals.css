@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600&display=swap');
-
 @import 'tailwindcss' source(none);
 @config '../../../tailwind.config.js';
 
@@ -41,50 +39,52 @@
   :root {
     color-scheme: dark;
     --font-sans:
-      'PingFang SC', 'Inter', 'SF Pro Text', 'Microsoft YaHei UI', 'Noto Sans SC', sans-serif;
-    --app-backdrop: #111d18;
-    --glass-panel: #17251f;
-    --glass-card: #1b2b24;
-    --glass-card-strong: #203129;
-    --color-background: #17251f;
-    --color-background-secondary: #1c2c25;
-    --color-surface: #21342b;
-    --color-surface-hover: #294238;
-    --color-surface-active: #315243;
-    --color-surface-muted: #1b2b24;
-    --color-border: #3b5549;
-    --color-border-muted: #30483d;
-    --color-border-subtle: #293f35;
-    --color-mcp: #75c79e;
-    --color-background-rgb: 23 37 31;
-    --color-background-secondary-rgb: 28 44 37;
-    --color-surface-rgb: 33 52 43;
-    --color-surface-hover-rgb: 41 66 56;
-    --color-surface-active-rgb: 49 82 67;
-    --color-surface-muted-rgb: 27 43 36;
-    --color-border-rgb: 59 85 73;
-    --color-border-muted-rgb: 48 72 61;
-    --color-border-subtle-rgb: 41 63 53;
-    --color-mcp-rgb: 117 199 158;
-    --shadow-soft: 0 1px 2px rgba(4, 14, 10, 0.2);
-    --shadow-card: 0 2px 8px rgba(4, 14, 10, 0.18);
-    --shadow-elevated: 0 10px 30px rgba(4, 14, 10, 0.24);
-    --color-accent: #2f8f63;
-    --color-accent-hover: #267b54;
-    --color-accent-muted: #254737;
-    --color-accent-text: #8ed9b2;
-    --color-accent-text-hover: #b6edcf;
-    --color-accent-text-muted: #a2e3c1;
-    --color-brand-mark: #8ed9b2;
-    --color-accent-foreground: #0c1210;
-    --color-error-foreground: #0c1210;
-    --color-success-foreground: #0c1210;
-    --color-text-primary: #f2f8f4;
-    --color-text-secondary: #c7d7ce;
-    --color-text-muted: #91a79b;
-    --color-success: #48b87d;
-    --color-warning: #d6a441;
-    --color-error: #e1656f;
+      -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
+      'Microsoft YaHei UI', 'Noto Sans SC', 'Noto Sans CJK SC', 'Source Han Sans SC', Roboto,
+      'Helvetica Neue', Arial, sans-serif;
+    --app-backdrop: #181818;
+    --glass-panel: #1f1f1f;
+    --glass-card: #242424;
+    --glass-card-strong: #2a2a2a;
+    --color-background: #1f1f1f;
+    --color-background-secondary: #181818;
+    --color-surface: #262626;
+    --color-surface-hover: #2f2f2f;
+    --color-surface-active: #383838;
+    --color-surface-muted: #232323;
+    --color-border: #3d3d3d;
+    --color-border-muted: #333333;
+    --color-border-subtle: #2b2b2b;
+    --color-mcp: #5fd892;
+    --color-background-rgb: 31 31 31;
+    --color-background-secondary-rgb: 24 24 24;
+    --color-surface-rgb: 38 38 38;
+    --color-surface-hover-rgb: 47 47 47;
+    --color-surface-active-rgb: 56 56 56;
+    --color-surface-muted-rgb: 35 35 35;
+    --color-border-rgb: 61 61 61;
+    --color-border-muted-rgb: 51 51 51;
+    --color-border-subtle-rgb: 43 43 43;
+    --color-mcp-rgb: 95 216 146;
+    --shadow-soft: 0 1px 3px rgba(0, 0, 0, 0.28);
+    --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.32);
+    --shadow-elevated: 0 12px 40px rgba(0, 0, 0, 0.45);
+    --color-accent: #26c265;
+    --color-accent-hover: #20a656;
+    --color-accent-muted: #1f3a2a;
+    --color-accent-text: #5fd892;
+    --color-accent-text-hover: #8fe6b3;
+    --color-accent-text-muted: #74dea1;
+    --color-brand-mark: #5fd892;
+    --color-accent-foreground: #ffffff;
+    --color-error-foreground: #ffffff;
+    --color-success-foreground: #ffffff;
+    --color-text-primary: #ededed;
+    --color-text-secondary: #b4b4b4;
+    --color-text-muted: #8a8a8a;
+    --color-success: #3fcf7a;
+    --color-warning: #e0a93b;
+    --color-error: #f06464;
     --color-syntax-verb: #5eead4;
     --color-syntax-keyword: #7dd3fc;
     --color-syntax-keyword-strong: #c7d2fe;
@@ -93,47 +93,58 @@
     --color-syntax-number: #c4b5fd;
     --color-syntax-variable: #93c5fd;
     --color-syntax-namespace: #f9a8d4;
-    --color-accent-rgb: 47 143 99;
-    --color-accent-hover-rgb: 38 123 84;
-    --color-accent-muted-rgb: 37 71 55;
-    --color-accent-text-rgb: 142 217 178;
-    --color-accent-text-hover-rgb: 182 237 207;
-    --color-accent-text-muted-rgb: 162 227 193;
-    --color-accent-foreground-rgb: 12 18 16;
-    --color-error-foreground-rgb: 12 18 16;
-    --color-success-foreground-rgb: 12 18 16;
-    --color-text-primary-rgb: 242 248 244;
-    --color-text-secondary-rgb: 199 215 206;
-    --color-text-muted-rgb: 145 167 155;
-    --color-success-rgb: 72 184 125;
-    --color-warning-rgb: 214 164 65;
-    --color-error-rgb: 225 101 111;
-    --data-grid-header-surface: #203129;
-    --data-grid-cell-surface: #17251f;
-    --data-grid-cell-muted: #1b2b24;
-    --data-grid-icon-surface: #254737;
-    --data-grid-border: #30483d;
-    --data-grid-text-primary: #f2f8f4;
-    --data-grid-text-secondary: #c7d7ce;
-    --data-grid-text-muted: #91a79b;
-    --workflow-canvas-dot: rgba(145, 167, 155, 0.28);
-    --workflow-edge: rgba(145, 167, 155, 0.52);
-    --workflow-minimap-mask: rgba(17, 29, 24, 0.84);
+    --color-accent-rgb: 38 194 101;
+    --color-accent-hover-rgb: 32 166 86;
+    --color-accent-muted-rgb: 31 58 42;
+    --color-accent-text-rgb: 95 216 146;
+    --color-accent-text-hover-rgb: 143 230 179;
+    --color-accent-text-muted-rgb: 116 222 161;
+    --color-accent-foreground-rgb: 255 255 255;
+    --color-error-foreground-rgb: 255 255 255;
+    --color-success-foreground-rgb: 255 255 255;
+    --color-text-primary-rgb: 237 237 237;
+    --color-text-secondary-rgb: 180 180 180;
+    --color-text-muted-rgb: 138 138 138;
+    --color-success-rgb: 63 207 122;
+    --color-warning-rgb: 224 169 59;
+    --color-error-rgb: 240 100 100;
+    --data-grid-header-surface: #262626;
+    --data-grid-cell-surface: #1f1f1f;
+    --data-grid-cell-muted: #232323;
+    --data-grid-icon-surface: #1f3a2a;
+    --data-grid-border: #333333;
+    --data-grid-text-primary: #ededed;
+    --data-grid-text-secondary: #b4b4b4;
+    --data-grid-text-muted: #8a8a8a;
+    --workflow-canvas-dot: rgba(138, 138, 138, 0.28);
+    --workflow-edge: rgba(138, 138, 138, 0.52);
+    --workflow-minimap-mask: rgba(24, 24, 24, 0.84);
     --workflow-minimap-node: rgb(var(--color-accent-rgb) / 0.5);
-    --code-preview-background: #17251f;
-    --code-preview-gutter-background: #1b2b24;
-    --code-preview-gutter-border: #30483d;
-    --code-preview-text: #c7d7ce;
-    --code-preview-muted: #91a79b;
+    --code-preview-background: #1f1f1f;
+    --code-preview-gutter-background: #232323;
+    --code-preview-gutter-border: #333333;
+    --code-preview-text: #d4d4d4;
+    --code-preview-muted: #8a8a8a;
     --code-preview-selection: rgb(var(--color-accent-rgb) / 0.24);
-    --code-token-keyword: #8ed9b2;
+    --code-token-keyword: #5fd892;
     --code-token-string: #f6c177;
     --code-token-number: #c4b5fd;
     --code-token-atom: #8bd5ff;
     --code-token-property: #8bd5ca;
-    --code-token-variable: #c7d7ce;
-    --code-token-comment: #91a79b;
+    --code-token-variable: #d4d4d4;
+    --code-token-comment: #8a8a8a;
     --glass-inset-highlight: rgba(255, 255, 255, 0.05);
+    --color-brand-mark-rgb: 95 216 146;
+    --color-primary: #ececec;
+    --color-primary-rgb: 236 236 236;
+    --color-primary-hover: #ffffff;
+    --color-primary-hover-rgb: 255 255 255;
+    --color-primary-foreground: #141414;
+    --color-primary-foreground-rgb: 20 20 20;
+    --color-tooltip: #3a3a3a;
+    --color-tooltip-rgb: 58 58 58;
+    --color-tooltip-foreground: #f5f5f5;
+    --color-tooltip-foreground-rgb: 245 245 245;
   }
 
   /* Light theme — selected “Mint Workbench” direction.
@@ -141,49 +152,49 @@
      wrapper) don't re-declare these variables inside their subtree. */
   :root.light {
     color-scheme: light;
-    --app-backdrop: #f4f8f5;
-    --glass-panel: #fbfdfb;
+    --app-backdrop: #f8f8f8;
+    --glass-panel: #ffffff;
     --glass-card: #ffffff;
     --glass-card-strong: #ffffff;
-    --color-background: #fbfdfb;
-    --color-background-secondary: #f4f8f5;
+    --color-background: #ffffff;
+    --color-background-secondary: #f8f8f8;
     --color-surface: #ffffff;
-    --color-surface-hover: #f1f8f3;
-    --color-surface-active: #eaf6ee;
-    --color-surface-muted: #f7faf8;
-    --color-border: #cfdfd4;
-    --color-border-muted: #dce8df;
-    --color-border-subtle: #e6eee8;
-    --color-mcp: #2f8f63;
-    --color-background-rgb: 251 253 251;
-    --color-background-secondary-rgb: 244 248 245;
+    --color-surface-hover: #f2f2f2;
+    --color-surface-active: #e9e9e9;
+    --color-surface-muted: #f6f6f6;
+    --color-border: #e1e1e1;
+    --color-border-muted: #e7e7e7;
+    --color-border-subtle: #ebebeb;
+    --color-mcp: #1f9d55;
+    --color-background-rgb: 255 255 255;
+    --color-background-secondary-rgb: 248 248 248;
     --color-surface-rgb: 255 255 255;
-    --color-surface-hover-rgb: 241 248 243;
-    --color-surface-active-rgb: 234 246 238;
-    --color-surface-muted-rgb: 247 250 248;
-    --color-border-rgb: 207 223 212;
-    --color-border-muted-rgb: 220 232 223;
-    --color-border-subtle-rgb: 230 238 232;
-    --color-mcp-rgb: 47 143 99;
-    --shadow-soft: 0 1px 2px rgba(36, 54, 46, 0.035);
-    --shadow-card: 0 2px 8px rgba(36, 54, 46, 0.05);
-    --shadow-elevated: 0 10px 30px rgba(36, 54, 46, 0.09);
-    --color-accent: #2f8f63;
-    --color-accent-hover: #267b54;
-    --color-accent-muted: #eaf6ee;
-    --color-accent-text: #267b54;
-    --color-accent-text-hover: #1f6847;
-    --color-accent-text-muted: #2b7252;
-    --color-brand-mark: #176e4d;
-    --color-accent-foreground: #0c1210;
-    --color-error-foreground: #0c1210;
-    --color-success-foreground: #0c1210;
-    --color-text-primary: #24362e;
-    --color-text-secondary: #52675d;
-    --color-text-muted: #718078;
-    --color-success: #2f8f63;
-    --color-warning: #b47b16;
-    --color-error: #d44d5c;
+    --color-surface-hover-rgb: 242 242 242;
+    --color-surface-active-rgb: 233 233 233;
+    --color-surface-muted-rgb: 246 246 246;
+    --color-border-rgb: 225 225 225;
+    --color-border-muted-rgb: 231 231 231;
+    --color-border-subtle-rgb: 235 235 235;
+    --color-mcp-rgb: 31 157 85;
+    --shadow-soft: 0 1px 3px rgba(0, 0, 0, 0.04), 0 2px 8px rgba(0, 0, 0, 0.04);
+    --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04);
+    --shadow-elevated: 0 8px 32px rgba(0, 0, 0, 0.1), 0 2px 8px rgba(0, 0, 0, 0.05);
+    --color-accent: #26c265;
+    --color-accent-hover: #20a656;
+    --color-accent-muted: #e6f7ed;
+    --color-accent-text: #1a8f4b;
+    --color-accent-text-hover: #14773e;
+    --color-accent-text-muted: #1d8547;
+    --color-brand-mark: #26c265;
+    --color-accent-foreground: #ffffff;
+    --color-error-foreground: #ffffff;
+    --color-success-foreground: #ffffff;
+    --color-text-primary: #141414;
+    --color-text-secondary: #5c5c5c;
+    --color-text-muted: #959595;
+    --color-success: #1f9d55;
+    --color-warning: #c27c0e;
+    --color-error: #e52222;
     --color-syntax-verb: #0f766e;
     --color-syntax-keyword: #0369a1;
     --color-syntax-keyword-strong: #1e1b4b;
@@ -192,50 +203,61 @@
     --color-syntax-number: #7c3aed;
     --color-syntax-variable: #2563eb;
     --color-syntax-namespace: #be185d;
-    --color-accent-rgb: 47 143 99;
-    --color-accent-hover-rgb: 38 123 84;
-    --color-accent-muted-rgb: 234 246 238;
-    --color-accent-text-rgb: 38 123 84;
-    --color-accent-text-hover-rgb: 31 104 71;
-    --color-accent-text-muted-rgb: 43 114 82;
-    --color-accent-foreground-rgb: 12 18 16;
-    --color-error-foreground-rgb: 12 18 16;
-    --color-success-foreground-rgb: 12 18 16;
-    --color-text-primary-rgb: 36 54 46;
-    --color-text-secondary-rgb: 82 103 93;
-    --color-text-muted-rgb: 113 128 120;
-    --color-success-rgb: 47 143 99;
-    --color-warning-rgb: 180 123 22;
-    --color-error-rgb: 212 77 92;
-    --data-grid-header-surface: #f0f7f2;
+    --color-accent-rgb: 38 194 101;
+    --color-accent-hover-rgb: 32 166 86;
+    --color-accent-muted-rgb: 230 247 237;
+    --color-accent-text-rgb: 26 143 75;
+    --color-accent-text-hover-rgb: 20 119 62;
+    --color-accent-text-muted-rgb: 29 133 71;
+    --color-accent-foreground-rgb: 255 255 255;
+    --color-error-foreground-rgb: 255 255 255;
+    --color-success-foreground-rgb: 255 255 255;
+    --color-text-primary-rgb: 20 20 20;
+    --color-text-secondary-rgb: 92 92 92;
+    --color-text-muted-rgb: 149 149 149;
+    --color-success-rgb: 31 157 85;
+    --color-warning-rgb: 194 124 14;
+    --color-error-rgb: 229 34 34;
+    --data-grid-header-surface: #fafafa;
     --data-grid-cell-surface: #ffffff;
-    --data-grid-cell-muted: #f6faf7;
-    --data-grid-icon-surface: #eaf6ee;
-    --data-grid-border: #dce8df;
-    --data-grid-text-primary: #24362e;
-    --data-grid-text-secondary: #52675d;
-    --data-grid-text-muted: #718078;
-    --workflow-canvas-dot: rgba(113, 128, 120, 0.28);
-    --workflow-edge: rgba(82, 103, 93, 0.58);
-    --workflow-minimap-mask: rgba(251, 253, 251, 0.92);
+    --data-grid-cell-muted: #f8f8f8;
+    --data-grid-icon-surface: #f2f2f2;
+    --data-grid-border: #ebebeb;
+    --data-grid-text-primary: #141414;
+    --data-grid-text-secondary: #5c5c5c;
+    --data-grid-text-muted: #959595;
+    --workflow-canvas-dot: rgba(149, 149, 149, 0.3);
+    --workflow-edge: rgba(92, 92, 92, 0.5);
+    --workflow-minimap-mask: rgba(248, 248, 248, 0.92);
     --workflow-minimap-node: rgb(var(--color-accent-rgb) / 0.38);
-    --code-preview-background: #fbfdfb;
-    --code-preview-gutter-background: #f4f8f5;
-    --code-preview-gutter-border: #dce8df;
-    --code-preview-text: #24362e;
-    --code-preview-muted: #718078;
+    --code-preview-background: #fafafa;
+    --code-preview-gutter-background: #f6f6f6;
+    --code-preview-gutter-border: #ebebeb;
+    --code-preview-text: #141414;
+    --code-preview-muted: #959595;
     --code-preview-selection: rgb(var(--color-accent-rgb) / 0.16);
-    --code-token-keyword: #0f766e;
+    --code-token-keyword: #1a8f4b;
     --code-token-string: #9a3412;
     --code-token-number: #7c3aed;
     --code-token-atom: #2563eb;
     --code-token-property: #0369a1;
-    --code-token-variable: #24362e;
-    --code-token-comment: #718078;
+    --code-token-variable: #141414;
+    --code-token-comment: #959595;
     --glass-inset-highlight: rgba(255, 255, 255, 0.76);
+    --color-brand-mark-rgb: 38 194 101;
+    --color-primary: #333333;
+    --color-primary-rgb: 51 51 51;
+    --color-primary-hover: #1f1f1f;
+    --color-primary-hover-rgb: 31 31 31;
+    --color-primary-foreground: #ffffff;
+    --color-primary-foreground-rgb: 255 255 255;
+    --color-tooltip: #333333;
+    --color-tooltip-rgb: 51 51 51;
+    --color-tooltip-foreground: #ffffff;
+    --color-tooltip-foreground-rgb: 255 255 255;
   }
 
-  /* Optional accent palettes. The app chrome remains neutral; only accent tokens change. */
+  /* Optional accent palettes. Chrome stays neutral grey (QwenWork-style); only accent tokens change. */
   :root:not(.light)[data-accent-theme='lake'] {
     --color-accent: #2f9fd1;
     --color-accent-hover: #2485b2;
@@ -250,60 +272,6 @@
     --color-accent-text-rgb: 139 212 245;
     --color-accent-text-hover-rgb: 184 232 251;
     --color-accent-text-muted-rgb: 164 222 247;
-
-    /* Neutral palette re-hued to match the accent family. */
-    --app-backdrop: #11191d;
-    --glass-panel: #172025;
-    --glass-card: #1b262b;
-    --glass-card-strong: #202b31;
-    --color-background: #172025;
-    --color-background-secondary: #1c272c;
-    --color-surface: #212e34;
-    --color-surface-hover: #293a42;
-    --color-surface-active: #314752;
-    --color-surface-muted: #1b262b;
-    --color-border: #3b4c55;
-    --color-border-muted: #304048;
-    --color-border-subtle: #29383f;
-    --color-mcp: #75acc7;
-    --color-background-rgb: 23 32 37;
-    --color-background-secondary-rgb: 28 39 44;
-    --color-surface-rgb: 33 46 52;
-    --color-surface-hover-rgb: 41 58 66;
-    --color-surface-active-rgb: 49 71 82;
-    --color-surface-muted-rgb: 27 38 43;
-    --color-border-rgb: 59 76 85;
-    --color-border-muted-rgb: 48 64 72;
-    --color-border-subtle-rgb: 41 56 63;
-    --color-mcp-rgb: 117 172 199;
-    --shadow-soft: 0 1px 2px rgba(4, 11, 14, 0.2);
-    --shadow-card: 0 2px 8px rgba(4, 11, 14, 0.18);
-    --shadow-elevated: 0 10px 30px rgba(4, 11, 14, 0.24);
-    --color-text-primary: #f2f6f8;
-    --color-text-secondary: #c7d2d7;
-    --color-text-muted: #91a0a7;
-    --color-text-primary-rgb: 242 246 248;
-    --color-text-secondary-rgb: 199 210 215;
-    --color-text-muted-rgb: 145 160 167;
-    --data-grid-header-surface: #202b31;
-    --data-grid-cell-surface: #172025;
-    --data-grid-cell-muted: #1b262b;
-    --data-grid-icon-surface: #253c47;
-    --data-grid-border: #304048;
-    --data-grid-text-primary: #f2f6f8;
-    --data-grid-text-secondary: #c7d2d7;
-    --data-grid-text-muted: #91a0a7;
-    --workflow-canvas-dot: rgba(145, 160, 167, 0.28);
-    --workflow-edge: rgba(145, 160, 167, 0.52);
-    --workflow-minimap-mask: rgba(17, 25, 29, 0.84);
-    --code-preview-background: #172025;
-    --code-preview-gutter-background: #1b262b;
-    --code-preview-gutter-border: #304048;
-    --code-preview-text: #c7d2d7;
-    --code-preview-muted: #91a0a7;
-    --code-token-keyword: #8ec0d9;
-    --code-token-variable: #c7d2d7;
-    --code-token-comment: #91a0a7;
   }
 
   :root.light[data-accent-theme='lake'] {
@@ -321,55 +289,8 @@
     --color-accent-text-rgb: 36 125 165;
     --color-accent-text-hover-rgb: 28 104 140;
     --color-accent-text-muted-rgb: 43 115 149;
-
-    /* Neutral palette re-hued to match the accent family. */
-    --app-backdrop: #f4f7f8;
-    --glass-panel: #fbfcfd;
-    --color-background: #fbfcfd;
-    --color-background-secondary: #f4f7f8;
-    --color-surface-hover: #f1f6f8;
-    --color-surface-active: #eaf2f6;
-    --color-surface-muted: #f7f9fa;
-    --color-border: #cfdadf;
-    --color-border-muted: #dce4e8;
-    --color-border-subtle: #e6ebee;
-    --color-mcp: #2f6f8f;
-    --color-background-rgb: 251 252 253;
-    --color-background-secondary-rgb: 244 247 248;
-    --color-surface-hover-rgb: 241 246 248;
-    --color-surface-active-rgb: 234 242 246;
-    --color-surface-muted-rgb: 247 249 250;
-    --color-border-rgb: 207 218 223;
-    --color-border-muted-rgb: 220 228 232;
-    --color-border-subtle-rgb: 230 235 238;
-    --color-mcp-rgb: 47 111 143;
-    --shadow-soft: 0 1px 2px rgba(36, 48, 54, 0.035);
-    --shadow-card: 0 2px 8px rgba(36, 48, 54, 0.05);
-    --shadow-elevated: 0 10px 30px rgba(36, 48, 54, 0.09);
-    --color-text-primary: #243036;
-    --color-text-secondary: #526067;
-    --color-text-muted: #717b80;
-    --color-text-primary-rgb: 36 48 54;
-    --color-text-secondary-rgb: 82 96 103;
-    --color-text-muted-rgb: 113 123 128;
-    --data-grid-header-surface: #f0f5f7;
-    --data-grid-cell-muted: #f6f9fa;
-    --data-grid-icon-surface: #eaf2f6;
-    --data-grid-border: #dce4e8;
-    --data-grid-text-primary: #243036;
-    --data-grid-text-secondary: #526067;
-    --data-grid-text-muted: #717b80;
-    --workflow-canvas-dot: rgba(113, 123, 128, 0.28);
-    --workflow-edge: rgba(82, 96, 103, 0.58);
-    --workflow-minimap-mask: rgba(251, 252, 253, 0.92);
-    --code-preview-background: #fbfcfd;
-    --code-preview-gutter-background: #f4f7f8;
-    --code-preview-gutter-border: #dce4e8;
-    --code-preview-text: #243036;
-    --code-preview-muted: #717b80;
-    --code-token-keyword: #0f5476;
-    --code-token-variable: #243036;
-    --code-token-comment: #717b80;
+    --color-accent-foreground: #0c1210;
+    --color-accent-foreground-rgb: 12 18 16;
   }
 
   :root:not(.light)[data-accent-theme='lavender'] {
@@ -388,60 +309,6 @@
     --color-accent-text-hover-rgb: 221 214 254;
     --color-accent-text-muted-rgb: 208 197 253;
     --color-accent-foreground-rgb: 255 255 255;
-
-    /* Neutral palette re-hued to match the accent family. */
-    --app-backdrop: #14111d;
-    --glass-panel: #1a1725;
-    --glass-card: #1e1b2b;
-    --glass-card-strong: #242031;
-    --color-background: #1a1725;
-    --color-background-secondary: #1f1c2c;
-    --color-surface: #252134;
-    --color-surface-hover: #2e2942;
-    --color-surface-active: #383152;
-    --color-surface-muted: #1e1b2b;
-    --color-border: #413b55;
-    --color-border-muted: #353048;
-    --color-border-subtle: #2e293f;
-    --color-mcp: #8775c7;
-    --color-background-rgb: 26 23 37;
-    --color-background-secondary-rgb: 31 28 44;
-    --color-surface-rgb: 37 33 52;
-    --color-surface-hover-rgb: 46 41 66;
-    --color-surface-active-rgb: 56 49 82;
-    --color-surface-muted-rgb: 30 27 43;
-    --color-border-rgb: 65 59 85;
-    --color-border-muted-rgb: 53 48 72;
-    --color-border-subtle-rgb: 46 41 63;
-    --color-mcp-rgb: 135 117 199;
-    --shadow-soft: 0 1px 2px rgba(6, 4, 14, 0.2);
-    --shadow-card: 0 2px 8px rgba(6, 4, 14, 0.18);
-    --shadow-elevated: 0 10px 30px rgba(6, 4, 14, 0.24);
-    --color-text-primary: #f3f2f8;
-    --color-text-secondary: #cac7d7;
-    --color-text-muted: #9691a7;
-    --color-text-primary-rgb: 243 242 248;
-    --color-text-secondary-rgb: 202 199 215;
-    --color-text-muted-rgb: 150 145 167;
-    --data-grid-header-surface: #242031;
-    --data-grid-cell-surface: #1a1725;
-    --data-grid-cell-muted: #1e1b2b;
-    --data-grid-icon-surface: #2c2547;
-    --data-grid-border: #353048;
-    --data-grid-text-primary: #f3f2f8;
-    --data-grid-text-secondary: #cac7d7;
-    --data-grid-text-muted: #9691a7;
-    --workflow-canvas-dot: rgba(150, 145, 167, 0.28);
-    --workflow-edge: rgba(150, 145, 167, 0.52);
-    --workflow-minimap-mask: rgba(20, 17, 29, 0.84);
-    --code-preview-background: #1a1725;
-    --code-preview-gutter-background: #1e1b2b;
-    --code-preview-gutter-border: #353048;
-    --code-preview-text: #cac7d7;
-    --code-preview-muted: #9691a7;
-    --code-token-keyword: #9e8ed9;
-    --code-token-variable: #cac7d7;
-    --code-token-comment: #9691a7;
   }
 
   :root.light[data-accent-theme='lavender'] {
@@ -461,55 +328,6 @@
     --color-accent-text-hover-rgb: 83 56 173;
     --color-accent-text-muted-rgb: 97 69 183;
     --color-accent-foreground-rgb: 255 255 255;
-
-    /* Neutral palette re-hued to match the accent family. */
-    --app-backdrop: #f5f4f8;
-    --glass-panel: #fbfbfd;
-    --color-background: #fbfbfd;
-    --color-background-secondary: #f5f4f8;
-    --color-surface-hover: #f3f1f8;
-    --color-surface-active: #edeaf6;
-    --color-surface-muted: #f8f7fa;
-    --color-border: #d2cfdf;
-    --color-border-muted: #dfdce8;
-    --color-border-subtle: #e8e6ee;
-    --color-mcp: #442f8f;
-    --color-background-rgb: 251 251 253;
-    --color-background-secondary-rgb: 245 244 248;
-    --color-surface-hover-rgb: 243 241 248;
-    --color-surface-active-rgb: 237 234 246;
-    --color-surface-muted-rgb: 248 247 250;
-    --color-border-rgb: 210 207 223;
-    --color-border-muted-rgb: 223 220 232;
-    --color-border-subtle-rgb: 232 230 238;
-    --color-mcp-rgb: 68 47 143;
-    --shadow-soft: 0 1px 2px rgba(40, 36, 54, 0.035);
-    --shadow-card: 0 2px 8px rgba(40, 36, 54, 0.05);
-    --shadow-elevated: 0 10px 30px rgba(40, 36, 54, 0.09);
-    --color-text-primary: #282436;
-    --color-text-secondary: #575267;
-    --color-text-muted: #747180;
-    --color-text-primary-rgb: 40 36 54;
-    --color-text-secondary-rgb: 87 82 103;
-    --color-text-muted-rgb: 116 113 128;
-    --data-grid-header-surface: #f2f0f7;
-    --data-grid-cell-muted: #f7f6fa;
-    --data-grid-icon-surface: #edeaf6;
-    --data-grid-border: #dfdce8;
-    --data-grid-text-primary: #282436;
-    --data-grid-text-secondary: #575267;
-    --data-grid-text-muted: #747180;
-    --workflow-canvas-dot: rgba(116, 113, 128, 0.28);
-    --workflow-edge: rgba(87, 82, 103, 0.58);
-    --workflow-minimap-mask: rgba(251, 251, 253, 0.92);
-    --code-preview-background: #fbfbfd;
-    --code-preview-gutter-background: #f5f4f8;
-    --code-preview-gutter-border: #dfdce8;
-    --code-preview-text: #282436;
-    --code-preview-muted: #747180;
-    --code-token-keyword: #250f76;
-    --code-token-variable: #282436;
-    --code-token-comment: #747180;
   }
 
   :root:not(.light)[data-accent-theme='orange'] {
@@ -526,60 +344,6 @@
     --color-accent-text-rgb: 253 186 116;
     --color-accent-text-hover-rgb: 254 215 170;
     --color-accent-text-muted-rgb: 253 198 142;
-
-    /* Neutral palette re-hued to match the accent family. */
-    --app-backdrop: #1d1611;
-    --glass-panel: #251d17;
-    --glass-card: #2b221b;
-    --glass-card-strong: #312720;
-    --color-background: #251d17;
-    --color-background-secondary: #2c231c;
-    --color-surface: #342921;
-    --color-surface-hover: #423429;
-    --color-surface-active: #523f31;
-    --color-surface-muted: #2b221b;
-    --color-border: #55463b;
-    --color-border-muted: #483a30;
-    --color-border-subtle: #3f3329;
-    --color-mcp: #c79975;
-    --color-background-rgb: 37 29 23;
-    --color-background-secondary-rgb: 44 35 28;
-    --color-surface-rgb: 52 41 33;
-    --color-surface-hover-rgb: 66 52 41;
-    --color-surface-active-rgb: 82 63 49;
-    --color-surface-muted-rgb: 43 34 27;
-    --color-border-rgb: 85 70 59;
-    --color-border-muted-rgb: 72 58 48;
-    --color-border-subtle-rgb: 63 51 41;
-    --color-mcp-rgb: 199 153 117;
-    --shadow-soft: 0 1px 2px rgba(14, 8, 4, 0.2);
-    --shadow-card: 0 2px 8px rgba(14, 8, 4, 0.18);
-    --shadow-elevated: 0 10px 30px rgba(14, 8, 4, 0.24);
-    --color-text-primary: #f8f5f2;
-    --color-text-secondary: #d7cec7;
-    --color-text-muted: #a79b91;
-    --color-text-primary-rgb: 248 245 242;
-    --color-text-secondary-rgb: 215 206 199;
-    --color-text-muted-rgb: 167 155 145;
-    --data-grid-header-surface: #312720;
-    --data-grid-cell-surface: #251d17;
-    --data-grid-cell-muted: #2b221b;
-    --data-grid-icon-surface: #473425;
-    --data-grid-border: #483a30;
-    --data-grid-text-primary: #f8f5f2;
-    --data-grid-text-secondary: #d7cec7;
-    --data-grid-text-muted: #a79b91;
-    --workflow-canvas-dot: rgba(167, 155, 145, 0.28);
-    --workflow-edge: rgba(167, 155, 145, 0.52);
-    --workflow-minimap-mask: rgba(29, 22, 17, 0.84);
-    --code-preview-background: #251d17;
-    --code-preview-gutter-background: #2b221b;
-    --code-preview-gutter-border: #483a30;
-    --code-preview-text: #d7cec7;
-    --code-preview-muted: #a79b91;
-    --code-token-keyword: #d9af8e;
-    --code-token-variable: #d7cec7;
-    --code-token-comment: #a79b91;
   }
 
   :root.light[data-accent-theme='orange'] {
@@ -597,55 +361,8 @@
     --color-accent-text-rgb: 184 92 29;
     --color-accent-text-hover-rgb: 151 73 22;
     --color-accent-text-muted-rgb: 165 82 26;
-
-    /* Neutral palette re-hued to match the accent family. */
-    --app-backdrop: #f8f6f4;
-    --glass-panel: #fdfcfb;
-    --color-background: #fdfcfb;
-    --color-background-secondary: #f8f6f4;
-    --color-surface-hover: #f8f4f1;
-    --color-surface-active: #f6efea;
-    --color-surface-muted: #faf8f7;
-    --color-border: #dfd6cf;
-    --color-border-muted: #e8e1dc;
-    --color-border-subtle: #eee9e6;
-    --color-mcp: #8f592f;
-    --color-background-rgb: 253 252 251;
-    --color-background-secondary-rgb: 248 246 244;
-    --color-surface-hover-rgb: 248 244 241;
-    --color-surface-active-rgb: 246 239 234;
-    --color-surface-muted-rgb: 250 248 247;
-    --color-border-rgb: 223 214 207;
-    --color-border-muted-rgb: 232 225 220;
-    --color-border-subtle-rgb: 238 233 230;
-    --color-mcp-rgb: 143 89 47;
-    --shadow-soft: 0 1px 2px rgba(54, 44, 36, 0.035);
-    --shadow-card: 0 2px 8px rgba(54, 44, 36, 0.05);
-    --shadow-elevated: 0 10px 30px rgba(54, 44, 36, 0.09);
-    --color-text-primary: #362c24;
-    --color-text-secondary: #675b52;
-    --color-text-muted: #807871;
-    --color-text-primary-rgb: 54 44 36;
-    --color-text-secondary-rgb: 103 91 82;
-    --color-text-muted-rgb: 128 120 113;
-    --data-grid-header-surface: #f7f3f0;
-    --data-grid-cell-muted: #faf8f6;
-    --data-grid-icon-surface: #f6efea;
-    --data-grid-border: #e8e1dc;
-    --data-grid-text-primary: #362c24;
-    --data-grid-text-secondary: #675b52;
-    --data-grid-text-muted: #807871;
-    --workflow-canvas-dot: rgba(128, 120, 113, 0.28);
-    --workflow-edge: rgba(103, 91, 82, 0.58);
-    --workflow-minimap-mask: rgba(253, 252, 251, 0.92);
-    --code-preview-background: #fdfcfb;
-    --code-preview-gutter-background: #f8f6f4;
-    --code-preview-gutter-border: #e8e1dc;
-    --code-preview-text: #362c24;
-    --code-preview-muted: #807871;
-    --code-token-keyword: #763c0f;
-    --code-token-variable: #362c24;
-    --code-token-comment: #807871;
+    --color-accent-foreground: #0c1210;
+    --color-accent-foreground-rgb: 12 18 16;
   }
 
   :root:not(.light)[data-accent-theme='rose'] {
@@ -662,60 +379,6 @@
     --color-accent-text-rgb: 249 168 196;
     --color-accent-text-hover-rgb: 251 207 224;
     --color-accent-text-muted-rgb: 250 187 208;
-
-    /* Neutral palette re-hued to match the accent family. */
-    --app-backdrop: #1d1115;
-    --glass-panel: #25171c;
-    --glass-card: #2b1b20;
-    --glass-card-strong: #312026;
-    --color-background: #25171c;
-    --color-background-secondary: #2c1c21;
-    --color-surface: #342127;
-    --color-surface-hover: #422931;
-    --color-surface-active: #52313c;
-    --color-surface-muted: #2b1b20;
-    --color-border: #553b44;
-    --color-border-muted: #483038;
-    --color-border-subtle: #3f2930;
-    --color-mcp: #c77590;
-    --color-background-rgb: 37 23 28;
-    --color-background-secondary-rgb: 44 28 33;
-    --color-surface-rgb: 52 33 39;
-    --color-surface-hover-rgb: 66 41 49;
-    --color-surface-active-rgb: 82 49 60;
-    --color-surface-muted-rgb: 43 27 32;
-    --color-border-rgb: 85 59 68;
-    --color-border-muted-rgb: 72 48 56;
-    --color-border-subtle-rgb: 63 41 48;
-    --color-mcp-rgb: 199 117 144;
-    --shadow-soft: 0 1px 2px rgba(14, 4, 7, 0.2);
-    --shadow-card: 0 2px 8px rgba(14, 4, 7, 0.18);
-    --shadow-elevated: 0 10px 30px rgba(14, 4, 7, 0.24);
-    --color-text-primary: #f8f2f4;
-    --color-text-secondary: #d7c7cc;
-    --color-text-muted: #a79198;
-    --color-text-primary-rgb: 248 242 244;
-    --color-text-secondary-rgb: 215 199 204;
-    --color-text-muted-rgb: 167 145 152;
-    --data-grid-header-surface: #312026;
-    --data-grid-cell-surface: #25171c;
-    --data-grid-cell-muted: #2b1b20;
-    --data-grid-icon-surface: #472530;
-    --data-grid-border: #483038;
-    --data-grid-text-primary: #f8f2f4;
-    --data-grid-text-secondary: #d7c7cc;
-    --data-grid-text-muted: #a79198;
-    --workflow-canvas-dot: rgba(167, 145, 152, 0.28);
-    --workflow-edge: rgba(167, 145, 152, 0.52);
-    --workflow-minimap-mask: rgba(29, 17, 21, 0.84);
-    --code-preview-background: #25171c;
-    --code-preview-gutter-background: #2b1b20;
-    --code-preview-gutter-border: #483038;
-    --code-preview-text: #d7c7cc;
-    --code-preview-muted: #a79198;
-    --code-token-keyword: #d98ea7;
-    --code-token-variable: #d7c7cc;
-    --code-token-comment: #a79198;
   }
 
   :root.light[data-accent-theme='rose'] {
@@ -733,55 +396,8 @@
     --color-accent-text-rgb: 184 58 99;
     --color-accent-text-hover-rgb: 152 46 80;
     --color-accent-text-muted-rgb: 169 54 90;
-
-    /* Neutral palette re-hued to match the accent family. */
-    --app-backdrop: #f8f4f5;
-    --glass-panel: #fdfbfc;
-    --color-background: #fdfbfc;
-    --color-background-secondary: #f8f4f5;
-    --color-surface-hover: #f8f1f3;
-    --color-surface-active: #f6eaee;
-    --color-surface-muted: #faf7f8;
-    --color-border: #dfcfd4;
-    --color-border-muted: #e8dce0;
-    --color-border-subtle: #eee6e9;
-    --color-mcp: #8f2f4f;
-    --color-background-rgb: 253 251 252;
-    --color-background-secondary-rgb: 248 244 245;
-    --color-surface-hover-rgb: 248 241 243;
-    --color-surface-active-rgb: 246 234 238;
-    --color-surface-muted-rgb: 250 247 248;
-    --color-border-rgb: 223 207 212;
-    --color-border-muted-rgb: 232 220 224;
-    --color-border-subtle-rgb: 238 230 233;
-    --color-mcp-rgb: 143 47 79;
-    --shadow-soft: 0 1px 2px rgba(54, 36, 42, 0.035);
-    --shadow-card: 0 2px 8px rgba(54, 36, 42, 0.05);
-    --shadow-elevated: 0 10px 30px rgba(54, 36, 42, 0.09);
-    --color-text-primary: #36242a;
-    --color-text-secondary: #675259;
-    --color-text-muted: #807176;
-    --color-text-primary-rgb: 54 36 42;
-    --color-text-secondary-rgb: 103 82 89;
-    --color-text-muted-rgb: 128 113 118;
-    --data-grid-header-surface: #f7f0f2;
-    --data-grid-cell-muted: #faf6f7;
-    --data-grid-icon-surface: #f6eaee;
-    --data-grid-border: #e8dce0;
-    --data-grid-text-primary: #36242a;
-    --data-grid-text-secondary: #675259;
-    --data-grid-text-muted: #807176;
-    --workflow-canvas-dot: rgba(128, 113, 118, 0.28);
-    --workflow-edge: rgba(103, 82, 89, 0.58);
-    --workflow-minimap-mask: rgba(253, 251, 252, 0.92);
-    --code-preview-background: #fdfbfc;
-    --code-preview-gutter-background: #f8f4f5;
-    --code-preview-gutter-border: #e8dce0;
-    --code-preview-text: #36242a;
-    --code-preview-muted: #807176;
-    --code-token-keyword: #760f31;
-    --code-token-variable: #36242a;
-    --code-token-comment: #807176;
+    --color-accent-foreground: #0c1210;
+    --color-accent-foreground-rgb: 12 18 16;
   }
 
   * {
@@ -859,47 +475,50 @@
 
   /* Button styles */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-[13px] font-medium transition-all duration-150;
+    @apply inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-full text-[13px] font-medium transition-all duration-150;
     @apply focus:outline-none focus:ring-2 focus:ring-accent/30;
   }
 
+  /* Primary actions are dark charcoal pills; the green accent is kept for
+     send, toggles, ticks and selection markers. */
   .btn-primary {
-    background: var(--color-accent);
-    color: var(--color-accent-foreground);
-    @apply shadow-soft;
+    background: var(--color-primary);
+    color: var(--color-primary-foreground);
+    border-radius: 9999px;
   }
 
   .btn-primary:hover {
-    background: var(--color-accent-hover);
+    background: var(--color-primary-hover);
   }
 
   .jade-primary-button {
-    background: var(--color-accent);
-    color: var(--color-accent-foreground);
-    box-shadow: var(--shadow-soft);
+    background: var(--color-primary);
+    color: var(--color-primary-foreground);
+    border-radius: 9999px;
+    box-shadow: none;
   }
 
   .jade-primary-button:hover {
-    background: var(--color-accent-hover);
+    background: var(--color-primary-hover);
   }
 
   .jade-primary-button:disabled {
     background: var(--color-surface-active);
     color: var(--color-text-muted);
-    box-shadow: var(--shadow-soft);
+    box-shadow: none;
   }
 
   .btn-secondary {
-    @apply bg-surface border border-border-muted hover:bg-surface-hover text-text-secondary hover:text-text-primary shadow-soft;
+    @apply bg-surface border border-border hover:bg-surface-hover text-text-primary;
   }
 
   .btn-ghost {
-    @apply bg-transparent hover:bg-surface-active text-text-secondary hover:text-text-primary;
+    @apply bg-transparent hover:bg-surface-hover text-text-secondary hover:text-text-primary;
   }
 
   /* Input styles */
   .input {
-    @apply w-full px-3 py-2 rounded-xl bg-surface border border-border-muted text-[13px] shadow-soft;
+    @apply w-full px-3.5 py-2 rounded-full bg-surface border border-border text-[13px];
     @apply text-text-primary placeholder:text-text-muted;
     @apply focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/30;
     @apply transition-all duration-150;
@@ -907,12 +526,12 @@
 
   /* Card styles */
   .card {
-    @apply bg-surface rounded-xl shadow-card border border-border-subtle;
+    @apply bg-surface rounded-2xl border border-border-subtle;
   }
 
   /* Tag/Chip styles - like the quick action buttons */
   .tag {
-    @apply inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface border border-border-muted shadow-soft;
+    @apply inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-surface border border-border-subtle shadow-soft;
     @apply text-[13px] font-medium text-text-secondary;
     @apply hover:bg-surface-hover hover:shadow-soft cursor-pointer transition-all duration-150;
   }
@@ -935,21 +554,21 @@
   .glass-surface {
     background: var(--glass-panel);
     border: 1px solid var(--color-border-subtle);
-    border-radius: 12px;
-    box-shadow: var(--shadow-card);
+    border-radius: 16px;
+    box-shadow: var(--shadow-soft);
   }
 
   .glass-card {
     background: var(--glass-card);
     border: 1px solid var(--color-border-subtle);
-    border-radius: 10px;
-    box-shadow: var(--shadow-card);
+    border-radius: 12px;
+    box-shadow: none;
   }
 
   .glass-card-strong {
     background: var(--glass-card-strong);
-    border: 1px solid var(--color-border-muted);
-    border-radius: 12px;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: 16px;
     box-shadow: var(--shadow-elevated);
   }
 
@@ -1028,9 +647,9 @@
 
   .chat-composer-panel {
     background: var(--color-surface);
-    border: 1px solid var(--color-border-muted);
-    border-radius: 16px;
-    box-shadow: var(--shadow-soft);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: 20px;
+    box-shadow: var(--shadow-card);
     transition:
       border-color 120ms ease,
       box-shadow 120ms ease;
@@ -1041,17 +660,16 @@
   }
 
   .chat-composer-panel:focus-within {
-    border-color: rgb(var(--color-accent-rgb) / 0.65);
-    box-shadow:
-      var(--shadow-card),
-      0 0 0 3px rgb(var(--color-accent-rgb) / 0.12);
+    border-color: var(--color-border);
+    box-shadow: var(--shadow-card);
   }
 
   .composer-flat-button {
     border: 1px solid transparent;
     background: transparent;
     box-shadow: none;
-    color: var(--color-text-muted);
+    border-radius: 9999px;
+    color: var(--color-text-secondary);
     transition:
       background-color 120ms ease,
       color 120ms ease,
@@ -1078,7 +696,8 @@
     border: 1px solid transparent;
     background: transparent;
     box-shadow: none;
-    color: var(--color-text-secondary);
+    border-radius: 9999px;
+    color: var(--color-text-primary);
     transition:
       background-color 120ms ease,
       color 120ms ease,
@@ -1182,9 +801,9 @@
 
   /* Message bubbles — flat, borderless tinted bubble (Codex-style) */
   .message-user {
-    background: var(--color-accent-muted);
+    background: var(--color-surface-hover);
     border: 0;
-    border-radius: 18px;
+    border-radius: 20px;
     box-shadow: none;
     width: fit-content;
     margin-left: auto;
@@ -1595,11 +1214,12 @@
   --space-inset: 12px;
   --space-inset-lg: 16px;
   --space-group: 10px;
-  --radius-group: 6px;
+  --radius-group: 14px;
 }
 .ui-group {
   margin: var(--space-group) var(--space-inset) 0;
-  border: 1px solid var(--color-border-subtle);
+  border: 1px solid transparent;
+  background: var(--color-surface-muted);
   border-radius: var(--radius-group);
   overflow: hidden;
 }
@@ -1619,45 +1239,44 @@
 /* Flush config / detail pages: descendant groups share one edge-to-edge sheet,
    separated by full-width 1px rules. Default .ui-group (wizard, dialogs,
    settings) stays an inset rounded card. */
+.ui-config-flush {
+  padding: 4px 20px 20px;
+}
 .ui-config-flush .ui-group {
-  margin: 0;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  border-bottom: 1px solid var(--color-border-subtle);
+  margin: 0 0 14px;
 }
 .ui-config-flush .ui-group.ui-group-fill {
   margin: 0;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
 }
 
 /* Full-width 1px rules stay, but row content keeps a 10px inset from the
    pane edge — same as .ui-form-flush label padding — so flush controls
    (select chevrons, trailing accent cells, checkboxes) do not kiss the edge. */
-.ui-config-flush .ui-form-row,
-.ui-config-flush .ui-group:not(.ui-group-fill) > ul,
-.ui-config-flush .ui-group:not(.ui-group-fill) > .flex:has(> .ui-group-title) {
+.ui-config-flush .ui-group:not(.ui-group-fill) > ul {
   padding-right: 10px;
+}
+.ui-settings-section-head + * .ui-form-row:first-child,
+.ui-settings-section-head + .ui-form-row {
+  border-top: 1px solid var(--color-border-subtle);
 }
 
 /* Editor form groups (raw / result table editors): section title row + 104px label column grid */
 .ui-group-title {
   display: flex;
   align-items: center;
-  height: 36px;
-  padding: 0 12px;
+  height: 40px;
+  padding: 0 16px;
   border-bottom: 1px solid var(--color-border-subtle);
-  background: var(--color-surface-muted);
-  font-size: 12px;
+  background: transparent;
+  font-size: 13px;
   font-weight: 600;
   color: var(--color-text-primary);
 }
 .ui-form-row {
   display: grid;
-  grid-template-columns: 104px minmax(0, 1fr);
-  min-height: 36px;
+  grid-template-columns: 112px minmax(0, 1fr);
+  min-height: 40px;
+  margin: 0 16px;
   border-bottom: 1px solid var(--color-border-subtle);
 }
 .ui-form-row.ui-form-row-wide {
@@ -1670,12 +1289,12 @@
 }
 .ui-form-label {
   display: flex;
-  padding: 0 12px;
-  border-right: 1px solid var(--color-border-subtle);
-  background: var(--color-surface-muted);
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--color-text-secondary);
+  padding: 0;
+  border-right: 0;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--color-text-primary);
 }
 .ui-form-value {
   min-width: 0;
@@ -1694,7 +1313,7 @@
   min-height: 35px;
 }
 .ui-form-flush .ui-form-label {
-  padding: 0 10px;
+  padding: 0;
 }
 .ui-form-flush .ui-form-value {
   padding: 0;
@@ -1708,12 +1327,13 @@
   flex: 1 1 auto;
   width: 100%;
   height: auto;
-  min-height: 35px;
-  border: 0;
-  border-radius: 0;
+  min-height: 30px;
+  margin: 5px 0;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 9999px;
   box-shadow: none;
-  background: transparent;
-  padding: 0 10px;
+  background: var(--color-surface);
+  padding: 0 12px;
   font-size: 12.5px;
 }
 .ui-form-flush .ui-form-value > button[role='combobox']:hover:not(:disabled),
@@ -1758,7 +1378,7 @@
   transition: background-color 150ms ease;
 }
 .ui-accent-cell:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--color-accent-muted) 60%, transparent);
+  background: var(--color-surface-hover);
 }
 .ui-accent-cell:disabled {
   cursor: not-allowed;
@@ -1789,19 +1409,15 @@
   grid-auto-columns: 1fr;
   grid-auto-flow: column;
   gap: 0;
+  gap: 8px;
   padding: 0;
-  margin-top: 10px;
-  border: 1px solid var(--color-border-subtle, rgba(0, 0, 0, 0.08));
-  border-radius: 6px;
-  overflow: hidden;
+  margin-top: 12px;
+  border: 0;
+  overflow: visible;
 }
 .ui-footer-split > * {
-  height: 36px;
-  border: 0;
-  border-radius: 0;
+  height: 34px;
+  border-radius: 9999px;
   box-shadow: none;
   justify-content: center;
-}
-.ui-footer-split > * + * {
-  border-left: 1px solid var(--color-border-subtle, rgba(0, 0, 0, 0.08));
 }

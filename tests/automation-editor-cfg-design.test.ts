@@ -49,7 +49,7 @@ describe('automation editor follows config design c01–c04', () => {
   it('keeps left and right automation rows strictly aligned on a 36px grid without :last-child border drift', () => {
     const css = read('src/renderer/styles/globals.css');
     const controls = read(dir + 'editor-controls.tsx');
-    expect(css).toMatch(/\.ui-group-title\s*\{[^}]*height:\s*36px/);
+    expect(css).toMatch(/\.ui-group-title\s*\{[^}]*height:\s*40px/);
     expect(css).toMatch(/\.ui-form-flush\s+\.ui-form-row:last-child\s*\{[^}]*min-height:\s*35px/);
     expect(actions).not.toContain('h-[30px]');
     expect(controls).not.toContain('h-[30px]');

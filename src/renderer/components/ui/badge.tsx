@@ -19,7 +19,7 @@ export function Badge({ tone = 'default', className, ...rest }: BadgeProps) {
   return (
     <span
       className={cn(
-        'inline-flex select-none items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs font-medium leading-4',
+        'inline-flex select-none items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium leading-4',
         toneClasses[tone],
         className
       )}

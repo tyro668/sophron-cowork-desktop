@@ -89,7 +89,7 @@ describe('expression editor save guard', () => {
     );
     fireEvent.click(screen.getByTestId('expression-preview').closest('button')!);
     const dialog = screen.getByRole('dialog');
-    expect(dialog.className).toContain('rounded-xl');
+    expect(dialog.className).toContain('rounded-[20px]');
     expect(dialog.className).toContain('h-[600px]');
     expect(dialog.className).toContain('w-[960px]');
 

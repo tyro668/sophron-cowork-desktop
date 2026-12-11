@@ -331,11 +331,11 @@ export function WelcomeView() {
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto bg-transparent px-4 py-6 md:px-8">
       <div className="my-auto w-full max-w-[860px] animate-fade-in">
-        <div className="mx-auto max-w-[36rem] text-center">
-          <h1 className="text-[18px] font-semibold tracking-normal text-text-primary">
+        <div className="max-w-[40rem] text-left">
+          <h1 className="text-[24px] font-bold leading-8 tracking-normal text-text-primary">
             {t('welcome.title')}
           </h1>
-          <p className="mt-2 text-[13px] text-text-secondary">{t('welcome.subtitle')}</p>
+          <p className="mt-1 text-[14px] leading-6 text-text-secondary">{t('welcome.subtitle')}</p>
         </div>
 
         {/* API Not Configured Hint */}
@@ -442,12 +442,12 @@ export function WelcomeView() {
           />
 
           {/* Bottom Actions */}
-          <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-border-subtle/60 pt-2">
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 pt-1">
             <div className="flex min-w-max flex-1 items-center gap-1">
               <button
                 type="button"
                 onClick={handleFileSelect}
-                className="composer-flat-button flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
+                className="composer-flat-button flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
                 title={t('welcome.attachFiles')}
               >
                 <Plus className="h-4 w-4" />
@@ -457,7 +457,7 @@ export function WelcomeView() {
                 type="button"
                 onClick={skillMentions.insertMentionTrigger}
                 disabled={isSubmitting}
-                className="composer-flat-button flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
+                className="composer-flat-button flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
                 title={t('welcome.mentionSkill')}
                 aria-label={t('welcome.mentionSkill')}
               >
@@ -476,7 +476,7 @@ export function WelcomeView() {
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
-                    className={`group inline-flex h-7 min-w-0 max-w-[11.5rem] shrink-0 items-center gap-1.5 rounded-lg px-2 text-[12.5px] font-medium transition-colors ${
+                    className={`group inline-flex h-8 min-w-0 max-w-[11.5rem] shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[13px] transition-colors ${
                       hasWorkingDir
                         ? 'composer-flat-pill'
                         : 'border border-warning/35 bg-warning/10 text-text-primary hover:bg-warning/15'
@@ -499,10 +499,7 @@ export function WelcomeView() {
                   {projectOptions.length > 0 ? (
                     <div className="scrollbar-hover max-h-56 overflow-y-auto">
                       {projectOptions.map((project) => (
-                        <div
-                          key={project.id}
-                          className="group/project-row flex items-stretch"
-                        >
+                        <div key={project.id} className="group/project-row flex items-stretch">
                           <DropdownMenuItem
                             title={project.folders.join('\n')}
                             onSelect={() => void handleSelectProjectDir(project.cwd)}
@@ -566,14 +563,14 @@ export function WelcomeView() {
                   }}
                   appConfig={appConfig}
                   fallbackLabel={modelLabel}
-                  triggerClassName="composer-flat-pill inline-flex h-7 min-w-0 max-w-[14rem] items-center gap-1.5 rounded-lg px-2 text-[12.5px] font-medium"
+                  triggerClassName="composer-flat-pill inline-flex h-8 min-w-0 max-w-[14rem] items-center gap-1.5 rounded-full px-2.5 text-[13px]"
                   onSelect={(configSetId) => void handleModelOptionClick(configSetId)}
                 />
               ) : (
                 <button
                   type="button"
                   onClick={handleModelButtonClick}
-                  className="composer-flat-pill inline-flex h-7 min-w-0 max-w-[14rem] items-center gap-1.5 rounded-lg px-2 text-[12.5px] font-medium"
+                  className="composer-flat-pill inline-flex h-8 min-w-0 max-w-[14rem] items-center gap-1.5 rounded-full px-2.5 text-[13px]"
                   title={modelLabel}
                 >
                   <span className="truncate">{modelLabel}</span>
@@ -583,10 +580,14 @@ export function WelcomeView() {
               <button
                 type="submit"
                 disabled={!canSubmit || isSubmitting}
-                className="inline-flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-2.5 text-[12.5px] font-medium text-accent-foreground shadow-soft transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-surface-active disabled:text-text-muted disabled:shadow-none"
+                aria-label={isSubmitting ? t('welcome.starting') : t('welcome.letsGo')}
+                title={isSubmitting ? t('welcome.starting') : t('welcome.letsGo')}
+                className="ml-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-accent/25 disabled:text-white"
               >
-                <span>{isSubmitting ? t('welcome.starting') : t('welcome.letsGo')}</span>
-                <ArrowUp className="h-3.5 w-3.5" strokeWidth={2.25} />
+                <span className="sr-only">
+                  {isSubmitting ? t('welcome.starting') : t('welcome.letsGo')}
+                </span>
+                <ArrowUp className="h-[18px] w-[18px]" strokeWidth={2.25} />
               </button>
             </div>
           </div>

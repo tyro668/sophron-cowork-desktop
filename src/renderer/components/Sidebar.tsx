@@ -745,17 +745,14 @@ export function Sidebar() {
         }}
         onMouseEnter={() => setHoveredSession(session.id)}
         onMouseLeave={() => setHoveredSession(null)}
-        className={`group relative mx-2.5 flex h-[31px] cursor-pointer items-center pl-[18px] pr-1.5 transition-colors ${
+        className={`group relative mx-2.5 flex h-8 cursor-pointer items-center rounded-full pl-[18px] pr-1.5 transition-colors ${
           isSelectMode && isSelected
-            ? 'bg-accent-muted text-text-primary ring-1 ring-inset ring-accent/20'
+            ? 'bg-surface-active text-text-primary'
             : isActive && !isSelectMode
-              ? 'bg-accent-muted/70'
+              ? 'bg-surface-active'
               : 'hover:bg-surface-hover'
         }`}
       >
-        {isActive && !isSelectMode && (
-          <span className={`absolute left-0 w-[2px] bg-accent inset-y-0`} />
-        )}
         <div className={`flex min-w-0 flex-1 items-center gap-2 ${!isSelectMode ? 'pr-6' : ''}`}>
           {isSelectMode && (
             <div
@@ -788,7 +785,7 @@ export function Sidebar() {
                 className="h-[26px] w-full rounded-md border border-accent bg-surface px-1.5 text-[13px] text-text-primary outline-none ring-2 ring-accent/25"
               />
             ) : (
-              <div className="truncate text-[13px] font-medium leading-5 text-text-primary">
+              <div className="truncate text-[13px] leading-5 text-text-primary">
                 {session.title}
               </div>
             )}
@@ -1158,13 +1155,13 @@ export function Sidebar() {
       {isTaskPanelOpen && (
         <div
           data-testid="sidebar-task-panel"
-          className="flex h-full w-[15.5rem] shrink-0 flex-col border-r border-border-subtle bg-background"
+          className="flex h-full w-[15.5rem] shrink-0 flex-col border-r border-border-subtle bg-background-secondary"
         >
           {/* macOS 任务列表顶部 48px 拖拽条，独立于左侧窄栏以保留贯通到顶的分割竖线 */}
           {isMac && (
             <div
               data-testid="mac-sidebar-titlebar-row"
-              className="titlebar-drag flex h-12 shrink-0 select-none items-center justify-end bg-background pr-2.5"
+              className="titlebar-drag flex h-12 shrink-0 select-none items-center justify-end bg-background-secondary pr-2.5"
             >
               {showTaskToolbarControls && hasAvailableUpdate && (
                 <div className="flex-shrink-0">{renderUpdateBadge()}</div>
@@ -1173,20 +1170,24 @@ export function Sidebar() {
           )}
 
           <div data-testid="sidebar-top">
-            <div className={'mx-2.5 mt-2 flex h-[34px] items-stretch'}>
-              <Button
-                variant="primary"
+            <div className={'relative mx-2.5 mt-2 flex h-10 items-stretch'}>
+              <button
+                type="button"
                 onClick={handleNewSession}
-                className={'h-full min-w-0 flex-1 justify-start gap-2 rounded-none px-2.5'}
+                className={
+                  'group flex h-full min-w-0 flex-1 items-center justify-start gap-2.5 rounded-full bg-surface-active pl-1 pr-16 text-text-primary transition-colors hover:bg-border-muted'
+                }
                 title={`${t('sidebar.newTask')} (${isMac ? '⌘N' : 'Ctrl+N'})`}
               >
-                <Plus className="w-4 h-4 flex-shrink-0" />
-                <span className="text-[13px]">{t('sidebar.newTask')}</span>
-              </Button>
+                <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-surface shadow-soft">
+                  <Plus className="h-4 w-4" />
+                </span>
+                <span className="text-[13px] font-medium">{t('sidebar.newTask')}</span>
+              </button>
               <span
                 aria-hidden="true"
                 data-testid="new-task-shortcut-cell"
-                className="flex w-12 flex-shrink-0 items-center justify-center bg-accent text-[11px] font-semibold text-accent-foreground shadow-[inset_0_0_0_999px_rgba(0,0_0,0.12)]"
+                className="pointer-events-none absolute right-3 top-1/2 flex -translate-y-1/2 items-center rounded-md border border-border bg-surface px-1.5 text-[10.5px] font-medium leading-4 text-text-muted"
               >
                 {isMac ? '⌘N' : 'Ctrl+N'}
               </span>
@@ -1223,7 +1224,7 @@ export function Sidebar() {
                   }}
                   className={`flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md transition-colors ${
                     isSelectMode
-                      ? 'bg-accent text-accent-foreground'
+                      ? 'bg-primary text-primary-foreground'
                       : 'text-text-muted hover:bg-surface-hover hover:text-text-primary'
                   }`}
                   title={t('sidebar.manage')}
