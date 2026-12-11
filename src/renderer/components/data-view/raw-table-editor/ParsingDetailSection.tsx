@@ -62,7 +62,7 @@ export function ParsingDetailSection({
                 contentClassName="w-[var(--radix-select-trigger-width)]"
               />
             </RawTableConfigRow>
-            <div className="ui-form-row !pr-0">
+            <div className="ui-form-row">
               <OptionLabelWithTip
                 label={t('data.rawTables.editor.headerRow')}
                 tip={t('data.rawTables.editor.headerRowDetectHint')}
@@ -70,7 +70,7 @@ export function ParsingDetailSection({
               />
               <div className="ui-form-value">
                 <div
-                  className={`ui-flush-split grid flex-1 ${
+                  className={`ui-flush-split grid flex-1 gap-2 ${
                     excelConfig.headerMode === 'manual' ? 'grid-cols-[minmax(0,1fr)_10rem]' : ''
                   }`}
                 >
@@ -94,7 +94,7 @@ export function ParsingDetailSection({
                     contentClassName="w-[var(--radix-select-trigger-width)]"
                   />
                   {excelConfig.headerMode === 'manual' ? (
-                    <label className="relative block border-l border-border-subtle">
+                    <label className="relative block">
                       <input
                         type="number"
                         min={1}
@@ -107,7 +107,7 @@ export function ParsingDetailSection({
                           })
                         }
                         disabled={disabled}
-                        className="box-border h-full min-h-[35px] w-full border-0 bg-transparent pl-[10px] pr-10 text-[12.5px] text-text-primary outline-none placeholder:text-text-muted hover:bg-surface-hover focus:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-60"
+                        className="box-border h-9 w-full rounded-xl border border-border-muted bg-surface pl-3 pr-10 text-[13px] text-text-primary outline-none placeholder:text-text-muted hover:border-border focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:cursor-not-allowed disabled:opacity-60"
                       />
                       <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-medium text-text-muted">
                         {t('data.rawTables.editor.rowUnit')}
@@ -181,8 +181,8 @@ export function ParsingDetailSection({
         {localSourceKind === 'folder' ? (
           <div>
             <RawTableConfigRow label={t('data.rawSources.folder.strategy')}>
-              <div className="flex min-w-0 flex-1 items-stretch text-[12.5px]">
-                <div className="ui-flush-split flex w-[140px] flex-none border-r border-border-subtle">
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-[12.5px]">
+                <div className="ui-flush-split flex w-[140px] flex-none">
                   <GlassSelect
                     ariaLabel={t('data.rawSources.folder.strategy')}
                     triggerTestId="raw-table-folder-sheet-by"
@@ -227,12 +227,12 @@ export function ParsingDetailSection({
                         sheetSelector: { by: 'name', name: event.target.value },
                       })
                     }
-                    className={`${cellInputClass} min-w-0 flex-1`}
+                    className="h-9 min-w-0 flex-1 rounded-xl border border-border-muted bg-surface px-3 text-[13px] text-text-primary outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:opacity-60"
                     data-testid="raw-table-folder-sheet-name"
                   />
                 ) : (
-                  <div className="flex items-stretch">
-                    <span className="flex flex-none items-stretch border-r border-border-subtle">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex h-9 flex-none items-center overflow-hidden rounded-xl border border-border-muted bg-surface">
                       <button
                         type="button"
                         disabled={
@@ -252,7 +252,7 @@ export function ParsingDetailSection({
                             sheetSelector: { by: 'index', index: Math.max(1, current - 1) },
                           });
                         }}
-                        className="px-2.5 text-text-secondary hover:bg-surface-hover disabled:opacity-40"
+                        className="flex h-full items-center px-2.5 text-text-secondary hover:bg-surface-hover disabled:opacity-40"
                         aria-label="-"
                       >
                         <Minus className="h-3 w-3" />
@@ -276,7 +276,7 @@ export function ParsingDetailSection({
                             },
                           });
                         }}
-                        className={`${cellInputClass} !w-12 !px-0 text-center tabular-nums`}
+                        className="h-full w-12 border-0 bg-transparent px-0 text-center text-[13px] tabular-nums text-text-primary outline-none disabled:opacity-60"
                         data-testid="raw-table-folder-sheet-index"
                       />
                       <button
@@ -292,13 +292,13 @@ export function ParsingDetailSection({
                             sheetSelector: { by: 'index', index: current + 1 },
                           });
                         }}
-                        className="px-2.5 text-text-secondary hover:bg-surface-hover disabled:opacity-40"
+                        className="flex h-full items-center px-2.5 text-text-secondary hover:bg-surface-hover disabled:opacity-40"
                         aria-label="+"
                       >
                         <Plus className="h-3 w-3" />
                       </button>
                     </span>
-                    <span className="flex items-center px-2.5 text-[11.5px] text-text-muted">
+                    <span className="flex items-center text-[11.5px] text-text-muted">
                       {t('data.rawSources.folder.minOne')}
                     </span>
                   </div>
@@ -428,7 +428,7 @@ export function ParsingDetailSection({
           </div>
           <RawTableConfigRow label={t('data.rawSources.importOptions.header')}>
             <div
-              className={`ui-flush-split grid flex-1 ${
+              className={`ui-flush-split grid flex-1 gap-2 ${
                 folderConfig.headerMode === 'manual' ? 'grid-cols-[minmax(0,1fr)_10rem]' : ''
               }`}
             >
@@ -451,7 +451,7 @@ export function ParsingDetailSection({
                 contentClassName="w-[var(--radix-select-trigger-width)]"
               />
               {folderConfig.headerMode === 'manual' ? (
-                <label className="relative block border-l border-border-subtle">
+                <label className="relative block">
                   <input
                     type="number"
                     min={1}
@@ -464,7 +464,7 @@ export function ParsingDetailSection({
                         headerRow: Math.max(1, Math.floor(Number(event.target.value) || 1)),
                       })
                     }
-                    className="box-border h-full min-h-[35px] w-full border-0 bg-transparent pl-[10px] pr-10 text-[12.5px] text-text-primary outline-none placeholder:text-text-muted hover:bg-surface-hover focus:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-60"
+                    className="box-border h-9 w-full rounded-xl border border-border-muted bg-surface pl-3 pr-10 text-[13px] text-text-primary outline-none placeholder:text-text-muted hover:border-border focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:cursor-not-allowed disabled:opacity-60"
                     data-testid="raw-table-folder-header-row"
                   />
                   <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-medium text-text-muted">

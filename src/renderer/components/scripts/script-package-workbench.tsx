@@ -46,6 +46,13 @@ import { WorkbenchVersionsDialog } from '../data-view/WorkbenchVersionsDialog';
 import { GlassDataGridPreview } from '../GlassDataGridPreview';
 import { useSecretReview } from '../secrets/secrets-ui';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
+import {
+  pillAccentClass,
+  pillGhostClass,
+  pillPrimaryClass,
+  pillSecondaryClass,
+  roundIconButtonClass,
+} from '../ui/pill-styles';
 import { RawTableGenerationConsole } from '../data-view/raw-table-generation-console';
 import type { HistoryVersionDiff } from '../data-view/raw-table-version-history';
 import { RawTablePreviewDialog } from '../data-view/raw-table-preview-dialog';
@@ -1008,24 +1015,21 @@ export function ScriptPackageWorkbench({
       reachable: viewVersion != null,
     },
   ];
-  const toolCell =
-    'inline-flex items-center justify-center gap-1.5 border-l border-border-subtle text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-50';
+  const toolCell = `${pillSecondaryClass} h-8 flex-shrink-0 px-3 text-xs`;
 
-  const noteCell = (text: ReactNode, first = false) =>
+  const noteCell = (text: ReactNode) =>
     error ? (
       <div
         role="alert"
         title={error}
         data-testid="script-editor-error"
-        className={`flex min-w-0 items-center gap-1.5 px-2.5 text-xs font-medium text-error ${first ? '' : 'border-l border-border-subtle'}`}
+        className="flex min-w-0 flex-1 items-center gap-1.5 text-xs font-medium text-error"
       >
         <XCircle className="h-3.5 w-3.5 flex-shrink-0" />
         <span className="truncate">{error}</span>
       </div>
     ) : (
-      <div
-        className={`flex min-w-0 items-center px-2.5 text-xs text-text-muted ${first ? '' : 'border-l border-border-subtle'}`}
-      >
+      <div className="flex min-w-0 flex-1 items-center text-xs text-text-muted">
         <span className="truncate">{text}</span>
       </div>
     );
@@ -1034,26 +1038,24 @@ export function ScriptPackageWorkbench({
       type="button"
       disabled={generating || fixing}
       onClick={() => setStep('rules')}
-      className="inline-flex items-center justify-center gap-1.5 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-50"
+      className={`${pillGhostClass} h-8 flex-shrink-0 px-3 text-xs`}
     >
       <ArrowLeft className="h-3.5 w-3.5" />
       {t('data.rawTables.editor.customizeStepBack')}
     </button>
   );
 
-  let actionCols: string;
   let actionCells: ReactNode;
   if (step === 'rules') {
-    actionCols = 'minmax(0,1fr) 160px';
     actionCells = (
       <>
-        {noteCell(t('scripts.editor.rulesHint'), true)}
+        {noteCell(t('scripts.editor.rulesHint'))}
         <button
           type="button"
           disabled={!rulePrompt.trim() || generating}
           onClick={() => void generate()}
           data-testid="script-generate"
-          className="ui-accent-cell border-l border-border-subtle"
+          className={`${pillPrimaryClass} h-8 flex-shrink-0 px-4 text-xs`}
         >
           {generating ? (
             <RefreshCw className="h-3.5 w-3.5 animate-spin" />
@@ -1067,7 +1069,6 @@ export function ScriptPackageWorkbench({
       </>
     );
   } else if (step === 'generate' && fixing) {
-    actionCols = '104px minmax(0,1fr) 120px';
     actionCells = (
       <>
         {backCell}
@@ -1076,7 +1077,7 @@ export function ScriptPackageWorkbench({
           type="button"
           onClick={cancelAgent}
           data-testid="script-agent-cancel"
-          className="ui-accent-cell border-l border-border-subtle"
+          className={`${pillSecondaryClass} h-8 flex-shrink-0 px-3.5 text-xs`}
         >
           <XCircle className="h-3.5 w-3.5" />
           {t('scripts.editor.cancelAgent')}
@@ -1085,7 +1086,6 @@ export function ScriptPackageWorkbench({
     );
   } else if (step === 'generate' && fixInfo && !generating && generationLog?.turnTitle) {
     // After a fix turn: keep editing the same draft with a follow-up request.
-    actionCols = '104px minmax(0,1fr) 92px 120px';
     actionCells = (
       <FixContinueActionCells
         backCell={backCell}
@@ -1102,7 +1102,6 @@ export function ScriptPackageWorkbench({
   } else if (step === 'generate') {
     const cancelled = !generating && generationLog?.outcome?.status === 'cancelled';
     const failed = cancelled || (!generating && generationLog?.outcome?.status === 'error');
-    actionCols = '104px minmax(0,1fr) 120px';
     actionCells = (
       <GenerateActionCells
         backCell={backCell}
@@ -1130,9 +1129,6 @@ export function ScriptPackageWorkbench({
   } else {
     const isPublished = detail?.status === 'published';
     const showCreateAutomation = isPublished && Boolean(origin);
-    actionCols = showCreateAutomation
-      ? '104px minmax(0,1fr) 104px 120px 104px 120px'
-      : '104px minmax(0,1fr) 104px 120px 104px';
     actionCells = (
       <>
         {backCell}
@@ -1144,7 +1140,7 @@ export function ScriptPackageWorkbench({
             onClick={() => setTrialOpen(true)}
             title={trialReport.message}
             data-testid="script-trial-failure"
-            className="flex min-w-0 items-center gap-1.5 border-l border-border-subtle px-2.5 text-left text-xs font-medium text-error hover:bg-error/5"
+            className="flex min-w-0 flex-1 items-center gap-1.5 rounded-xl px-2.5 py-1 text-left text-xs font-medium text-error hover:bg-error/5"
           >
             <XCircle className="h-3.5 w-3.5 flex-shrink-0" />
             <span className="truncate">
@@ -1174,7 +1170,7 @@ export function ScriptPackageWorkbench({
           type="button"
           onClick={() => setVersionsOpen(true)}
           data-testid="script-versions"
-          className={`${toolCell} ${versionsOpen ? 'bg-accent-muted text-accent' : ''}`}
+          className={`${versionsOpen ? pillAccentClass : pillSecondaryClass} h-8 flex-shrink-0 px-3 text-xs`}
         >
           <History className="h-3.5 w-3.5" />
           {t('data.rawTables.editor.versionHistory')}
@@ -1184,7 +1180,7 @@ export function ScriptPackageWorkbench({
           onClick={() => setReviewView((view) => (view === 'result' ? 'code' : 'result'))}
           data-testid="script-toggle-code"
           aria-pressed={reviewView === 'code'}
-          className={`${toolCell} ${reviewView === 'code' ? 'bg-accent-muted text-accent' : ''}`}
+          className={`${reviewView === 'code' ? pillAccentClass : pillSecondaryClass} h-8 flex-shrink-0 px-3 text-xs`}
         >
           {reviewView === 'code' ? (
             <Eye className="h-3.5 w-3.5" />
@@ -1196,7 +1192,7 @@ export function ScriptPackageWorkbench({
             : t('data.rawTables.editor.viewCodeAdvanced')}
         </button>
         {isPublished ? (
-          <span className="inline-flex items-center justify-center gap-1.5 border-l border-border-subtle text-xs font-medium text-success">
+          <span className="inline-flex h-8 flex-shrink-0 items-center justify-center gap-1.5 rounded-full bg-success/10 px-3 text-xs font-medium text-success">
             <Check className="h-3.5 w-3.5" />
             {t('data.rawTables.editor.publishedVersion')}
           </span>
@@ -1206,7 +1202,7 @@ export function ScriptPackageWorkbench({
             disabled={!detail || busyVersion != null}
             onClick={() => detail && void publish(detail.version)}
             data-testid="script-publish"
-            className="ui-accent-cell whitespace-nowrap border-l border-border-subtle"
+            className={`${pillPrimaryClass} h-8 flex-shrink-0 px-4 text-xs`}
           >
             {busyVersion != null ? (
               <RefreshCw className="h-3.5 w-3.5 animate-spin" />
@@ -1221,7 +1217,7 @@ export function ScriptPackageWorkbench({
             type="button"
             onClick={() => createAutomation()}
             data-testid="script-create-automation"
-            className="ui-accent-cell border-l border-border-subtle"
+            className={`${pillAccentClass} h-8 flex-shrink-0 px-3.5 text-xs`}
           >
             <CalendarClock className="h-3.5 w-3.5" />
             {t('chatScript.createAutomation')}
@@ -1254,18 +1250,18 @@ export function ScriptPackageWorkbench({
       className="flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-surface"
       data-testid="script-workbench"
     >
-      <div className="flex h-12 flex-shrink-0 items-stretch justify-between border-b border-border-subtle">
-        <div className="flex min-w-0 items-stretch">
+      <div className="flex h-12 flex-shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-surface px-3">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           <button
             type="button"
             onClick={() => void handleClose()}
             data-testid="script-editor-back"
-            className="inline-flex w-[104px] flex-shrink-0 items-center justify-center gap-1.5 border-r border-border-subtle text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
+            className={`${pillGhostClass} h-8 px-3 text-xs`}
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             {t('data.rawTables.editor.backShort')}
           </button>
-          <div className="flex min-w-0 items-center gap-2 border-r border-border-subtle px-3">
+          <div className="flex min-w-0 items-center gap-2">
             <RawTableStatusBadge label={statusBadge.label} tone={statusBadge.tone} />
             {nameEditing ? (
               <input
@@ -1278,7 +1274,7 @@ export function ScriptPackageWorkbench({
                 }}
                 maxLength={50}
                 aria-label={t('scripts.editor.name')}
-                className="h-8 min-w-0 max-w-[22rem] border-0 bg-transparent px-0 text-[14px] font-semibold text-text-primary outline-none"
+                className="h-8 min-w-0 max-w-[22rem] rounded-xl border border-accent bg-surface px-2.5 text-[14px] font-semibold text-text-primary outline-none ring-2 ring-accent/15"
               />
             ) : (
               <div className="flex h-8 min-w-0 max-w-[22rem] items-center truncate text-[14px] font-semibold text-text-primary">
@@ -1288,20 +1284,20 @@ export function ScriptPackageWorkbench({
             <button
               type="button"
               onClick={() => setNameEditing(true)}
-              className="inline-flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-accent-muted hover:text-accent"
+              className={`${roundIconButtonClass} h-7 w-7`}
               aria-label={t('common.edit')}
             >
               <PencilLine className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
-        <div className="flex items-stretch">
+        <div className="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
             disabled={!packageId || testing}
             onClick={() => void runTrial(step === 'review' ? viewVersion : 'published')}
             data-testid="script-editor-trial"
-            className="inline-flex h-full w-[92px] items-center justify-center gap-1.5 border-l border-border-subtle text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-50"
+            className={`${pillSecondaryClass} h-8 px-3.5 text-xs`}
           >
             <Play className="h-3.5 w-3.5" />
             {t('schedule.script.testRun')}
@@ -1311,7 +1307,7 @@ export function ScriptPackageWorkbench({
             disabled={!packageId || saving}
             onClick={() => void save()}
             data-testid="script-editor-save"
-            className="inline-flex h-full w-[92px] items-center justify-center gap-1.5 border-l border-border-subtle text-xs font-medium text-accent transition-colors hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50"
+            className={`${pillPrimaryClass} h-8 px-4 text-xs`}
           >
             <Check className="h-3.5 w-3.5" />
             {saving ? t('common.saving') : t('common.save')}
@@ -1459,8 +1455,7 @@ export function ScriptPackageWorkbench({
             </section>
 
             <div
-              className="grid h-9 flex-shrink-0 border-t border-border-subtle bg-surface"
-              style={{ gridTemplateColumns: actionCols }}
+              className="flex min-h-[48px] flex-shrink-0 items-center gap-2.5 border-t border-border-subtle bg-surface px-4 py-2"
               data-testid="script-actions"
             >
               {actionCells}

@@ -266,16 +266,13 @@ function TableAutomations({
       className="min-w-0 space-y-1"
     >
       {linked.length > 0 && (
-        <ul
-          aria-label={t('data.resultTables.automation.info')}
-          className="divide-y divide-border-muted"
-        >
+        <ul aria-label={t('data.resultTables.automation.info')} className="space-y-2">
           {linked.map((automation) => {
             return (
               <li
                 key={automation.id}
                 aria-label={automation.name}
-                className="min-w-0 space-y-2 py-1.5 first:pt-0"
+                className="min-w-0 space-y-2 rounded-xl border border-border-muted bg-surface p-2.5 shadow-soft"
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="min-w-0 flex-1">

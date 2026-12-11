@@ -16,10 +16,8 @@ import {
   Users,
   Zap,
 } from 'lucide-react';
-import { Badge, Button, Switch } from '../ui';
+import { Badge, Button, Switch, roundIconButtonClass } from '../ui';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
-import { underlineTabTriggerClass } from '../data-view/shared';
-import { cn } from '../ui/cn';
 import { ChannelBrandIcon } from './ChannelBrandIcon';
 import { ChannelSetupGuide } from './ChannelSetupGuide';
 import { getChannelState, type RemoteChannelState } from './channel-state';
@@ -248,21 +246,20 @@ export function ChannelDetailPanel({
         onValueChange={(v) => setActiveTab(v as ChannelConfigTab)}
         className="contents"
       >
-        <TabsList className="flex h-9 w-full items-stretch gap-0 overflow-x-auto rounded-none border-0 border-b border-border-subtle bg-surface-muted/35 p-0">
-          {tabs.map(({ id, label, icon: Icon }) => (
-            <TabsTrigger
-              key={id}
-              value={id}
-              className={cn(
-                underlineTabTriggerClass,
-                'flex h-full shrink-0 items-center gap-1.5 px-3 text-[12px]'
-              )}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              {label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+        <div className="border-b border-border-subtle bg-surface px-4 py-2">
+          <TabsList className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-border-muted bg-surface-muted p-1">
+            {tabs.map(({ id, label, icon: Icon }) => (
+              <TabsTrigger
+                key={id}
+                value={id}
+                className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium text-text-secondary transition-colors hover:text-text-primary data-[state=active]:bg-accent-muted data-[state=active]:text-accent data-[state=active]:shadow-soft"
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
 
         <div>
           {!channel.backendAvailable && (
@@ -370,11 +367,9 @@ export function ChannelDetailPanel({
                 </>
               )}
 
-              <div className="ui-group-title border-t border-border-subtle">
-                {t('remote.receiveMode')}
-              </div>
+              <div className="ui-group-title pt-2">{t('remote.receiveMode')}</div>
 
-              <div className="grid divide-y divide-border-subtle sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+              <div className="grid gap-2.5 px-4 pb-3 sm:grid-cols-2">
                 <ConnectionOption
                   selected={channelUsesLongConnection}
                   title={
@@ -410,12 +405,12 @@ export function ChannelDetailPanel({
               </div>
 
               {channelUsesWebhook && (
-                <div className="border-t border-border-subtle">
+                <div>
                   <div className="ui-form-row">
                     <span className="ui-form-label items-center">
                       {t('remote.localWebhookUrl')}
                     </span>
-                    <div className="ui-form-value !flex-row items-center">
+                    <div className="ui-form-value !flex-row items-center gap-2">
                       <code className="ui-flush-text min-w-0 flex-1 truncate font-mono text-text-primary">
                         http://127.0.0.1:{gatewayPort}/webhook/{channel.type}
                       </code>
@@ -424,7 +419,7 @@ export function ChannelDetailPanel({
                         onClick={() =>
                           onCopy(`http://127.0.0.1:${gatewayPort}/webhook/${channel.type}`)
                         }
-                        className="flex h-9 w-9 shrink-0 items-center justify-center border-l border-border-subtle text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
+                        className={roundIconButtonClass}
                         title={t('remote.copied')}
                       >
                         <Copy className="h-3.5 w-3.5" />
@@ -474,7 +469,7 @@ export function ChannelDetailPanel({
           <TabsContent value="access" className="contents">
             <div className="ui-form-flush">
               <div className="ui-group-title">{t('remote.dmPolicy')}</div>
-              <div className="divide-y divide-border-subtle">
+              <div className="space-y-1.5 px-4 pb-3">
                 {policies.map(({ value, label, desc, icon: Icon }) => {
                   const selected = dmPolicy === value;
                   return (
@@ -482,8 +477,10 @@ export function ChannelDetailPanel({
                       key={value}
                       type="button"
                       onClick={() => setDmPolicy(value)}
-                      className={`flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors ${
-                        selected ? 'bg-accent-muted/75' : 'hover:bg-surface-hover/60'
+                      className={`flex w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
+                        selected
+                          ? 'border-accent/35 bg-accent-muted'
+                          : 'border-border-muted bg-surface hover:bg-surface-hover'
                       }`}
                     >
                       <Icon
@@ -493,7 +490,7 @@ export function ChannelDetailPanel({
                       />
                       <div className="min-w-0 flex-1">
                         <div className="text-[12.5px] font-medium text-text-primary">{label}</div>
-                        <div className="mt-0.5 text-[11.5px] text-text-muted">{desc}</div>
+                        <div className="mt-0.5 text-[11.5px] text-text-secondary">{desc}</div>
                       </div>
                       {selected && <Check className="h-4 w-4 shrink-0 text-accent" />}
                     </button>
@@ -501,7 +498,7 @@ export function ChannelDetailPanel({
                 })}
               </div>
 
-              <div className="ui-form-row border-t border-border-subtle">
+              <div className="ui-form-row">
                 <span className="ui-form-label items-center">{t('remote.requireMention')}</span>
                 <div className="ui-form-value !flex-row items-center justify-between gap-3 px-[10px]">
                   <span className="text-[12px] text-text-muted">
@@ -652,8 +649,10 @@ function ConnectionOption({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={`flex flex-col px-3.5 py-2.5 text-left transition-colors ${
-        selected ? 'bg-accent-muted/75' : 'hover:bg-surface-hover/60'
+      className={`flex flex-col rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
+        selected
+          ? 'border-accent/35 bg-accent-muted'
+          : 'border-border-muted bg-surface hover:bg-surface-hover'
       } disabled:cursor-not-allowed disabled:opacity-50`}
     >
       <div className="flex items-center justify-between gap-2">
@@ -661,14 +660,14 @@ function ConnectionOption({
           <Icon className={`h-3.5 w-3.5 ${selected ? 'text-accent' : 'text-text-muted'}`} />
           <span className="text-[12.5px] font-medium text-text-primary">{title}</span>
           {recommended && (
-            <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[10px] font-medium leading-none text-accent">
+            <span className="rounded-full bg-accent/15 px-1.5 py-0.5 text-[10px] font-medium leading-none text-accent">
               {t('remote.recommended')}
             </span>
           )}
         </span>
         {selected && <Check className="h-3.5 w-3.5 shrink-0 text-accent" />}
       </div>
-      <p className="mt-1 text-[11.5px] leading-4 text-text-muted">{description}</p>
+      <p className="mt-1 text-[11.5px] leading-4 text-text-secondary">{description}</p>
     </button>
   );
 }

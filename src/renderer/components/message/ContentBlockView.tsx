@@ -218,7 +218,7 @@ export const ContentBlockView = memo(function ContentBlockView({
       },
       blockquote({ children }: { children?: React.ReactNode }) {
         return (
-          <blockquote className="border-l-2 border-accent/40 pl-4 text-text-muted">
+          <blockquote className="my-2 rounded-xl !border !border-border-subtle bg-surface-muted/70 !px-4 !py-2.5 text-text-secondary">
             {children}
           </blockquote>
         );

@@ -96,14 +96,17 @@ export function QueuedTurnsTray({
       </div>
 
       {/* Queue items */}
-      <ul className="divide-y divide-border-subtle/70">
+      <ul className="space-y-1 p-1.5">
         {items.map((item, index) => {
           const isEditing = editingTurnId === item.turnId;
           const isSteering = item.mode === 'steer';
           const attachmentCount = getAttachmentCount(item);
 
           return (
-            <li key={item.turnId} className="px-3 py-2">
+            <li
+              key={item.turnId}
+              className="rounded-xl px-2.5 py-2 transition-colors hover:bg-surface/80"
+            >
               {isEditing ? (
                 <div className="space-y-2">
                   <textarea

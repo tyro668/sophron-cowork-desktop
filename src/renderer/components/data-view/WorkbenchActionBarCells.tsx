@@ -1,6 +1,7 @@
 import { Check, ChevronRight, FileCode2, RotateCcw, Send, XCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Fragment, type ReactNode } from 'react';
+import { pillAccentClass, pillPrimaryClass, pillSecondaryClass } from '../ui/pill-styles';
 
 export interface WorkbenchStepItem<TStep extends string> {
   value: TStep;
@@ -98,7 +99,7 @@ export function FixContinueActionCells({
         }}
         placeholder={t('fixError.continuePlaceholder')}
         data-testid="fix-continue-input"
-        className="min-w-0 border-0 border-l border-border-subtle bg-transparent px-2.5 text-xs text-text-primary outline-none placeholder:text-text-muted"
+        className="h-8 min-w-0 flex-1 rounded-xl border border-border-muted bg-surface px-3 text-xs text-text-primary outline-none placeholder:text-text-muted focus:border-accent focus:ring-2 focus:ring-accent/20"
       />
       <button
         type="button"
@@ -114,7 +115,7 @@ export function FixContinueActionCells({
         type="button"
         onClick={onViewChanges}
         data-testid="fix-view-changes"
-        className="ui-accent-cell border-l border-border-subtle"
+        className={`${pillAccentClass} h-8 flex-shrink-0 px-3.5 text-xs`}
       >
         <FileCode2 className="h-3.5 w-3.5" />
         {t('fixError.viewChanges')}
@@ -164,7 +165,7 @@ export function GenerateActionCells({
           type="button"
           onClick={onCancel}
           data-testid={cancelTestId}
-          className="ui-accent-cell border-l border-border-subtle"
+          className={`${pillSecondaryClass} h-8 flex-shrink-0 px-3.5 text-xs`}
         >
           <XCircle className="h-3.5 w-3.5" />
           {t('scripts.editor.cancelAgent')}
@@ -175,7 +176,7 @@ export function GenerateActionCells({
           disabled={!canRegenerate}
           onClick={onRegenerate}
           data-testid={regenerateTestId}
-          className="ui-accent-cell border-l border-border-subtle"
+          className={`${pillPrimaryClass} h-8 flex-shrink-0 px-3.5 text-xs`}
         >
           <RotateCcw className="h-3.5 w-3.5" />
           {t('data.rawTables.editor.regenerateProjectDraft')}
@@ -186,7 +187,7 @@ export function GenerateActionCells({
           disabled={!canViewCode}
           onClick={onViewCode}
           data-testid={viewCodeTestId}
-          className="ui-accent-cell border-l border-border-subtle"
+          className={`${pillPrimaryClass} h-8 flex-shrink-0 px-3.5 text-xs`}
         >
           <FileCode2 className="h-3.5 w-3.5" />
           {t('data.rawTables.editor.generationViewCode')}

@@ -8,6 +8,7 @@ import {
   type FixErrorReport,
 } from '../../../shared/fix-error';
 import { GlassSelect } from '../GlassSelect';
+import { configCardClass, pillPrimaryClass, pillSecondaryClass } from '../ui/pill-styles';
 import type { TranslateFn } from './shared';
 
 export type AutoFixRounds = (typeof AUTO_FIX_ROUND_OPTIONS)[number];
@@ -61,16 +62,20 @@ export function FixErrorPanel({
 }) {
   const [copied, setCopied] = useState(false);
   const footer = formatReportFooter(report, t);
-  const rowClass = 'grid grid-cols-[76px_minmax(0,1fr)] border-b border-border-subtle';
-  const labelClass =
-    'flex border-r border-border-subtle bg-surface-muted px-2.5 text-xs font-medium text-text-secondary';
+  const rowClass = 'grid grid-cols-[76px_minmax(0,1fr)] items-center gap-3';
+  const labelClass = 'text-xs font-medium text-text-secondary';
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-surface" data-testid="fix-error-panel">
-      <div className="mx-3 mt-3 flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-border-subtle">
+    <div
+      className="flex min-h-0 flex-1 flex-col bg-background-secondary"
+      data-testid="fix-error-panel"
+    >
+      <div
+        className={`mx-4 mt-4 flex min-h-0 flex-1 flex-col gap-2.5 overflow-hidden p-4 ${configCardClass}`}
+      >
         <div className={rowClass}>
-          <div className={`${labelClass} items-center`}>{t('fixError.error')}</div>
+          <div className={labelClass}>{t('fixError.error')}</div>
           <div
-            className="flex min-h-[34px] min-w-0 items-center px-2.5 font-mono text-[12px] text-text-primary"
+            className="flex min-h-[32px] min-w-0 items-center font-mono text-[12px] text-text-primary"
             data-testid="fix-error-message"
           >
             <span className="break-all">{report.message}</span>
@@ -78,8 +83,8 @@ export function FixErrorPanel({
         </div>
         {report.location ? (
           <div className={rowClass}>
-            <div className={`${labelClass} items-center`}>{t('fixError.location')}</div>
-            <div className="flex min-h-[34px] min-w-0 items-center px-2.5">
+            <div className={labelClass}>{t('fixError.location')}</div>
+            <div className="flex min-h-[32px] min-w-0 items-center">
               <button
                 type="button"
                 disabled={!onOpenLocation}
@@ -95,16 +100,16 @@ export function FixErrorPanel({
         ) : null}
         {inputLabel ? (
           <div className={rowClass}>
-            <div className={`${labelClass} items-center`}>{t('fixError.input')}</div>
-            <div className="flex min-h-[34px] min-w-0 items-center px-2.5 text-[12px] text-text-secondary">
+            <div className={labelClass}>{t('fixError.input')}</div>
+            <div className="flex min-h-[32px] min-w-0 items-center text-[12px] text-text-secondary">
               <span className="truncate">{inputLabel}</span>
             </div>
           </div>
         ) : null}
-        <div className={`${rowClass} min-h-0 flex-1`}>
-          <div className={`${labelClass} items-start pt-2`}>{t('fixError.log')}</div>
+        <div className="grid min-h-0 flex-1 grid-cols-[76px_minmax(0,1fr)] items-stretch gap-3">
+          <div className={`${labelClass} pt-2`}>{t('fixError.log')}</div>
           <pre
-            className="min-h-0 overflow-auto whitespace-pre px-2.5 py-2 font-mono text-[11.5px] leading-[1.6] text-text-primary"
+            className="min-h-0 overflow-auto whitespace-pre rounded-xl border border-border-muted bg-surface-muted px-3 py-2 font-mono text-[11.5px] leading-[1.6] text-text-primary"
             data-testid="fix-error-log"
           >
             {report.traceback}
@@ -112,19 +117,19 @@ export function FixErrorPanel({
           </pre>
         </div>
         <div className={rowClass}>
-          <div className={`${labelClass} items-center`}>{t('fixError.note')}</div>
+          <div className={labelClass}>{t('fixError.note')}</div>
           <input
             value={note}
             onChange={(event) => onNoteChange(event.target.value.slice(0, 2000))}
             placeholder={t('fixError.notePlaceholder')}
             disabled={busy}
             data-testid="fix-error-note"
-            className="h-[34px] min-w-0 border-0 bg-transparent px-2.5 text-[12.5px] text-text-primary outline-none placeholder:text-text-muted"
+            className="h-9 min-w-0 rounded-xl border border-border-muted bg-surface px-3 text-[12.5px] text-text-primary outline-none placeholder:text-text-muted focus:border-accent focus:ring-2 focus:ring-accent/20"
           />
         </div>
-        <div className="grid grid-cols-[76px_minmax(0,1fr)]">
-          <div className={`${labelClass} items-center`}>{t('fixError.autoFix')}</div>
-          <div className="ui-form-flush flex min-h-[34px] min-w-0 items-stretch [&>button]:w-full [&>button]:border-0 [&>button]:shadow-none">
+        <div className={rowClass}>
+          <div className={labelClass}>{t('fixError.autoFix')}</div>
+          <div className="flex min-h-[36px] min-w-0 items-center">
             <GlassSelect
               ariaLabel={t('fixError.autoFix')}
               value={String(autoFixRounds)}
@@ -135,49 +140,51 @@ export function FixErrorPanel({
                 label:
                   count === 0 ? t('fixError.autoFixOff') : t('fixError.autoFixRounds', { count }),
               }))}
-              triggerClassName="h-[34px] w-full justify-between rounded-none border-0 bg-transparent px-2.5 text-[12.5px] text-text-primary shadow-none"
+              triggerClassName="h-9 w-full justify-between rounded-xl border border-border-muted bg-surface px-3 text-[12.5px] text-text-primary shadow-none"
               contentClassName="w-[var(--radix-select-trigger-width)]"
             />
           </div>
         </div>
       </div>
-      <div className="mt-3 grid h-10 flex-shrink-0 grid-cols-[minmax(0,1fr)_104px_128px] border-t border-border-subtle">
-        <div className="flex min-w-0 items-center px-3 text-[11.5px] text-text-muted">
+      <div className="mt-3 flex flex-shrink-0 items-center justify-between gap-3 border-t border-border-subtle bg-surface px-4 py-3">
+        <div className="flex min-w-0 items-center text-[11.5px] text-text-muted">
           <span className="truncate" data-testid="fix-error-footer-note">
             {footerNote}
           </span>
         </div>
-        <button
-          type="button"
-          data-testid="fix-error-copy"
-          onClick={() => {
-            void navigator.clipboard?.writeText(
-              formatErrorReportText(report, { title, input: inputLabel, note })
-            );
-            setCopied(true);
-            window.setTimeout(() => setCopied(false), 1500);
-          }}
-          className={`inline-flex items-center justify-center gap-1.5 border-l border-border-subtle text-xs font-medium transition-colors hover:bg-accent-muted ${
-            copied ? 'text-success' : 'text-text-secondary hover:text-accent'
-          }`}
-        >
-          {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-          {copied ? t('fixError.copied') : t('fixError.copy')}
-        </button>
-        <button
-          type="button"
-          disabled={busy || disabled}
-          onClick={onFix}
-          data-testid="fix-error-fix"
-          className="ui-accent-cell border-l border-border-subtle"
-        >
-          {busy ? (
-            <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <Wand2 className="h-3.5 w-3.5" />
-          )}
-          {busy ? t('fixError.fixing') : t('fixError.fix')}
-        </button>
+        <div className="flex flex-shrink-0 items-center gap-2">
+          <button
+            type="button"
+            data-testid="fix-error-copy"
+            onClick={() => {
+              void navigator.clipboard?.writeText(
+                formatErrorReportText(report, { title, input: inputLabel, note })
+              );
+              setCopied(true);
+              window.setTimeout(() => setCopied(false), 1500);
+            }}
+            className={`${pillSecondaryClass} h-8 px-3.5 text-xs ${
+              copied ? 'text-success hover:text-success' : ''
+            }`}
+          >
+            {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+            {copied ? t('fixError.copied') : t('fixError.copy')}
+          </button>
+          <button
+            type="button"
+            disabled={busy || disabled}
+            onClick={onFix}
+            data-testid="fix-error-fix"
+            className={`${pillPrimaryClass} h-8 px-4 text-xs`}
+          >
+            {busy ? (
+              <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Wand2 className="h-3.5 w-3.5" />
+            )}
+            {busy ? t('fixError.fixing') : t('fixError.fix')}
+          </button>
+        </div>
       </div>
     </div>
   );

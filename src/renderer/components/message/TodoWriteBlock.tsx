@@ -79,9 +79,9 @@ export const TodoWriteBlock = memo(function TodoWriteBlock({ block }: TodoWriteB
         />
       </button>
 
-      {/* Todo list — indented under a thin left rail */}
+      {/* Todo list — soft rounded container */}
       {expanded && (
-        <div className="mb-1 ml-4 mt-0.5 animate-fade-in border-l border-border-subtle pb-1 pl-3">
+        <div className="mb-1.5 mt-1 animate-fade-in rounded-xl border border-border-subtle bg-surface-muted/50 px-3 py-2">
           <div className="my-1.5 h-1 overflow-hidden rounded-full bg-surface-muted">
             <div
               className="h-full rounded-full bg-accent transition-all duration-500"

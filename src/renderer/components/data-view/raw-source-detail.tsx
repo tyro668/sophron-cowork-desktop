@@ -43,7 +43,13 @@ import {
   FolderSourceOptionsSection,
   isFolderOptionsDirty,
 } from './raw-source-folder-options';
-import { Toggle, stemOf, titleCellClass } from './raw-source-wizard';
+import { Toggle, stemOf } from './raw-source-wizard';
+import {
+  pillAccentClass,
+  pillGhostClass,
+  pillPrimaryClass,
+  pillSecondaryClass,
+} from '../ui/pill-styles';
 import {
   DataMoreMenu,
   RAW_TABLE_PREVIEW_PAGE_SIZE,
@@ -214,24 +220,20 @@ export function RawSourceDetail({
   };
 
   const label = 'ui-form-label items-center';
-  const cellText = 'flex min-w-0 flex-1 items-center gap-2 px-2.5 text-[12.5px] text-text-primary';
+  const cellText = 'flex min-w-0 flex-1 items-center gap-2 px-1 text-[12.5px] text-text-primary';
   const th =
-    'h-9 border-b border-r border-border-subtle px-2.5 text-left text-[12px] font-medium text-text-muted';
-  const td = 'h-9 border-b border-r border-border-subtle px-2.5';
+    'h-9 border-b border-border-subtle bg-surface-muted px-3 text-left text-[12px] font-medium text-text-secondary';
+  const td = 'h-10 border-b border-border-subtle px-3';
 
   return (
     <div className="flex h-full min-h-0 flex-col" data-testid="raw-source-detail">
-      <div className="flex h-12 flex-shrink-0 items-stretch justify-between border-b border-border-subtle">
-        <div className="flex min-w-0 items-stretch">
-          <button
-            type="button"
-            onClick={onBack}
-            className="inline-flex w-[104px] flex-shrink-0 items-center justify-center gap-1.5 border-r border-border-subtle text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
-          >
+      <div className="flex h-12 flex-shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-surface px-3">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <button type="button" onClick={onBack} className={`${pillGhostClass} h-8 px-3 text-xs`}>
             <ArrowLeft className="h-3.5 w-3.5" />
             {tr('back')}
           </button>
-          <div className="flex min-w-0 items-center gap-2 border-r border-border-subtle px-3">
+          <div className="flex min-w-0 items-center gap-2">
             <SourceIcon source={source} className="h-4 w-4 flex-shrink-0" />
             <span
               className="truncate text-[14px] font-semibold text-text-primary"
@@ -251,7 +253,7 @@ export function RawSourceDetail({
             )}
           </div>
         </div>
-        <div className="flex items-stretch">
+        <div className="flex shrink-0 items-center gap-1.5">
           {modeChange.actions}
           {folderDirty && (
             <>
@@ -263,7 +265,7 @@ export function RawSourceDetail({
                   setFolderConfigError(null);
                 }}
                 data-testid="raw-source-cancel-config"
-                className={`${titleCellClass} text-text-secondary`}
+                className={`${pillSecondaryClass} h-8 px-3.5 text-xs`}
               >
                 {t('common.cancel')}
               </button>
@@ -272,7 +274,7 @@ export function RawSourceDetail({
                 disabled={savingFolderConfig}
                 onClick={() => void saveFolderConfig()}
                 data-testid="raw-source-save-config"
-                className={`${titleCellClass} text-accent`}
+                className={`${pillPrimaryClass} h-8 px-4 text-xs`}
               >
                 <Check className="h-3.5 w-3.5" />
                 {tr('detail.saveConfig')}
@@ -285,7 +287,7 @@ export function RawSourceDetail({
               disabled={refreshing}
               onClick={() => void refresh(source.id)}
               data-testid="raw-source-refresh"
-              className={`${titleCellClass} text-accent`}
+              className={`${pillAccentClass} h-8 px-3.5 text-xs`}
             >
               <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
               {tr('list.refreshSource')}
@@ -315,9 +317,9 @@ export function RawSourceDetail({
             data-testid="raw-source-detail-source"
           >
             <div className="ui-group-title">{tr('config.sourceGroup')}</div>
-            <div className="ui-form-row !pr-0">
+            <div className="ui-form-row">
               <div className={label}>{isFolder ? tr('config.folder') : tr('config.file')}</div>
-              <div className="ui-form-value !flex-row items-stretch">
+              <div className="ui-form-value !flex-row items-center gap-2">
                 <div className={cellText}>
                   <SourceIcon source={source} className="h-3.5 w-3.5 flex-shrink-0" />
                   <span className="truncate font-mono text-[12px]" title={source.sourcePath}>
@@ -329,7 +331,7 @@ export function RawSourceDetail({
                     type="button"
                     disabled={refreshing}
                     onClick={() => void changePath(source)}
-                    className="ui-accent-cell w-[128px] flex-shrink-0 whitespace-nowrap border-l border-border-subtle disabled:opacity-50"
+                    className={`${pillAccentClass} h-8 flex-shrink-0 px-3 text-xs`}
                     data-testid={isFolder ? 'raw-source-change-folder' : 'raw-source-change-file'}
                   >
                     <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
@@ -338,9 +340,9 @@ export function RawSourceDetail({
                 )}
               </div>
             </div>
-            <div className="ui-form-row !pr-0">
+            <div className="ui-form-row">
               <div className={label}>{tr('detail.buildMode')}</div>
-              <div className="ui-form-value !flex-row items-stretch">
+              <div className="ui-form-value !flex-row items-center gap-3">
                 <GlassSelect
                   ariaLabel={tr('detail.buildMode')}
                   triggerTestId="raw-source-build-mode"
@@ -355,7 +357,7 @@ export function RawSourceDetail({
                   contentClassName="w-[var(--radix-select-trigger-width)]"
                 />
                 {modesForSource(source).length > 1 && (
-                  <div className="flex w-[128px] flex-shrink-0 items-center justify-center whitespace-nowrap border-l border-border-subtle text-[12px] text-text-muted">
+                  <div className="flex flex-shrink-0 items-center whitespace-nowrap text-[12px] text-text-muted">
                     {tr('detail.rebuildHint')}
                   </div>
                 )}
@@ -630,11 +632,11 @@ function TitleTableSwitcher({
       </button>
       {open && (
         <div
-          className="absolute left-0 top-full z-40 mt-1 w-[300px] overflow-hidden rounded-none border border-border bg-surface shadow-elevated"
+          className="absolute left-0 top-full z-40 mt-1.5 w-[300px] overflow-hidden rounded-2xl border border-border bg-surface p-1.5 shadow-elevated"
           data-testid="raw-source-switcher"
         >
           {tables.length >= SWITCHER_SEARCH_MIN && (
-            <div className="flex h-9 items-center gap-2 border-b border-border-subtle bg-surface-muted/40 px-3">
+            <div className="mb-1 flex h-8 items-center gap-2 rounded-xl border border-border-muted bg-surface-muted/40 px-2.5">
               <Search className="h-3.5 w-3.5 text-text-muted" />
               <input
                 autoFocus
@@ -648,7 +650,7 @@ function TitleTableSwitcher({
               />
             </div>
           )}
-          <div className="max-h-72 overflow-auto p-0" role="listbox">
+          <div className="max-h-72 space-y-0.5 overflow-auto" role="listbox">
             {shown.map((table) => {
               const active = table.id === current.id;
               return (
@@ -659,8 +661,12 @@ function TitleTableSwitcher({
                   aria-selected={active}
                   onClick={() => pick(table.id)}
                   data-testid="raw-source-switcher-option"
-                  className={`flex h-8 w-full items-center gap-2 px-3 text-left text-[12.5px] hover:bg-surface-hover ${
-                    missing(table) ? 'text-warning' : 'text-text-primary'
+                  className={`flex h-8 w-full items-center gap-2 rounded-xl px-2.5 text-left text-[12.5px] transition-colors ${
+                    active
+                      ? 'bg-accent-muted font-medium text-accent'
+                      : missing(table)
+                        ? 'text-warning hover:bg-surface-hover'
+                        : 'text-text-primary hover:bg-surface-hover'
                   }`}
                 >
                   <Check

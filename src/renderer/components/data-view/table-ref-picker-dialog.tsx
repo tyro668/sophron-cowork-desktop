@@ -224,7 +224,7 @@ export function TableRefPickerDialog({
         </DialogHeader>
         <div className="flex flex-shrink-0 flex-col gap-3 border-b border-border-subtle px-6 py-3">
           <div
-            className="grid h-10 w-full grid-cols-2 border border-border-subtle bg-surface-muted"
+            className="grid h-10 w-full grid-cols-2 rounded-full border border-border-muted bg-surface-muted p-1"
             role="tablist"
             aria-label={t('cloudDatasource.ds.pickerTitle')}
           >
@@ -240,9 +240,9 @@ export function TableRefPickerDialog({
                   data-testid={`table-ref-picker-tab-${value}`}
                   onClick={() => setTab(value)}
                   className={cn(
-                    'inline-flex h-full items-center justify-center gap-2 text-[13px] font-medium transition-colors',
+                    'inline-flex h-full items-center justify-center gap-2 rounded-full text-[13px] font-medium transition-colors',
                     active
-                      ? 'bg-accent text-accent-foreground'
+                      ? 'bg-accent-muted text-accent shadow-soft'
                       : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
                   )}
                 >
@@ -251,10 +251,8 @@ export function TableRefPickerDialog({
                     : t('cloudDatasource.ds.pickerResult')}
                   <span
                     className={cn(
-                      'inline-flex h-5 min-w-[1.25rem] items-center justify-center px-1.5 text-[11px] tabular-nums',
-                      active
-                        ? 'bg-accent-foreground/15 text-accent-foreground'
-                        : 'bg-background text-text-muted'
+                      'inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full px-1.5 text-[11px] tabular-nums',
+                      active ? 'bg-accent/15 text-accent' : 'bg-surface text-text-muted'
                     )}
                   >
                     {count}
@@ -269,7 +267,7 @@ export function TableRefPickerDialog({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder={t('cloudDatasource.ds.pickerSearch')}
-              className="h-10 w-full border border-border-subtle bg-background pl-9 pr-3 text-[13px] text-text-primary outline-none placeholder:text-text-muted focus:border-accent"
+              className="h-10 w-full rounded-xl border border-border bg-surface pl-9 pr-3 text-[13px] text-text-primary shadow-soft outline-none placeholder:text-text-muted focus:border-accent focus:ring-2 focus:ring-accent/20"
               data-testid="cloud-datasource-picker-search"
             />
           </div>
@@ -303,7 +301,6 @@ export function TableRefPickerDialog({
               {tab === 'raw' && !isSearchEmpty && (
                 <Button
                   variant="secondary"
-                  className="rounded-none"
                   data-testid="cloud-datasource-create-raw-table-empty"
                   onClick={onCreateRawTable}
                   disabled={!onCreateRawTable}
@@ -354,7 +351,7 @@ export function TableRefPickerDialog({
                   <button
                     key={item.key}
                     type="button"
-                    className="inline-flex max-w-[9rem] items-center gap-1 border border-border-subtle bg-background px-1.5 py-0.5 text-[12px] text-text-primary hover:border-border hover:bg-surface-hover"
+                    className="inline-flex max-w-[9rem] items-center gap-1 rounded-full border border-border-muted bg-surface-muted px-2.5 py-0.5 text-[12px] text-text-primary hover:border-border hover:bg-surface-hover"
                     onClick={() =>
                       setPicked((current) => {
                         const next = new Set(current);
@@ -376,7 +373,7 @@ export function TableRefPickerDialog({
             {tab === 'raw' && (
               <Button
                 variant="ghost"
-                className="ml-auto flex-shrink-0 rounded-none text-accent hover:bg-accent-muted hover:text-accent"
+                className="ml-auto flex-shrink-0 text-accent hover:bg-accent-muted hover:text-accent"
                 data-testid="cloud-datasource-create-raw-table"
                 onClick={onCreateRawTable}
                 disabled={!onCreateRawTable}
@@ -387,16 +384,11 @@ export function TableRefPickerDialog({
             )}
           </div>
           <div className="flex flex-shrink-0 items-center gap-2">
-            <Button
-              variant="secondary"
-              className="rounded-none"
-              onClick={() => onOpenChange(false)}
-            >
+            <Button variant="secondary" onClick={() => onOpenChange(false)}>
               {t('common.cancel')}
             </Button>
             <Button
               variant="primary"
-              className="rounded-none"
               data-testid="cloud-datasource-save-table"
               disabled={picked.size === 0 || saving || busy}
               loading={saving}

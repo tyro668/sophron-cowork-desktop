@@ -14,29 +14,24 @@ interface Props {
 export function ChannelList({ channels, onSelect, onManage }: Props) {
   const { t } = useTranslation();
   return (
-    <section
-      aria-label={t('remote.channelListTitle')}
-      className="divide-y divide-border-subtle border-b border-border-subtle bg-surface"
-    >
+    <section aria-label={t('remote.channelListTitle')} className="space-y-1.5 bg-surface p-2.5">
       {channels.map((channel) => {
         const state = getChannelState(channel);
         const configured = channel.configured;
         return (
           <div
             key={channel.type}
-            className="flex h-11 items-stretch justify-between transition-colors hover:bg-surface-hover/50"
+            className="flex min-h-[48px] items-center justify-between gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-surface-hover"
           >
-            <div className="flex min-w-0 flex-1 items-center gap-2.5 px-3">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center border border-border-subtle bg-surface-muted">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-surface-muted">
                 <ChannelBrandIcon type={channel.type} className="h-4 w-4" />
               </span>
-              <h3 className="shrink-0 text-[12.5px] font-medium text-text-primary">
-                {channel.name}
-              </h3>
+              <h3 className="shrink-0 text-[13px] font-medium text-text-primary">{channel.name}</h3>
               {configured && (
                 <span
                   className={`inline-flex shrink-0 items-center gap-1 text-[11.5px] ${
-                    state === 'error' ? 'text-error' : 'text-text-muted'
+                    state === 'error' ? 'text-error' : 'text-text-secondary'
                   }`}
                 >
                   <span className={`h-1.5 w-1.5 rounded-full ${CHANNEL_STATE_DOT_CLASS[state]}`} />
@@ -54,7 +49,7 @@ export function ChannelList({ channels, onSelect, onManage }: Props) {
                 <ChevronRight className="h-3.5 w-3.5 text-text-muted" />
               </SettingsFlushButton>
             ) : (
-              <SettingsFlushButton variant="accent" onClick={() => onSelect(channel.type)}>
+              <SettingsFlushButton variant="primary" onClick={() => onSelect(channel.type)}>
                 {t('remote.configureChannel')}
               </SettingsFlushButton>
             )}

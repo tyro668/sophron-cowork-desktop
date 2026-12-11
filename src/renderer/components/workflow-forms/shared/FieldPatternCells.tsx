@@ -3,6 +3,7 @@ import { Cell } from './FormGrid';
 import { GlassOptionSingleSelect } from './GlassOptionSingleSelect';
 import { useFormTranslation } from '../../../hooks/useFormTranslation';
 import { matchFields, type FieldTypeFilter } from '../../../../shared/field-pattern';
+import { pillAccentClass } from '../../ui/pill-styles';
 
 /**
  * Rule-based selection cells: type dropdown + name pattern (glob / regex /
@@ -51,7 +52,7 @@ export function FieldPatternCells({
         />
       </Cell>
       <Cell span={patternSpan} v={['ctl']}>
-        <div className="flex min-w-0 flex-1 items-center">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 pr-1">
           <input
             type="text"
             value={pattern}
@@ -67,7 +68,7 @@ export function FieldPatternCells({
             onClick={() => onApply(matched)}
             data-testid="field-pattern-apply"
             style={{ flex: '0 0 auto', width: 'auto' }}
-            className="h-full shrink-0 border-l border-border-subtle px-3 text-ui-control text-accent hover:bg-accent-muted disabled:cursor-not-allowed disabled:text-text-muted disabled:hover:bg-transparent"
+            className={`${pillAccentClass} h-7 shrink-0 px-2.5 text-ui-control`}
           >
             {tr('apply', { count: active ? matched.length : 0 })}
           </button>

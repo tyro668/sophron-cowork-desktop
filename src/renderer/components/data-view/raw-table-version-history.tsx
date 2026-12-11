@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import type { DataRawTableNormalizerArtifactVersion, DataNormalizerProjectFile } from '../../types';
 import { formatDateTime, type TranslateFn } from './shared';
 import { Badge } from '../ui/badge';
+import { pillAccentClass, roundIconButtonClass } from '../ui/pill-styles';
 import { ChevronDown, FileText, Folder, History, RefreshCw, Trash2, Upload } from 'lucide-react';
 import {
   buildNormalizerProjectTree,
@@ -78,7 +79,7 @@ export function NormalizerProjectTreeNodeView({
           if (isFile) onSelect(node.path);
         }}
         aria-current={isSelected ? 'true' : undefined}
-        className={`flex w-full min-w-0 items-center gap-1.5 pr-2 text-left text-[12.5px] transition-colors disabled:cursor-default ${
+        className={`flex w-full min-w-0 items-center gap-1.5 rounded-lg pr-2 text-left text-[12.5px] transition-colors disabled:cursor-default ${
           isSelected
             ? 'bg-accent-muted font-medium text-accent'
             : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
@@ -177,8 +178,8 @@ export function RawTableVersionHistoryPanel<V extends HistoryVersionLike>({
     ? 'grid-cols-[88px_84px_84px_108px_minmax(0,1fr)_108px_40px]'
     : 'grid-cols-[96px_88px_108px_minmax(0,1fr)_108px_40px]';
   const th =
-    'sticky top-0 z-10 flex h-9 items-center border-b border-l border-border-subtle bg-surface-muted px-3 text-[11.5px] font-medium text-text-muted first:border-l-0';
-  const tdBase = 'flex h-9 min-w-0 items-center border-l border-border-subtle first:border-l-0';
+    'sticky top-0 z-10 flex h-9 items-center border-b border-border-subtle bg-surface-muted px-3 text-[11.5px] font-medium text-text-secondary';
+  const tdBase = 'flex h-10 min-w-0 items-center';
   const body =
     versions.length > 0 ? (
       <div className="max-h-[min(60vh,420px)] overflow-y-auto bg-surface">
@@ -223,11 +224,7 @@ export function RawTableVersionHistoryPanel<V extends HistoryVersionLike>({
               : version.rulePrompt || '—';
             return (
               <div key={version.id} className="contents" data-testid="normalizer-version-row">
-                <div
-                  className={`${td} gap-1.5 px-3 ${
-                    isCurrent ? 'shadow-[inset_2px_0_0_var(--color-accent)]' : ''
-                  }`}
-                >
+                <div className={`${td} gap-1.5 px-3`}>
                   {onOpen ? (
                     <button
                       type="button"
@@ -249,7 +246,7 @@ export function RawTableVersionHistoryPanel<V extends HistoryVersionLike>({
                     </span>
                   )}
                   {isCurrent ? (
-                    <span className="rounded bg-accent-muted px-1.5 py-0.5 text-[10.5px] font-medium leading-none text-accent">
+                    <span className="rounded-full bg-accent-muted px-2 py-0.5 text-[10.5px] font-medium leading-none text-accent">
                       {t('data.rawTables.editor.currentVersion')}
                     </span>
                   ) : null}
@@ -288,9 +285,9 @@ export function RawTableVersionHistoryPanel<V extends HistoryVersionLike>({
                 <div className={`${td} px-3 text-[12px] text-text-secondary`} title={diffText}>
                   <span className="truncate">{diffText}</span>
                 </div>
-                <div className={td}>
+                <div className={`${td} justify-center px-2`}>
                   {isPublished ? (
-                    <span className="flex h-full w-full items-center justify-center whitespace-nowrap text-[12px] text-text-muted">
+                    <span className="whitespace-nowrap text-[12px] text-text-muted">
                       {t('data.rawTables.editor.publishedVersion')}
                     </span>
                   ) : (
@@ -299,7 +296,7 @@ export function RawTableVersionHistoryPanel<V extends HistoryVersionLike>({
                       disabled={publishingVersionId === version.id}
                       onClick={() => onPublish(version)}
                       data-testid="normalizer-version-publish"
-                      className="ui-accent-cell h-full w-full whitespace-nowrap !px-2"
+                      className={`${pillAccentClass} h-7 px-2.5 text-xs`}
                     >
                       {publishingVersionId === version.id ? (
                         <RefreshCw className="h-3.5 w-3.5 shrink-0 animate-spin" />
@@ -310,7 +307,7 @@ export function RawTableVersionHistoryPanel<V extends HistoryVersionLike>({
                     </button>
                   )}
                 </div>
-                <div className={td}>
+                <div className={`${td} justify-center`}>
                   <button
                     type="button"
                     disabled={isPublished || deletingVersionId === version.id}
@@ -321,7 +318,7 @@ export function RawTableVersionHistoryPanel<V extends HistoryVersionLike>({
                         ? t('data.rawTables.editor.deletePublishedVersionBlocked')
                         : t('data.rawTables.editor.deleteVersionAction')
                     }
-                    className="inline-flex h-full w-full items-center justify-center text-text-muted transition-colors hover:bg-error/10 hover:text-error disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-text-muted"
+                    className={`${roundIconButtonClass} h-7 w-7 hover:bg-error/10 hover:text-error disabled:hover:bg-transparent disabled:hover:text-text-secondary`}
                   >
                     {deletingVersionId === version.id ? (
                       <RefreshCw className="h-3.5 w-3.5 animate-spin" />
@@ -378,7 +375,7 @@ export function RawTableVersionHistoryPanel<V extends HistoryVersionLike>({
           disabled={loading}
           aria-label={t('common.refresh')}
           title={t('common.refresh')}
-          className="inline-flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-45"
+          className={`${roundIconButtonClass} h-7 w-7`}
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
         </button>

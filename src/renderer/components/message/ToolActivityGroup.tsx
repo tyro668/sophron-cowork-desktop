@@ -201,7 +201,7 @@ export const ToolActivityGroup = memo(function ToolActivityGroup({
       </button>
 
       {expanded && (
-        <div className="ml-2 mt-1.5 animate-fade-in space-y-1 border-l border-border-subtle pl-3">
+        <div className="mt-1.5 animate-fade-in space-y-1 rounded-xl border border-border-subtle bg-surface-muted/50 p-2">
           {blocks.map((block) => (
             <ToolUseBlock key={block.id} block={block} allBlocks={allBlocks} message={message} />
           ))}

@@ -11,6 +11,7 @@ import type { DataRawTableColumnTypeOverride } from '../../types';
 import { GlassSelect } from '../GlassSelect';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
+import { pillAccentClass, roundIconButtonClass } from '../ui/pill-styles';
 import { RawTableCheckbox } from './shared';
 
 export function RawTableConfigRow({
@@ -23,7 +24,7 @@ export function RawTableConfigRow({
   align?: 'start' | 'center';
 }) {
   return (
-    <div className="ui-form-row !pr-0">
+    <div className="ui-form-row">
       <div className={`ui-form-label ${align === 'start' ? 'items-start pt-2.5' : 'items-center'}`}>
         {label}
       </div>
@@ -78,33 +79,28 @@ export function ColumnTypeOverridesEditor({
     setPickerOpen(false);
   };
   return (
-    <div className="flex flex-1 flex-col" data-testid="column-type-overrides">
+    <div className="flex flex-1 flex-col gap-2" data-testid="column-type-overrides">
       {overrides.map((entry, index) => (
-        <div
-          key={index}
-          className="grid min-h-[35px] grid-cols-[minmax(0,1fr)_9rem_40px] border-b border-border-subtle"
-        >
+        <div key={index} className="grid grid-cols-[minmax(0,1fr)_9rem_32px] items-center gap-2">
           <input
             type="text"
             value={entry.name}
             placeholder={t('data.rawTables.editor.columnTypeNamePlaceholder')}
             disabled={disabled}
             onChange={(event) => setOverride(index, { name: event.target.value })}
-            className="h-full w-full border-0 bg-transparent px-[10px] text-[12.5px] text-text-primary outline-none placeholder:text-text-muted hover:bg-surface-hover focus:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-60"
+            className="h-9 w-full rounded-xl border border-border-muted bg-surface px-3 text-[13px] text-text-primary outline-none placeholder:text-text-muted hover:border-border focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:cursor-not-allowed disabled:opacity-60"
           />
-          <div className="flex border-l border-border-subtle">
-            <GlassSelect
-              value={entry.type}
-              onValueChange={(value) => setOverride(index, { type: value as DataFieldType })}
-              options={DATA_FIELD_TYPES.map((type) => ({
-                value: type,
-                label: dataTypeLabel(type),
-              }))}
-              disabled={disabled}
-              triggerClassName="!h-full !min-h-[35px] w-full justify-between !rounded-none !border-0 !bg-transparent !shadow-none !px-[10px] text-text-primary hover:!bg-surface-hover disabled:opacity-60"
-              contentClassName="w-[var(--radix-select-trigger-width)]"
-            />
-          </div>
+          <GlassSelect
+            value={entry.type}
+            onValueChange={(value) => setOverride(index, { type: value as DataFieldType })}
+            options={DATA_FIELD_TYPES.map((type) => ({
+              value: type,
+              label: dataTypeLabel(type),
+            }))}
+            disabled={disabled}
+            triggerClassName="h-9 w-full justify-between rounded-xl border border-border-muted bg-surface px-3 text-text-primary hover:border-border hover:bg-surface-hover disabled:opacity-60"
+            contentClassName="w-[var(--radix-select-trigger-width)]"
+          />
           <button
             type="button"
             disabled={disabled}
@@ -114,13 +110,13 @@ export function ColumnTypeOverridesEditor({
             }}
             aria-label={t('data.rawTables.editor.removeColumnType')}
             title={t('data.rawTables.editor.removeColumnType')}
-            className="flex items-center justify-center border-l border-border-subtle text-text-muted transition-colors hover:bg-error/10 hover:text-error disabled:cursor-not-allowed disabled:opacity-40"
+            className={`${roundIconButtonClass} h-8 w-8 hover:bg-error/10 hover:text-error`}
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>
         </div>
       ))}
-      <div className="flex min-h-[35px] items-stretch">
+      <div className="flex min-h-[36px] flex-wrap items-center gap-2">
         <span className="ui-flush-text">
           {overrides.length > 0
             ? t('data.rawTables.editor.columnTypesCount', { count: overrides.length })
@@ -130,7 +126,7 @@ export function ColumnTypeOverridesEditor({
           type="button"
           disabled={disabled}
           onClick={() => void openPicker()}
-          className="ui-accent-cell w-[120px] flex-shrink-0 border-l border-border-subtle"
+          className={`${pillAccentClass} h-8 flex-shrink-0 px-3 text-xs`}
         >
           <Eye className="h-3.5 w-3.5" />
           {t('data.rawTables.editor.pickColumnsFromFile')}
@@ -139,7 +135,7 @@ export function ColumnTypeOverridesEditor({
           type="button"
           disabled={disabled}
           onClick={() => onChange([...overrides, { name: '', type: 'text' }])}
-          className="ui-accent-cell w-[120px] flex-shrink-0 border-l border-border-subtle"
+          className={`${pillAccentClass} h-8 flex-shrink-0 px-3 text-xs`}
         >
           <Plus className="h-3.5 w-3.5" />
           {t('data.rawTables.editor.addColumnType')}

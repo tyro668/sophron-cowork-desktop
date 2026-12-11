@@ -31,7 +31,7 @@ export function ComposerAttachmentBar({
               <img
                 src={img.url}
                 alt={t('common.pastedImageAlt', { index: index + 1 })}
-                className="block aspect-square w-full rounded-lg border border-border object-cover"
+                className="block aspect-square w-full rounded-xl border border-border object-cover"
               />
               <button
                 type="button"
@@ -51,7 +51,7 @@ export function ComposerAttachmentBar({
           {attachedFiles.map((file, index) => (
             <div
               key={file.path || `attached-file-${index}`}
-              className="group flex items-center gap-2 rounded-lg border border-border-subtle bg-surface-muted px-3 py-2"
+              className="group flex items-center gap-2 rounded-xl border border-border-subtle bg-surface-muted px-3 py-2"
             >
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[13px] text-text-primary">{file.name}</p>
@@ -74,7 +74,7 @@ export function ComposerAttachmentBar({
           {attachedCloudTables.map((table, index) => (
             <div
               key={table.id}
-              className="group inline-flex max-w-full items-center gap-2 rounded-lg bg-accent-muted px-3 py-1.5 text-[13px] text-accent-text"
+              className="group inline-flex max-w-full items-center gap-2 rounded-xl bg-accent-muted px-3 py-1.5 text-[13px] text-accent-text"
             >
               <Table2 className="h-3.5 w-3.5 flex-shrink-0" />
               <span className="min-w-0 truncate font-medium">{table.tableName}</span>

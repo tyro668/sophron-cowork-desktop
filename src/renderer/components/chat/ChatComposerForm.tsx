@@ -122,7 +122,7 @@ export function ChatComposerForm({
           />
 
           <div
-            className={`chat-composer-panel flex min-h-[128px] flex-col px-4 pb-2.5 pt-3.5 transition-colors sm:min-h-[140px] ${
+            className={`chat-composer-panel flex min-h-[128px] flex-col rounded-[20px] border border-border bg-surface px-4 pb-2.5 pt-3.5 shadow-card transition-colors focus-within:!border-accent/55 focus-within:!shadow-card sm:min-h-[140px] ${
               isDragging ? 'ring-2 ring-accent bg-accent-muted' : ''
             }`}
           >
@@ -168,7 +168,7 @@ export function ChatComposerForm({
               placeholder={canStop ? t('chat.queuePlaceholder') : t('chat.typeMessage')}
               disabled={isSubmitting}
               rows={2}
-              className="min-h-[58px] max-h-[200px] flex-1 resize-none overflow-y-auto border-none bg-transparent text-[14px] leading-6 text-text-primary outline-none placeholder:text-text-muted/85 sm:min-h-[68px]"
+              className="min-h-[58px] max-h-[200px] flex-1 resize-none overflow-y-auto border-none bg-transparent text-[14px] leading-6 text-text-primary outline-none placeholder:text-text-muted sm:min-h-[68px]"
             />
 
             <div className="mt-2 flex items-center justify-between gap-2 pt-1.5">

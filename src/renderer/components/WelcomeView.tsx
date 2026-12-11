@@ -379,7 +379,7 @@ export function WelcomeView() {
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
-          className={`chat-composer-panel relative mx-auto mt-6 flex w-full max-w-[860px] flex-col px-4 pb-3 pt-3.5 transition-colors ${
+          className={`chat-composer-panel relative mx-auto mt-6 flex w-full max-w-[860px] flex-col rounded-[20px] border border-border bg-surface px-4 pb-3 pt-3.5 shadow-card transition-colors focus-within:!border-accent/55 focus-within:!shadow-card ${
             isDragging ? 'ring-2 ring-accent bg-accent-muted' : ''
           }`}
         >
@@ -422,7 +422,7 @@ export function WelcomeView() {
             placeholder={t('welcome.placeholder')}
             rows={4}
             style={{ minHeight: '96px', maxHeight: '220px' }}
-            className="w-full resize-none overflow-hidden border-none bg-transparent text-[14px] leading-6 text-text-primary outline-none placeholder:text-text-muted/85"
+            className="w-full resize-none overflow-hidden border-none bg-transparent text-[14px] leading-6 text-text-primary outline-none placeholder:text-text-muted"
             onKeyDown={(e) => {
               if (skillMentions.handlePromptKeyDown(e)) {
                 return;
@@ -442,7 +442,7 @@ export function WelcomeView() {
           />
 
           {/* Bottom Actions */}
-          <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-border-subtle pt-2.5">
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 pt-1.5">
             <div className="flex min-w-max flex-1 items-center gap-1">
               <button
                 type="button"
@@ -463,8 +463,6 @@ export function WelcomeView() {
               >
                 <AtSign className="h-4 w-4" />
               </button>
-
-              <span className="mx-0.5 h-3.5 w-px bg-border-muted" aria-hidden="true" />
 
               <PermissionPolicySelector
                 open={showPermissionMenu}

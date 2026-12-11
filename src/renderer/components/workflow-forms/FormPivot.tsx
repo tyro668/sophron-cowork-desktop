@@ -30,6 +30,7 @@ import { useUpdateConfig } from '../../hooks/useUpdateConfig';
 import { useFormTranslation } from '../../hooks/useFormTranslation';
 import { useWorkflowNodeColumnTypes } from '../../hooks/useWorkflowNodeColumnTypes';
 import { ChevronDown, Info, Loader2, Plus, Search, X } from 'lucide-react';
+import { pillGhostClass, pillPrimaryClass } from '../ui/pill-styles';
 import {
   normalizePivotAxes,
   togglePivotAxisValue,
@@ -621,7 +622,7 @@ function PivotValueList({
           type="button"
           disabled={!canAddCustomValue}
           onClick={() => setAddingCustomValue((current) => !current)}
-          className="flex h-8 flex-none items-center gap-1 rounded-md px-1.5 text-[12px] text-text-secondary transition-colors hover:bg-surface-hover hover:text-accent disabled:cursor-not-allowed disabled:opacity-35"
+          className="flex h-8 flex-none items-center gap-1 rounded-full px-2.5 text-[12px] text-text-secondary transition-colors hover:bg-surface-hover hover:text-accent disabled:cursor-not-allowed disabled:opacity-35"
           aria-expanded={addingCustomValue}
           title={
             configuredValueCount >= MAX_PIVOT_VALUES_PER_FIELD
@@ -661,20 +662,20 @@ function PivotValueList({
               if (event.key === 'Escape') closeCustomValueInput();
             }}
             placeholder={tr('pivotCustomValuePlaceholder')}
-            className="h-8 min-w-0 flex-1 rounded-md border border-border-muted bg-background px-2 text-[12px] text-text-primary outline-none placeholder:text-text-muted focus:border-accent"
+            className="h-8 min-w-0 flex-1 rounded-xl border border-border-muted bg-surface px-2.5 text-[12px] text-text-primary outline-none placeholder:text-text-muted focus:border-accent focus:ring-2 focus:ring-accent/20"
           />
           <button
             type="button"
             disabled={!customValue.trim()}
             onClick={submitCustomValue}
-            className="h-8 flex-none rounded-md bg-accent px-2.5 text-[12px] font-medium text-accent-foreground transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
+            className={`${pillPrimaryClass} h-8 flex-none px-3 text-[12px]`}
           >
             {tr('confirm')}
           </button>
           <button
             type="button"
             onClick={closeCustomValueInput}
-            className="h-8 flex-none rounded-md px-2 text-[12px] text-text-secondary hover:bg-surface-hover"
+            className={`${pillGhostClass} h-8 flex-none px-2.5 text-[12px]`}
           >
             {tr('cancel')}
           </button>

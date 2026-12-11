@@ -11,6 +11,7 @@ import {
 } from '../../../shared/chat-to-script';
 import { useAppStore } from '../../store';
 import { Dialog } from '../ui/dialog';
+import { pillPrimaryClass, pillSecondaryClass, roundIconButtonClass } from '../ui/pill-styles';
 import { GlassSelect } from '../GlassSelect';
 import { RawTableConfigRow } from '../data-view/raw-table-editor-workbench';
 
@@ -124,7 +125,7 @@ export function ChatToScriptDialog() {
       className="w-full max-w-[640px] overflow-hidden !p-0"
     >
       <div data-testid="chat-script-dialog" className="flex max-h-[86vh] flex-col">
-        <div className="flex items-start justify-between gap-3 px-3 pb-2 pt-3">
+        <div className="flex items-start justify-between gap-3 px-5 pb-3 pt-5">
           <div className="min-w-0">
             <div className="text-[14px] font-semibold text-text-primary">
               {t('chatScript.dialogTitle')}
@@ -137,7 +138,7 @@ export function ChatToScriptDialog() {
             type="button"
             onClick={close}
             aria-label={t('common.close')}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-text-muted hover:bg-surface-hover hover:text-text-primary"
+            className={roundIconButtonClass}
           >
             <X className="h-4 w-4" />
           </button>
@@ -269,27 +270,25 @@ export function ChatToScriptDialog() {
           </div>
         )}
 
-        <div className="grid h-10 flex-shrink-0 grid-cols-[minmax(0,1fr)_104px_140px] border-t border-border-subtle">
-          <span className="flex min-w-0 items-center truncate px-3 text-[11.5px] text-text-muted">
+        <div className="flex flex-shrink-0 items-center justify-between gap-3 border-t border-border-subtle bg-surface px-5 py-3">
+          <span className="min-w-0 flex-1 truncate text-[11.5px] text-text-muted">
             {needsAuth ? t('chatScript.authUnsupported') : t('chatScript.footerNote')}
           </span>
-          <button
-            type="button"
-            onClick={close}
-            className="border-l border-border-subtle text-xs text-text-secondary hover:bg-surface-hover"
-          >
-            {t('common.cancel')}
-          </button>
-          <button
-            type="button"
-            disabled={!canGenerate}
-            onClick={generate}
-            data-testid="chat-script-generate"
-            className="ui-accent-cell border-l border-border-subtle disabled:opacity-50"
-          >
-            <Wand2 className="h-3.5 w-3.5" />
-            {t('chatScript.generate')}
-          </button>
+          <div className="flex flex-shrink-0 items-center gap-2">
+            <button type="button" onClick={close} className={pillSecondaryClass}>
+              {t('common.cancel')}
+            </button>
+            <button
+              type="button"
+              disabled={!canGenerate}
+              onClick={generate}
+              data-testid="chat-script-generate"
+              className={pillPrimaryClass}
+            >
+              <Wand2 className="h-3.5 w-3.5" />
+              {t('chatScript.generate')}
+            </button>
+          </div>
         </div>
       </div>
     </Dialog>

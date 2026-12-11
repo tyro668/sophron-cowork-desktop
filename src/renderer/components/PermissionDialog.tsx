@@ -15,6 +15,7 @@ import { useIPC } from '../hooks/useIPC';
 import type { PermissionRequest } from '../types';
 import { Badge } from './ui/badge';
 import { Dialog, DialogTitle } from './ui/dialog';
+import { pillPrimaryClass, pillSecondaryClass } from './ui/pill-styles';
 import { getToolIcon } from './message/toolHelpers';
 import { isReadOnlyShellCommand } from '../../shared/read-only-command';
 
@@ -268,20 +269,15 @@ export function PermissionDialog({ permission }: PermissionDialogProps) {
                 </pre>
               </div>
             ) : structuredEntries ? (
-              <dl className="divide-y divide-border-subtle">
+              <dl className="space-y-2 px-3.5 py-3">
                 {structuredEntries.map(({ key, value, multiline }) => (
-                  <div
-                    key={key}
-                    className={`px-3.5 py-2.5 ${
-                      multiline ? 'space-y-1' : 'flex items-baseline gap-3'
-                    }`}
-                  >
+                  <div key={key} className={multiline ? 'space-y-1' : 'flex items-baseline gap-3'}>
                     <dt className="flex-shrink-0 font-mono text-[11px] font-medium text-text-muted">
                       {key}
                     </dt>
                     <dd className="min-w-0 flex-1 font-mono text-[12px] leading-5 text-[var(--code-preview-text)]">
                       {multiline ? (
-                        <pre className="max-h-36 overflow-auto whitespace-pre-wrap break-words rounded-md bg-surface-muted/70 p-2 font-mono text-[11.5px] leading-5">
+                        <pre className="max-h-36 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-surface-muted/70 p-2 font-mono text-[11.5px] leading-5">
                           {value}
                         </pre>
                       ) : (
@@ -336,14 +332,14 @@ export function PermissionDialog({ permission }: PermissionDialogProps) {
           <button
             type="button"
             onClick={() => respondToPermission(permission.toolUseId, 'allow')}
-            className="inline-flex h-9 items-center rounded-full border border-border bg-surface px-4 text-[13px] font-medium text-text-primary shadow-soft transition-colors hover:bg-surface-hover focus:outline-none focus:ring-2 focus:ring-accent/30"
+            className={pillSecondaryClass}
           >
             {t('permission.scopeOnce')}
           </button>
           <button
             type="button"
             onClick={() => respondToPermission(permission.toolUseId, 'allow_always')}
-            className="inline-flex h-9 items-center rounded-full bg-cta px-4 text-[13px] font-medium text-cta-foreground shadow-soft transition-colors hover:bg-cta-hover focus:outline-none focus:ring-2 focus:ring-accent/30"
+            className={pillPrimaryClass}
           >
             {t('permission.allowForTask')}
           </button>

@@ -110,7 +110,7 @@ export function LlmPromptComposer({
   return (
     <div
       ref={composerRef}
-      className={`chat-composer-panel relative flex min-h-[116px] flex-col px-3 py-2.5 ${className}`}
+      className={`chat-composer-panel relative flex min-h-[116px] flex-col rounded-[20px] border border-border bg-surface px-3.5 py-2.5 shadow-card focus-within:!border-accent/55 focus-within:!shadow-card ${className}`}
     >
       <SkillMentionMenu
         open={skillMentions.isMentionMenuOpen}

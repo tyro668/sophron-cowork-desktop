@@ -10,7 +10,7 @@ import {
 } from '../../features/config/lmbp-catalog';
 import { configClient } from '../../features/config/api/config-client';
 import { formatIpcError } from '../../utils/ipc-error';
-import { InlineBanner } from '../ui';
+import { InlineBanner, cn, pillAccentClass, pillGhostClass, pillSecondaryClass } from '../ui';
 
 interface Props {
   onModels: (models: ProviderModelInfo[]) => void;
@@ -106,7 +106,7 @@ export function LmbpPairing({ onModels, selectedModel }: Props) {
             <span className="ui-form-label items-center whitespace-nowrap">
               {index === 0 ? t('api.lmbp.pairedDevice') : ''}
             </span>
-            <div className="ui-form-value !flex-row items-stretch !p-0">
+            <div className="ui-form-value !flex-row items-center gap-2 !p-0">
               <span className="ui-flush-text min-w-0 flex-1 gap-2" title={device.id}>
                 {device.online ? (
                   <CheckCircle className="h-3.5 w-3.5 shrink-0 text-success" />
@@ -134,7 +134,7 @@ export function LmbpPairing({ onModels, selectedModel }: Props) {
                     setNotice('');
                     setPairingOpen((open) => !open);
                   }}
-                  className="inline-flex shrink-0 items-center justify-center gap-1.5 border-l border-border-subtle px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
+                  className={cn(pillSecondaryClass, 'h-8 shrink-0 px-3 text-xs')}
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
                   {t(pairingOpen ? 'common.cancel' : 'api.lmbp.repair')}
@@ -150,7 +150,10 @@ export function LmbpPairing({ onModels, selectedModel }: Props) {
                     setPairingOpen(false);
                   })
                 }
-                className="inline-flex shrink-0 items-center justify-center gap-1.5 border-l border-border-subtle px-3 text-xs font-medium text-error transition-colors hover:bg-error/10 disabled:cursor-not-allowed disabled:opacity-50"
+                className={cn(
+                  pillGhostClass,
+                  'h-8 shrink-0 px-3 text-xs text-error hover:bg-error/10 hover:text-error'
+                )}
               >
                 <Unlink className="h-3.5 w-3.5" />
                 {t('api.lmbp.revoke')}
@@ -165,11 +168,11 @@ export function LmbpPairing({ onModels, selectedModel }: Props) {
             <span className="ui-form-label items-center whitespace-nowrap">
               {t('api.lmbp.link')}
             </span>
-            <div className="ui-form-value !flex-row items-stretch !p-0">
+            <div className="ui-form-value !flex-row items-center gap-2 !p-0">
               <input
                 type="text"
                 aria-label={t('api.lmbp.link')}
-                className="min-h-[35px] min-w-0 flex-1 border-0 bg-transparent px-2.5 font-mono text-[12px] text-text-secondary outline-none focus:bg-surface-hover/40"
+                className="h-9 min-w-0 flex-1 rounded-xl border border-border-muted bg-surface px-3 font-mono text-[12px] text-text-secondary outline-none focus:border-accent focus:ring-2 focus:ring-accent/20"
                 value={status.link}
                 readOnly
                 onFocus={(event) => event.target.select()}
@@ -178,7 +181,7 @@ export function LmbpPairing({ onModels, selectedModel }: Props) {
                 type="button"
                 disabled={busy}
                 onClick={handleCopyLink}
-                className="inline-flex shrink-0 items-center justify-center gap-1.5 border-l border-border-subtle px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
+                className={cn(pillSecondaryClass, 'shrink-0 px-3.5 text-xs')}
               >
                 {copied ? (
                   <Check className="h-3.5 w-3.5 text-success" />
@@ -194,11 +197,11 @@ export function LmbpPairing({ onModels, selectedModel }: Props) {
             <span className="ui-form-label items-center whitespace-nowrap">
               {t('api.lmbp.codeLabel')}
             </span>
-            <div className="ui-form-value !flex-row items-stretch !p-0">
+            <div className="ui-form-value !flex-row items-center gap-2 !p-0">
               <input
                 type="text"
                 aria-label={t('api.lmbp.code')}
-                className="min-h-[35px] min-w-0 flex-1 border-0 bg-transparent px-2.5 font-mono text-[12.5px] text-text-primary outline-none placeholder:font-sans placeholder:text-text-muted focus:bg-surface-hover/40"
+                className="h-9 min-w-0 flex-1 rounded-xl border border-border-muted bg-surface px-3 font-mono text-[12.5px] text-text-primary outline-none placeholder:font-sans placeholder:text-text-muted focus:border-accent focus:ring-2 focus:ring-accent/20"
                 placeholder={t('api.lmbp.codePlaceholder')}
                 value={code}
                 maxLength={9}
@@ -216,7 +219,7 @@ export function LmbpPairing({ onModels, selectedModel }: Props) {
                 type="button"
                 disabled={!canApprove}
                 onClick={handleApprove}
-                className="ui-accent-cell shrink-0 border-l border-border-subtle"
+                className={cn(pillAccentClass, 'shrink-0 px-3.5 text-xs')}
               >
                 {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 {t('api.lmbp.approve')}
@@ -224,7 +227,7 @@ export function LmbpPairing({ onModels, selectedModel }: Props) {
             </div>
           </div>
 
-          <div className="border-b border-border-subtle bg-surface-muted/40 px-3 py-2 text-[12px] leading-5 text-text-muted last:border-b-0">
+          <div className="mx-4 my-1.5 rounded-xl bg-surface-muted px-3 py-2 text-[12px] leading-5 text-text-secondary">
             {t('api.lmbp.instructions')}
           </div>
         </>
@@ -234,7 +237,7 @@ export function LmbpPairing({ onModels, selectedModel }: Props) {
         ((online && !status.models.length) ||
           (selectedModel && !selected) ||
           (selected && !selected.capabilities?.includes('tools'))) && (
-          <div className="space-y-1 border-b border-border-subtle px-3 py-2 text-[12px] leading-5 text-text-muted last:border-b-0">
+          <div className="space-y-1 px-4 py-2 text-[12px] leading-5 text-text-secondary">
             {online && !status.models.length && <p>{t('api.lmbp.noAuthorizedModels')}</p>}
             {selectedModel && !selected && (
               <p className="break-all text-warning">
@@ -250,16 +253,13 @@ export function LmbpPairing({ onModels, selectedModel }: Props) {
         )}
 
       {notice && (
-        <p
-          role="status"
-          className="border-b border-border-subtle px-3 py-1.5 text-[12px] text-success last:border-b-0"
-        >
+        <p role="status" className="px-4 py-1.5 text-[12px] text-success">
           {t(notice)}
         </p>
       )}
 
       {(loadError || actionError) && (
-        <div className="border-b border-border-subtle px-3 py-2 last:border-b-0">
+        <div className="px-4 py-2">
           <InlineBanner title={actionError || loadError} />
         </div>
       )}

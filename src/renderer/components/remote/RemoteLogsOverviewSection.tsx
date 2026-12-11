@@ -15,17 +15,17 @@ export function RemoteLogsOverviewSection({ channels }: RemoteLogsOverviewSectio
       id="remote-panel-logs"
       role="tabpanel"
       aria-labelledby="remote-nav-tab-logs"
-      className="border-b border-border-subtle bg-surface"
+      className="bg-surface"
     >
       <div className="ui-group-title">{t('remote.runtimeOverview')}</div>
 
-      <div className="divide-y divide-border-subtle">
+      <div className="space-y-1 px-2.5 pb-2.5">
         {channels.map((channel) => {
           const channelState = getChannelState(channel);
           return (
             <div
               key={channel.type}
-              className="flex h-9 items-center justify-between gap-3 px-3 transition-colors hover:bg-surface-hover/50"
+              className="flex h-9 items-center justify-between gap-3 rounded-xl px-3 transition-colors hover:bg-surface-hover"
             >
               <div className="flex items-center gap-2 text-[12.5px] font-medium text-text-primary">
                 <ChannelBrandIcon type={channel.type} className="h-4 w-4" />

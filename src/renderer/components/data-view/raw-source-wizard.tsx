@@ -33,6 +33,12 @@ import {
 import { dataClient } from '../../features/data/api/data-client';
 import { formatDataErrorMessage } from '../../features/data/model/errors';
 import { GlassSelect } from '../GlassSelect';
+import {
+  pillFooterClass,
+  pillGhostClass,
+  pillPrimaryClass,
+  pillSecondaryClass,
+} from '../ui/pill-styles';
 import { RebuildConfirmDialog } from './raw-source-rebuild-dialog';
 import {
   cellInputClass,
@@ -495,12 +501,10 @@ export function RawSourceWizard({
             />
             <div className="ui-form-row">
               <div className="ui-form-label items-center">{tr('mode.fileType')}</div>
-              <div className="ui-form-value !flex-row items-stretch">
+              <div className="ui-form-value !flex-row items-center gap-3">
                 <div
                   className={`ui-flush-split flex ${
-                    effectiveMode === 'folder_per_file'
-                      ? 'w-[220px] flex-none border-r border-border-subtle'
-                      : 'min-w-0 flex-1'
+                    effectiveMode === 'folder_per_file' ? 'w-[220px] flex-none' : 'min-w-0 flex-1'
                   }`}
                 >
                   <GlassSelect
@@ -517,7 +521,7 @@ export function RawSourceWizard({
                   />
                 </div>
                 {effectiveMode === 'folder_per_file' && (
-                  <div className="ml-auto flex items-center px-2.5">
+                  <div className="ml-auto flex items-center px-1">
                     <Toggle
                       on={autoInclude}
                       onChange={setAutoInclude}
@@ -648,21 +652,17 @@ export function RawSourceWizard({
           }
         />
       ) : (
-        <div className="flex h-12 flex-shrink-0 items-stretch justify-between border-b border-border-subtle bg-surface">
-          <div className="flex min-w-0 items-stretch">
-            <button
-              type="button"
-              onClick={onBack}
-              className="inline-flex w-[104px] flex-shrink-0 items-center justify-center gap-1.5 border-r border-border-subtle text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
-            >
+        <div className="flex h-12 flex-shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-surface px-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <button type="button" onClick={onBack} className={`${pillGhostClass} h-8 px-3 text-xs`}>
               <ArrowLeft className="h-3.5 w-3.5" />
               {tr('back')}
             </button>
-            <span className="flex min-w-0 items-center truncate px-3 text-[13.5px] font-semibold text-text-primary">
+            <span className="truncate text-[13.5px] font-semibold text-text-primary">
               {rebuild ? rebuild.source.name : tr('newTitle')}
             </span>
           </div>
-          <div className="flex flex-shrink-0 items-center px-3 text-[12px]">
+          <div className="flex flex-shrink-0 items-center px-1 text-[12px]">
             {stepLabels.map((label, index) => {
               const n = (index + 1) as Step;
               const state = n < step ? 'done' : n === step ? 'current' : 'todo';
@@ -748,11 +748,7 @@ export function RawSourceWizard({
                 onClick={() => {
                   if (pathInput.trim()) void runScan(pathInput.trim());
                 }}
-                className={`inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg px-3.5 text-[12px] font-medium transition-colors disabled:cursor-not-allowed ${
-                  pathInput.trim() && !scanning
-                    ? 'bg-accent text-accent-foreground hover:bg-accent-hover'
-                    : 'bg-surface-muted text-text-muted opacity-65'
-                }`}
+                className={`${pillPrimaryClass} h-8 shrink-0 px-3.5 text-[12px]`}
               >
                 {scanning ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
                 {scanning ? tr('source.scanning') : tr('source.loadPath')}
@@ -839,7 +835,7 @@ export function RawSourceWizard({
       )}
       {step === 3 && scan && (
         <div
-          className="flex min-h-0 flex-1 flex-col overflow-auto bg-surface p-2"
+          className="flex min-h-0 flex-1 flex-col overflow-auto bg-background-secondary p-4"
           data-testid="raw-source-config"
         >
           {error && (
@@ -861,20 +857,18 @@ export function RawSourceWizard({
       )}
       {step === 3 && scan && <ConfigTabBar tr={tr} />}
       {step === 2 && (
-        <div className="flex h-9 flex-shrink-0 items-stretch justify-end border-t border-border-subtle bg-surface-muted/40">
+        <div
+          className={`${pillFooterClass} flex-shrink-0 border-t border-border-subtle bg-surface px-6 py-3`}
+        >
           {!rebuild && (
-            <button
-              type="button"
-              className="inline-flex h-full items-center justify-center gap-1.5 rounded-none border-l border-border-subtle px-4 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
-              onClick={() => setStep(1)}
-            >
+            <button type="button" className={pillSecondaryClass} onClick={() => setStep(1)}>
               <ArrowLeft className="h-3.5 w-3.5" />
               {tr('back')}
             </button>
           )}
           <button
             type="button"
-            className="inline-flex h-full items-center justify-center gap-1.5 rounded-none border-l border-border-subtle bg-accent px-4 text-xs font-semibold text-accent-foreground transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-muted"
+            className={pillPrimaryClass}
             disabled={!mode}
             onClick={() => setStep(3)}
             data-testid="raw-source-next"

@@ -19,6 +19,7 @@ import {
   type NormalizerGenerationStepStatus,
 } from './raw-table-normalizer-utils';
 import type { TranslateFn } from './shared';
+import { pillGhostClass } from '../ui/pill-styles';
 
 const STEP_TITLE_KEYS: Record<NormalizerGenerationStepPhase, string> = {
   source_summary: 'data.rawTables.editor.generationStepSourceSummary',
@@ -332,65 +333,66 @@ export function RawTableGenerationConsole({
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden" data-testid="generation-console">
       <div
-        className="ui-form-row flex-shrink-0 !grid-cols-[104px_minmax(0,1fr)_120px_92px] !border-b"
+        className="flex min-h-[44px] flex-shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-surface px-4 py-1.5"
         data-testid="generation-status-row"
       >
-        <div className="ui-form-label items-center">
-          {t('data.rawTables.editor.generationStatusLabel')}
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="ui-form-label flex-shrink-0">
+            {t('data.rawTables.editor.generationStatusLabel')}
+          </div>
+          <div
+            className="flex min-w-0 items-center gap-2.5"
+            data-status={
+              isStreaming
+                ? 'running'
+                : failed
+                  ? 'error'
+                  : cancelled
+                    ? 'cancelled'
+                    : log?.outcome
+                      ? 'done'
+                      : 'idle'
+            }
+          >
+            {statusChip}
+            {log ? (
+              <span className="font-mono text-[11.5px] tabular-nums text-text-muted">
+                {formatGenerationElapsed(elapsedMs)}
+              </span>
+            ) : null}
+            {log?.roundLabel ? (
+              <span
+                className="truncate text-[11.5px] text-text-muted"
+                data-testid="generation-round-label"
+              >
+                {log.roundLabel}
+              </span>
+            ) : null}
+          </div>
         </div>
-        <div
-          className="flex min-w-0 items-center gap-2.5 px-2.5"
-          data-status={
-            isStreaming
-              ? 'running'
-              : failed
-                ? 'error'
-                : cancelled
-                  ? 'cancelled'
-                  : log?.outcome
-                    ? 'done'
-                    : 'idle'
-          }
-        >
-          {statusChip}
-          {log ? (
-            <span className="font-mono text-[11.5px] tabular-nums text-text-muted">
-              {formatGenerationElapsed(elapsedMs)}
-            </span>
-          ) : null}
-          {log?.roundLabel ? (
-            <span
-              className="truncate text-[11.5px] text-text-muted"
-              data-testid="generation-round-label"
-            >
-              {log.roundLabel}
-            </span>
-          ) : null}
+        <div className="flex flex-shrink-0 items-center gap-2">
+          <div className="max-w-[160px] truncate text-xs text-text-muted" title={modelLabel}>
+            {modelLabel}
+          </div>
+          <button
+            type="button"
+            disabled={!log && !errorMessage}
+            data-testid="generation-copy-log"
+            onClick={() => {
+              void navigator.clipboard?.writeText(
+                serializeGenerationLog(log, errorMessage, t, stepTitles)
+              );
+              setCopied(true);
+              window.setTimeout(() => setCopied(false), 1500);
+            }}
+            className={`${pillGhostClass} h-7 px-2.5 text-xs ${
+              copied ? 'text-success hover:text-success' : ''
+            }`}
+          >
+            {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+            {copied ? t('data.rawTables.editor.copiedLog') : t('data.rawTables.editor.copyLog')}
+          </button>
         </div>
-        <div
-          className="flex min-w-0 items-center border-l border-border-subtle px-2.5 text-xs text-text-muted"
-          title={modelLabel}
-        >
-          <span className="truncate">{modelLabel}</span>
-        </div>
-        <button
-          type="button"
-          disabled={!log && !errorMessage}
-          data-testid="generation-copy-log"
-          onClick={() => {
-            void navigator.clipboard?.writeText(
-              serializeGenerationLog(log, errorMessage, t, stepTitles)
-            );
-            setCopied(true);
-            window.setTimeout(() => setCopied(false), 1500);
-          }}
-          className={`inline-flex items-center justify-center gap-1.5 border-l border-border-subtle text-xs font-medium transition-colors hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50 ${
-            copied ? 'text-success' : 'text-text-secondary hover:text-accent'
-          }`}
-        >
-          {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-          {copied ? t('data.rawTables.editor.copiedLog') : t('data.rawTables.editor.copyLog')}
-        </button>
       </div>
 
       <div

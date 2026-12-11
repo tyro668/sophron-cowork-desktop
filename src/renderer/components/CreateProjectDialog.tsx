@@ -2,6 +2,7 @@ import { useEffect, useId, useState, type FormEvent } from 'react';
 import { Folder, FolderPlus, Laptop, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button, Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitle } from './ui';
+import { pillSecondaryClass, roundIconButtonClass } from './ui/pill-styles';
 
 export interface CreateProjectDialogProps {
   open: boolean;
@@ -144,7 +145,7 @@ export function CreateProjectDialog({
       <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-4">
         <DialogBody className="space-y-4 overflow-visible">
           <div className="flex h-11 items-center overflow-hidden rounded-xl border border-border-muted bg-surface transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20">
-            <div className="flex h-full w-11 shrink-0 items-center justify-center border-r border-border-subtle text-text-secondary">
+            <div className="flex h-full shrink-0 items-center justify-center pl-3.5 text-text-secondary">
               <Folder className="h-4 w-4" />
             </div>
             <input
@@ -159,7 +160,7 @@ export function CreateProjectDialog({
               placeholder={t('welcome.projectNamePlaceholder')}
               aria-label={t('welcome.projectNameLabel')}
               disabled={submitting}
-              className="h-full min-w-0 flex-1 bg-transparent px-3.5 text-[14px] text-text-primary outline-none placeholder:text-text-muted disabled:cursor-not-allowed disabled:opacity-50"
+              className="h-full min-w-0 flex-1 bg-transparent px-2.5 text-[14px] text-text-primary outline-none placeholder:text-text-muted disabled:cursor-not-allowed disabled:opacity-50"
             />
           </div>
 
@@ -185,7 +186,7 @@ export function CreateProjectDialog({
                     type="button"
                     onClick={() => void handleAddFolders()}
                     disabled={selectingFolder || submitting}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-surface-hover px-4 py-2 text-[13px] font-medium text-text-primary transition-colors hover:bg-surface-active disabled:cursor-not-allowed disabled:opacity-50"
+                    className={pillSecondaryClass}
                   >
                     <FolderPlus className="h-4 w-4 text-text-secondary" />
                     <span>{t('welcome.addFolder')}</span>
@@ -193,11 +194,11 @@ export function CreateProjectDialog({
                 </div>
               ) : (
                 <div>
-                  <div className="scrollbar-hover max-h-48 divide-y divide-border-subtle overflow-y-auto">
+                  <div className="scrollbar-hover max-h-48 space-y-1 overflow-y-auto p-1.5">
                     {folders.map((folder) => (
                       <div
                         key={folder}
-                        className="flex h-11 items-center gap-2.5 px-3.5 text-[13.5px]"
+                        className="flex h-10 items-center gap-2.5 rounded-xl px-2.5 text-[13.5px] transition-colors hover:bg-surface-hover"
                         title={folder}
                       >
                         <Folder className="h-4 w-4 shrink-0 text-text-muted" />
@@ -209,7 +210,7 @@ export function CreateProjectDialog({
                           onClick={() => handleRemoveFolder(folder)}
                           disabled={submitting}
                           aria-label={t('welcome.removeFolder')}
-                          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary disabled:opacity-50"
+                          className={`${roundIconButtonClass} h-7 w-7`}
                         >
                           <X className="h-3.5 w-3.5" />
                         </button>
@@ -220,7 +221,7 @@ export function CreateProjectDialog({
                     type="button"
                     onClick={() => void handleAddFolders()}
                     disabled={selectingFolder || submitting}
-                    className="flex h-11 w-full items-center gap-2.5 border-t border-border-subtle bg-surface-hover/55 px-3.5 text-left text-[13.5px] text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex h-10 w-full items-center gap-2.5 border-t border-border-subtle bg-surface-muted/50 px-3.5 text-left text-[13.5px] text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <FolderPlus className="h-4 w-4 shrink-0 text-text-muted" />
                     <span>{t('welcome.addFolder')}</span>

@@ -13,7 +13,14 @@ import {
   Wrench,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Switch } from '../../ui';
+import {
+  Switch,
+  cn,
+  configCardClass,
+  pillAccentClass,
+  pillSecondaryClass,
+  roundIconButtonClass,
+} from '../../ui';
 import type { MCPServerConfig, MCPServerStatus, MCPToolInfo } from '../shared';
 
 export type ResolvedMcpStatus =
@@ -144,17 +151,17 @@ export function McpServerDetail({
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface">
-      {/* Flush header bar aligned with left rail */}
-      <div className="flex h-9 shrink-0 items-stretch border-b border-border-subtle bg-surface-muted">
-        <div className="flex min-w-0 flex-1 items-center gap-2 px-3">
+      {/* Header bar aligned with form header */}
+      <div className="flex h-12 shrink-0 items-center justify-between border-b border-border-muted bg-surface px-5">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           <span className={`h-2 w-2 shrink-0 rounded-full ${getMcpStatusDotClass(serverStatus)}`} />
-          <h2 className="truncate text-[12.5px] font-semibold text-text-primary">{server.name}</h2>
-          <span className="shrink-0 font-mono text-[10.5px] font-medium text-text-muted">
+          <h2 className="truncate text-[14px] font-semibold text-text-primary">{server.name}</h2>
+          <span className="shrink-0 rounded-full bg-surface-muted px-2 py-0.5 font-mono text-[11px] font-medium text-text-secondary">
             {formatMcpTypeLabel(server.type)}
           </span>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2 pr-4">
+        <div className="flex shrink-0 items-center gap-2">
           <Switch
             size="sm"
             checked={server.enabled}
@@ -166,7 +173,7 @@ export function McpServerDetail({
             type="button"
             onClick={onEdit}
             disabled={isLoading}
-            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-accent-muted px-3 text-[12.5px] font-medium text-accent transition-colors hover:bg-accent/15 disabled:opacity-45"
+            className={cn(pillAccentClass, 'h-8 shrink-0 px-3 text-[12.5px]')}
           >
             <Edit3 className="h-3.5 w-3.5" />
             {t('common.edit')}
@@ -175,7 +182,7 @@ export function McpServerDetail({
             type="button"
             onClick={onDelete}
             disabled={isLoading}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-error/10 hover:text-error disabled:cursor-not-allowed disabled:opacity-50"
+            className={cn(roundIconButtonClass, 'hover:bg-error/10 hover:text-error')}
             title={t('common.delete')}
             aria-label={t('common.delete')}
           >
@@ -186,15 +193,15 @@ export function McpServerDetail({
 
       {/* Rounded cards body */}
       <div className="scrollbar-hover ui-form-flush min-h-0 flex-1 space-y-4 overflow-y-auto bg-background-secondary p-5">
-        <section className="overflow-hidden rounded-2xl border border-border-muted bg-surface pb-2 shadow-soft">
+        <section className={cn(configCardClass, 'overflow-hidden pb-2')}>
           <h3 className="ui-group-title gap-1.5">
-            <Link2 className="h-3.5 w-3.5 text-text-muted" />
+            <Link2 className="h-3.5 w-3.5 text-text-secondary" />
             {t('mcp.connectionSection')}
           </h3>
 
           <div className="ui-form-row">
             <span className="ui-form-label items-center">{t('mcp.status')}</span>
-            <div className="ui-form-value !flex-row items-stretch">
+            <div className="ui-form-value !flex-row items-center justify-between gap-2">
               {renderStatusText()}
               {needsAuthAction &&
                 (serverStatus === 'authorizing' ? (
@@ -202,7 +209,7 @@ export function McpServerDetail({
                     type="button"
                     disabled={isLoading}
                     onClick={onCancelAuth}
-                    className="inline-flex shrink-0 items-center justify-center border-l border-border-subtle px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:opacity-50"
+                    className={cn(pillSecondaryClass, 'h-8 shrink-0 px-3 text-xs')}
                   >
                     {t('mcp.cancelAuthorization')}
                   </button>
@@ -211,7 +218,7 @@ export function McpServerDetail({
                     type="button"
                     disabled={isLoading}
                     onClick={onReauthorize}
-                    className="ui-accent-cell shrink-0 border-l border-border-subtle"
+                    className={cn(pillAccentClass, 'h-8 shrink-0 px-3 text-xs')}
                   >
                     {t('mcp.reauthorize')}
                   </button>
@@ -253,7 +260,7 @@ export function McpServerDetail({
           )}
         </section>
 
-        <section className="overflow-hidden rounded-2xl border border-border-muted bg-surface shadow-soft">
+        <section className={cn(configCardClass, 'overflow-hidden')}>
           <div className="flex min-h-11 items-center justify-between gap-2 px-4 py-2">
             <h3 className="flex min-w-0 flex-1 items-center gap-1.5 text-[13px] font-semibold text-text-primary">
               <Wrench className="h-3.5 w-3.5 text-text-secondary" />
@@ -284,20 +291,20 @@ export function McpServerDetail({
           ) : filteredTools.length === 0 ? (
             <div className="px-3 py-5 text-[12px] text-text-muted">{t('mcp.noMatchingTools')}</div>
           ) : (
-            <div className="divide-y divide-border-subtle">
+            <div className="space-y-1 px-2.5 pb-3">
               {filteredTools.map((tool) => {
                 const parts = tool.name.split('__');
                 const displayName = parts.length > 1 ? parts[parts.length - 1] : tool.name;
                 return (
                   <div
                     key={tool.name}
-                    className="px-3 py-2 transition-colors hover:bg-surface-hover/50"
+                    className="rounded-xl px-3 py-2 transition-colors hover:bg-surface-hover"
                   >
                     <div className="break-all font-mono text-[12.5px] font-medium text-accent">
                       {displayName}
                     </div>
                     {tool.description && (
-                      <p className="mt-0.5 break-words text-[12px] leading-5 text-text-muted">
+                      <p className="mt-0.5 break-words text-[12px] leading-5 text-text-secondary">
                         {tool.description}
                       </p>
                     )}
