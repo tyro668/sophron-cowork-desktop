@@ -475,9 +475,9 @@ describe('SettingsPanel registration', () => {
 });
 
 const DATA_TAB_KEYS = [
-  'data.tabs.pipelines',
   'data.tabs.rawTables',
   'data.tabs.resultTables',
+  'data.tabs.pipelines',
   'data.tabs.cloudSpace',
 ] as const;
 

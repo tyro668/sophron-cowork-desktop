@@ -5,7 +5,7 @@
  */
 import type { DataDashboard, DataRawTable, DataResultTable } from '../../../../shared/contracts';
 
-export type DataTab = 'pipelines' | 'raw_tables' | 'result_tables' | 'cloud_space';
+export type DataTab = 'raw_tables' | 'result_tables' | 'pipelines' | 'cloud_space';
 export type RawTableSourceKind = 'excel' | 'csv' | 'folder' | 'cloud' | 'file' | 'draft';
 
 /** Locally-drafted input table not yet imported into the store. */

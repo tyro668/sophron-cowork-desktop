@@ -59,12 +59,12 @@ describe('useDataViewUi', () => {
   it('tracks tab, search, and error UI state', () => {
     const { result } = renderHook(() => useDataViewUi());
 
-    expect(result.current.activeTab).toBe('pipelines');
-    act(() => result.current.setActiveTab('raw_tables'));
+    expect(result.current.activeTab).toBe('raw_tables');
+    act(() => result.current.setActiveTab('pipelines'));
     act(() => result.current.setSearchQuery('cust'));
     act(() => result.current.setError('boom'));
 
-    expect(result.current.activeTab).toBe('raw_tables');
+    expect(result.current.activeTab).toBe('pipelines');
     expect(result.current.searchQuery).toBe('cust');
     expect(result.current.error).toBe('boom');
   });

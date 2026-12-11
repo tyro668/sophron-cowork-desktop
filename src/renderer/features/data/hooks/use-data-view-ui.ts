@@ -6,12 +6,12 @@ import { useState } from 'react';
 import type { DataTab } from '../model/types';
 
 export function useDataViewUi() {
-  const [activeTab, setActiveTab] = useState<DataTab>('pipelines');
+  const [activeTab, setActiveTab] = useState<DataTab>('raw_tables');
   const [searchQuery, setSearchQuery] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [actionId, setActionId] = useState<string | null>(null);
-  const [loadingTab, setLoadingTab] = useState<DataTab | null>('pipelines');
-  const [pendingNavigationTab, setPendingNavigationTab] = useState<DataTab | null>('pipelines');
+  const [loadingTab, setLoadingTab] = useState<DataTab | null>('raw_tables');
+  const [pendingNavigationTab, setPendingNavigationTab] = useState<DataTab | null>('raw_tables');
 
   return {
     activeTab,

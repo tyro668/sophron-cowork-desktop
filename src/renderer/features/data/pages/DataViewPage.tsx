@@ -467,9 +467,9 @@ export function DataViewPage() {
                     <TabsList className={underlineTabListClass}>
                       {(
                         [
-                          ['pipelines', 'data.tabs.pipelines'],
                           ['raw_tables', 'data.tabs.rawTables'],
                           ['result_tables', 'data.tabs.resultTables'],
+                          ['pipelines', 'data.tabs.pipelines'],
                           ['cloud_space', 'data.tabs.cloudSpace'],
                         ] as const
                       ).map(([value, key]) => (
@@ -487,36 +487,6 @@ export function DataViewPage() {
                     <TabBarActionSlot slotRef={tabBarAction.slotRef} />
                   </div>
 
-                  <TabsContent value="pipelines" className="contents">
-                    <PipelinesPanel
-                      pipelines={dashboard.dashboard.pipelines}
-                      totalPipelines={dashboard.dashboard.totalPipelines}
-                      groups={pipelineGroups}
-                      groupCounts={dashboard.dashboard.pipelineGroupCounts}
-                      groupPages={dashboard.pipelineGroupPages}
-                      searchQuery={searchQuery}
-                      actionId={actionId}
-                      isLoading={isPipelinesLoading}
-                      isCreateDisabled={!isDataApiAvailable || actionId === 'create'}
-                      onCreate={actions.handleCreatePipeline}
-                      onSearchChange={handleSearchChange}
-                      onRefresh={() =>
-                        dashboard.loadDashboard({ preserveError: true, tab: 'pipelines' })
-                      }
-                      onGroupPageChange={dashboard.setPipelineGroupPage}
-                      onRun={actions.handleRunPipeline}
-                      onEdit={actions.handleEditPipeline}
-                      onDelete={actions.handleDeletePipeline}
-                      onDeleteAll={actions.handleDeleteAllPipelines}
-                      onAssignToGroup={(ids, target) =>
-                        actions.handleAssignToGroup('pipeline', ids, target)
-                      }
-                      onRenameGroup={(group, name) =>
-                        actions.handleRenameGroup('pipeline', group, name)
-                      }
-                      onDeleteGroup={(group) => actions.handleDeleteGroup('pipeline', group)}
-                    />
-                  </TabsContent>
                   <TabsContent
                     value="raw_tables"
                     className="flex min-h-0 flex-1 flex-col bg-transparent"
@@ -594,6 +564,36 @@ export function DataViewPage() {
                         actions.handleRenameGroup('result', group, name)
                       }
                       onDeleteGroup={(group) => actions.handleDeleteGroup('result', group)}
+                    />
+                  </TabsContent>
+                  <TabsContent value="pipelines" className="contents">
+                    <PipelinesPanel
+                      pipelines={dashboard.dashboard.pipelines}
+                      totalPipelines={dashboard.dashboard.totalPipelines}
+                      groups={pipelineGroups}
+                      groupCounts={dashboard.dashboard.pipelineGroupCounts}
+                      groupPages={dashboard.pipelineGroupPages}
+                      searchQuery={searchQuery}
+                      actionId={actionId}
+                      isLoading={isPipelinesLoading}
+                      isCreateDisabled={!isDataApiAvailable || actionId === 'create'}
+                      onCreate={actions.handleCreatePipeline}
+                      onSearchChange={handleSearchChange}
+                      onRefresh={() =>
+                        dashboard.loadDashboard({ preserveError: true, tab: 'pipelines' })
+                      }
+                      onGroupPageChange={dashboard.setPipelineGroupPage}
+                      onRun={actions.handleRunPipeline}
+                      onEdit={actions.handleEditPipeline}
+                      onDelete={actions.handleDeletePipeline}
+                      onDeleteAll={actions.handleDeleteAllPipelines}
+                      onAssignToGroup={(ids, target) =>
+                        actions.handleAssignToGroup('pipeline', ids, target)
+                      }
+                      onRenameGroup={(group, name) =>
+                        actions.handleRenameGroup('pipeline', group, name)
+                      }
+                      onDeleteGroup={(group) => actions.handleDeleteGroup('pipeline', group)}
                     />
                   </TabsContent>
                   <TabsContent
