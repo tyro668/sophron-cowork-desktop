@@ -3778,6 +3778,7 @@
     "formDescription": "Configure the prompt, working directory, and automatic run time.",
     "basicInfo": "Basic info",
     "taskStatus": "Task status",
+    "basicConfigTitle": "Basic settings",
     "projectPanelTitle": "Execution project",
     "projectPlaceholder": "No project",
     "actionPanelTitle": "Action",

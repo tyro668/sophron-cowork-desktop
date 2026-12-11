@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, type RefObject } from 'react';
 import type {
   AppConfig,
   Automation,
@@ -40,6 +41,33 @@ interface AutomationDetailViewProps {
   tr: TranslateFn;
 }
 
+/**
+ * Classic (non-overlay) scrollbars take layout width inside a scroll column, which
+ * would inset that column's cards and break the left/right symmetry. Extend the
+ * column into the outer padding / centre gap by exactly the scrollbar width so the
+ * cards keep the same outer edges whether or not a scrollbar is shown.
+ */
+function useScrollbarGutterCompensation(ref: RefObject<HTMLDivElement | null>) {
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const apply = () => {
+      const wide = window.matchMedia('(min-width: 768px)').matches;
+      const gutter = wide ? Math.max(0, el.offsetWidth - el.clientWidth) : 0;
+      el.style.marginRight = gutter > 0 ? `-${gutter}px` : '';
+    };
+    apply();
+    const observer = new ResizeObserver(apply);
+    observer.observe(el);
+    if (el.firstElementChild) observer.observe(el.firstElementChild);
+    window.addEventListener('resize', apply);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', apply);
+    };
+  }, [ref]);
+}
+
 export function AutomationDetailView({
   selectedAutomation,
   draft,
@@ -63,6 +91,10 @@ export function AutomationDetailView({
   tr,
 }: AutomationDetailViewProps) {
   const { contextValue, cloudError } = useCloudResourceErrorChannel();
+  const leftColumnRef = useRef<HTMLDivElement>(null);
+  const rightColumnRef = useRef<HTMLDivElement>(null);
+  useScrollbarGutterCompensation(leftColumnRef);
+  useScrollbarGutterCompensation(rightColumnRef);
   const savedDraft = selectedAutomation ? automationToDraft(selectedAutomation) : null;
   const triggerDirty =
     !savedDraft ||
@@ -104,26 +136,38 @@ export function AutomationDetailView({
           </div>
         )}
 
-        <div className="ui-config-flush min-h-0 flex-1 overflow-y-auto md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] md:gap-4 md:overflow-hidden">
-          <div className="min-h-0 md:overflow-y-auto">
-            <div>
-              <ExecutionProjectPanel
-                draft={draft}
-                projects={projects}
-                onDraftChange={onDraftChange}
-                tr={tr}
-              />
-              <TriggerConditionPanel
-                draft={draft}
-                projects={projects}
-                nextRunAt={selectedAutomation?.nextRunAt ?? null}
-                triggerDirty={triggerDirty}
-                onDraftChange={onDraftChange}
-                tr={tr}
-              />
+        <div className="ui-config-flush min-h-0 flex-1 overflow-y-auto md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] md:gap-4 md:overflow-hidden automation-detail-grid">
+          <div ref={leftColumnRef} className="min-h-0 md:overflow-y-auto">
+            <div className="flex min-w-0 flex-col gap-3">
+              {/* Same height as the right column's "执行动作 · N / 添加动作" header so both first cards start on one line. */}
+              <div
+                className="flex min-h-9 items-center justify-between px-1"
+                data-testid="automation-basic-header"
+              >
+                <h2 className="text-[13px] font-semibold text-text-primary">
+                  {tr('schedule.basicConfigTitle')}
+                </h2>
+              </div>
+              <div>
+                <ExecutionProjectPanel
+                  draft={draft}
+                  projects={projects}
+                  onDraftChange={onDraftChange}
+                  tr={tr}
+                />
+                <TriggerConditionPanel
+                  draft={draft}
+                  projects={projects}
+                  nextRunAt={selectedAutomation?.nextRunAt ?? null}
+                  triggerDirty={triggerDirty}
+                  onDraftChange={onDraftChange}
+                  tr={tr}
+                />
+              </div>
             </div>
           </div>
           <ActionChainSection
+            scrollRef={rightColumnRef}
             baselineNodes={savedDraft?.actionGraph.nodes}
             workingDirectory={projects.find((project) => project.id === draft.projectId)?.cwd}
             draft={draft}
