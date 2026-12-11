@@ -22,8 +22,8 @@ export function WorkflowOperatorPalette({
 
   return (
     <aside className="flex min-h-0 flex-col overflow-hidden border-r border-border-subtle bg-surface">
-      <div className="flex-shrink-0 border-b border-border-subtle bg-surface p-2">
-        <label className="flex h-8 items-center gap-2 rounded-xl border border-border-muted bg-surface-muted/40 px-2.5 transition-colors focus-within:border-accent focus-within:bg-surface focus-within:ring-2 focus-within:ring-accent/20">
+      <div className="flex h-11 flex-shrink-0 items-center border-b border-border-subtle bg-surface px-2.5">
+        <label className="flex h-8 w-full items-center gap-2 rounded-xl border border-border-muted bg-surface-muted/40 px-2.5 transition-colors focus-within:border-accent focus-within:bg-surface focus-within:ring-2 focus-within:ring-accent/20">
           <Search className="h-3.5 w-3.5 flex-shrink-0 text-text-muted" aria-hidden />
           <input
             value={query}

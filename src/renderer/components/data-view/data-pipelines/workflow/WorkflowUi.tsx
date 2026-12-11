@@ -93,8 +93,8 @@ export function WorkflowDslDialog({
         </Button>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-3 bg-surface p-4">
-        <div className="min-h-0 flex-1 overflow-hidden rounded-2xl border border-border-muted bg-surface">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 bg-background-secondary p-4">
+        <div className="min-h-0 flex-1 overflow-hidden rounded-2xl border border-border-muted bg-surface shadow-soft">
           <JflowEditor
             value={value}
             catalog={catalog ?? EMPTY_CATALOG}

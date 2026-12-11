@@ -650,7 +650,7 @@ function WorkflowCanvasContent({
   return (
     <section className="flex min-h-0 flex-col overflow-hidden">
       <div
-        className="flex h-10 shrink-0 items-center gap-1.5 border-b border-border-subtle bg-surface px-3"
+        className="flex h-11 shrink-0 items-center gap-1.5 border-b border-border-subtle bg-surface px-3"
         data-testid="workflow-canvas-toolbar"
       >
         <span

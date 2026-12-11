@@ -47,7 +47,7 @@ const theme = EditorView.theme({
     fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
     lineHeight: '1.6',
   },
-  '.cm-content': { padding: '6px 4px', caretColor: 'var(--color-text-primary)' },
+  '.cm-content': { padding: '10px 8px', caretColor: 'var(--color-accent)' },
   '.cm-gutters': {
     backgroundColor: 'var(--code-preview-gutter-background, var(--color-surface-muted))',
     color: 'var(--color-text-muted)',
@@ -55,7 +55,9 @@ const theme = EditorView.theme({
     fontSize: '11.5px',
   },
   '.cm-lineNumbers .cm-gutterElement': { padding: '0 8px 0 10px', minWidth: '36px' },
-  '.cm-activeLine': { backgroundColor: 'var(--color-surface-hover)' },
+  '.cm-activeLine': {
+    backgroundColor: 'color-mix(in srgb, var(--color-surface-hover) 55%, transparent)',
+  },
   '.cm-activeLineGutter': { backgroundColor: 'var(--color-surface-hover)' },
   '.cm-content ::selection, .cm-line ::selection': {
     backgroundColor: 'var(--code-preview-selection)',
@@ -64,9 +66,15 @@ const theme = EditorView.theme({
     backgroundColor: 'var(--code-preview-selection) !important',
   },
   '.cm-tooltip': {
+    borderRadius: '12px',
+    overflow: 'hidden',
     backgroundColor: 'var(--color-surface)',
     color: 'var(--color-text-primary)',
     border: '1px solid var(--color-border-muted)',
+    boxShadow: 'var(--shadow-elevated)',
+  },
+  '.cm-tooltip-autocomplete > ul > li': {
+    padding: '4px 10px',
   },
   '.cm-tooltip-autocomplete ul li[aria-selected]': {
     backgroundColor: 'var(--color-accent-muted)',
@@ -249,5 +257,5 @@ export const SqlQueryEditor = forwardRef<
       ],
     });
   }, [fields, label]);
-  return <div ref={host} className="h-full min-h-[160px] w-full min-w-0 overflow-hidden" />;
+  return <div ref={host} className="h-full min-h-0 w-full min-w-0 overflow-hidden" />;
 });

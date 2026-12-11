@@ -95,8 +95,9 @@ const jflowTheme = EditorView.theme({
     backgroundColor: 'color-mix(in srgb, var(--color-surface-hover) 55%, transparent)',
   },
   '.cm-tooltip': {
-    borderRadius: '0',
-    border: '1px solid var(--color-border)',
+    borderRadius: '12px',
+    overflow: 'hidden',
+    border: '1px solid var(--color-border-muted)',
     backgroundColor: 'var(--color-surface)',
     color: 'var(--color-text-primary)',
     boxShadow: 'var(--shadow-elevated)',
