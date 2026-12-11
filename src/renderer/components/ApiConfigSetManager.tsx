@@ -397,7 +397,7 @@ export function ApiConfigSetManager({
         </button>
       </div>
 
-      <div className="divide-y divide-border-subtle">
+      <div className="space-y-1 px-2.5 pb-2.5">
         {configSets.map((set) => {
           const isSelected = set.id === selectedConfigSetId;
           const isDefault = set.id === activeConfigSetId;
@@ -406,8 +406,8 @@ export function ApiConfigSetManager({
           return (
             <div
               key={set.id}
-              className={`group flex h-9 min-w-0 items-center pr-1.5 transition-colors ${
-                isSelected ? 'bg-accent-muted/80' : 'hover:bg-surface-hover'
+              className={`group flex h-9 min-w-0 items-center rounded-xl pr-1.5 transition-colors ${
+                isSelected ? 'bg-accent-muted text-accent' : 'hover:bg-surface-hover'
               }`}
             >
               {isRenaming ? (

@@ -6,6 +6,7 @@ import type {
 } from '../../../shared/automation/script-package';
 import { RawTableConfigRow } from '../data-view/ColumnTypeOverridesEditor';
 import { formatDisplayPath } from '../data-view/shared';
+import { pillAccentClass } from '../ui/pill-styles';
 import { SecretsEditor } from '../secrets/secrets-ui';
 
 interface ScriptOriginInfo {
@@ -43,9 +44,9 @@ export function ScriptMetadataSection({
     <section className="ui-group ui-form-flush flex-shrink-0 bg-surface">
       <div className="ui-group-title">{t('schedule.script.package')}</div>
       <RawTableConfigRow label={t('scripts.editor.folder')}>
-        <div className="flex min-h-[35px] min-w-0 flex-1 items-stretch">
-          <div className="flex min-w-0 flex-1 items-center gap-2 px-[10px]">
-            <span className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md bg-accent-muted text-accent">
+        <div className="flex min-h-[36px] min-w-0 flex-1 items-center gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2 px-1">
+            <span className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-lg bg-accent-muted text-accent">
               <Folder className="h-3.5 w-3.5" />
             </span>
             <div
@@ -59,7 +60,7 @@ export function ScriptMetadataSection({
             type="button"
             disabled={!packageId}
             onClick={onOpenFolder}
-            className="ui-accent-cell w-[120px] flex-shrink-0 border-l border-border-subtle"
+            className={`${pillAccentClass} h-8 flex-shrink-0 px-3 text-xs`}
           >
             <FolderOpen className="h-3.5 w-3.5" />
             {t('scripts.editor.openFolder')}
@@ -90,10 +91,10 @@ export function ScriptMetadataSection({
       {origin && (
         <RawTableConfigRow label={t('chatScript.sourceLabel')}>
           <div
-            className="flex min-h-[35px] min-w-0 flex-1 items-stretch"
+            className="flex min-h-[36px] min-w-0 flex-1 items-center gap-2"
             data-testid="script-origin"
           >
-            <div className="flex min-w-0 flex-1 items-center gap-2 px-[10px] text-[12px] text-text-muted">
+            <div className="flex min-w-0 flex-1 items-center gap-2 px-1 text-[12px] text-text-muted">
               <MessageSquare className="h-3.5 w-3.5 flex-shrink-0" />
               <span className="truncate">
                 {originSessionExists
@@ -109,7 +110,7 @@ export function ScriptMetadataSection({
               disabled={!originSessionExists}
               onClick={() => onOpenOriginSession(origin.sessionId)}
               data-testid="script-origin-open"
-              className="ui-accent-cell w-[120px] flex-shrink-0 border-l border-border-subtle disabled:opacity-40"
+              className={`${pillAccentClass} h-8 flex-shrink-0 px-3 text-xs`}
             >
               {t('chatScript.openConversation')}
             </button>

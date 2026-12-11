@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Dialog } from '../ui/dialog';
+import { roundIconButtonClass } from '../ui/pill-styles';
 import {
   RawTableVersionHistoryPanel,
   type HistoryVersionDiff,
@@ -52,10 +53,10 @@ export function WorkbenchVersionsDialog<V extends HistoryVersionLike>({
       className={`w-full ${maxWidthClassName} gap-0 overflow-hidden !p-0`}
     >
       <div
-        className="grid h-10 flex-shrink-0 grid-cols-[minmax(0,1fr)_40px] border-b border-border-subtle bg-surface"
+        className="flex h-12 flex-shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-surface px-4"
         data-testid={headerTestId}
       >
-        <div className="flex min-w-0 items-baseline gap-2 self-center px-3">
+        <div className="flex min-w-0 items-baseline gap-2">
           <span className="text-[13.5px] font-semibold text-text-primary">
             {t('data.rawTables.editor.versionHistory')}
           </span>
@@ -68,7 +69,7 @@ export function WorkbenchVersionsDialog<V extends HistoryVersionLike>({
         <button
           type="button"
           onClick={() => onOpenChange(false)}
-          className="inline-flex h-full items-center justify-center rounded-none border-l border-border-subtle text-text-muted transition-colors hover:bg-accent-muted hover:text-accent"
+          className={roundIconButtonClass}
           title={t('common.close')}
           aria-label={t('common.close')}
         >

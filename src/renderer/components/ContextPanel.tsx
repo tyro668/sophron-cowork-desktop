@@ -22,6 +22,7 @@ import { useIPC } from '../hooks/useIPC';
 import { isHtmlReportPath } from '../../shared/report-path';
 import { useLmbpCatalog } from '../features/config/lmbp-catalog';
 import { getModelDisplayId } from '../../shared/model-display';
+import { configCardClass } from './ui/pill-styles';
 import {
   ChevronDown,
   ChevronRight,
@@ -291,12 +292,12 @@ export function ContextPanel() {
   return (
     <aside
       data-testid="context-panel"
-      className="flex w-80 shrink-0 flex-col overflow-hidden border-l border-border-subtle bg-background text-[13px]"
+      className="flex w-80 shrink-0 flex-col overflow-hidden border-l border-border-subtle bg-background-secondary text-[13px]"
     >
-      <div className="min-h-0 flex-1 overflow-y-auto divide-y divide-border-subtle">
+      <div className="scrollbar-hover min-h-0 flex-1 space-y-2.5 overflow-y-auto p-2.5">
         {/* Session Stats */}
         {activeSession && (
-          <section className="space-y-2 px-3.5 py-3">
+          <section className={`${configCardClass} space-y-2 px-3.5 py-3`}>
             <div className="flex items-center gap-2 font-medium text-text-primary">
               <Cpu className="h-3.5 w-3.5 shrink-0 text-text-muted" />
               <span className="truncate text-[13px]">{modelName}</span>
@@ -322,7 +323,7 @@ export function ContextPanel() {
 
         {/* Context Usage */}
         {activeSession && contextUsage && (
-          <section className="space-y-2 px-3.5 py-3">
+          <section className={`${configCardClass} space-y-2 px-3.5 py-3`}>
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11.5px] font-semibold leading-5 text-text-muted">
                 {t('context.contextUsage')}
@@ -361,7 +362,7 @@ export function ContextPanel() {
         )}
 
         {/* Artifacts Section */}
-        <section className="py-2">
+        <section className={`${configCardClass} py-2`}>
           <button
             type="button"
             onClick={() => setArtifactsOpen(!artifactsOpen)}
@@ -495,7 +496,7 @@ export function ContextPanel() {
         </section>
 
         {/* Working Directory */}
-        <section className="space-y-1.5 px-3.5 py-3">
+        <section className={`${configCardClass} space-y-1.5 px-3.5 py-3`}>
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11.5px] font-semibold leading-5 text-text-muted">
               {t('context.workingDirectory')}
@@ -592,7 +593,7 @@ export function ContextPanel() {
         </section>
 
         {/* MCP Connectors */}
-        <section className="py-2.5">
+        <section className={`${configCardClass} py-2.5`}>
           <div className="px-3.5 pb-1.5 text-[11.5px] font-semibold leading-5 text-text-muted">
             {t('context.mcpConnectors')}
           </div>
@@ -699,7 +700,7 @@ function ConnectorItem({
       </button>
 
       {expanded && server.connected && (
-        <div className="mb-1 ml-[22px] mr-1.5 mt-0.5 space-y-0.5 border-l border-border-subtle pl-2.5">
+        <div className="mx-2 mb-1.5 mt-1 space-y-0.5 rounded-xl bg-surface-muted/70 p-1.5">
           {mcpToolsUsed.length > 0 ? (
             <>
               <p className="px-2 py-1 text-[11px] font-medium text-text-muted">

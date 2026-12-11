@@ -398,10 +398,10 @@ function AutomationRunTable({
     );
   }
   return (
-    <div className="min-w-0 overflow-hidden">
-      <table className="data-list-table w-full table-fixed border-collapse text-left">
+    <div className="min-w-0 overflow-hidden bg-surface px-3">
+      <table className="w-full table-fixed border-separate border-spacing-0 text-left [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-[2] [&_thead_th]:border-b [&_thead_th]:border-border [&_thead_th]:bg-surface [&_thead_th]:font-medium [&_thead_th]:text-text-secondary">
         <thead>
-          <tr className="h-9 border-b border-border-muted bg-[var(--data-grid-header-surface)] text-xs font-medium text-text-secondary">
+          <tr className="h-10 text-xs font-medium text-text-secondary">
             <th className="w-[22%] whitespace-nowrap px-3 pl-8">
               {tr('schedule.runColumns.automation')}
             </th>
@@ -480,8 +480,8 @@ function AutomationTable({
         key={automation.id}
         onClick={() => onSelect(automation)}
         onDoubleClick={onEdit}
-        className={`h-[3.25rem] cursor-pointer border-b border-border-muted/85 last:border-b-0 transition-colors ${
-          selected ? 'bg-accent-muted' : 'hover:bg-surface-hover'
+        className={`h-[3.25rem] cursor-pointer transition-colors [&>td:first-child]:rounded-l-xl [&>td:last-child]:rounded-r-xl [&>td]:border-b [&>td]:border-border-subtle/40 last:[&>td]:border-b-0 ${
+          selected ? '[&>td]:bg-accent-muted' : 'hover:[&>td]:bg-surface-hover'
         }`}
       >
         <td className={indented ? 'pl-9 pr-2' : 'px-2'}>
@@ -549,8 +549,8 @@ function AutomationTable({
     return <EmptyState label={tr('schedule.empty')} />;
   }
   return (
-    <div className="min-w-0 overflow-x-auto">
-      <table className="data-list-table w-full table-fixed border-collapse text-left">
+    <div className="min-w-0 overflow-x-auto bg-surface px-3">
+      <table className="w-full table-fixed border-separate border-spacing-0 text-left [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-[2] [&_thead_th]:border-b [&_thead_th]:border-border [&_thead_th]:bg-surface [&_thead_th]:font-medium [&_thead_th]:text-text-secondary">
         <colgroup>
           <col />
           <col className="w-36" />
@@ -560,7 +560,7 @@ function AutomationTable({
           <col className="w-52" />
         </colgroup>
         <thead>
-          <tr className="h-9 border-b border-border-muted bg-[var(--data-grid-header-surface)] text-xs font-medium text-text-secondary">
+          <tr className="h-10 text-xs font-medium text-text-secondary">
             <th className="whitespace-nowrap px-2">{tr('schedule.columns.name')}</th>
             <th className="whitespace-nowrap px-2">{tr('schedule.columns.status')}</th>
             <th className="whitespace-nowrap px-2">{tr('schedule.columns.trigger')}</th>
@@ -734,8 +734,8 @@ function RunLogRow({
     <>
       <tr
         onClick={onToggle}
-        className={`h-[3.25rem] cursor-pointer border-b border-border-muted/85 transition-colors ${
-          expanded ? 'bg-surface-muted' : 'hover:bg-surface-hover'
+        className={`h-[3.25rem] cursor-pointer transition-colors [&>td:first-child]:rounded-l-xl [&>td:last-child]:rounded-r-xl [&>td]:border-b [&>td]:border-border-subtle/40 ${
+          expanded ? '[&>td]:bg-surface-muted' : 'hover:[&>td]:bg-surface-hover'
         }`}
       >
         <td className="truncate px-3 text-[13px] font-medium text-text-primary">
@@ -776,7 +776,7 @@ function RunLogRow({
         </td>
       </tr>
       {expanded && nodes.length === 0 && (
-        <tr className="h-9 border-b border-border-muted/85 bg-surface-muted">
+        <tr className="h-9 [&>td]:border-b [&>td]:border-border-subtle/40 [&>td]:bg-surface-muted/70">
           <td colSpan={8} className="px-8 text-xs text-text-muted">
             {tr('schedule.runNoActions')}
           </td>
@@ -806,7 +806,7 @@ function RunLogRow({
           return (
             <tr
               key={node.id}
-              className={`h-9 border-b border-border-muted/85 text-[12.5px] ${failed ? 'bg-error/[0.04]' : 'bg-surface-muted'}`}
+              className={`h-9 text-[12.5px] [&>td]:border-b [&>td]:border-border-subtle/40 ${failed ? '[&>td]:bg-error/[0.04]' : '[&>td]:bg-surface-muted/70'}`}
             >
               <td className="truncate pl-8 pr-3 text-text-secondary">
                 <span className="mr-2 tabular-nums text-text-muted">{index + 1}</span>
@@ -846,7 +846,7 @@ function RunLogRow({
           );
         })}
       {expanded && (run.error || repairs.length > 0) && (
-        <tr className="border-b border-border-muted/85 bg-error/[0.04]">
+        <tr className="[&>td]:border-b [&>td]:border-border-subtle/40 [&>td]:bg-error/[0.04]">
           <td colSpan={8} className="whitespace-pre-wrap break-words px-8 py-2 text-xs text-error">
             {run.error}
             {Object.entries(run.scriptRepairs ?? {}).map(([nodeId, repair]) => (
@@ -900,7 +900,7 @@ export function ScriptRepairActions({
         type="button"
         data-testid="run-repair-view"
         onClick={() => openScriptEditor({ packageId, version, step: 'review' })}
-        className="inline-flex h-7 items-center gap-1 rounded border border-border-subtle bg-surface px-2.5 text-[12px] font-medium text-text-secondary hover:bg-accent-muted hover:text-accent"
+        className="inline-flex h-7 items-center gap-1 rounded-full border border-border bg-surface px-3 text-[12px] font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
       >
         {tr('schedule.repair.view')}
       </button>
@@ -910,7 +910,7 @@ export function ScriptRepairActions({
           data-testid="run-repair-publish"
           disabled={state !== 'idle'}
           onClick={() => void publish()}
-          className="inline-flex h-7 items-center gap-1 rounded border border-accent/30 bg-surface px-2.5 text-[12px] font-medium text-accent hover:bg-accent-muted disabled:opacity-50"
+          className="inline-flex h-7 items-center gap-1 rounded-full bg-accent-muted px-3 text-[12px] font-medium text-accent transition-colors hover:bg-accent/15 disabled:opacity-50"
         >
           {state === 'done'
             ? tr('schedule.repair.inUse')

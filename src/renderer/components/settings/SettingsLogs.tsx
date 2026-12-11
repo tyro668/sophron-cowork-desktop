@@ -207,11 +207,11 @@ export function SettingsLogs({ isActive }: { isActive: boolean }) {
             {t('logs.noLogFiles')}
           </div>
         ) : (
-          <div className="divide-y divide-border-subtle">
+          <div className="space-y-1 px-2.5 pb-2.5">
             {logFiles.map((file) => (
               <div
                 key={file.path}
-                className="flex h-9 items-center justify-between gap-3 px-3 transition-colors hover:bg-surface-hover/50"
+                className="flex h-9 items-center justify-between gap-3 rounded-xl px-3 transition-colors hover:bg-surface-hover"
               >
                 <span className="min-w-0 truncate font-mono text-[12.5px] text-text-primary">
                   {file.name}

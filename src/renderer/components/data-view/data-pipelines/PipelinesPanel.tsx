@@ -408,10 +408,10 @@ function PipelinesTable({
   }
 
   return (
-    <div className="min-w-full overflow-x-auto">
-      <table className="data-list-table w-full table-fixed border-collapse text-left">
+    <div className="min-w-full overflow-x-auto bg-surface px-3">
+      <table className="w-full table-fixed border-separate border-spacing-0 text-left [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-[2] [&_thead_th]:border-b [&_thead_th]:border-border [&_thead_th]:bg-surface [&_thead_th]:font-medium [&_thead_th]:text-text-secondary">
         <thead>
-          <tr className="h-9 border-b border-border-muted bg-[var(--data-grid-header-surface)] text-xs font-medium text-text-muted">
+          <tr className="h-10 text-xs font-medium text-text-secondary">
             <th className="w-[36%] whitespace-nowrap px-2">{t('data.columns.pipelineName')}</th>
             <th className="w-[8%] whitespace-nowrap px-2">{t('data.pipelineList.nodes')}</th>
             <th className="w-[18%] whitespace-nowrap px-2">{t('data.pipelineList.lastRun')}</th>
@@ -486,8 +486,8 @@ function PipelineRow({
     <tr
       onClick={onSelect}
       onDoubleClick={onEdit}
-      className={`h-[3.25rem] cursor-pointer border-b border-border-muted/85 last:border-b-0 transition-colors ${
-        selected ? 'bg-accent-muted ring-1 ring-inset ring-accent/20' : 'hover:bg-surface-hover/35'
+      className={`h-[3.25rem] cursor-pointer transition-colors [&>td:first-child]:rounded-l-xl [&>td:last-child]:rounded-r-xl [&>td]:border-b [&>td]:border-border-subtle/40 last:[&>td]:border-b-0 ${
+        selected ? '[&>td]:bg-accent-muted' : 'hover:[&>td]:bg-surface-hover'
       }`}
     >
       <td className={indented ? 'pl-9 pr-2' : 'px-2'}>
@@ -500,7 +500,11 @@ function PipelineRow({
             </div>
           )}
           <div className="flex min-w-0 items-center gap-2">
-            <span className="truncate text-[13px] font-medium text-text-secondary">
+            <span
+              className={`truncate text-[13px] font-medium ${
+                selected ? 'text-accent' : 'text-text-primary'
+              }`}
+            >
               {pipeline.name}
             </span>
             {pipeline.status === 'draft' && <StatusBadge status={pipeline.status} />}

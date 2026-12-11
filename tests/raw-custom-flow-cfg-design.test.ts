@@ -40,10 +40,14 @@ describe('raw table 自定义 flow matches config design c15–c19', () => {
     expect(workbench).not.toContain('mx-4 flex-shrink-0 rounded-lg border border-error/20');
   });
   it('review step: code pane directly in config tab without inline data grid, temporary modal preview for unconfirmed drafts', () => {
-    expect(reviewCode).toContain('grid-rows-[36px_minmax(0,1fr)]');
-    expect(reviewCode).toContain("'grid-cols-[minmax(0,1fr)_92px_240px_40px]'");
-    // After an AI 修复 the header gains the 差异/全文 dropdown column.
-    expect(reviewCode).toContain("'grid-cols-[minmax(0,1fr)_150px_92px_240px_40px]'");
+    expect(reviewCode).toContain(
+      'flex h-10 flex-shrink-0 items-center justify-between gap-2 border-b border-border-subtle bg-surface px-3'
+    );
+    expect(reviewCode).toContain('pillGhostClass');
+    // After an AI 修复 the header gains the 差异/全文 pill dropdown.
+    expect(reviewCode).toContain("value: 'diff'");
+    expect(reviewCode).toContain("value: 'full'");
+    expect(reviewCode).toContain('rounded-full border border-border-muted bg-surface');
     expect(workbench).toContain('data-testid="raw-customize-preview-result"');
     expect(workbench).not.toContain('CustomizeReviewResultPane');
     expect(workbench.indexOf('data-testid="raw-customize-preview-result"')).toBeLessThan(
@@ -51,8 +55,10 @@ describe('raw table 自定义 flow matches config design c15–c19', () => {
     );
     expect(workbench).toContain('data-testid="raw-customize-version-summary"');
     expect(workbench).toContain('data-testid="raw-customize-reedit"');
-    expect(workbench).toContain("'104px minmax(0,1fr) 104px 104px'");
-    expect(workbench).toContain("'minmax(0,1fr) 104px 104px 104px'");
+    expect(workbench).toContain('data-testid="raw-customize-actions"');
+    expect(workbench).toContain('pillPrimaryClass');
+    expect(workbench).toContain('pillSecondaryClass');
+    expect(workbench).toContain('pillGhostClass');
     expect(versions).not.toContain('ring-1 ring-inset ring-accent/20');
   });
   it('version history: flush 6-column grid in a p-0 gap-0 dialog', () => {

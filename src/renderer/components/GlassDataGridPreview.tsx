@@ -1,4 +1,5 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { roundIconButtonClass } from './ui/pill-styles';
 import { InlineBanner } from './ui/inline-banner';
 import { Button } from './ui/button';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -214,7 +215,7 @@ export function GlassDataGridPreview({
         )}
       </div>
       <div
-        className={`flex ${footerClassName ?? 'h-9'} flex-shrink-0 items-stretch border-t text-xs font-medium`}
+        className={`flex ${footerClassName ?? 'h-11'} flex-shrink-0 items-center gap-2 border-t px-3 text-xs font-medium`}
         data-testid="grid-pager"
         style={{
           background: 'var(--data-grid-header-surface)',
@@ -222,7 +223,7 @@ export function GlassDataGridPreview({
           color: 'var(--data-grid-text-primary)',
         }}
       >
-        <div className="flex min-w-0 flex-1 items-center gap-x-3 px-3">
+        <div className="flex min-w-0 flex-1 items-center gap-x-3">
           {footerLeading}
           <span
             className="truncate font-normal"
@@ -240,8 +241,7 @@ export function GlassDataGridPreview({
           >
             <SelectTrigger
               data-testid="grid-page-size"
-              className="h-full w-[120px] flex-shrink-0 rounded-none border-0 border-l bg-transparent px-3 text-xs font-medium focus-visible:ring-0"
-              style={{ borderColor: 'var(--data-grid-border)' }}
+              className="h-7 w-auto min-w-[100px] flex-shrink-0 rounded-full border border-border-muted bg-surface px-3 text-xs font-medium text-text-primary shadow-soft hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-accent/30"
             >
               <SelectValue />
             </SelectTrigger>
@@ -255,52 +255,50 @@ export function GlassDataGridPreview({
           </Select>
         ) : (
           <span
-            className="hidden w-[120px] items-center border-l px-3 sm:flex"
+            className="hidden items-center px-2 sm:flex"
             style={{
-              borderColor: 'var(--data-grid-border)',
               color: 'var(--data-grid-text-secondary)',
             }}
           >
             {labels.pageSize(preview?.limit ?? RAW_TABLE_FALLBACK_PAGE_SIZE)}
           </span>
         )}
-        <button
-          type="button"
-          aria-label={t('common.previous')}
-          onClick={() => onPageChange?.(safeCurrentPage - 1)}
-          disabled={isLoading || !onPageChange || safeCurrentPage <= 1}
-          className="inline-flex w-10 items-center justify-center border-l text-text-muted transition-colors hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-40"
-          style={{ borderColor: 'var(--data-grid-border)' }}
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </button>
-        {pageNumbers.map((pageNumber) => (
+        <div className="flex flex-shrink-0 items-center gap-1">
           <button
-            key={pageNumber}
             type="button"
-            onClick={() => onPageChange?.(pageNumber)}
-            disabled={isLoading || !onPageChange}
-            aria-current={pageNumber === safeCurrentPage ? 'page' : undefined}
-            className={`inline-flex w-10 items-center justify-center border-l text-xs font-medium tabular-nums transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-              pageNumber === safeCurrentPage
-                ? 'bg-accent-muted text-accent'
-                : 'text-text-secondary hover:bg-accent-muted hover:text-accent'
-            }`}
-            style={{ borderColor: 'var(--data-grid-border)' }}
+            aria-label={t('common.previous')}
+            onClick={() => onPageChange?.(safeCurrentPage - 1)}
+            disabled={isLoading || !onPageChange || safeCurrentPage <= 1}
+            className={`${roundIconButtonClass} h-7 w-7`}
           >
-            {pageNumber}
+            <ChevronLeft className="h-4 w-4" />
           </button>
-        ))}
-        <button
-          type="button"
-          aria-label={t('common.next')}
-          onClick={() => onPageChange?.(safeCurrentPage + 1)}
-          disabled={isLoading || !onPageChange || safeCurrentPage >= pageCount}
-          className="inline-flex w-10 items-center justify-center border-l text-text-muted transition-colors hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-40"
-          style={{ borderColor: 'var(--data-grid-border)' }}
-        >
-          <ChevronRight className="h-4 w-4" />
-        </button>
+          {pageNumbers.map((pageNumber) => (
+            <button
+              key={pageNumber}
+              type="button"
+              onClick={() => onPageChange?.(pageNumber)}
+              disabled={isLoading || !onPageChange}
+              aria-current={pageNumber === safeCurrentPage ? 'page' : undefined}
+              className={`inline-flex h-7 min-w-[28px] items-center justify-center rounded-full px-2 text-xs font-medium tabular-nums transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                pageNumber === safeCurrentPage
+                  ? 'bg-accent-muted text-accent'
+                  : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
+              }`}
+            >
+              {pageNumber}
+            </button>
+          ))}
+          <button
+            type="button"
+            aria-label={t('common.next')}
+            onClick={() => onPageChange?.(safeCurrentPage + 1)}
+            disabled={isLoading || !onPageChange || safeCurrentPage >= pageCount}
+            className={`${roundIconButtonClass} h-7 w-7`}
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        </div>
         {footerTrailing}
       </div>
     </div>

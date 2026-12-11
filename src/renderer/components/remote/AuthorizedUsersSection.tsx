@@ -5,6 +5,7 @@
 import { useTranslation } from 'react-i18next';
 import { Users, Trash2, UserRoundCheck } from 'lucide-react';
 import { formatAppDate } from '../../utils/i18n-format';
+import { cn, roundIconButtonClass } from '../ui';
 import type { PairedUser } from './types';
 
 interface Props {
@@ -35,11 +36,11 @@ export function AuthorizedUsersSection({ pairedUsers, onRevoke }: Props) {
           <span>{t('remote.noAuthorizedUsers')}</span>
         </div>
       ) : (
-        <div className="divide-y divide-border-subtle">
+        <div className="space-y-1 px-2.5 pb-2.5">
           {pairedUsers.map((user) => (
             <div
               key={`${user.channelType}-${user.userId}`}
-              className="flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-surface-hover/50"
+              className="flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-surface-hover"
             >
               <div className="flex min-w-0 items-center gap-2.5">
                 <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent-muted text-accent">
@@ -50,7 +51,7 @@ export function AuthorizedUsersSection({ pairedUsers, onRevoke }: Props) {
                     <span className="truncate text-[13px] font-medium text-text-primary">
                       {user.userName || user.userId.slice(0, 12) + '...'}
                     </span>
-                    <span className="shrink-0 rounded bg-accent-muted px-1.5 py-0.5 text-[10px] font-medium capitalize text-accent">
+                    <span className="shrink-0 rounded-full bg-accent-muted px-2 py-0.5 text-[10px] font-medium capitalize text-accent">
                       {user.channelType}
                     </span>
                   </div>
@@ -62,7 +63,7 @@ export function AuthorizedUsersSection({ pairedUsers, onRevoke }: Props) {
               <button
                 type="button"
                 onClick={() => onRevoke(user)}
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-error/10 hover:text-error"
+                className={cn(roundIconButtonClass, 'hover:bg-error/10 hover:text-error')}
                 title={t('remote.revokeAccess')}
                 aria-label={t('remote.revokeAccess')}
               >

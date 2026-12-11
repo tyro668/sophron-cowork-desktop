@@ -213,7 +213,7 @@ export function GlassOptionMultiSelect({
             event.stopPropagation();
             toggle();
           }}
-          className="flex w-8 flex-shrink-0 items-center justify-center self-stretch rounded-r-md border-l border-border-muted text-text-muted outline-none transition-colors hover:text-text-secondary focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/30"
+          className="flex h-7 w-7 flex-shrink-0 items-center justify-center self-center rounded-full text-text-muted outline-none transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/30"
           aria-label={tr('selectField')}
         >
           <ChevronDown

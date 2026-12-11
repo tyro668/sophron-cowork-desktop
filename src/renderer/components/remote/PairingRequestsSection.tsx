@@ -53,7 +53,7 @@ export function PairingRequestsSection({
   if (pendingPairings.length === 0 && !showEmpty) return null;
 
   return (
-    <section className="border-b border-border-subtle">
+    <section className="bg-surface">
       <div className="ui-group-title justify-between gap-2">
         <span className="flex items-center gap-1.5 text-warning">
           <Shield className="h-3.5 w-3.5" />
@@ -66,11 +66,11 @@ export function PairingRequestsSection({
           {t('remote.noPendingPairings')}
         </div>
       ) : (
-        <div className="divide-y divide-border-subtle bg-warning/5">
+        <div className="space-y-2 px-3 pb-3">
           {pendingPairings.map((request) => (
             <div
               key={`${request.channelType}-${request.userId}`}
-              className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/25 bg-warning/8 px-3.5 py-2.5"
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-2">

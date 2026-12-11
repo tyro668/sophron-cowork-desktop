@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { GlassDropdownMenu, glassTriggerButtonClass } from './GlassDropdownMenu';
+import { pillPrimaryClass, pillSecondaryClass } from './ui/pill-styles';
 import { GlassTimePickerColumns } from './GlassTimePicker';
 import { pad2 } from '../utils/i18n-format';
 
@@ -282,7 +283,7 @@ export function GlassDateTimePicker({
               <ChevronDown className="h-3.5 w-3.5 shrink-0 text-text-muted" />
             </button>
             {timeOpen && (
-              <div className="absolute left-0 top-full z-10 mt-1 w-32 rounded-none border border-border bg-surface p-2 shadow-elevated">
+              <div className="absolute left-0 top-full z-10 mt-1.5 w-32 rounded-2xl border border-border bg-surface p-2 shadow-elevated">
                 <GlassTimePickerColumns
                   value={getTimeValue(selectedDate)}
                   onChange={(time) =>
@@ -295,14 +296,14 @@ export function GlassDateTimePicker({
           <button
             type="button"
             onClick={handleToday}
-            className="inline-flex h-8 items-center justify-center rounded-lg border border-border-muted bg-surface px-2.5 text-xs font-medium text-text-secondary shadow-soft transition-colors hover:bg-surface-hover hover:text-text-primary"
+            className={`${pillSecondaryClass} h-8 px-3 text-xs`}
           >
             {t('datePicker.today')}
           </button>
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-accent/40 bg-accent-muted px-2.5 text-xs font-semibold text-accent transition-colors hover:bg-accent/15"
+            className={`${pillPrimaryClass} h-8 px-3 text-xs`}
           >
             <Check className="h-3.5 w-3.5" />
             {t('common.confirm')}

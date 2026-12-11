@@ -88,7 +88,7 @@ describe('context usage display', () => {
     expect(screen.getByText('1.4k / 1.0M')).toBeTruthy();
   });
 
-  it('toggles ContextPanel visibility from the integrated far-right ChatHeader button with hover tooltip and flush panel styling', () => {
+  it('toggles ContextPanel visibility from the integrated far-right ChatHeader button with hover tooltip and soft card panel styling', () => {
     useAppStore.setState({ contextPanelCollapsed: true });
     render(
       <>
@@ -114,12 +114,13 @@ describe('context usage display', () => {
     expect(collapseButton.querySelector('.lucide-panel-right-close')).not.toBeNull();
     expect(screen.getByText('Working Directory')).toBeTruthy();
 
-    // Panel uses unified flush bg-background style without nested rounded-xl / shadow-soft cards
+    // Panel uses neutral canvas with rounded white soft-shadow section cards (configCardClass)
     const contextPanel = screen.getByTestId('context-panel');
-    expect(contextPanel.className).toContain('bg-background');
+    expect(contextPanel.className).toContain('bg-background-secondary');
     expect(contextPanel.className).toContain('border-l border-border-subtle');
-    expect(contextPanel.querySelector('.rounded-xl')).toBeNull();
-    expect(contextPanel.querySelector('.shadow-soft')).toBeNull();
+    expect(
+      contextPanel.querySelectorAll('section.rounded-2xl.bg-surface.shadow-soft').length
+    ).toBeGreaterThan(0);
 
     // Hover shows styled tooltip for collapsing context
     fireEvent.mouseEnter(collapseButton);

@@ -20,7 +20,6 @@ import type { DataRawTable, DataGroup, DataRawSource } from '../../types';
 import { isRawTableUnavailable } from '../../../shared/contracts';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
-import { cn } from '../ui';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,8 +30,6 @@ import type { RawTableDraft } from '../../features/data/model/types';
 import { RawTableAutomations } from './table-automations';
 import {
   TabBarAction,
-  tabBarNewCellClass,
-  toolbarEndControlWidthClass,
   DataMoreMenu,
   DataTableSearch,
   DataToolbarButton,
@@ -67,7 +64,7 @@ function RawTableAddSplitButton({
   const [open, setOpen] = useState(false);
   return (
     <div
-      className="inline-flex h-8 flex-shrink-0 items-stretch overflow-hidden rounded-full bg-cta text-cta-foreground shadow-soft"
+      className="inline-flex h-8 flex-shrink-0 items-center overflow-hidden rounded-full bg-cta text-cta-foreground shadow-soft"
       data-testid="raw-table-add-split"
     >
       <button
@@ -81,7 +78,7 @@ function RawTableAddSplitButton({
             setOpen(true);
           }
         }}
-        className={cn(tabBarNewCellClass, 'h-full rounded-none rounded-l-full shadow-none')}
+        className="inline-flex h-full flex-shrink-0 items-center justify-center gap-1.5 rounded-l-full pl-4 pr-2.5 text-xs font-medium text-cta-foreground transition-colors hover:bg-cta-hover disabled:cursor-not-allowed disabled:opacity-50"
       >
         <Plus className="h-3.5 w-3.5" />
         {t('data.rawTables.add')}
@@ -93,10 +90,7 @@ function RawTableAddSplitButton({
             data-testid="raw-table-add-menu-trigger"
             disabled={disabled}
             aria-label={t('data.rawTables.addMenu')}
-            className={cn(
-              'inline-flex h-full flex-shrink-0 items-center justify-center rounded-r-full border-l border-cta-foreground/20 text-cta-foreground transition-colors hover:bg-cta-hover disabled:cursor-not-allowed disabled:opacity-50',
-              toolbarEndControlWidthClass
-            )}
+            className="inline-flex h-full w-7 flex-shrink-0 items-center justify-center rounded-r-full pr-1 text-cta-foreground transition-colors hover:bg-cta-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             <ChevronDown className="h-3.5 w-3.5" />
           </button>

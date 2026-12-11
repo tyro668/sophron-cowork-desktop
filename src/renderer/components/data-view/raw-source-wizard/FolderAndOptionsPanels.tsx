@@ -32,8 +32,8 @@ export function SheetStrategyRow(props: {
   return (
     <div className="ui-form-row" data-testid="raw-source-sheet-strategy">
       <div className="ui-form-label items-center">{tr('folder.strategy')}</div>
-      <div className="ui-form-value !flex-row items-stretch text-[12.5px]">
-        <div className="ui-flush-split flex w-[140px] flex-none border-r border-border-subtle">
+      <div className="ui-form-value !flex-row flex-wrap items-center gap-2 text-[12.5px]">
+        <div className="ui-flush-split flex w-[140px] flex-none">
           <GlassSelect
             ariaLabel={tr('folder.strategy')}
             triggerTestId="raw-source-selector-by"
@@ -54,15 +54,15 @@ export function SheetStrategyRow(props: {
             onChange={(event) => props.setName(event.target.value)}
             aria-label={tr('folder.byName')}
             data-testid="raw-source-selector-name"
-            className={`${cellInputClass} !w-[200px] flex-none border-r border-border-subtle`}
+            className="!w-[200px] flex-none rounded-xl border border-border-muted bg-surface px-3 text-[13px] text-text-primary outline-none focus:border-accent focus:ring-2 focus:ring-accent/20"
           />
         ) : (
-          <span className="flex flex-none items-stretch border-r border-border-subtle">
+          <span className="inline-flex h-9 flex-none items-center overflow-hidden rounded-xl border border-border-muted bg-surface">
             <button
               type="button"
               disabled={props.index <= 1}
               onClick={() => props.setIndex(Math.max(1, props.index - 1))}
-              className="px-2.5 text-text-secondary hover:bg-surface-hover disabled:opacity-40"
+              className="flex h-full items-center px-2.5 text-text-secondary hover:bg-surface-hover disabled:opacity-40"
               aria-label="-"
             >
               <Minus className="h-3 w-3" />
@@ -76,12 +76,12 @@ export function SheetStrategyRow(props: {
                 props.setIndex(Number.isFinite(value) && value >= 1 ? value : 1);
               }}
               data-testid="raw-source-selector-index"
-              className={`${cellInputClass} !w-12 !px-0 text-center tabular-nums`}
+              className="h-full w-12 border-0 bg-transparent px-0 text-center text-[13px] tabular-nums text-text-primary outline-none"
             />
             <button
               type="button"
               onClick={() => props.setIndex(props.index + 1)}
-              className="px-2.5 text-text-secondary hover:bg-surface-hover"
+              className="flex h-full items-center px-2.5 text-text-secondary hover:bg-surface-hover"
               aria-label="+"
             >
               <Plus className="h-3 w-3" />
@@ -89,12 +89,12 @@ export function SheetStrategyRow(props: {
           </span>
         )}
         {by === 'index' && (
-          <span className="flex items-center px-2.5 text-[11.5px] text-text-muted">
+          <span className="flex items-center px-1 text-[11.5px] text-text-muted">
             {tr('folder.minOne')}
           </span>
         )}
         <span
-          className={`ml-auto flex items-center whitespace-nowrap px-2.5 ${missing.length ? 'text-warning' : 'text-success'}`}
+          className={`ml-auto flex items-center whitespace-nowrap px-1 ${missing.length ? 'text-warning' : 'text-success'}`}
         >
           {tr('folder.matchSummary', { ready: ready.length, missing: missing.length })}
         </span>
@@ -437,10 +437,10 @@ export function ImportOptionsPanel(props: {
           </div>
           <div className="ui-form-row">
             <div className="ui-form-label items-center">{tr('importOptions.header')}</div>
-            <div className="ui-form-value !flex-row items-stretch">
+            <div className="ui-form-value !flex-row items-center">
               <div
-                className={`ui-flush-split grid flex-1 ${
-                  props.folderHeaderMode === 'manual' ? 'grid-cols-[minmax(0,1fr)_5rem]' : ''
+                className={`ui-flush-split grid flex-1 gap-2 ${
+                  props.folderHeaderMode === 'manual' ? 'grid-cols-[minmax(0,1fr)_5.5rem]' : ''
                 }`}
               >
                 <GlassSelect
@@ -456,18 +456,16 @@ export function ImportOptionsPanel(props: {
                   contentClassName="w-[var(--radix-select-trigger-width)]"
                 />
                 {props.folderHeaderMode === 'manual' && (
-                  <div className="border-l border-border-subtle">
-                    <input
-                      type="number"
-                      min={1}
-                      value={props.folderHeaderRow}
-                      onChange={(event) =>
-                        props.setFolderHeaderRow(Math.max(1, Number(event.target.value) || 1))
-                      }
-                      className="h-full min-h-[35px] w-full bg-transparent px-2 text-[12.5px] outline-none hover:bg-surface-hover focus:bg-surface-hover"
-                      data-testid="raw-source-folder-header-row"
-                    />
-                  </div>
+                  <input
+                    type="number"
+                    min={1}
+                    value={props.folderHeaderRow}
+                    onChange={(event) =>
+                      props.setFolderHeaderRow(Math.max(1, Number(event.target.value) || 1))
+                    }
+                    className="h-9 w-full rounded-xl border border-border-muted bg-surface px-3 text-[13px] text-text-primary outline-none hover:border-border focus:border-accent focus:ring-2 focus:ring-accent/20"
+                    data-testid="raw-source-folder-header-row"
+                  />
                 )}
               </div>
             </div>

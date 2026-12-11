@@ -198,7 +198,7 @@ describe('reusable table trees in existing views', () => {
       expect(addButton.textContent).toContain('Add raw table');
       const trigger = screen.getByTestId('raw-table-add-menu-trigger');
       expect(trigger.getAttribute('aria-haspopup')).toBe('menu');
-      expect(trigger.className.split(/\s+/)).toContain('w-8');
+      expect(trigger.className.split(/\s+/)).toContain('w-7');
       expect(trigger.className).toContain('rounded-r-full');
       expect(screen.queryByRole('menuitem', { name: 'Add from cloud' })).toBeNull();
       await act(async () => {

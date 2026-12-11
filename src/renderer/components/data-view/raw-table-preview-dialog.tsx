@@ -4,6 +4,7 @@ import { TriangleAlert, X } from 'lucide-react';
 import type { DataRawTablePreview } from '../../types';
 import { GlassDataGridPreview } from '../GlassDataGridPreview';
 import { Dialog } from '../ui/dialog';
+import { roundIconButtonClass } from '../ui/pill-styles';
 
 export function RawTablePreviewDialog({
   tableKind = 'raw',
@@ -54,10 +55,10 @@ export function RawTablePreviewDialog({
       className="h-[min(42rem,88vh)] w-[min(72rem,94vw)] max-w-[min(72rem,94vw)] gap-0 overflow-hidden border-border-subtle bg-surface p-0 shadow-elevated"
     >
       <div
-        className="grid h-10 flex-shrink-0 grid-cols-[minmax(0,1fr)_40px] border-b border-border-subtle bg-surface"
+        className="flex h-12 flex-shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-surface px-4"
         data-testid="raw-table-preview-header"
       >
-        <div className="flex min-w-0 items-center gap-2 px-3">
+        <div className="flex min-w-0 items-center gap-2">
           <div className="truncate text-[13.5px] font-semibold text-text-primary">
             {previewTitle}
           </div>
@@ -66,7 +67,7 @@ export function RawTablePreviewDialog({
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex h-full w-10 items-center justify-center border-l border-border-subtle text-text-muted transition-colors hover:bg-accent-muted hover:text-accent"
+          className={roundIconButtonClass}
           title={t('common.close')}
           aria-label={t('common.close')}
         >
@@ -104,7 +105,7 @@ export function RawTablePreviewDialog({
         )}
       </div>
       {footer && (
-        <div className="flex h-9 flex-shrink-0 items-stretch justify-between border-t border-border-subtle bg-surface-muted/40">
+        <div className="flex min-h-[48px] flex-shrink-0 items-center justify-between gap-3 border-t border-border-subtle bg-surface px-4 py-2">
           {footer}
         </div>
       )}

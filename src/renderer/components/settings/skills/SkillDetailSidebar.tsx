@@ -41,9 +41,9 @@ export function SkillDetailSidebar({
     <aside className="hidden min-h-0 min-w-0 flex-col overflow-hidden border-l border-border-muted bg-background-secondary xl:flex">
       <div className="ui-config-flush scrollbar-hover min-h-0 flex-1 overflow-y-auto p-3.5">
         <section className="ui-group ui-form-flush bg-surface">
-          <div className="flex h-9 items-center gap-2 border-b border-border-subtle bg-[var(--data-grid-header-surface)] px-3">
-            <SelectedIcon className="h-3.5 w-3.5 flex-shrink-0 text-text-muted" />
-            <h3 className="min-w-0 flex-1 truncate text-[12.5px] font-semibold text-text-primary">
+          <div className="flex h-10 items-center gap-2 px-4 pt-1">
+            <SelectedIcon className="h-3.5 w-3.5 flex-shrink-0 text-text-secondary" />
+            <h3 className="min-w-0 flex-1 truncate text-[13px] font-semibold text-text-primary">
               {selectedItem.name}
             </h3>
             <SkillTypeBadge item={selectedItem} />
@@ -64,17 +64,19 @@ export function SkillDetailSidebar({
         {selectedItem.tags.length > 0 && (
           <section className="ui-group ui-form-flush bg-surface">
             <h4 className="ui-group-title">{t('skills.workspace.supportedCapabilities')}</h4>
-            {selectedItem.tags.map((tag) => (
-              <div
-                key={`${selectedItem.id}:${tag}`}
-                className="flex h-9 min-w-0 items-center gap-2 border-b border-border-subtle px-3 text-[12.5px] text-text-secondary last:h-[35px] last:border-b-0"
-              >
-                <CheckCircle2 className="h-3.5 w-3.5 flex-shrink-0 text-accent" />
-                <span className="min-w-0 flex-1 truncate" title={tag}>
-                  {tag}
-                </span>
-              </div>
-            ))}
+            <div className="space-y-1.5 px-3 pb-3">
+              {selectedItem.tags.map((tag) => (
+                <div
+                  key={`${selectedItem.id}:${tag}`}
+                  className="flex min-h-8 min-w-0 items-center gap-2 rounded-xl bg-surface-muted/70 px-3 py-1.5 text-[12.5px] text-text-secondary"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5 flex-shrink-0 text-accent" />
+                  <span className="min-w-0 flex-1 truncate" title={tag}>
+                    {tag}
+                  </span>
+                </div>
+              ))}
+            </div>
           </section>
         )}
 

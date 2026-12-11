@@ -8,10 +8,8 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Check, X } from 'lucide-react';
 import type { DataRawSource, DataRawSourceBuildMode, DataRawSourceCreateResult } from '../../types';
+import { pillPrimaryClass, pillSecondaryClass } from '../ui/pill-styles';
 import { RawSourceWizard, type RawSourceWizardControls } from './raw-source-wizard';
-
-const cellClass =
-  'inline-flex h-full items-center justify-center gap-1.5 whitespace-nowrap border-l border-border-subtle px-4 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50';
 
 export interface InlineModeChange {
   /** Target mode while a change is pending, else null. */
@@ -87,7 +85,7 @@ export function useInlineModeChange(
         onClick={cancel}
         disabled={controls?.saving}
         data-testid="raw-source-mode-cancel"
-        className={`${cellClass} text-text-secondary hover:bg-accent-muted hover:text-accent`}
+        className={`${pillSecondaryClass} h-8 px-3.5 text-xs`}
       >
         <X className="h-3.5 w-3.5" />
         {t('common.cancel')}
@@ -97,7 +95,7 @@ export function useInlineModeChange(
         onClick={() => controls?.save()}
         disabled={!controls?.canSave}
         data-testid="raw-source-mode-save"
-        className={`${cellClass} text-accent hover:bg-accent-muted`}
+        className={`${pillPrimaryClass} h-8 px-4 text-xs`}
       >
         <Check className="h-3.5 w-3.5" />
         {controls?.saving ? t('common.saving') : t('common.save')}

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { remoteClient } from '../../features/remote/api/remote-client';
 import { showToast } from '../../utils/toast';
-import { Badge, Switch } from '../ui';
+import { Badge, Switch, cn, pillAccentClass, pillPrimaryClass } from '../ui';
 import type { FeishuChannelConfig } from '../../../shared/contracts/remote';
 import type { RemoteChannelViewModel } from './types';
 
@@ -108,31 +108,28 @@ export function AdditionalChannelSettings({
         </>
       )}
       {channel.type === 'wechat' && (
-        <div className="border-b border-border-subtle px-4 py-3 text-[12.5px] text-text-secondary">
+        <div className="mx-4 my-2 rounded-xl bg-surface-muted px-3.5 py-2.5 text-[12.5px] text-text-secondary">
           {t('remote.qr.wechatTextOnly')}
         </div>
       )}
-      <div className="ui-form-row">
-        <span className="ui-form-label items-center" />
-        <div className="ui-form-value !flex-row items-stretch">
+      <div className="flex items-center justify-end gap-2.5 px-4 pb-3 pt-2">
+        <button
+          type="button"
+          disabled={saving}
+          onClick={onScan}
+          className={cn(pillAccentClass, 'h-8 px-4 text-[12.5px]')}
+        >
+          {t('remote.qr.scanSetup')}
+        </button>
+        {channel.type === 'lark' && (
           <button
-            type="button"
-            disabled={saving}
-            onClick={onScan}
-            className="ui-accent-cell min-w-0 flex-1"
+            type="submit"
+            disabled={saving || !appId.trim() || !appSecret.trim()}
+            className={cn(pillPrimaryClass, 'h-8 px-4 text-[12.5px]')}
           >
-            {t('remote.qr.scanSetup')}
+            {t('common.save')}
           </button>
-          {channel.type === 'lark' && (
-            <button
-              type="submit"
-              disabled={saving || !appId.trim() || !appSecret.trim()}
-              className="ui-accent-cell min-w-0 flex-1 border-l border-border-subtle"
-            >
-              {t('common.save')}
-            </button>
-          )}
-        </div>
+        )}
       </div>
     </form>
   );

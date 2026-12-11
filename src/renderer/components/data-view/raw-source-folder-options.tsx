@@ -127,10 +127,10 @@ export function FolderSourceOptionsSection({
   return (
     <section className="ui-group ui-form-flush bg-surface" data-testid="raw-source-folder-options">
       <div className="ui-group-title">{tr('importOptions.title')}</div>
-      <div className="ui-form-row !pr-0">
+      <div className="ui-form-row">
         <div className="ui-form-label items-center">{tr('folder.strategy')}</div>
-        <div className="ui-form-value !flex-row items-stretch text-[12.5px]">
-          <div className="ui-flush-split flex w-[140px] flex-none border-r border-border-subtle">
+        <div className="ui-form-value !flex-row flex-wrap items-center gap-2 text-[12.5px]">
+          <div className="ui-flush-split flex w-[140px] flex-none">
             <GlassSelect
               ariaLabel={tr('folder.strategy')}
               triggerTestId="raw-source-folder-sheet-by"
@@ -154,19 +154,19 @@ export function FolderSourceOptionsSection({
               aria-label={tr('folder.byName')}
               disabled={sheetDisabled}
               onChange={(event) => onChange({ ...draft, sheetName: event.target.value })}
-              className={`${cellInputClass} min-w-0 flex-1`}
+              className="h-9 min-w-0 flex-1 rounded-xl border border-border-muted bg-surface px-3 text-[13px] text-text-primary outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:opacity-60"
               data-testid="raw-source-folder-sheet-name"
             />
           ) : (
-            <div className="flex items-stretch">
-              <span className="flex flex-none items-stretch border-r border-border-subtle">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex h-9 flex-none items-center overflow-hidden rounded-xl border border-border-muted bg-surface">
                 <button
                   type="button"
                   disabled={sheetDisabled || draft.sheetIndex <= 1}
                   onClick={() =>
                     onChange({ ...draft, sheetIndex: Math.max(1, draft.sheetIndex - 1) })
                   }
-                  className="px-2.5 text-text-secondary hover:bg-surface-hover disabled:opacity-40"
+                  className="flex h-full items-center px-2.5 text-text-secondary hover:bg-surface-hover disabled:opacity-40"
                   aria-label="-"
                 >
                   <Minus className="h-3 w-3" />
@@ -183,20 +183,20 @@ export function FolderSourceOptionsSection({
                       sheetIndex: Number.isFinite(parsed) && parsed >= 1 ? parsed : 1,
                     });
                   }}
-                  className={`${cellInputClass} !w-12 !px-0 text-center tabular-nums`}
+                  className="h-full w-12 border-0 bg-transparent px-0 text-center text-[13px] tabular-nums text-text-primary outline-none disabled:opacity-60"
                   data-testid="raw-source-folder-sheet-index"
                 />
                 <button
                   type="button"
                   disabled={sheetDisabled}
                   onClick={() => onChange({ ...draft, sheetIndex: draft.sheetIndex + 1 })}
-                  className="px-2.5 text-text-secondary hover:bg-surface-hover disabled:opacity-40"
+                  className="flex h-full items-center px-2.5 text-text-secondary hover:bg-surface-hover disabled:opacity-40"
                   aria-label="+"
                 >
                   <Plus className="h-3 w-3" />
                 </button>
               </span>
-              <span className="flex items-center px-2.5 text-[11.5px] text-text-muted">
+              <span className="flex items-center text-[11.5px] text-text-muted">
                 {tr('folder.minOne')}
               </span>
             </div>
@@ -302,11 +302,11 @@ export function FolderSourceOptionsSection({
         </>
       )}
 
-      <div className="ui-form-row !pr-0">
+      <div className="ui-form-row">
         <div className="ui-form-label items-center">{tr('importOptions.header')}</div>
-        <div className="ui-form-value !flex-row items-stretch">
+        <div className="ui-form-value !flex-row items-center">
           <div
-            className={`ui-flush-split grid flex-1 ${
+            className={`ui-flush-split grid flex-1 gap-2 ${
               draft.headerMode === 'manual' ? 'grid-cols-[minmax(0,1fr)_10rem]' : ''
             }`}
           >
@@ -325,7 +325,7 @@ export function FolderSourceOptionsSection({
               contentClassName="w-[var(--radix-select-trigger-width)]"
             />
             {draft.headerMode === 'manual' ? (
-              <label className="relative block border-l border-border-subtle">
+              <label className="relative block">
                 <input
                   type="number"
                   min={1}
@@ -338,7 +338,7 @@ export function FolderSourceOptionsSection({
                       headerRow: Math.max(1, Math.floor(Number(event.target.value) || 1)),
                     })
                   }
-                  className="box-border h-full min-h-[35px] w-full border-0 bg-transparent pl-[10px] pr-10 text-[12.5px] text-text-primary outline-none placeholder:text-text-muted hover:bg-surface-hover focus:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-60"
+                  className="box-border h-9 w-full rounded-xl border border-border-muted bg-surface pl-3 pr-10 text-[13px] text-text-primary outline-none placeholder:text-text-muted hover:border-border focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:cursor-not-allowed disabled:opacity-60"
                   data-testid="raw-source-folder-header-row"
                 />
                 <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-medium text-text-muted">

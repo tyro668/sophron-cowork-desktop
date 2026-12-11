@@ -4,6 +4,12 @@ import { Link2, X } from 'lucide-react';
 import type { DataRawTableCloudSource } from '../../types';
 import { Dialog } from '../ui/dialog';
 import {
+  pillFooterClass,
+  pillPrimaryClass,
+  pillSecondaryClass,
+  roundIconButtonClass,
+} from '../ui/pill-styles';
+import {
   CloudConnectionRow,
   CloudResourceSelector,
   useCloudConnected,
@@ -35,10 +41,10 @@ export function RawTableCloudSourceDialog({
       className="w-[520px] max-w-[calc(100vw-2rem)] !gap-0 overflow-hidden !p-0"
     >
       <div
-        className="grid h-10 flex-shrink-0 grid-cols-[minmax(0,1fr)_40px] border-b border-border-subtle"
+        className="flex h-12 flex-shrink-0 items-center justify-between gap-3 border-b border-border-subtle px-5"
         data-testid="cloud-source-dialog-title"
       >
-        <h2 className="flex items-center px-3 text-[14px] font-semibold text-text-primary">
+        <h2 className="truncate text-[14px] font-semibold text-text-primary">
           {t('data.rawTables.editor.cloudSource.choose')}
         </h2>
         <button
@@ -46,7 +52,7 @@ export function RawTableCloudSourceDialog({
           onClick={onClose}
           aria-label={t('common.close')}
           title={t('common.close')}
-          className="inline-flex items-center justify-center border-l border-border-subtle text-text-muted transition-colors hover:bg-accent-muted hover:text-accent"
+          className={roundIconButtonClass}
         >
           <X className="h-4 w-4" />
         </button>
@@ -84,14 +90,10 @@ export function RawTableCloudSourceDialog({
         />
       </div>
       <div
-        className="grid h-10 flex-shrink-0 grid-cols-2 border-t border-border-subtle"
+        className={`${pillFooterClass} flex-shrink-0 border-t border-border-subtle px-5 py-3`}
         data-testid="cloud-source-dialog-actions"
       >
-        <button
-          type="button"
-          onClick={onClose}
-          className="inline-flex items-center justify-center text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
-        >
+        <button type="button" onClick={onClose} className={pillSecondaryClass}>
           {t('common.cancel')}
         </button>
         <button
@@ -102,7 +104,7 @@ export function RawTableCloudSourceDialog({
             onSelect({ ...source, tableKind });
             onClose();
           }}
-          className="ui-accent-cell border-l border-border-subtle"
+          className={pillPrimaryClass}
         >
           <Link2 className="h-3.5 w-3.5" />
           {t('data.rawTables.editor.cloudSource.bind')}

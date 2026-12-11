@@ -137,12 +137,14 @@ export const ToolResultBlock = memo(function ToolResultBlock({
 
       {expanded && (
         <div
-          className={`mb-2 ml-4 mt-1 animate-fade-in border-l-2 pb-1 pl-3.5 ${
-            block.isError ? 'border-error/30' : 'border-border-subtle'
+          className={`mb-2 mt-1.5 animate-fade-in rounded-xl border p-2.5 ${
+            block.isError
+              ? 'border-error/25 bg-error/5'
+              : 'border-border-subtle bg-surface-muted/60'
           }`}
         >
           {preferImageOutput && hasImages && (
-            <div className="space-y-1.5 py-1">
+            <div className="space-y-1.5">
               {validImages.map((image, index) => (
                 <div key={index} className="overflow-hidden rounded-lg border border-border-subtle">
                   <img
@@ -157,10 +159,10 @@ export const ToolResultBlock = memo(function ToolResultBlock({
           )}
           {shouldShowOutputText && (
             <div
-              className={`max-h-[300px] overflow-y-auto whitespace-pre-wrap break-all rounded-lg border p-2.5 font-mono text-[11.5px] leading-5 ${
+              className={`max-h-[300px] overflow-y-auto whitespace-pre-wrap break-all rounded-lg p-2 font-mono text-[11.5px] leading-5 ${
                 block.isError
-                  ? 'border-error/25 bg-error/5 text-error'
-                  : 'border-border-subtle bg-[var(--code-preview-background)] text-[var(--code-preview-text)]'
+                  ? 'text-error'
+                  : 'bg-[var(--code-preview-background)] text-[var(--code-preview-text)]'
               } ${preferImageOutput ? 'mt-1.5' : ''}`}
             >
               <DataLinkedText text={block.content} />

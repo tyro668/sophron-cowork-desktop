@@ -233,7 +233,7 @@ describe('数据 → 云空间 → 云数据源', () => {
     expect(dialog.className).toContain('p-0');
     expect(dialog.querySelector('.ui-group')).toBeNull();
     const header = dialog.querySelector('[data-testid="raw-table-preview-header"]') as HTMLElement;
-    expect(header.className).toContain('h-10');
+    expect(header.className).toContain('h-12');
     expect(header.textContent?.trim()).toBe('销售合并');
     expect(header.textContent).not.toContain(t('cloudDatasource.previewTitle'));
     expect(header.textContent).not.toContain('120');

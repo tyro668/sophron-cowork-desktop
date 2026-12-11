@@ -11,13 +11,17 @@ const selector = readFileSync(
 );
 
 describe('选择云端表 dialog matches config design c20–c23', () => {
-  it('flush title row with close cell, no nested label grid, flush action row', () => {
+  it('rounded header with round close button, no nested label grid, right-aligned pill footer', () => {
     expect(dialog).toContain('data-testid="cloud-source-dialog-title"');
-    expect(dialog).toContain('grid-cols-[minmax(0,1fr)_40px]');
+    expect(dialog).toContain('className={roundIconButtonClass}');
+    expect(dialog).not.toContain('grid-cols-[minmax(0,1fr)_40px]');
     expect(dialog).toContain('<div className="ui-group-title">');
     expect(dialog).not.toContain('ui-form-value py-2');
     expect(dialog).toContain('data-testid="cloud-source-dialog-actions"');
-    expect(dialog).toContain('ui-accent-cell border-l border-border-subtle');
+    expect(dialog).toContain('pillFooterClass');
+    expect(dialog).toContain('pillPrimaryClass');
+    expect(dialog).toContain('pillSecondaryClass');
+    expect(dialog).not.toContain('ui-accent-cell border-l');
     expect(dialog).not.toContain('variant="primary"');
   });
   it('not-logged-in row is compact with a single 登录云空间 action', () => {

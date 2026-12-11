@@ -56,7 +56,6 @@ describe('tab bar 新建 action', () => {
     expect(tabBarNewCellClass).not.toContain('jade-primary-button');
     for (const f of [
       'src/renderer/components/data-view/data-pipelines/PipelinesPanel.tsx',
-      'src/renderer/components/data-view/raw-tables.tsx',
       'src/renderer/components/data-view/result-tables.tsx',
       'src/renderer/components/settings/schedule/listPanels.tsx',
     ]) {
@@ -67,7 +66,9 @@ describe('tab bar 新建 action', () => {
       path.resolve(process.cwd(), 'src/renderer/components/data-view/raw-tables.tsx'),
       'utf8'
     );
+    expect(rawTables).toContain('<TabBarAction>');
     expect(rawTables).toContain('data-testid="raw-table-add-split"');
     expect(rawTables).toContain('rounded-full bg-cta text-cta-foreground');
+    expect(rawTables).not.toContain('border-l');
   });
 });

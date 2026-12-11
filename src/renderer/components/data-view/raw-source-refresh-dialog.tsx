@@ -9,6 +9,12 @@ import { useTranslation } from 'react-i18next';
 import { ArrowRightLeft, ChevronRight, Plus, RefreshCw, TriangleAlert, X } from 'lucide-react';
 import type { DataRawSource, DataRawSourceRefreshResult } from '../../types';
 import { Dialog } from '../ui/dialog';
+import {
+  pillFooterClass,
+  pillPrimaryClass,
+  pillSecondaryClass,
+  roundIconButtonClass,
+} from '../ui/pill-styles';
 import { dataClient } from '../../features/data/api/data-client';
 import { formatDataErrorMessage } from '../../features/data/model/errors';
 import { showToast } from '../../utils/toast';
@@ -97,7 +103,12 @@ export function RawSourceRefreshDialog({
           <span className="truncate text-[14px] font-medium text-text-primary">
             {tr('title', { name: result.source.name })}
           </span>
-          <button type="button" className="ml-auto text-text-muted" onClick={onLater}>
+          <button
+            type="button"
+            className={`${roundIconButtonClass} ml-auto`}
+            onClick={onLater}
+            aria-label={t('common.close')}
+          >
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -123,7 +134,7 @@ export function RawSourceRefreshDialog({
               >
                 {Math.round(rename.similarity * 100)}%
               </span>
-              <div className="ml-auto flex shrink-0 rounded-md border border-border-subtle p-0.5">
+              <div className="ml-auto flex shrink-0 rounded-full border border-border-muted bg-surface-muted p-0.5">
                 {(['rename', 'new'] as const).map((action) => (
                   <button
                     key={action}
@@ -131,10 +142,10 @@ export function RawSourceRefreshDialog({
                     onClick={() => setChoices({ ...choices, [rename.tableId]: action })}
                     data-testid={`raw-source-rename-${action}`}
                     title={tr(action === 'rename' ? 'sameTip' : 'newTip')}
-                    className={`h-6 rounded px-2 text-[12px] ${
+                    className={`h-6 rounded-full px-2.5 text-[12px] font-medium transition-colors ${
                       choices[rename.tableId] === action
-                        ? 'bg-accent/[0.1] text-accent'
-                        : 'text-text-secondary'
+                        ? 'bg-accent-muted text-accent shadow-soft'
+                        : 'text-text-secondary hover:text-text-primary'
                     }`}
                   >
                     {tr(action === 'rename' ? 'confirmSame' : 'asNew')}
@@ -185,11 +196,11 @@ export function RawSourceRefreshDialog({
             </button>
           )}
         </div>
-        <div className="flex justify-end gap-2 px-5 py-3">
+        <div className={`${pillFooterClass} px-5 pb-4 pt-3`}>
           <button
             type="button"
             onClick={onLater}
-            className="h-8 rounded-md border border-border-subtle px-3 text-[13px]"
+            className={`${pillSecondaryClass} h-8 px-3.5 text-[13px]`}
             data-testid="raw-source-refresh-later"
           >
             {tr('later')}
@@ -207,7 +218,7 @@ export function RawSourceRefreshDialog({
               )
             }
             data-testid="raw-source-refresh-apply"
-            className="h-8 rounded-md bg-accent px-3 text-[13px] font-medium text-accent-foreground disabled:opacity-50"
+            className={`${pillPrimaryClass} h-8 px-4 text-[13px]`}
           >
             {tr('apply')}
           </button>

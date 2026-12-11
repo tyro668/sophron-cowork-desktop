@@ -121,7 +121,7 @@ export function SheetConfigurator(props: {
           </colgroup>
           <thead>
             <tr className="h-9 border-b border-border-subtle bg-surface-muted text-[12px] text-text-secondary">
-              <th className="border-r border-border-subtle text-center">
+              <th className="text-center">
                 {multi ? (
                   <input
                     type="checkbox"
@@ -133,17 +133,9 @@ export function SheetConfigurator(props: {
                   />
                 ) : null}
               </th>
-              <th className="border-r border-border-subtle px-2.5 font-medium">
-                {tr('folder.colSheet')}
-              </th>
-              {showName && (
-                <th className="border-r border-border-subtle px-2.5 font-medium">
-                  {tr('excel.tableName')}
-                </th>
-              )}
-              <th className="border-r border-border-subtle px-2.5 font-medium">
-                {tr('excel.headerRow')}
-              </th>
+              <th className="px-2.5 font-medium">{tr('folder.colSheet')}</th>
+              {showName && <th className="px-2.5 font-medium">{tr('excel.tableName')}</th>}
+              <th className="px-2.5 font-medium">{tr('excel.headerRow')}</th>
               <th className="px-2.5 text-right font-medium">{tr('excel.size')}</th>
             </tr>
           </thead>
@@ -156,10 +148,10 @@ export function SheetConfigurator(props: {
               return (
                 <tr
                   key={sheet.name}
-                  className={`h-9 border-b border-border-subtle last:border-b-0 ${active ? 'bg-accent/[0.04]' : ''} ${sheet.empty ? 'opacity-50' : ''}`}
+                  className={`h-10 border-b border-border-subtle last:border-b-0 ${active ? 'bg-accent/[0.04]' : ''} ${sheet.empty ? 'opacity-50' : ''}`}
                   data-testid={`raw-source-sheet-row-${sheet.name}`}
                 >
-                  <td className="border-r border-border-subtle text-center">
+                  <td className="text-center">
                     <input
                       type={multi ? 'checkbox' : 'radio'}
                       checked={active}
@@ -172,7 +164,7 @@ export function SheetConfigurator(props: {
                       className="accent-[var(--color-accent)] align-middle"
                     />
                   </td>
-                  <td className="border-r border-border-subtle px-2.5">
+                  <td className="px-2.5">
                     <span className="flex min-w-0 items-center gap-1.5 text-text-primary">
                       <Table2 className="h-3.5 w-3.5 flex-shrink-0 text-text-muted" />
                       <span className="truncate" title={sheet.name}>
@@ -181,7 +173,7 @@ export function SheetConfigurator(props: {
                     </span>
                   </td>
                   {showName && (
-                    <td className="border-r border-border-subtle p-0">
+                    <td className="px-2 py-1">
                       {active ? (
                         <input
                           value={props.names[sheet.name] ?? defaultName}
@@ -189,15 +181,15 @@ export function SheetConfigurator(props: {
                             props.setNames({ ...props.names, [sheet.name]: event.target.value })
                           }
                           aria-label={tr('excel.tableName')}
-                          className={cellInputClass}
+                          className="h-8 w-full rounded-lg border border-border-muted bg-surface px-2.5 text-[12.5px] text-text-primary outline-none focus:border-accent focus:ring-2 focus:ring-accent/20"
                           data-testid={multi ? undefined : 'raw-source-table-name'}
                         />
                       ) : (
-                        <span className="px-2.5 text-text-muted">—</span>
+                        <span className="px-1 text-text-muted">—</span>
                       )}
                     </td>
                   )}
-                  <td className="ui-flush-split border-r border-border-subtle p-0">
+                  <td className="px-2 py-1">
                     <GlassSelect
                       value={String(props.headerRows[sheet.name] ?? '')}
                       disabled={!active}
@@ -215,7 +207,7 @@ export function SheetConfigurator(props: {
                           label: tr('excel.headerManual', { row }),
                         })),
                       ]}
-                      triggerClassName="w-full justify-between text-text-primary disabled:opacity-60"
+                      triggerClassName="h-8 w-full justify-between rounded-lg text-text-primary disabled:opacity-60"
                       contentClassName="w-[var(--radix-select-trigger-width)]"
                     />
                   </td>
