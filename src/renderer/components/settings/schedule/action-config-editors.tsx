@@ -3,7 +3,7 @@ import { Button } from '../../ui/button';
 import { pillAccentClass, roundIconButtonClass } from '../../ui/pill-styles';
 import { CloudSyncEditor } from './cloud-sync-editor';
 import { ScriptRunEditor } from './script-run-editor';
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type Ref } from 'react';
 import {
   ChevronDown,
   ChevronUp,
@@ -63,9 +63,12 @@ export function ActionChainSection({
   onGeneratedPipelineSuccess,
   workingDirectory,
   baselineNodes,
+  scrollRef,
   tr,
 }: {
   draft: AutomationDraft;
+  /** Scroll container ref, used to compensate classic scrollbar gutters. */
+  scrollRef?: Ref<HTMLDivElement>;
   /** Saved nodes, used to flag per-action "已修改". */
   baselineNodes?: AutomationActionNode[];
   actionDefinitions: AutomationActionDefinitionSummary[];
@@ -123,7 +126,7 @@ export function ActionChainSection({
     </GlassDropdownMenu>
   );
   return (
-    <div className="min-h-0 min-w-0 overflow-y-auto">
+    <div ref={scrollRef} className="min-h-0 min-w-0 overflow-y-auto">
       <section className="flex min-w-0 flex-col gap-3" data-testid="automation-actions-group">
         <div className="flex items-center justify-between px-1">
           <h2 className="text-[13px] font-semibold text-text-primary">

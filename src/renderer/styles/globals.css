@@ -1463,3 +1463,8 @@
   padding-right: 18px;
   justify-content: center;
 }
+
+/* Automation detail two-column grid: 12px outer padding matches the header bar's px-3. */
+.ui-config-flush.automation-detail-grid {
+  padding: 12px;
+}

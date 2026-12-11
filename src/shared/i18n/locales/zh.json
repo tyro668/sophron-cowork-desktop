@@ -3778,6 +3778,7 @@
     "formDescription": "配置 Prompt、执行目录和自动触发时间。",
     "basicInfo": "基础信息",
     "taskStatus": "任务状态",
+    "basicConfigTitle": "基础配置",
     "projectPanelTitle": "执行项目",
     "projectPlaceholder": "不指定项目",
     "actionPanelTitle": "执行动作",
