@@ -1,9 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Check, PencilLine, Play, Plus } from 'lucide-react';
+import { ArrowLeft, Check, CircleAlert, PencilLine, Play, Plus, RotateCcw } from 'lucide-react';
 import type { Automation, Project } from '../../../types';
 import { GlassDateTimePicker } from '../../GlassDateTimePicker';
 import { GlassSelect } from '../../GlassSelect';
 import { Switch } from '../../ui';
+import {
+  pillAccentClass,
+  pillGhostClass,
+  pillPrimaryClass,
+  roundIconButtonClass,
+} from '../../ui/pill-styles';
 import {
   type AutomationDraft,
   type ScheduledAutomationTrigger,
@@ -12,7 +18,6 @@ import {
 } from './types';
 import { normalizeDraftTrigger } from './model';
 import { FormRow } from './editor-controls';
-import { AutomationHeaderErrorNotices } from './automation-error-notices';
 import {
   MonthlyDayPicker,
   TimesEditor,
@@ -27,6 +32,7 @@ export function EditorHeader({
   draft,
   isSaving,
   isDirty,
+  cloudError,
   onDraftChange,
   onEnabledChange,
   onSave,
@@ -38,6 +44,7 @@ export function EditorHeader({
   draft: AutomationDraft;
   isSaving: boolean;
   isDirty: boolean;
+  cloudError?: { message: string; onRetry: () => void } | null;
   onDraftChange: (draft: AutomationDraft) => void;
   onEnabledChange: (enabled: boolean) => void;
   onSave: () => void;
@@ -72,19 +79,19 @@ export function EditorHeader({
   };
 
   return (
-    <div className="flex h-12 flex-shrink-0 items-stretch justify-between px-2">
-      <div className="flex min-w-0 items-stretch">
+    <div className="flex h-12 flex-shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-surface px-3">
+      <div className="flex min-w-0 flex-1 items-center gap-2">
         <button
           onClick={onBack}
           data-testid="automation-editor-back"
-          className="my-auto inline-flex h-8 flex-shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
+          className={`${pillGhostClass} h-8 px-3 text-xs`}
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           {tr('schedule.backToListShort')}
         </button>
-        <div className="flex min-w-0 items-center gap-2 px-3">
+        <div className="flex min-w-0 items-center gap-1.5">
           {isEditingTitle ? (
-            <span className="flex h-8 min-w-0 max-w-[22rem] items-center rounded-lg border border-accent/40 bg-surface px-2.5 shadow-soft ring-2 ring-accent/15">
+            <span className="flex h-8 min-w-0 max-w-[22rem] items-center rounded-xl border border-accent bg-surface px-2.5 shadow-soft ring-2 ring-accent/15">
               <input
                 ref={titleInputRef}
                 value={localTitle}
@@ -110,7 +117,7 @@ export function EditorHeader({
             <button
               onClick={() => setIsEditingTitle(true)}
               disabled={isSaving}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-55"
+              className={`${roundIconButtonClass} h-7 w-7`}
               title={tr('common.edit')}
             >
               <PencilLine className="h-3.5 w-3.5" />
@@ -118,10 +125,32 @@ export function EditorHeader({
             </button>
           )}
         </div>
-        <AutomationHeaderErrorNotices retryLabel={tr('schedule.cloudSync.retry')} />
+        {cloudError && (
+          <div
+            role="alert"
+            data-testid="automation-cloud-error-pill"
+            className="inline-flex min-w-0 max-w-[360px] items-center gap-1.5 rounded-full border border-error/25 bg-error/10 py-1 pl-2.5 pr-1 text-xs font-medium text-error"
+          >
+            <CircleAlert className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate" title={cloudError.message}>
+              {cloudError.message}
+            </span>
+            <button
+              type="button"
+              data-testid="cloud-retry"
+              onClick={cloudError.onRetry}
+              aria-label={tr('schedule.cloudSync.retry')}
+              title={tr('schedule.cloudSync.retry')}
+              className="inline-flex h-5 shrink-0 items-center gap-1 rounded-full bg-surface px-2 text-[11px] font-medium text-error shadow-soft transition-colors hover:bg-error hover:text-error-foreground"
+            >
+              <RotateCcw className="h-3 w-3" />
+              <span>{tr('schedule.cloudSync.retry')}</span>
+            </button>
+          </div>
+        )}
       </div>
-      <div className="flex items-center gap-1.5" data-testid="automation-editor-actions">
-        <div className="flex items-center justify-center whitespace-nowrap px-2">
+      <div className="flex shrink-0 items-center gap-2" data-testid="automation-editor-actions">
+        <div className="flex items-center whitespace-nowrap px-1">
           <HeaderStatusToggle
             enabled={draft.enabled}
             disabled={isSaving}
@@ -134,7 +163,7 @@ export function EditorHeader({
             type="button"
             onClick={onRun}
             data-testid="automation-run-now"
-            className="ui-accent-cell h-8 rounded-full px-3.5"
+            className={`${pillAccentClass} h-8 px-3.5 text-xs`}
           >
             <Play className="h-3.5 w-3.5" />
             {tr('schedule.runNowDetail')}
@@ -145,11 +174,7 @@ export function EditorHeader({
           onClick={onSave}
           disabled={isSaving || !isDirty}
           data-testid="automation-save"
-          className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-            isDirty
-              ? 'bg-primary text-primary-foreground hover:bg-primary-hover'
-              : 'bg-surface-muted text-text-secondary hover:bg-surface-hover'
-          }`}
+          className={`${pillPrimaryClass} h-8 px-4 text-xs`}
         >
           <Check className="h-3.5 w-3.5" />
           {tr('schedule.save')}
@@ -398,7 +423,7 @@ function ScheduledConfigCard({
                 onChange={(runAt) => onChange({ ...trigger, runAt })}
               />
               {trigger.runAt < Date.now() && (
-                <p className="mt-1 rounded-lg bg-warning/10 px-[10px] py-1.5 text-[11px] font-medium text-warning">
+                <p className="border-t border-border-subtle px-[10px] py-1.5 text-[11px] font-medium text-warning">
                   {tr('schedule.pastTimeWarning')}
                 </p>
               )}
@@ -458,7 +483,7 @@ function ScheduledConfigCard({
         {trigger.kind === 'interval' && (
           <>
             <FormRow label={tr('schedule.intervalLabel')}>
-              <div className="my-1 grid min-h-[30px] flex-1 grid-cols-[minmax(0,4fr)_minmax(0,3fr)] gap-2">
+              <div className="grid flex-1 grid-cols-[minmax(0,4fr)_minmax(0,3fr)] gap-2">
                 <input
                   type="number"
                   min={1}
@@ -467,7 +492,7 @@ function ScheduledConfigCard({
                     onChange({ ...trigger, every: Number(event.target.value) || 1 })
                   }
                   aria-label={tr('schedule.every')}
-                  className="h-full w-full rounded-full border border-border-subtle bg-surface px-3 text-[12.5px] tabular-nums outline-none hover:bg-surface-hover focus:border-accent focus:ring-2 focus:ring-accent/15"
+                  className="h-9 w-full rounded-xl border border-border-muted bg-surface px-3 text-[13px] tabular-nums text-text-primary outline-none transition-colors hover:border-border focus:border-accent focus:ring-2 focus:ring-accent/20"
                 />
                 <GlassSelect
                   value={trigger.unit}

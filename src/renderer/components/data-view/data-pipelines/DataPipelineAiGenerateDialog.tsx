@@ -24,6 +24,7 @@ import type { DataPipelineAuthoringRequest } from '../../../../shared/data-pipel
 import { useAppStore } from '../../../store';
 import { AgentModelSelector } from '../../AgentModelSelector';
 import { Dialog, DialogBody, DialogTitle } from '../../ui/dialog';
+import { pillPrimaryClass, pillSecondaryClass, roundIconButtonClass } from '../../ui/pill-styles';
 import { GlassSelect } from '../../GlassSelect';
 import { LlmPromptComposer } from '../../LlmPromptComposer';
 import { useDataPipelineAuthoring } from '../../../features/data/hooks/use-data-pipeline-authoring';
@@ -170,16 +171,16 @@ export function DataPipelineAiGenerateDialog({
       busy={busy}
       closeOnEscape={!modelMenuOpen}
       ariaLabel={title}
-      overlayClassName="bg-black/25 px-4 py-6 dark:bg-black/50"
-      className="flex w-full max-w-[540px] flex-col gap-0 overflow-hidden border-border bg-surface p-0 shadow-elevated"
+      overlayClassName="bg-black/35 px-4 py-6 dark:bg-black/55"
+      className="flex w-full max-w-[560px] flex-col gap-0 overflow-hidden rounded-[20px] border border-border bg-surface p-0 shadow-elevated"
     >
       <div
-        className="grid h-11 flex-shrink-0 grid-cols-[minmax(0,1fr)_44px] bg-surface"
+        className="flex flex-shrink-0 items-center justify-between gap-3 px-6 pb-3 pt-5"
         data-testid="data-pipeline-ai-header"
       >
-        <div className="flex min-w-0 items-center gap-2 px-4">
+        <div className="flex min-w-0 items-center gap-2">
           <Sparkles className="h-4 w-4 flex-shrink-0 text-accent" />
-          <DialogTitle className="min-w-0 truncate text-[14px] font-semibold text-text-primary">
+          <DialogTitle className="min-w-0 truncate text-[16px] font-semibold text-text-primary">
             {title}
           </DialogTitle>
         </div>
@@ -187,7 +188,7 @@ export function DataPipelineAiGenerateDialog({
           type="button"
           disabled={busy}
           onClick={() => onOpenChange(false)}
-          className="m-auto inline-flex h-8 w-8 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-50"
+          className={roundIconButtonClass}
           title={t('common.close')}
           aria-label={t('common.close')}
         >
@@ -195,18 +196,18 @@ export function DataPipelineAiGenerateDialog({
         </button>
       </div>
 
-      <DialogBody className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-surface px-5 pb-1 pt-1">
-        <div className="ui-form-flush space-y-3 rounded-2xl bg-surface-muted px-1 py-2.5">
-          <div className="ui-form-row min-h-[36px] !grid-cols-[88px_minmax(0,1fr)] !px-3">
-            <span className="ui-form-label items-center text-[12.5px]">
+      <DialogBody className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto bg-surface px-6 py-2">
+        <div className="space-y-3.5">
+          <div className="space-y-1.5">
+            <span className="block text-[13px] font-medium text-text-secondary">
               {t('data.workflow.aiInputLabel')}
             </span>
-            <div className="ui-form-value">
+            <div>
               {fixedSource || pipelineId || boundUnavailable ? (
-                <div className="flex h-full min-h-[41px] min-w-0 items-center gap-2 px-3.5 text-[13px]">
+                <div className="flex min-h-[38px] min-w-0 items-center gap-2 rounded-xl border border-border-muted bg-surface-muted/50 px-3.5 text-[13px]">
                   <Database
                     className={`h-3.5 w-3.5 shrink-0 ${
-                      boundUnavailable ? 'text-error' : 'text-text-muted'
+                      boundUnavailable ? 'text-error' : 'text-text-secondary'
                     }`}
                   />
                   {boundUnavailable && boundRawTable ? (
@@ -215,13 +216,13 @@ export function DataPipelineAiGenerateDialog({
                     </span>
                   ) : source ? (
                     <span
-                      className="truncate text-text-primary"
+                      className="truncate font-medium text-text-primary"
                       title={source.tableName || source.tableId}
                     >
                       {source.tableName || source.tableId}
                     </span>
                   ) : (
-                    <span className="truncate text-[12.5px] text-text-muted">
+                    <span className="truncate text-[12.5px] text-text-secondary">
                       {t('data.workflow.aiInputMissing')}
                     </span>
                   )}
@@ -250,57 +251,53 @@ export function DataPipelineAiGenerateDialog({
                   searchable
                   searchPlaceholder={t('data.aiPipelineInputSearch')}
                   searchEmptyText={t('common.noResults')}
-                  triggerClassName="!min-h-[41px] w-full justify-between !px-3.5 !text-[13px] text-text-primary disabled:opacity-60"
-                  contentClassName="w-[var(--radix-select-trigger-width)] rounded-lg border-border"
+                  triggerClassName="h-9 w-full justify-between rounded-xl border border-border bg-surface px-3.5 text-[13px] text-text-primary shadow-soft disabled:opacity-60"
+                  contentClassName="w-[var(--radix-select-trigger-width)]"
                 />
               )}
             </div>
           </div>
 
           {showOutputRow && (
-            <div className="ui-form-row min-h-[36px] !grid-cols-[88px_minmax(0,1fr)] !px-3">
-              <span className="ui-form-label items-center text-[12.5px]">
+            <div className="space-y-1.5">
+              <span className="block text-[13px] font-medium text-text-secondary">
                 {t('data.workflow.aiOutputLabel')}
               </span>
-              <div className="ui-form-value">
-                <input
-                  aria-label={t('data.aiPipelineOutputName')}
-                  placeholder={t('data.aiPipelineOutputName')}
-                  value={outputName}
-                  disabled={busy}
-                  onChange={(event) => setOutputName(event.target.value)}
-                  className="h-full !min-h-[41px] w-full border-0 bg-transparent !px-3.5 !text-[13px] text-text-primary outline-none placeholder:text-text-muted hover:bg-surface-hover/60 focus:bg-surface-hover/60 disabled:cursor-not-allowed disabled:opacity-60"
-                />
-              </div>
+              <input
+                aria-label={t('data.aiPipelineOutputName')}
+                placeholder={t('data.aiPipelineOutputName')}
+                value={outputName}
+                disabled={busy}
+                onChange={(event) => setOutputName(event.target.value)}
+                className="h-9 w-full rounded-xl border border-border bg-surface px-3.5 text-[13px] text-text-primary shadow-soft outline-none transition-colors placeholder:text-text-muted focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:cursor-not-allowed disabled:opacity-60"
+              />
             </div>
           )}
 
-          <div className="ui-form-row min-h-[36px] !grid-cols-[88px_minmax(0,1fr)] !px-3">
-            <span className="ui-form-label items-center text-[12.5px]">
+          <div className="space-y-1.5">
+            <span className="block text-[13px] font-medium text-text-secondary">
               {t('data.workflow.aiModelLabel')}
             </span>
-            <div className="ui-form-value">
-              <AgentModelSelector
-                open={modelMenuOpen}
-                onOpenChange={setModelMenuOpen}
-                appConfig={appConfig}
-                selectedConfigSetId={selectedModelConfigSetId || undefined}
-                fallbackLabel={t('chat.noModel')}
-                disabled={busy}
-                side="bottom"
-                align="start"
-                triggerClassName="ui-flush-control flex !min-h-[41px] items-center justify-between gap-2 !px-3.5 text-left !text-[13px] text-text-primary disabled:cursor-not-allowed disabled:opacity-60"
-                onSelect={setSelectedModelConfigSetId}
-              />
-            </div>
+            <AgentModelSelector
+              open={modelMenuOpen}
+              onOpenChange={setModelMenuOpen}
+              appConfig={appConfig}
+              selectedConfigSetId={selectedModelConfigSetId || undefined}
+              fallbackLabel={t('chat.noModel')}
+              disabled={busy}
+              side="bottom"
+              align="start"
+              triggerClassName="flex h-9 w-full items-center justify-between gap-2 rounded-xl border border-border bg-surface px-3.5 text-left text-[13px] text-text-primary shadow-soft transition-colors hover:bg-surface-hover/50 disabled:cursor-not-allowed disabled:opacity-60"
+              onSelect={setSelectedModelConfigSetId}
+            />
           </div>
 
-          <div className="ui-form-row !grid-cols-[88px_minmax(0,1fr)] !px-3">
-            <span className="ui-form-label items-start pt-3 text-[12.5px]">
+          <div className="space-y-1.5">
+            <span className="block text-[13px] font-medium text-text-secondary">
               {t('data.workflow.aiRequirementLabel')}
               <span className="ml-0.5 text-error">*</span>
             </span>
-            <div className="ui-form-value relative bg-surface transition-colors focus-within:bg-surface-hover/20">
+            <div className="relative overflow-hidden rounded-2xl border border-border bg-surface shadow-soft transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20">
               <LlmPromptComposer
                 value={requirement}
                 onChange={setRequirement}
@@ -308,25 +305,25 @@ export function DataPipelineAiGenerateDialog({
                 placeholder={t('data.workflow.aiRequirementPlaceholder')}
                 disabled={busy || !source}
                 maxLength={MAX_REQUIREMENT_LENGTH}
-                className="ui-composer-flush min-h-[144px] flex-1 !bg-transparent !px-3.5 !py-2.5 !pb-7"
+                className="min-h-[144px] flex-1 !border-0 !bg-transparent !px-3.5 !py-2.5 !pb-8 !shadow-none"
                 textareaClassName="min-h-[104px] !text-[13px] leading-[1.65]"
                 skillMenuPlacement="bottom"
                 onSubmit={() => void send()}
                 submitDisabled={!canSend}
                 hideSubmitButton
               />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-end gap-2.5 px-3.5 py-1.5">
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-end gap-2.5 px-3.5 py-2">
                 {requirementLength > 0 && !busy && Boolean(source) && (
                   <button
                     type="button"
                     onClick={() => setRequirement('')}
-                    className="pointer-events-auto text-[11px] font-medium text-text-muted transition-colors hover:text-text-primary"
+                    className="pointer-events-auto text-[11.5px] font-medium text-text-secondary transition-colors hover:text-text-primary"
                   >
                     {t('common.clear')}
                   </button>
                 )}
                 <span
-                  className={`text-[11px] tabular-nums ${
+                  className={`text-[11.5px] tabular-nums ${
                     requirementLength >= 3600 ? 'text-warning' : 'text-text-muted'
                   }`}
                   data-testid="data-pipeline-ai-prompt-count"
@@ -341,8 +338,10 @@ export function DataPipelineAiGenerateDialog({
         {showInputNotice && (
           <div
             role={inputs.error ? 'alert' : undefined}
-            className={`mt-3 flex items-start gap-2 rounded-xl px-3.5 py-2.5 text-[12px] leading-5 ${
-              inputs.error ? 'bg-error/10 text-error' : 'bg-surface-muted text-text-muted'
+            className={`flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-[12.5px] leading-5 ${
+              inputs.error
+                ? 'border-error/25 bg-error/10 text-error'
+                : 'border-border-muted bg-surface-muted/60 text-text-secondary'
             }`}
           >
             {inputs.error && <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />}
@@ -351,13 +350,13 @@ export function DataPipelineAiGenerateDialog({
         )}
 
         {anchorNode ? (
-          <div className="mt-3 flex items-start gap-2 rounded-xl bg-accent-muted/45 px-3.5 py-2.5 text-[12px] leading-5 text-text-secondary">
+          <div className="flex items-start gap-2 rounded-xl border border-accent/25 bg-accent-muted px-3.5 py-2.5 text-[12.5px] leading-5 text-text-primary">
             <GitBranch className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
             <span>{t('data.workflow.aiAnchorHint', { name: anchorNode.label })}</span>
           </div>
         ) : (
           (hasExistingNodes || isCanvasDirty) && (
-            <div className="mt-3 flex items-start gap-2 rounded-xl bg-warning/10 px-3.5 py-2.5 text-[12px] leading-5 text-warning">
+            <div className="flex items-start gap-2 rounded-xl border border-warning/25 bg-warning/10 px-3.5 py-2.5 text-[12.5px] leading-5 text-warning">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>{t('data.workflow.aiReplaceWarning')}</span>
             </div>
@@ -367,7 +366,7 @@ export function DataPipelineAiGenerateDialog({
         {error && (
           <div
             role="alert"
-            className="mt-3 flex items-start gap-2 rounded-xl bg-error/10 px-3.5 py-2.5 text-[12px] leading-5 text-error"
+            className="flex items-start gap-2 rounded-xl border border-error/25 bg-error/10 px-3.5 py-2.5 text-[12.5px] leading-5 text-error"
           >
             <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>{error}</span>
@@ -375,12 +374,12 @@ export function DataPipelineAiGenerateDialog({
         )}
       </DialogBody>
 
-      <div className="flex flex-shrink-0 items-center justify-end gap-2 px-5 pb-4 pt-3">
+      <div className="flex flex-shrink-0 items-center justify-end gap-2.5 px-6 pb-5 pt-4">
         <button
           type="button"
           disabled={busy}
           onClick={() => onOpenChange(false)}
-          className="inline-flex h-9 items-center justify-center rounded-full border border-border-subtle bg-surface px-4 text-[13px] font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
+          className={pillSecondaryClass}
         >
           {t('common.cancel')}
         </button>
@@ -389,7 +388,7 @@ export function DataPipelineAiGenerateDialog({
           disabled={!canSend}
           onClick={() => void send()}
           data-testid="data-pipeline-ai-submit"
-          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-primary px-4 !text-[13px] font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-muted"
+          className={pillPrimaryClass}
         >
           {busy ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />

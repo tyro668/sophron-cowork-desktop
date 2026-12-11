@@ -87,7 +87,10 @@ export const TabsList = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HT
         ref={ref}
         role="tablist"
         onKeyDown={handleKeyDown}
-        className={cn('inline-flex items-center gap-1 rounded-full bg-transparent p-0', className)}
+        className={cn(
+          'inline-flex items-center gap-1 rounded-full border border-border-muted bg-surface-muted p-1',
+          className
+        )}
         {...rest}
       />
     );
@@ -121,10 +124,12 @@ export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>
         data-state={active ? 'active' : 'inactive'}
         onClick={() => context.onValueChange?.(value)}
         className={cn(
-          'inline-flex h-8 select-none items-center justify-center whitespace-nowrap rounded-full px-3.5 text-ui-body font-medium transition-colors',
+          'inline-flex h-7 select-none items-center justify-center whitespace-nowrap rounded-full px-3 text-ui-body font-medium transition-colors',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50',
           'disabled:pointer-events-none disabled:opacity-50',
-          active ? 'bg-accent-muted text-accent' : 'text-text-secondary hover:text-text-primary',
+          active
+            ? 'bg-accent-muted text-accent shadow-soft'
+            : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary',
           className
         )}
         {...rest}

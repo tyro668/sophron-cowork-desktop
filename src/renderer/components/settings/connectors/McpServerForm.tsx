@@ -2,16 +2,7 @@ import { useState } from 'react';
 import { Loader2, Plus, Save, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { showToast } from '../../../utils/toast';
-import {
-  Switch,
-  pillAccentGhostClass,
-  pillFooterClass,
-  pillGhostClass,
-  pillPrimaryClass,
-  pillSecondaryClass,
-  pillSmClass,
-  roundIconButtonClass,
-} from '../../ui';
+import { Switch } from '../../ui';
 import type { MCPServerConfig } from '../shared';
 
 interface KeyValueSecretSectionProps {
@@ -59,14 +50,11 @@ function KeyValueSecretSection({
   return (
     <div className="ui-form-row">
       <span className="ui-form-label items-start pt-2.5">{label}</span>
-      <div className="ui-form-value gap-1.5 !py-1.5">
+      <div className="ui-form-value divide-y divide-border-subtle">
         {entryList.map(([key, value]) => (
-          <div
-            key={key}
-            className="flex h-8 min-w-0 items-center gap-1 rounded-full bg-surface pl-1 pr-0.5"
-          >
+          <div key={key} className="flex min-h-[35px] min-w-0 items-stretch">
             <span
-              className="flex h-6 w-36 shrink-0 items-center truncate rounded-full bg-surface-muted px-2.5 font-mono text-[12px] text-text-secondary"
+              className="flex w-36 shrink-0 items-center truncate border-r border-border-subtle bg-surface-muted/40 px-[10px] font-mono text-[12px] text-text-secondary"
               title={key}
             >
               {key}
@@ -76,12 +64,12 @@ function KeyValueSecretSection({
               value={value}
               onChange={(event) => onEntryChange(key, event.target.value)}
               placeholder={existingValuePlaceholder(key)}
-              className="h-full min-w-0 flex-1 bg-transparent px-2 font-mono text-[12.5px] text-text-primary placeholder:font-sans placeholder:text-text-muted focus:outline-none"
+              className="min-w-0 flex-1 bg-transparent px-[10px] font-mono text-[12.5px] text-text-primary placeholder:font-sans placeholder:text-text-muted focus:bg-surface-hover/40 focus:outline-none"
             />
             <button
               type="button"
               onClick={() => onEntryRemove(key)}
-              className={`${roundIconButtonClass} !h-7 !w-7 hover:!bg-error/10 hover:!text-error`}
+              className="flex w-9 shrink-0 items-center justify-center border-l border-border-subtle text-text-muted transition-colors hover:bg-error/10 hover:text-error"
               title={t('mcp.removeVar')}
               aria-label={t('mcp.removeVar')}
             >
@@ -91,13 +79,13 @@ function KeyValueSecretSection({
         ))}
 
         {isAdding && (
-          <div className="flex h-8 min-w-0 items-center gap-1 rounded-full bg-surface pl-1 pr-0.5 ring-1 ring-accent/30">
+          <div className="flex min-h-[35px] min-w-0 items-stretch bg-surface-hover/25">
             <input
               type="text"
               value={draftKey}
               onChange={(event) => onDraftKeyChange(event.target.value)}
               placeholder={keyPlaceholder}
-              className="h-6 w-36 shrink-0 rounded-full bg-surface-muted px-2.5 font-mono text-[12px] text-text-primary placeholder:font-sans placeholder:text-text-muted focus:outline-none"
+              className="w-36 shrink-0 border-r border-border-subtle bg-transparent px-[10px] font-mono text-[12px] text-text-primary placeholder:font-sans placeholder:text-text-muted focus:bg-surface-hover/40 focus:outline-none"
               autoFocus
             />
             <input
@@ -105,20 +93,20 @@ function KeyValueSecretSection({
               value={draftValue}
               onChange={(event) => onDraftValueChange(event.target.value)}
               placeholder={valuePlaceholder}
-              className="h-full min-w-0 flex-1 bg-transparent px-2 font-mono text-[12px] text-text-primary placeholder:font-sans placeholder:text-text-muted focus:outline-none"
+              className="min-w-0 flex-1 bg-transparent px-[10px] font-mono text-[12px] text-text-primary placeholder:font-sans placeholder:text-text-muted focus:bg-surface-hover/40 focus:outline-none"
             />
             <button
               type="button"
               onClick={onSaveDraft}
               disabled={!draftKey.trim()}
-              className={`${pillPrimaryClass} !h-7 !px-3 !text-[12px]`}
+              className="ui-accent-cell shrink-0 border-l border-border-subtle"
             >
               {t('common.add')}
             </button>
             <button
               type="button"
               onClick={onCancelDraft}
-              className={`${pillGhostClass} ${pillSmClass}`}
+              className="inline-flex shrink-0 items-center justify-center border-l border-border-subtle px-2.5 text-xs font-medium text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
             >
               {t('common.cancel')}
             </button>
@@ -126,16 +114,14 @@ function KeyValueSecretSection({
         )}
 
         {!isAdding && (
-          <div className="flex min-h-8 items-center gap-2">
+          <div className="flex min-h-[35px] items-stretch">
             {entryList.length === 0 ? (
               <>
-                <span className="min-w-0 flex-1 truncate text-[12.5px] text-text-muted">
-                  {emptyLabel}
-                </span>
+                <span className="ui-flush-text min-w-0 flex-1">{emptyLabel}</span>
                 <button
                   type="button"
                   onClick={onStartAdd}
-                  className={`${pillAccentGhostClass} ${pillSmClass}`}
+                  className="ui-accent-cell shrink-0 border-l border-border-subtle"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   {addButtonLabel}
@@ -145,7 +131,7 @@ function KeyValueSecretSection({
               <button
                 type="button"
                 onClick={onStartAdd}
-                className={`${pillAccentGhostClass} ${pillSmClass} self-start`}
+                className="ui-accent-cell w-full !justify-start !px-[10px]"
               >
                 <Plus className="h-3.5 w-3.5" />
                 {addButtonLabel}
@@ -241,14 +227,14 @@ export function McpServerForm({
       onSubmit={handleSubmit}
       className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface"
     >
-      <div className="flex h-9 shrink-0 items-center justify-between bg-surface-muted px-3">
-        <h2 className="text-[12.5px] font-semibold text-text-primary">
+      <div className="flex h-12 shrink-0 items-center justify-between border-b border-border-muted bg-surface px-5">
+        <h2 className="text-[14px] font-semibold text-text-primary">
           {server ? t('mcp.editConnector') : t('mcp.addConnectorTitle')}
         </h2>
       </div>
 
-      <div className="scrollbar-hover ui-form-flush min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-4 mt-3 rounded-2xl bg-surface-muted pb-1.5">
+      <div className="scrollbar-hover ui-form-flush min-h-0 flex-1 overflow-y-auto bg-background-secondary p-5">
+        <div className="overflow-hidden rounded-2xl border border-border-muted bg-surface py-2 shadow-soft">
           <div className="ui-form-row">
             <label htmlFor="mcp-name-input" className="ui-form-label items-center">
               {t('mcp.name')}
@@ -274,7 +260,7 @@ export function McpServerForm({
               <div
                 role="radiogroup"
                 aria-labelledby="mcp-type-label"
-                className="my-1 grid w-full grid-cols-3 gap-1 rounded-full bg-surface p-0.5"
+                className="inline-flex w-full gap-1 rounded-full border border-border-muted bg-surface-muted p-1"
               >
                 {(
                   [
@@ -289,9 +275,9 @@ export function McpServerForm({
                     role="radio"
                     aria-checked={type === value}
                     onClick={() => setType(value)}
-                    className={`flex h-7 items-center justify-center rounded-full px-2 text-[12px] font-medium transition-colors ${
+                    className={`flex h-7 flex-1 items-center justify-center rounded-full px-2 text-[12px] font-medium transition-colors ${
                       type === value
-                        ? 'bg-accent-muted text-accent'
+                        ? 'bg-accent-muted text-accent shadow-soft'
                         : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
                     }`}
                   >
@@ -447,17 +433,21 @@ export function McpServerForm({
         </div>
       </div>
 
-      {/* Padded, right-aligned pill footer */}
-      <div className={pillFooterClass}>
+      {/* Right-aligned pill bottom action bar */}
+      <div className="flex min-h-14 shrink-0 items-center justify-end gap-2.5 border-t border-border-muted bg-surface px-5 py-2.5">
         <button
           type="button"
           onClick={onCancel}
           disabled={isLoading}
-          className={pillSecondaryClass}
+          className="inline-flex h-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface px-4 text-[13px] font-medium text-text-primary shadow-soft transition-colors hover:bg-surface-hover disabled:opacity-50"
         >
           {t('common.cancel')}
         </button>
-        <button type="submit" disabled={isLoading} className={pillPrimaryClass}>
+        <button
+          type="submit"
+          disabled={isLoading}
+          className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-cta px-5 text-[13px] font-medium text-cta-foreground shadow-soft transition-colors hover:bg-cta-hover disabled:cursor-not-allowed disabled:opacity-45"
+        >
           {isLoading ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
           ) : (

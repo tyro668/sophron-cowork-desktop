@@ -33,7 +33,7 @@ export function SheetStrategyRow(props: {
     <div className="ui-form-row" data-testid="raw-source-sheet-strategy">
       <div className="ui-form-label items-center">{tr('folder.strategy')}</div>
       <div className="ui-form-value !flex-row items-stretch text-[12.5px]">
-        <div className="ui-flush-split flex w-[140px] flex-none">
+        <div className="ui-flush-split flex w-[140px] flex-none border-r border-border-subtle">
           <GlassSelect
             ariaLabel={tr('folder.strategy')}
             triggerTestId="raw-source-selector-by"
@@ -54,10 +54,10 @@ export function SheetStrategyRow(props: {
             onChange={(event) => props.setName(event.target.value)}
             aria-label={tr('folder.byName')}
             data-testid="raw-source-selector-name"
-            className={`${cellInputClass} !w-[200px] flex-none`}
+            className={`${cellInputClass} !w-[200px] flex-none border-r border-border-subtle`}
           />
         ) : (
-          <span className="flex flex-none items-stretch">
+          <span className="flex flex-none items-stretch border-r border-border-subtle">
             <button
               type="button"
               disabled={props.index <= 1}
@@ -456,7 +456,7 @@ export function ImportOptionsPanel(props: {
                   contentClassName="w-[var(--radix-select-trigger-width)]"
                 />
                 {props.folderHeaderMode === 'manual' && (
-                  <div>
+                  <div className="border-l border-border-subtle">
                     <input
                       type="number"
                       min={1}

@@ -306,7 +306,7 @@ export function AutomationRunLogPanel({
       trigger={
         <button
           type="button"
-          className="my-auto mr-1 inline-flex h-8 min-w-[104px] items-center justify-between gap-2 rounded-full px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover"
+          className="inline-flex h-8 min-w-[104px] items-center justify-between gap-2 rounded-full border border-border-muted bg-surface px-3 text-xs font-medium text-text-secondary shadow-soft transition-colors hover:bg-surface-hover hover:text-text-primary"
         >
           {label}
           <ChevronDown className="h-3.5 w-3.5 text-text-muted" />
@@ -401,7 +401,7 @@ function AutomationRunTable({
     <div className="min-w-0 overflow-hidden">
       <table className="data-list-table w-full table-fixed border-collapse text-left">
         <thead>
-          <tr className="h-9 border-b border-border-muted bg-[var(--data-grid-header-surface)] text-xs font-medium text-text-muted">
+          <tr className="h-9 border-b border-border-muted bg-[var(--data-grid-header-surface)] text-xs font-medium text-text-secondary">
             <th className="w-[22%] whitespace-nowrap px-3 pl-8">
               {tr('schedule.runColumns.automation')}
             </th>
@@ -560,7 +560,7 @@ function AutomationTable({
           <col className="w-52" />
         </colgroup>
         <thead>
-          <tr className="h-9 border-b border-border-muted bg-[var(--data-grid-header-surface)] text-xs font-medium text-text-muted">
+          <tr className="h-9 border-b border-border-muted bg-[var(--data-grid-header-surface)] text-xs font-medium text-text-secondary">
             <th className="whitespace-nowrap px-2">{tr('schedule.columns.name')}</th>
             <th className="whitespace-nowrap px-2">{tr('schedule.columns.status')}</th>
             <th className="whitespace-nowrap px-2">{tr('schedule.columns.trigger')}</th>
@@ -900,7 +900,7 @@ export function ScriptRepairActions({
         type="button"
         data-testid="run-repair-view"
         onClick={() => openScriptEditor({ packageId, version, step: 'review' })}
-        className="inline-flex h-7 items-center gap-1 rounded-full border border-border-subtle bg-surface px-2.5 text-[12px] font-medium text-text-secondary hover:bg-accent-muted hover:text-accent"
+        className="inline-flex h-7 items-center gap-1 rounded border border-border-subtle bg-surface px-2.5 text-[12px] font-medium text-text-secondary hover:bg-accent-muted hover:text-accent"
       >
         {tr('schedule.repair.view')}
       </button>
@@ -910,7 +910,7 @@ export function ScriptRepairActions({
           data-testid="run-repair-publish"
           disabled={state !== 'idle'}
           onClick={() => void publish()}
-          className="inline-flex h-7 items-center gap-1 rounded-full border border-accent/30 bg-surface px-2.5 text-[12px] font-medium text-accent hover:bg-accent-muted disabled:opacity-50"
+          className="inline-flex h-7 items-center gap-1 rounded border border-accent/30 bg-surface px-2.5 text-[12px] font-medium text-accent hover:bg-accent-muted disabled:opacity-50"
         >
           {state === 'done'
             ? tr('schedule.repair.inUse')

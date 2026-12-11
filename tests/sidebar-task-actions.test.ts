@@ -21,7 +21,7 @@ describe('Sidebar task actions', () => {
     expect(source).toContain('onSelect={() => openRenameDialog(session.id, session.title)}');
     expect(source).toContain("event.key !== 'F2'");
     expect(renameDialogSource).toContain("t('sidebar.renameTaskTitle')");
-    expect(renameDialogSource).toContain('className="ui-footer-split"');
+    expect(renameDialogSource).toContain('<DialogFooter>');
     expect(source).toContain('handleStartRenameSession(session.id, session.title)');
   });
 });
@@ -70,13 +70,13 @@ describe('new task shortcut', () => {
 });
 
 describe('sidebar task rows', () => {
-  it('has no per-row dividers, no indent guide, hover-only menu and accent-tinted pill active row', () => {
+  it('has no per-row dividers, no indent guide, hover-only menu and tinted active row', () => {
     expect(source).not.toContain(
       'border-b border-border-subtle py-1.5 pl-7 pr-2.5 last:border-b-0'
     );
-    expect(source).toContain('h-8 cursor-pointer items-center rounded-full');
+    expect(source).toContain('h-[34px]');
     expect(source).not.toContain('sidebar-task-guide');
-    expect(source).toContain("? 'bg-accent-muted'");
+    expect(source).toContain("? 'bg-accent-muted text-accent font-medium'");
     expect(source).toContain("hoveredSession === session.id ? 'opacity-100' : 'opacity-0'");
   });
 });

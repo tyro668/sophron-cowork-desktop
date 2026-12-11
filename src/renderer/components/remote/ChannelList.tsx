@@ -16,7 +16,7 @@ export function ChannelList({ channels, onSelect, onManage }: Props) {
   return (
     <section
       aria-label={t('remote.channelListTitle')}
-      className="mx-4 mt-3 space-y-0.5 rounded-2xl bg-surface-muted p-1.5"
+      className="divide-y divide-border-subtle border-b border-border-subtle bg-surface"
     >
       {channels.map((channel) => {
         const state = getChannelState(channel);
@@ -24,10 +24,10 @@ export function ChannelList({ channels, onSelect, onManage }: Props) {
         return (
           <div
             key={channel.type}
-            className="flex h-11 items-stretch justify-between rounded-xl pr-1.5 transition-colors hover:bg-surface-hover/50"
+            className="flex h-11 items-stretch justify-between transition-colors hover:bg-surface-hover/50"
           >
             <div className="flex min-w-0 flex-1 items-center gap-2.5 px-3">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-surface">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center border border-border-subtle bg-surface-muted">
                 <ChannelBrandIcon type={channel.type} className="h-4 w-4" />
               </span>
               <h3 className="shrink-0 text-[12.5px] font-medium text-text-primary">

@@ -38,10 +38,10 @@ export function SkillDetailSidebar({
   const SelectedIcon = getSkillVisualIcon(selectedItem.name, selectedItem.type);
 
   return (
-    <aside className="hidden min-h-0 min-w-0 flex-col overflow-hidden bg-surface xl:flex">
-      <div className="ui-config-flush min-h-0 flex-1 overflow-y-auto bg-surface">
+    <aside className="hidden min-h-0 min-w-0 flex-col overflow-hidden border-l border-border-muted bg-background-secondary xl:flex">
+      <div className="ui-config-flush scrollbar-hover min-h-0 flex-1 overflow-y-auto p-3.5">
         <section className="ui-group ui-form-flush bg-surface">
-          <div className="flex h-9 items-center gap-2 bg-[var(--data-grid-header-surface)] px-3">
+          <div className="flex h-9 items-center gap-2 border-b border-border-subtle bg-[var(--data-grid-header-surface)] px-3">
             <SelectedIcon className="h-3.5 w-3.5 flex-shrink-0 text-text-muted" />
             <h3 className="min-w-0 flex-1 truncate text-[12.5px] font-semibold text-text-primary">
               {selectedItem.name}
@@ -67,7 +67,7 @@ export function SkillDetailSidebar({
             {selectedItem.tags.map((tag) => (
               <div
                 key={`${selectedItem.id}:${tag}`}
-                className="flex h-9 min-w-0 items-center gap-2 px-3 text-[12.5px] text-text-secondary last:h-[35px]"
+                className="flex h-9 min-w-0 items-center gap-2 border-b border-border-subtle px-3 text-[12.5px] text-text-secondary last:h-[35px] last:border-b-0"
               >
                 <CheckCircle2 className="h-3.5 w-3.5 flex-shrink-0 text-accent" />
                 <span className="min-w-0 flex-1 truncate" title={tag}>
@@ -147,10 +147,23 @@ export function SkillDetailSidebar({
       </div>
 
       {selectedSkill && (
-        <div className="grid h-9 flex-shrink-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="flex flex-shrink-0 items-center justify-end gap-2 border-t border-border-muted bg-surface px-3.5 py-2.5">
+          <Button
+            variant="secondary"
+            size="md"
+            disabled={isLoading}
+            onClick={() => onToggleEnabled(selectedSkill)}
+          >
+            {selectedSkill.enabled ? (
+              <PowerOff className="h-3.5 w-3.5" />
+            ) : (
+              <Power className="h-3.5 w-3.5" />
+            )}
+            {selectedSkill.enabled ? t('skills.pluginDisable') : t('skills.pluginEnable')}
+          </Button>
           <Button
             variant="primary"
-            className="h-full rounded-lg"
+            size="md"
             disabled={!selectedSkill.enabled}
             onClick={() => {
               const store = useAppStore.getState();
@@ -163,24 +176,11 @@ export function SkillDetailSidebar({
             <AtSign className="h-3.5 w-3.5" />
             {t('skills.workspace.useInChat')}
           </Button>
-          <Button
-            variant="ghost"
-            className="h-full rounded-lg "
-            disabled={isLoading}
-            onClick={() => onToggleEnabled(selectedSkill)}
-          >
-            {selectedSkill.enabled ? (
-              <PowerOff className="h-3.5 w-3.5" />
-            ) : (
-              <Power className="h-3.5 w-3.5" />
-            )}
-            {selectedSkill.enabled ? t('skills.pluginDisable') : t('skills.pluginEnable')}
-          </Button>
         </div>
       )}
 
       {(selectedPlugin || (selectedSkill && selectedSkill.type !== 'builtin')) && (
-        <div className="border-t border-border-subtle">
+        <div className="flex items-center justify-end border-t border-border-muted bg-surface px-3.5 py-2.5">
           <button
             type="button"
             onClick={onSelectedDeleteOrInstall}
@@ -190,10 +190,10 @@ export function SkillDetailSidebar({
               pluginActionKey !== null ||
               isLoading
             }
-            className={`inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg px-3 text-[12px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
+            className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-full px-4 text-[12.5px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
               selectedPlugin
-                ? 'bg-accent-muted text-accent hover:bg-accent-muted'
-                : 'text-error hover:bg-error/10'
+                ? 'bg-cta text-cta-foreground shadow-soft hover:bg-cta-hover'
+                : 'border border-error/35 bg-surface text-error hover:bg-error/10'
             }`}
           >
             {selectedPlugin ? <Plus className="h-3.5 w-3.5" /> : <Trash2 className="h-3.5 w-3.5" />}

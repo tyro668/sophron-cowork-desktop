@@ -28,6 +28,7 @@ import { cloudDatasourceClient } from '../../../features/cloud-datasource/api/cl
 import { isLiveStatus } from '../../../features/cloud-datasource/hooks/use-cloud-datasource';
 import { GlassDropdownMenu, GlassMenuItem, GlassMenuSeparator } from '../../GlassDropdownMenu';
 import { Badge, cn } from '../../ui';
+import { pillAccentClass, roundIconButtonClass } from '../../ui/pill-styles';
 import {
   DataTableSearch,
   fixedTabGroupWidth,
@@ -126,7 +127,7 @@ export function CloudDatasourceSidebar({
       data-testid="cloud-datasource-group-tree"
     >
       <div
-        className="flex h-12 flex-shrink-0 items-center justify-between bg-surface px-3"
+        className="flex h-12 flex-shrink-0 items-center justify-between border-b border-border-subtle bg-surface px-3"
         data-testid="cloud-datasource-tree-header"
       >
         <div className="flex min-w-0 flex-1 items-center gap-1.5">
@@ -158,19 +159,19 @@ export function CloudDatasourceSidebar({
       </div>
 
       <div
-        className={`${flatToolbarRowClass} bg-surface-muted/50`}
+        className={`${flatToolbarRowClass} bg-surface`}
         data-testid="cloud-datasource-table-search-row"
       >
         <DataTableSearch
           value={searchQuery}
           onChange={onSearchChange}
           placeholder={t('cloudDatasource.ds.searchTablesPlaceholder')}
-          className="min-w-0 border-l-0"
+          className="min-w-0"
           testId="cloud-datasource-table-search"
         />
         <button
           type="button"
-          className="inline-flex h-8 my-auto flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
+          className={`${pillAccentClass} h-8 flex-shrink-0 px-2.5 text-xs`}
           data-testid="cloud-datasource-add-group"
           onClick={onAddGroup}
         >
@@ -183,7 +184,7 @@ export function CloudDatasourceSidebar({
           trigger={
             <button
               type="button"
-              className="inline-flex h-8 my-auto w-8 flex-shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
+              className={roundIconButtonClass}
               aria-label={t('data.actions.more')}
               title={t('data.actions.more')}
               data-testid="cloud-datasource-more"
@@ -232,17 +233,17 @@ export function CloudDatasourceSidebar({
         </GlassDropdownMenu>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto bg-surface pb-2">
+      <div className="min-h-0 flex-1 overflow-y-auto bg-surface p-2">
         {state.groups.length === 0 && !hasSearchQuery ? (
-          <div className="px-3 py-6 text-[13px] text-text-muted">
+          <div className="px-3 py-6 text-[13px] text-text-secondary">
             {t('cloudDatasource.ds.emptyGroups')}
           </div>
         ) : visibleGroups.length === 0 ? (
-          <div className="px-3 py-6 text-[13px] text-text-muted">
+          <div className="px-3 py-6 text-[13px] text-text-secondary">
             {t('cloudDatasource.ds.noMatchingTables')}
           </div>
         ) : (
-          <div>
+          <div className="space-y-1">
             {visibleGroups.map(({ group, tables, count }) => {
               const open = hasSearchQuery || !collapsedGroups.has(group.id);
               const groupActive = selection.kind === 'group' && selection.groupId === group.id;
@@ -252,8 +253,8 @@ export function CloudDatasourceSidebar({
                     type="button"
                     onClick={() => onSelectGroup(group.id)}
                     className={cn(
-                      'flex h-8 w-full items-center gap-2 rounded-lg px-3 text-left transition-colors',
-                      groupActive ? 'bg-accent-muted' : 'hover:bg-surface-hover'
+                      'flex h-8 w-full items-center gap-2 rounded-xl px-2.5 text-left transition-colors',
+                      groupActive ? 'bg-accent-muted text-accent' : 'hover:bg-surface-hover'
                     )}
                   >
                     <ChevronRight
@@ -269,8 +270,8 @@ export function CloudDatasourceSidebar({
                     <Folder className="h-3.5 w-3.5 flex-shrink-0 text-accent-text" />
                     <span
                       className={cn(
-                        'min-w-0 flex-1 truncate text-[12px] font-semibold',
-                        groupActive ? 'text-accent-text' : 'text-text-primary'
+                        'min-w-0 flex-1 truncate text-[12.5px] font-semibold',
+                        groupActive ? 'text-accent' : 'text-text-primary'
                       )}
                     >
                       {group.sourceName}
@@ -278,13 +279,13 @@ export function CloudDatasourceSidebar({
                     {!hasSearchQuery && group.entriesStatus === 'pending' ? (
                       <Loader2 className="h-3.5 w-3.5 flex-shrink-0 animate-spin text-text-muted" />
                     ) : (
-                      <span className="flex-shrink-0 text-[11px] font-medium tabular-nums text-text-muted">
+                      <span className="flex-shrink-0 text-[11px] font-medium tabular-nums text-text-secondary">
                         {t('cloudDatasource.ds.tableCount', { count })}
                       </span>
                     )}
                   </button>
                   {open && (
-                    <div>
+                    <div className="mt-0.5 space-y-0.5">
                       {tables.map((table) => {
                         const tableActive =
                           selection.kind === 'table' &&
@@ -295,9 +296,9 @@ export function CloudDatasourceSidebar({
                             type="button"
                             key={`m-${table.reportName}`}
                             className={cn(
-                              'flex h-8 w-full items-center gap-2 rounded-lg pl-8 pr-3 text-left text-[13px] font-medium transition-colors',
+                              'flex h-8 w-full items-center gap-2 rounded-xl pl-7 pr-2.5 text-left text-[13px] font-medium transition-colors',
                               tableActive
-                                ? 'bg-accent-muted text-accent-text'
+                                ? 'bg-accent-muted text-accent'
                                 : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
                             )}
                             onClick={() => onSelectTable(group.id, table.reportName)}

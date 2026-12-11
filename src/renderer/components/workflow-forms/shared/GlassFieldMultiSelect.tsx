@@ -153,16 +153,16 @@ export const GlassFieldMultiSelect = memo(function GlassFieldMultiSelect({
       className={`flex min-h-0 min-w-0 max-w-full flex-1 flex-col overflow-hidden ${
         borderless
           ? ''
-          : `rounded-lg border ${
+          : `rounded-2xl border ${
               isGlass ? 'border-border-subtle bg-surface' : 'border-border-muted bg-surface'
             }`
       } ${className}`}
     >
       <div
-        className={`flex min-h-8 min-w-0 max-w-full items-center overflow-hidden px-3 py-1 ${
+        className={`flex min-h-9 min-w-0 max-w-full items-center overflow-hidden px-3 py-1 ${
           searchBordered
-            ? 'mb-2 rounded-lg border border-border-muted bg-surface'
-            : 'bg-surface-muted/40'
+            ? 'mb-2 rounded-xl border border-border-muted bg-surface'
+            : 'border-b border-border-subtle bg-surface'
         } ${isGlass ? 'gap-1.5' : 'gap-2'}`}
       >
         <Search
@@ -201,14 +201,14 @@ export const GlassFieldMultiSelect = memo(function GlassFieldMultiSelect({
 
       <div
         ref={listRef}
-        className={`scrollbar-hover min-w-0 max-w-full overflow-x-hidden overflow-y-auto p-0 ${isGlass ? '' : 'flex-1 min-h-0'}`}
+        className={`scrollbar-hover min-w-0 max-w-full space-y-0.5 overflow-x-hidden overflow-y-auto p-1.5 ${isGlass ? '' : 'flex-1 min-h-0'}`}
         style={{ maxHeight }}
       >
         {filteredMissing.map((col) => (
           <label
             key={`missing-${col}`}
             title={missingLabel}
-            className={`flex min-h-8 cursor-pointer items-center gap-2 rounded-lg px-3 transition-colors hover:bg-surface-hover ${
+            className={`flex min-h-8 cursor-pointer items-center gap-2 rounded-xl px-2.5 transition-colors hover:bg-surface-hover ${
               isGlass ? 'py-1.5 text-ui-body' : 'py-1 text-ui-body'
             } text-error`}
             onMouseDown={(e) => {
@@ -224,7 +224,9 @@ export const GlassFieldMultiSelect = memo(function GlassFieldMultiSelect({
               className="h-3.5 w-3.5 flex-shrink-0 accent-accent"
             />
             <span className="flex-1 min-w-0 truncate">{columnLabel?.(col) ?? col}</span>
-            <span className="shrink-0 rounded-lg bg-error/10 px-1 text-[10px]">{missingLabel}</span>
+            <span className="shrink-0 rounded-full bg-error/10 px-2 py-0.5 text-[10px]">
+              {missingLabel}
+            </span>
           </label>
         ))}
         {filtered.length === 0 && filteredMissing.length === 0 ? (
@@ -239,12 +241,12 @@ export const GlassFieldMultiSelect = memo(function GlassFieldMultiSelect({
             return (
               <label
                 key={col}
-                className={`flex min-h-8 cursor-pointer items-center gap-2 rounded-lg px-3 transition-colors ${
+                className={`flex min-h-8 cursor-pointer items-center gap-2 rounded-xl px-2.5 transition-colors ${
                   isGlass ? 'py-1.5 text-ui-body' : 'py-1 text-ui-body'
                 } ${
                   checked
-                    ? 'bg-accent-muted/70 font-medium text-text-primary'
-                    : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
+                    ? 'bg-accent-muted font-medium text-accent'
+                    : 'text-text-primary hover:bg-surface-hover'
                 }`}
                 onMouseDown={(e) => {
                   e.preventDefault();

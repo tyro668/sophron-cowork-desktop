@@ -35,7 +35,7 @@ export function AuthorizedUsersSection({ pairedUsers, onRevoke }: Props) {
           <span>{t('remote.noAuthorizedUsers')}</span>
         </div>
       ) : (
-        <div className="space-y-0.5 px-1.5">
+        <div className="divide-y divide-border-subtle">
           {pairedUsers.map((user) => (
             <div
               key={`${user.channelType}-${user.userId}`}
@@ -50,7 +50,7 @@ export function AuthorizedUsersSection({ pairedUsers, onRevoke }: Props) {
                     <span className="truncate text-[13px] font-medium text-text-primary">
                       {user.userName || user.userId.slice(0, 12) + '...'}
                     </span>
-                    <span className="shrink-0 rounded-full bg-accent-muted px-1.5 py-0.5 text-[10px] font-medium capitalize text-accent">
+                    <span className="shrink-0 rounded bg-accent-muted px-1.5 py-0.5 text-[10px] font-medium capitalize text-accent">
                       {user.channelType}
                     </span>
                   </div>

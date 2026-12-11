@@ -77,17 +77,17 @@ export function WorkflowExplainDialog({
       open={open}
       onOpenChange={onOpenChange}
       ariaLabel={t('data.workflow.explainTitle')}
-      className="w-full max-w-xl p-5"
+      className="w-full max-w-xl rounded-[20px] p-6"
     >
       <DialogHeader className="items-center">
-        <DialogTitle className="text-sm font-semibold text-text-secondary">
+        <DialogTitle className="text-[15px] font-semibold text-text-primary">
           {t('data.workflow.explainTitle')}
         </DialogTitle>
         <Button
           variant="ghost"
           size="icon"
           onClick={() => onOpenChange(false)}
-          className="text-text-muted hover:bg-accent-muted hover:text-accent"
+          className="text-text-secondary hover:bg-surface-hover hover:text-text-primary"
           title={t('common.close')}
           aria-label={t('common.close')}
         >
@@ -104,29 +104,29 @@ export function WorkflowExplainDialog({
             return (
               <li
                 key={node.id}
-                className="flex items-start gap-3 rounded-lg border border-border-muted bg-surface px-3 py-2.5"
+                className="flex items-start gap-3 rounded-2xl border border-border-muted bg-surface px-3.5 py-2.5 shadow-soft"
               >
-                <span className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md bg-bg-secondary text-[11px] font-medium text-text-muted">
+                <span className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-surface-muted text-[11px] font-semibold text-text-secondary">
                   {index + 1}
                 </span>
-                <Icon className="mt-0.5 h-4 w-4 flex-shrink-0 text-text-muted" />
+                <Icon className="mt-0.5 h-4 w-4 flex-shrink-0 text-text-secondary" />
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5 text-[13px] font-medium text-text-secondary">
+                  <div className="flex items-center gap-1.5 text-[13px] font-semibold text-text-primary">
                     <span className="truncate">{node.label || t(catalog.labelKey)}</span>
                     {disabled && (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-normal text-text-muted">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-normal text-text-secondary">
                         <Ban className="h-3 w-3" />
                         {t('data.workflow.explainDisabled')}
                       </span>
                     )}
                   </div>
                   {summary.primary.length > 0 && (
-                    <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-[12px] text-text-muted">
+                    <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-[12px] text-text-secondary">
                       {summary.primary.map((row) => (
                         <span key={row.label} className="inline-flex gap-1">
-                          <span>{row.label}</span>
+                          <span className="text-text-muted">{row.label}</span>
                           <span
-                            className={`text-text-secondary ${row.mono ? 'font-mono' : ''}`}
+                            className={`text-text-primary ${row.mono ? 'font-mono' : ''}`}
                             title={row.value}
                           >
                             {row.value}
@@ -143,20 +143,20 @@ export function WorkflowExplainDialog({
         {dslText && (
           <div>
             <div className="mb-1.5 flex items-center justify-between">
-              <span className="text-[12px] font-medium text-text-secondary">
+              <span className="text-[12.5px] font-semibold text-text-primary">
                 {t('data.workflow.explainDsl')}
               </span>
               <Button
                 variant="secondary"
                 size="sm"
-                className="h-7 gap-1 px-2 text-[11px]"
+                className="h-7 gap-1 px-2.5 text-[11.5px]"
                 onClick={() => void navigator.clipboard?.writeText(dslText)}
               >
                 <Copy className="h-3 w-3" />
                 {t('data.workflow.copyDsl')}
               </Button>
             </div>
-            <pre className="max-h-56 overflow-auto rounded-lg border border-border-muted bg-bg-secondary/60 p-3 font-mono text-[11px] leading-5 text-text-secondary">
+            <pre className="max-h-56 overflow-auto rounded-2xl border border-border-muted bg-surface-muted/60 p-3 font-mono text-[11.5px] leading-5 text-text-primary">
               {dslText}
             </pre>
           </div>

@@ -237,13 +237,13 @@ export function GlassValueInput({
               width: position.width,
               maxHeight,
             }}
-            className="operator-ui scrollbar-hover fixed z-[10000] overflow-y-auto overflow-x-hidden rounded-xl border border-border-subtle bg-surface p-1.5 shadow-elevated"
+            className="operator-ui scrollbar-hover fixed z-[10000] space-y-0.5 overflow-y-auto overflow-x-hidden rounded-2xl border border-border bg-surface p-1.5 shadow-elevated"
           >
             {filtered.map((s) => (
               <button
                 key={s}
                 type="button"
-                className={`flex min-h-8 w-full min-w-0 items-center overflow-hidden px-3 text-left text-ui-body outline-none transition-colors hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/30 ${!multi && s === inputText ? 'bg-accent-muted font-medium text-accent ring-1 ring-inset ring-accent/20' : 'text-text-secondary'}`}
+                className={`flex min-h-8 w-full min-w-0 items-center overflow-hidden rounded-xl px-2.5 text-left text-ui-body outline-none transition-colors hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/30 ${!multi && s === inputText ? 'bg-accent-muted font-medium text-accent' : 'text-text-primary'}`}
                 onMouseDown={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -256,7 +256,7 @@ export function GlassValueInput({
             {multi && inputText && !filtered.includes(inputText) && (
               <button
                 type="button"
-                className="flex min-h-8 w-full min-w-0 items-center overflow-hidden px-3 text-left text-ui-body text-accent outline-none transition-colors hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/30"
+                className="flex min-h-8 w-full min-w-0 items-center overflow-hidden rounded-xl px-2.5 text-left text-ui-body text-accent outline-none transition-colors hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/30"
                 onMouseDown={(e) => {
                   e.preventDefault();
                   e.stopPropagation();

@@ -240,7 +240,7 @@ export function GlassDataGridPreview({
           >
             <SelectTrigger
               data-testid="grid-page-size"
-              className="h-full w-[120px] flex-shrink-0 rounded-lg border-0 border-l bg-transparent px-3 text-xs font-medium focus-visible:ring-0"
+              className="h-full w-[120px] flex-shrink-0 rounded-none border-0 border-l bg-transparent px-3 text-xs font-medium focus-visible:ring-0"
               style={{ borderColor: 'var(--data-grid-border)' }}
             >
               <SelectValue />
@@ -616,9 +616,9 @@ function buildGlassDataGridTheme(readColor: (name: string) => string): Partial<T
   const gridTextSecondary = color('--data-grid-text-secondary', PREVIEW_GRID_TEXT_SECONDARY);
   const gridTextMuted = color('--data-grid-text-muted', PREVIEW_GRID_TEXT_MUTED);
   return {
-    accentColor: color('--color-accent', '#26c265'),
-    accentFg: color('--color-accent-foreground', '#ffffff'),
-    accentLight: color('--color-accent-muted', '#e6f7ed'),
+    accentColor: color('--color-accent', '#2f8f63'),
+    accentFg: color('--color-accent-foreground', '#0c1210'),
+    accentLight: color('--color-accent-muted', '#eaf6ee'),
     textDark: gridTextPrimary,
     textMedium: gridTextSecondary,
     textLight: gridTextMuted,
@@ -626,20 +626,20 @@ function buildGlassDataGridTheme(readColor: (name: string) => string): Partial<T
     textHeader: gridTextPrimary,
     textHeaderSelected: gridTextPrimary,
     bgIconHeader: gridIconSurface,
-    fgIconHeader: color('--color-accent', '#26c265'),
+    fgIconHeader: color('--color-accent', '#2f8f63'),
     bgCell: gridCellSurface,
     bgCellMedium: gridCellMuted,
     bgHeader: gridHeaderSurface,
     bgHeaderHasFocus: gridHeaderSurface,
     bgHeaderHovered: gridHeaderSurface,
     bgBubble: gridCellMuted,
-    bgBubbleSelected: color('--color-accent-muted', '#e6f7ed'),
-    bgSearchResult: color('--color-accent-muted', '#e6f7ed'),
+    bgBubbleSelected: color('--color-accent-muted', '#eaf6ee'),
+    bgSearchResult: color('--color-accent-muted', '#eaf6ee'),
     borderColor: gridBorder,
     horizontalBorderColor: gridBorder,
     headerBottomBorderColor: gridBorder,
     drilldownBorder: gridBorder,
-    linkColor: color('--color-accent', '#26c265'),
+    linkColor: color('--color-accent', '#2f8f63'),
     cellHorizontalPadding: 10,
     cellVerticalPadding: 0,
     headerFontStyle: '600 12px',
@@ -649,7 +649,7 @@ function buildGlassDataGridTheme(readColor: (name: string) => string): Partial<T
       "'PingFang SC', 'Inter', 'SF Pro Text', 'Microsoft YaHei UI', 'Noto Sans SC', sans-serif",
     editorFontSize: '13px',
     lineHeight: 1.35,
-    resizeIndicatorColor: color('--color-accent', '#26c265'),
+    resizeIndicatorColor: color('--color-accent', '#2f8f63'),
     roundingRadius: 8,
   };
 }
@@ -661,14 +661,14 @@ function clamp(value: number, min: number, max: number): number {
 const RAW_TABLE_FALLBACK_PAGE_SIZE = 20;
 const EMPTY_COLUMNS: string[] = [];
 const EMPTY_ROWS: Array<Record<string, string | number | boolean | null>> = [];
-const PREVIEW_GRID_HEADER_SURFACE = '#FAFAFA';
+const PREVIEW_GRID_HEADER_SURFACE = '#F0F7F2';
 const PREVIEW_GRID_CELL_SURFACE = '#FFFFFF';
-const PREVIEW_GRID_CELL_MUTED = '#F8F8F8';
-const PREVIEW_GRID_ICON_SURFACE = '#F2F2F2';
-const PREVIEW_GRID_BORDER = '#EBEBEB';
-const PREVIEW_GRID_TEXT_PRIMARY = '#141414';
-const PREVIEW_GRID_TEXT_SECONDARY = '#5C5C5C';
-const PREVIEW_GRID_TEXT_MUTED = '#959595';
+const PREVIEW_GRID_CELL_MUTED = '#F6FAF7';
+const PREVIEW_GRID_ICON_SURFACE = '#EAF6EE';
+const PREVIEW_GRID_BORDER = '#DCE8DF';
+const PREVIEW_GRID_TEXT_PRIMARY = '#24362E';
+const PREVIEW_GRID_TEXT_SECONDARY = '#52675D';
+const PREVIEW_GRID_TEXT_MUTED = '#718078';
 
 const DATA_FIELD_HEADER_ICONS: SpriteMap = {
   dataFieldTypeInteger: (props) => buildTextHeaderIcon(props.bgColor, props.fgColor, '#', '11px'),

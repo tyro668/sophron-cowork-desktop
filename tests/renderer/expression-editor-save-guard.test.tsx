@@ -78,7 +78,7 @@ describe('expression editor save guard', () => {
     expect(onChange).toHaveBeenCalledWith("if [s] = 'A' then 1 elseif [s] = 'B' then 2 else 0 end");
   });
 
-  it('keeps fixed sharp dialog dimensions across Formula and Calculation Wizard tabs', async () => {
+  it('keeps fixed rounded-20px dialog dimensions across Formula and Calculation Wizard tabs', async () => {
     render(
       <CalculateFieldExpressionInput
         value="[d] + 1"

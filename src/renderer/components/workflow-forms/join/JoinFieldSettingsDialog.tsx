@@ -59,11 +59,11 @@ function JoinKeepFieldSection({
 
   return (
     <div
-      className={`flex min-h-0 flex-col border-b border-border-subtle ${
+      className={`flex min-h-0 flex-col border-b border-border-subtle last:border-b-0 ${
         expanded ? 'flex-1' : 'shrink-0'
       }`}
     >
-      <div className="flex h-9 shrink-0 items-center gap-3 bg-surface-muted px-3">
+      <div className="flex h-10 shrink-0 items-center gap-3 bg-surface px-4">
         <button
           type="button"
           onClick={onToggleExpand}
@@ -71,12 +71,12 @@ function JoinKeepFieldSection({
           className="flex min-w-0 flex-1 items-center gap-2 text-left"
         >
           <ChevronRight
-            className={`h-3.5 w-3.5 shrink-0 text-text-muted transition-transform ${
+            className={`h-3.5 w-3.5 shrink-0 text-text-secondary transition-transform ${
               expanded ? 'rotate-90' : ''
             }`}
           />
-          <span className="truncate text-[12px] font-medium text-text-secondary">{title}</span>
-          <span className="shrink-0 text-[11px] tabular-nums text-text-muted">
+          <span className="truncate text-[13px] font-semibold text-text-primary">{title}</span>
+          <span className="shrink-0 rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-medium tabular-nums text-text-secondary">
             {selected.size}/{fields.length}
           </span>
         </button>
@@ -274,14 +274,14 @@ export function JoinFieldSettingsDialog({
       onOpenChange={onCancel}
       closeOnOverlayClick
       ariaLabel={tr('joinFieldSettings')}
-      overlayClassName="bg-black/28 px-4 py-6"
-      className="h-[560px] w-[800px] max-w-[92vw] gap-0 rounded-[20px] p-0 shadow-card"
+      overlayClassName="bg-black/35 px-4 py-6"
+      className="h-[560px] w-[800px] max-w-[92vw] gap-0 rounded-[20px] border border-border bg-surface p-0 shadow-elevated"
     >
-      <div className="flex items-center justify-between px-4 py-3">
-        <h3 className="text-[13px] font-semibold text-text-primary">{tr('joinFieldSettings')}</h3>
+      <div className="flex items-center justify-between border-b border-border-subtle bg-surface px-6 py-4">
+        <h3 className="text-[15px] font-semibold text-text-primary">{tr('joinFieldSettings')}</h3>
       </div>
-      <div className="ui-dialog-pad flex min-h-0 flex-1 flex-col gap-2.5 p-3">
-        <section className="ui-group flex min-h-0 flex-1 flex-col">
+      <div className="ui-dialog-pad flex min-h-0 flex-1 flex-col gap-3 bg-background-secondary p-4">
+        <section className="ui-group flex min-h-0 flex-1 flex-col rounded-2xl border border-border-muted bg-surface shadow-soft">
           <JoinKeepFieldSection
             title={leftTitle}
             fields={leftFields}
@@ -359,11 +359,11 @@ export function JoinFieldSettingsDialog({
           </div>
         </section>
       </div>
-      <div className="flex justify-end gap-2 border-t border-border-subtle px-4 py-3">
-        <Button variant="secondary" size="sm" onClick={onCancel} className="text-[12px]">
+      <div className="flex justify-end gap-2.5 border-t border-border-subtle bg-surface px-6 py-3.5">
+        <Button variant="secondary" size="md" onClick={onCancel}>
           {tr('cancel')}
         </Button>
-        <Button variant="primary" size="sm" onClick={confirm} className="text-[12px]">
+        <Button variant="primary" size="md" onClick={confirm}>
           {tr('confirm')}
         </Button>
       </div>

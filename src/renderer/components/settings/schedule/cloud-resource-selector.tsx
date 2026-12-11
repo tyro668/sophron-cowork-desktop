@@ -1,4 +1,13 @@
-import { useEffect, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PersonalAnalysisSpace, PersonalAnalysisProject } from '../../../types';
 import { dataClient } from '../../../features/data/api/data-client';
@@ -8,8 +17,57 @@ import {
   getPersonalAnalysisErrorMessage,
 } from '../../../../shared/personal-analysis';
 import { CircleAlert, LogIn, RotateCcw, Settings } from 'lucide-react';
+import { pillAccentClass, pillSecondaryClass } from '../../ui/pill-styles';
 import { FormRow, FlushSelect, RequiredLabel } from './editor-controls';
-import { useAutomationErrorNotice } from './automation-error-notices';
+
+interface CloudResourceErrorEntry {
+  message: string;
+  retry: () => void;
+}
+
+interface CloudResourceErrorContextValue {
+  reportError: (id: string, entry: CloudResourceErrorEntry | null) => void;
+}
+
+export const CloudResourceErrorContext = createContext<CloudResourceErrorContextValue | null>(null);
+
+export function useCloudResourceErrorChannel() {
+  const [entries, setEntries] = useState<Record<string, CloudResourceErrorEntry>>({});
+  const reportError = useCallback((id: string, entry: CloudResourceErrorEntry | null) => {
+    setEntries((current) => {
+      const existing = current[id];
+      if (!entry) {
+        if (!existing) return current;
+        const next = { ...current };
+        delete next[id];
+        return next;
+      }
+      if (existing && existing.message === entry.message && existing.retry === entry.retry) {
+        return current;
+      }
+      return { ...current, [id]: entry };
+    });
+  }, []);
+
+  const contextValue = useMemo<CloudResourceErrorContextValue>(
+    () => ({ reportError }),
+    [reportError]
+  );
+
+  const cloudError = useMemo(() => {
+    const list = Object.values(entries).filter((item) => item.message.trim().length > 0);
+    if (list.length === 0) return null;
+    const uniqueMessages = Array.from(new Set(list.map((item) => item.message.trim())));
+    return {
+      message: uniqueMessages.join(' · '),
+      onRetry: () => {
+        for (const item of list) item.retry();
+      },
+    };
+  }, [entries]);
+
+  return { contextValue, cloudError };
+}
 
 /** Whether a cloud (personal analysis) connection is available. */
 export function useCloudConnected(): boolean {
@@ -34,46 +92,47 @@ export function CloudConnectionRow({ compact = false }: { compact?: boolean } = 
   if (connected) return null;
   return (
     <FormRow label={t('schedule.cloudSync.cloudLabel')}>
-      <div className="flex min-h-[35px] flex-1 items-stretch" data-testid="cloud-not-connected">
-        <span className="my-1 flex min-w-0 flex-1 items-center gap-1.5 rounded-full bg-warning/10 px-3 text-[12.5px] font-medium text-warning">
+      <div
+        className="flex flex-wrap items-center gap-2 rounded-xl border border-warning/25 bg-warning/10 px-3 py-2"
+        data-testid="cloud-not-connected"
+      >
+        <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[12.5px] font-medium text-warning">
           <CircleAlert className="h-3.5 w-3.5 flex-shrink-0" />
           <span className="truncate">{error || t('schedule.cloudSync.notConnected')}</span>
         </span>
-        <button
-          type="button"
-          disabled={busy}
-          data-testid="cloud-login"
-          className={
-            compact
-              ? 'ui-accent-cell my-1 ml-1 flex-shrink-0 rounded-full'
-              : 'ui-accent-cell my-1 min-w-0 flex-1 rounded-full'
-          }
-          onClick={() => {
-            setBusy(true);
-            setError('');
-            void dataClient
-              .authLogin()
-              .then(setAuth)
-              .catch((err) => setError(getPersonalAnalysisErrorMessage(err, t)))
-              .finally(() => setBusy(false));
-          }}
-        >
-          <LogIn className="h-3.5 w-3.5" />
-          {t('schedule.cloudSync.login')}
-        </button>
-        {compact ? null : (
+        <div className="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
-            className="ui-accent-cell my-1 ml-1 w-[120px] flex-shrink-0 rounded-full"
+            disabled={busy}
+            data-testid="cloud-login"
+            className={`${pillAccentClass} h-7 px-3 text-xs`}
             onClick={() => {
-              setSettingsTab('cloud-space');
-              setShowSettings(true);
+              setBusy(true);
+              setError('');
+              void dataClient
+                .authLogin()
+                .then(setAuth)
+                .catch((err) => setError(getPersonalAnalysisErrorMessage(err, t)))
+                .finally(() => setBusy(false));
             }}
           >
-            <Settings className="h-3.5 w-3.5" />
-            {t('schedule.cloudSync.connection')}
+            <LogIn className="h-3.5 w-3.5" />
+            {t('schedule.cloudSync.login')}
           </button>
-        )}
+          {compact ? null : (
+            <button
+              type="button"
+              className={`${pillSecondaryClass} h-7 px-3 text-xs`}
+              onClick={() => {
+                setSettingsTab('cloud-space');
+                setShowSettings(true);
+              }}
+            >
+              <Settings className="h-3.5 w-3.5" />
+              {t('schedule.cloudSync.connection')}
+            </button>
+          )}
+        </div>
       </div>
     </FormRow>
   );
@@ -102,6 +161,8 @@ export function CloudResourceSelector({
   onChange: (patch: Record<string, unknown>) => void;
 }) {
   const { t } = useTranslation();
+  const selectorId = useId();
+  const errorChannel = useContext(CloudResourceErrorContext);
   const spaceId = String(config.spaceId ?? '');
   const projectId = String(config.projectId ?? '');
   const targetKey = resource === 'drive' ? 'fileId' : 'tableId';
@@ -118,10 +179,20 @@ export function CloudResourceSelector({
   const [hasMore, setHasMore] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const connected = useCloudConnected();
-  const errorInHeader = useAutomationErrorNotice(error, () => {
+  const handleRetry = useCallback(() => {
     setError('');
     setReloadKey((key) => key + 1);
-  });
+  }, []);
+  const handleRetryRef = useRef(handleRetry);
+  handleRetryRef.current = handleRetry;
+  const stableRetry = useCallback(() => handleRetryRef.current(), []);
+  useEffect(() => {
+    if (!errorChannel) return;
+    errorChannel.reportError(selectorId, error ? { message: error, retry: stableRetry } : null);
+    return () => {
+      errorChannel.reportError(selectorId, null);
+    };
+  }, [error, errorChannel, selectorId, stableRetry]);
   const clearTarget = { [targetKey]: undefined, [nameKey]: undefined, version: undefined };
   useEffect(() => {
     let active = true;
@@ -286,31 +357,27 @@ export function CloudResourceSelector({
           />
         </FormRow>
       )}
-      {error && !errorInHeader && (
+      {error && !errorChannel && (
         <FormRow label="">
           <div
-            className="flex min-h-[35px] flex-1 items-stretch"
+            className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-error/25 bg-error/10 py-1 pl-3 pr-1 text-xs font-medium text-error"
             role="alert"
             data-testid="cloud-error-row"
           >
-            <span className="my-1 flex min-w-0 flex-1 items-center gap-1.5 rounded-full bg-error/10 px-3 text-[12.5px] font-medium text-error">
-              <CircleAlert className="h-3.5 w-3.5 flex-shrink-0" />
-              <span className="truncate" title={error}>
-                {error}
-              </span>
+            <CircleAlert className="h-3.5 w-3.5 flex-shrink-0" />
+            <span className="truncate" title={error}>
+              {error}
             </span>
             <button
               type="button"
               data-testid="cloud-retry"
               aria-label={t('schedule.cloudSync.retry')}
               title={t('schedule.cloudSync.retry')}
-              onClick={() => {
-                setError('');
-                setReloadKey((key) => key + 1);
-              }}
-              className="ui-accent-cell my-1 ml-1 w-10 flex-shrink-0 !px-0 rounded-full"
+              onClick={handleRetry}
+              className="inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-surface px-2.5 text-[11.5px] font-medium text-error shadow-soft transition-colors hover:bg-error hover:text-error-foreground"
             >
-              <RotateCcw className="h-3.5 w-3.5" />
+              <RotateCcw className="h-3 w-3" />
+              <span>{t('schedule.cloudSync.retry')}</span>
             </button>
           </div>
         </FormRow>

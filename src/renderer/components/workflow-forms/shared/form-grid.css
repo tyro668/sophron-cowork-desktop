@@ -1,49 +1,59 @@
 /*
- * Operator form shared column grid (UI_STYLE_GUIDE 配置界面统一圆角卡片风格).
- * One grid-template-columns per form; every row (labels, segmented options,
- * read-only info, table header, data rows, error/hint/add rows) lives in that
- * grid and merges columns with col-span so columns stay aligned.
- * The grid sits in a light-grey rounded card; cells have NO grid lines —
- * controls are white rounded pills, rows are separated by spacing only.
+ * Operator form shared column grid — QwenWork white rounded card layout.
+ * One grid-template-columns per form; rows align cleanly across columns without
+ * per-row horizontal dividers or vertical cell borders.
  * Unlayered on purpose: beats Tailwind utility layers on embedded controls.
- */
-/*
- * Balanced compact spacing tokens (UI_STYLE_GUIDE §3). Tight inside a group
- * (1px dividers, shared grid lines); modest inset to the container edge and a
- * small gap between distinct groups. Toolbars / tab bars stay flush.
  */
 :root {
   --space-inset: 12px;
   --space-inset-lg: 16px;
   --space-group: 10px;
-  --radius-group: 14px;
+  --radius-group: 16px;
 }
 .opg-frame {
-  /* Light-grey rounded card inset from the config panel edge (same as Settings groups). */
-  margin: 12px;
-  border: 0;
+  margin: 12px 16px;
+  border: 1px solid var(--color-border-muted);
   border-radius: 16px;
-  background: var(--color-surface-muted);
-  padding: 6px 6px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-soft);
+  padding: 14px 16px;
   overflow: hidden;
   flex-shrink: 0;
+}
+.opg-scroll > .opg-frame {
+  margin: 0 0 10px 0;
+}
+.opg-scroll > .opg-frame:last-child {
+  margin-bottom: 0;
+}
+/* Nested FormGrid (e.g. FormFilter embedded inside FormExpect) stays flat to avoid nested cards. */
+.opg-c .opg-frame {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
 }
 .opg {
   display: grid;
   align-content: start;
-  row-gap: 2px;
+  row-gap: 10px;
+  column-gap: 10px;
+  margin: 0;
   --opg-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 }
 .opg-c {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 0 10px;
+  padding: 0 8px;
   min-width: 0;
-  min-height: 38px;
+  min-height: 36px;
   font-size: 12.5px;
   color: var(--color-text-primary);
   border: 0;
+  border-radius: 10px;
   white-space: nowrap;
   overflow: hidden;
   background: transparent;
@@ -54,9 +64,10 @@
 }
 .opg-c.lab {
   background: transparent;
+  padding: 0 4px;
   font-size: 12.5px;
-  font-weight: 400;
-  color: var(--color-text-primary);
+  font-weight: 500;
+  color: var(--color-text-secondary);
   gap: 2px;
 }
 .opg-c.lab.top {
@@ -67,31 +78,34 @@
   color: var(--color-error);
 }
 .opg-c.th {
-  min-height: 30px;
+  min-height: 26px;
+  padding: 0 6px;
   background: transparent;
   font-size: 11.5px;
-  font-weight: 500;
-  color: var(--color-text-muted);
+  font-weight: 600;
+  color: var(--color-text-secondary);
 }
 .opg-c.opt {
   justify-content: center;
-  min-height: 30px;
-  margin: 4px 2px;
+  background: var(--color-surface-muted);
+  border: 1px solid transparent;
   border-radius: 9999px;
   color: var(--color-text-secondary);
   cursor: pointer;
-  transition: background-color 120ms;
+  transition:
+    background-color 120ms,
+    color 120ms,
+    border-color 120ms;
 }
 .opg-c.opt:hover {
   background: var(--color-surface-hover);
+  color: var(--color-text-primary);
 }
 .opg-c.opt.on {
-  background: var(--color-surface);
+  background: var(--color-accent-muted);
+  border-color: color-mix(in srgb, var(--color-accent) 30%, transparent);
   color: var(--color-accent-text);
   font-weight: 500;
-  box-shadow:
-    0 1px 2px rgb(0 0 0 / 0.06),
-    inset 0 0 0 1px rgb(var(--color-accent-rgb) / 0.35);
 }
 .opg-c.opt:disabled,
 .opg-c.opt[aria-disabled='true'] {
@@ -99,11 +113,12 @@
   opacity: 0.5;
 }
 .opg-c.ro {
-  background: transparent;
+  background: var(--color-surface-muted);
   color: var(--color-text-secondary);
+  border-radius: 10px;
 }
 .opg-c.muted {
-  color: var(--color-text-muted);
+  color: var(--color-text-secondary);
   font-size: 12px;
 }
 .opg-c.mono {
@@ -125,21 +140,21 @@
 .opg-c.hl {
   color: var(--color-accent-text);
   font-weight: 500;
+  background: var(--color-accent-muted);
 }
-.opg-c.err:not(.ctl) {
-  border-radius: 10px;
-  box-shadow: inset 0 0 0 1px rgb(var(--color-error-rgb) / 0.7);
-  background: rgb(var(--color-error-rgb) / 0.04);
+.opg-c.err {
+  border: 1px solid rgb(var(--color-error-rgb) / 0.7);
+  background: rgb(var(--color-error-rgb) / 0.05);
 }
 .opg-c.err .v {
   color: var(--color-error);
 }
 .opg-c.erow {
-  min-height: 30px;
-  margin: 2px 0;
+  min-height: 32px;
+  padding: 6px 12px;
   border-radius: 10px;
   color: var(--color-error);
-  background: rgb(var(--color-error-rgb) / 0.06);
+  background: rgb(var(--color-error-rgb) / 0.08);
   font-size: 12px;
   white-space: normal;
 }
@@ -150,32 +165,36 @@
   color: var(--color-error);
 }
 .opg-c.wrow {
-  min-height: 30px;
-  margin: 2px 0;
+  min-height: 32px;
+  padding: 6px 12px;
   border-radius: 10px;
   color: var(--color-warning);
-  background: rgb(var(--color-warning-rgb) / 0.07);
+  background: rgb(var(--color-warning-rgb) / 0.1);
   font-size: 12px;
   white-space: normal;
 }
 .opg-c.hint {
   min-height: 30px;
-  color: var(--color-text-muted);
-  background: transparent;
+  padding: 6px 12px;
+  border-radius: 10px;
+  color: var(--color-text-secondary);
+  background: var(--color-surface-muted);
   font-size: 12px;
   white-space: normal;
 }
 .opg-c.add {
-  min-height: 32px;
-  margin: 2px 0;
-  border-radius: 9999px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--color-accent-muted);
   color: var(--color-accent-text);
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
+  transition: background-color 120ms;
 }
 .opg-c.add:hover {
-  background: var(--color-surface-hover);
+  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
 }
 .opg-c.add:disabled {
   cursor: not-allowed;
@@ -186,24 +205,27 @@
 }
 .opg-c.btns {
   justify-content: center;
-  margin: 4px 2px;
+  border: 1px solid var(--color-border);
   border-radius: 9999px;
   background: var(--color-surface);
-  box-shadow: inset 0 0 0 1px var(--color-border-subtle);
   font-weight: 500;
   cursor: pointer;
+  transition: background-color 120ms;
 }
 .opg-c.btns:hover {
   background: var(--color-surface-hover);
 }
 .opg-c.btnp {
   justify-content: center;
-  margin: 4px 2px;
   border-radius: 9999px;
-  background: var(--color-primary);
-  color: var(--color-primary-foreground);
+  background: var(--color-cta);
+  color: var(--color-cta-foreground);
   font-weight: 500;
   cursor: pointer;
+  transition: background-color 120ms;
+}
+.opg-c.btnp:hover:not(:disabled) {
+  background: var(--color-cta-hover);
 }
 .opg-c.btnp:disabled {
   opacity: 0.5;
@@ -211,19 +233,18 @@
 }
 .opg-c.acts {
   padding: 0;
-  justify-content: center;
-  gap: 0;
-  align-items: stretch;
+  justify-content: flex-end;
+  gap: 2px;
+  align-items: center;
 }
 .opg-act {
-  width: 26px;
-  height: 26px;
-  align-self: center;
+  width: 28px;
+  height: 28px;
   border-radius: 9999px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-text-muted);
+  color: var(--color-text-secondary);
   transition:
     color 120ms,
     background-color 120ms;
@@ -234,6 +255,7 @@
 }
 .opg-act.danger:hover:not(:disabled) {
   color: var(--color-error);
+  background: rgb(var(--color-error-rgb) / 0.1);
 }
 .opg-act:disabled {
   opacity: 0.35;
@@ -254,35 +276,35 @@
   justify-content: flex-start;
   white-space: normal;
 }
-/* Embedded controls: the cell itself is a white rounded pill inside the grey card. */
+/* Embedded controls sit inside a crisp rounded white input chrome. */
 .opg-c.ctl {
   padding: 0;
-  margin: 3px 3px;
-  min-height: 32px;
   align-items: stretch;
-  border-radius: 9999px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
   background: var(--color-surface);
-  box-shadow: inset 0 0 0 1px var(--color-border-subtle);
-  transition: box-shadow 120ms;
+  transition:
+    border-color 120ms,
+    box-shadow 120ms;
 }
 .opg-c.ctl:hover {
-  box-shadow: inset 0 0 0 1px var(--color-border);
+  border-color: var(--color-border-strong, var(--color-border));
 }
 .opg-c.ctl:focus-within {
-  box-shadow:
-    inset 0 0 0 1px var(--color-accent),
-    0 0 0 3px rgb(var(--color-accent-rgb) / 0.15);
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 18%, transparent);
+}
+.opg-c.ctl.hl {
+  border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
+  background: var(--color-accent-muted);
 }
 .opg-c.ctl.err {
-  box-shadow: inset 0 0 0 1px rgb(var(--color-error-rgb) / 0.7);
-  background: var(--color-surface);
+  border-color: rgb(var(--color-error-rgb) / 0.75);
+  background: rgb(var(--color-error-rgb) / 0.04);
 }
 .opg-c.ctl.err:focus-within {
-  box-shadow: inset 0 0 0 1px rgb(var(--color-error-rgb) / 0.9);
-}
-.opg-c.ctl.pane,
-.opg-c.ctl.chips {
-  border-radius: 12px;
+  border-color: rgb(var(--color-error-rgb) / 0.9);
+  box-shadow: 0 0 0 2px rgb(var(--color-error-rgb) / 0.16);
 }
 .opg-c.ctl > *,
 .opg-c.ctl > div > * {
@@ -296,9 +318,9 @@
 .opg-c.ctl > div > div > button {
   width: 100%;
   height: 100% !important;
-  min-height: 30px;
+  min-height: 34px;
   border: 0 !important;
-  border-radius: 9999px !important;
+  border-radius: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
   outline: none !important;
@@ -327,18 +349,18 @@
 .opg-badge {
   display: inline-flex;
   align-items: center;
-  height: 18px;
+  height: 20px;
   padding: 0 7px;
   border-radius: 9999px;
   font-size: 11px;
-  background: var(--color-surface);
+  background: var(--color-surface-muted);
   border: 1px solid var(--color-border-subtle);
   color: var(--color-text-secondary);
 }
 .opg-lgc {
   font-size: 11px;
   font-weight: 600;
-  height: 20px;
+  height: 22px;
   padding: 0 8px;
   border-radius: 9999px;
   display: inline-flex;
@@ -347,17 +369,19 @@
   color: var(--color-accent-text);
 }
 
-/* Scroll host for grid forms: no reserved gutter so the grid is flush to the panel's right edge. */
+/* Scroll host for grid forms: neutral canvas padding so white rounded cards pop. */
 .opg-scroll {
   height: 100%;
   min-height: 0;
+  padding: 12px 16px;
+  background: var(--color-background-secondary);
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-gutter: auto;
   scrollbar-width: thin;
 }
 
-/* Field type markers inside grid cells: plain muted mono glyph (design `.ty`). */
+/* Field type markers inside grid cells: plain muted mono glyph. */
 .opg .dt-icon {
   background: transparent;
   border-color: transparent;
@@ -381,12 +405,11 @@
   background: transparent !important;
   box-shadow: none !important;
   height: 100% !important;
-  min-height: 30px;
+  min-height: 34px;
 }
-/* Inner text already carries px-2 (8px): cell text sits 10px from the divider like the design. */
 .opg-c.ctl > button,
 .opg-c.ctl > div > button {
-  padding-left: 2px;
+  padding-left: 4px;
   padding-right: 10px;
 }
 .opg-c.ctl > div.relative {
@@ -398,7 +421,7 @@
   flex: 1 1 auto;
   min-width: 0;
 }
-/* Multi-select (chips): content padded like `.c.chips`, chevron flush right without its own divider. */
+/* Multi-select (chips): content padded cleanly, chevron right. */
 .opg-c.ctl.chips > div > div {
   padding-left: 8px;
   align-items: center;
@@ -410,12 +433,12 @@
   padding: 0 !important;
   border: 0 !important;
 }
-/* Chips inside grid cells: 22px, surface fill, accent hairline (design `.c.chips .chip`). */
+/* Chips inside grid cells: 22px pill, surface fill, accent hairline. */
 .opg-c.chips span.rounded-md.border {
   height: 22px;
-  border-radius: 9999px;
-  padding: 0 4px 0 7px;
+  padding: 0 6px 0 8px;
   gap: 4px;
+  border-radius: 9999px;
   background: var(--color-surface);
   border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
   color: var(--color-text-primary);
@@ -448,7 +471,7 @@
 .opg-c.ctl input {
   height: 100% !important;
 }
-/* Grid checkbox (design `.cbx`): 14px, accent fill when checked. */
+/* Grid checkbox: 14px, accent fill when checked. */
 .opg-cbx {
   width: 14px;
   height: 14px;
@@ -456,12 +479,12 @@
   accent-color: var(--color-accent);
   cursor: pointer;
 }
-.opg-row.hov:hover > .opg-c:not(.acts):not(.ctl) {
+.opg-row.hov:hover > .opg-c:not(.acts) {
   background: var(--color-surface-hover);
 }
 .opg-row.compact > .opg-c {
-  min-height: 30px;
-  height: 30px;
+  min-height: 32px;
+  height: 32px;
 }
 /* Clear button revealed on hover inside a select cell (sits left of the chevron). */
 .opg-c.opg-clearable {
@@ -501,8 +524,7 @@
   padding-left: 10px;
 }
 
-/* Formula editor panes: lists run flush to the column divider; the scrollbar
-   only takes space while the pointer is over the list. */
+/* Formula editor panes: lists run cleanly; the scrollbar only takes space while hovered. */
 .fx-list {
   overflow-y: auto;
   scrollbar-width: none;

@@ -16,16 +16,16 @@ export function AskUserQuestionBlock({ block }: AskUserQuestionBlockProps) {
 
   if (questions.length === 0) {
     return (
-      <div className="rounded-xl border border-border-subtle p-3.5">
+      <div className="rounded-lg border border-border-subtle p-3.5">
         <span className="text-[13px] text-text-muted">{t('messageCard.noQuestions')}</span>
       </div>
     );
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border-subtle bg-surface">
+    <div className="overflow-hidden rounded-2xl border border-border-muted bg-surface shadow-soft">
       {/* Header */}
-      <div className="flex items-center gap-2 px-3.5 pb-1.5 pt-3">
+      <div className="flex items-center gap-2 border-b border-border-subtle px-3.5 py-2.5">
         <HelpCircle className="h-4 w-4 flex-shrink-0 text-accent" />
         <span className="text-[13px] font-medium text-text-primary">
           {t('messageCard.question')}
@@ -37,7 +37,7 @@ export function AskUserQuestionBlock({ block }: AskUserQuestionBlockProps) {
         {questions.map((q, qIdx) => (
           <div key={qIdx} className="space-y-2">
             {q.header && (
-              <span className="inline-block rounded-full bg-surface-muted px-1.5 py-0.5 text-[11px] font-medium uppercase tracking-wide text-text-secondary">
+              <span className="inline-block rounded bg-surface-muted px-1.5 py-0.5 text-[11px] font-medium uppercase tracking-wide text-text-secondary">
                 {q.header}
               </span>
             )}
@@ -47,7 +47,7 @@ export function AskUserQuestionBlock({ block }: AskUserQuestionBlockProps) {
                 {q.options.map((option, optIdx) => (
                   <div
                     key={optIdx}
-                    className="flex w-full items-start gap-2.5 rounded-xl border border-border-subtle/70 bg-surface-muted p-2.5 text-left"
+                    className="flex w-full items-start gap-2.5 rounded-lg border border-border-subtle/70 bg-surface-muted p-2.5 text-left"
                   >
                     <span className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded bg-surface-active text-[11px] font-medium text-text-secondary">
                       {getOptionLetter(optIdx)}

@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600&display=swap');
+
 @import 'tailwindcss' source(none);
 @config '../../../tailwind.config.js';
 
@@ -33,58 +35,66 @@
 
 @layer base {
   /*
-   * Mint Workbench design tokens.
+   * High-contrast neutral design tokens (Dark mode default; Light mode in :root.light).
    * Component code should consume these semantic variables instead of hard-coded colors.
    */
   :root {
     color-scheme: dark;
     --font-sans:
-      -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
-      'Microsoft YaHei UI', 'Noto Sans SC', 'Noto Sans CJK SC', 'Source Han Sans SC', Roboto,
-      'Helvetica Neue', Arial, sans-serif;
-    --app-backdrop: #181818;
-    --glass-panel: #1f1f1f;
-    --glass-card: #242424;
-    --glass-card-strong: #2a2a2a;
-    --color-background: #1f1f1f;
-    --color-background-secondary: #181818;
-    --color-surface: #262626;
-    --color-surface-hover: #2f2f2f;
-    --color-surface-active: #383838;
-    --color-surface-muted: #232323;
-    --color-border: #3d3d3d;
-    --color-border-muted: #333333;
-    --color-border-subtle: #2b2b2b;
-    --color-mcp: #5fd892;
-    --color-background-rgb: 31 31 31;
-    --color-background-secondary-rgb: 24 24 24;
-    --color-surface-rgb: 38 38 38;
-    --color-surface-hover-rgb: 47 47 47;
-    --color-surface-active-rgb: 56 56 56;
-    --color-surface-muted-rgb: 35 35 35;
-    --color-border-rgb: 61 61 61;
-    --color-border-muted-rgb: 51 51 51;
-    --color-border-subtle-rgb: 43 43 43;
-    --color-mcp-rgb: 95 216 146;
-    --shadow-soft: 0 1px 3px rgba(0, 0, 0, 0.28);
-    --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.32);
-    --shadow-elevated: 0 12px 40px rgba(0, 0, 0, 0.45);
-    --color-accent: #26c265;
-    --color-accent-hover: #20a656;
-    --color-accent-muted: #1f3a2a;
-    --color-accent-text: #5fd892;
-    --color-accent-text-hover: #8fe6b3;
-    --color-accent-text-muted: #74dea1;
-    --color-brand-mark: #5fd892;
+      'PingFang SC', 'Inter', 'SF Pro Text', 'Microsoft YaHei UI', 'Noto Sans SC', sans-serif;
+    --app-backdrop: #0d0f13;
+    --glass-panel: #12151b;
+    --glass-card: #1b1f28;
+    --glass-card-strong: #222733;
+    --color-background: #12151b;
+    --color-background-secondary: #0f1116;
+    --color-surface: #1b1f28;
+    --color-surface-hover: #262c38;
+    --color-surface-active: #313847;
+    --color-surface-muted: #161a22;
+    --color-border: #384052;
+    --color-border-muted: #2c3342;
+    --color-border-subtle: #232835;
+    --color-mcp: #7ce0b0;
+    --color-background-rgb: 18 21 27;
+    --color-background-secondary-rgb: 15 17 22;
+    --color-surface-rgb: 27 31 40;
+    --color-surface-hover-rgb: 38 44 56;
+    --color-surface-active-rgb: 49 56 71;
+    --color-surface-muted-rgb: 22 26 34;
+    --color-border-rgb: 56 64 82;
+    --color-border-muted-rgb: 44 51 66;
+    --color-border-subtle-rgb: 35 40 53;
+    --color-mcp-rgb: 124 224 176;
+    --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.32), 0 1px 3px rgba(0, 0, 0, 0.24);
+    --shadow-elevated: 0 16px 40px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.35);
+    --color-cta: #f3f5f8;
+    --color-cta-hover: #dde2ea;
+    --color-cta-foreground: #111318;
+    --color-cta-rgb: 243 245 248;
+    --color-cta-hover-rgb: 221 226 234;
+    --color-cta-foreground-rgb: 17 19 24;
+    --color-tooltip-bg: #262c38;
+    --color-tooltip-text: #f3f5f8;
+    --color-tooltip-bg-rgb: 38 44 56;
+    --color-tooltip-text-rgb: 243 245 248;
+    --color-accent: #198758;
+    --color-accent-hover: #147049;
+    --color-accent-muted: #17382a;
+    --color-accent-text: #7ce0b0;
+    --color-accent-text-hover: #a7f0cd;
+    --color-accent-text-muted: #92e8bf;
+    --color-brand-mark: #7ce0b0;
     --color-accent-foreground: #ffffff;
-    --color-error-foreground: #ffffff;
-    --color-success-foreground: #ffffff;
-    --color-text-primary: #ededed;
-    --color-text-secondary: #b4b4b4;
-    --color-text-muted: #8a8a8a;
-    --color-success: #3fcf7a;
-    --color-warning: #e0a93b;
-    --color-error: #f06464;
+    --color-error-foreground: #17090b;
+    --color-success-foreground: #09130d;
+    --color-text-primary: #f3f5f8;
+    --color-text-secondary: #b4bcc9;
+    --color-text-muted: #848d9e;
+    --color-success: #34c77b;
+    --color-warning: #e5a93c;
+    --color-error: #f06472;
     --color-syntax-verb: #5eead4;
     --color-syntax-keyword: #7dd3fc;
     --color-syntax-keyword-strong: #c7d2fe;
@@ -93,108 +103,107 @@
     --color-syntax-number: #c4b5fd;
     --color-syntax-variable: #93c5fd;
     --color-syntax-namespace: #f9a8d4;
-    --color-accent-rgb: 38 194 101;
-    --color-accent-hover-rgb: 32 166 86;
-    --color-accent-muted-rgb: 31 58 42;
-    --color-accent-text-rgb: 95 216 146;
-    --color-accent-text-hover-rgb: 143 230 179;
-    --color-accent-text-muted-rgb: 116 222 161;
+    --color-accent-rgb: 25 135 88;
+    --color-accent-hover-rgb: 20 112 73;
+    --color-accent-muted-rgb: 23 56 42;
+    --color-accent-text-rgb: 124 224 176;
+    --color-accent-text-hover-rgb: 167 240 205;
+    --color-accent-text-muted-rgb: 146 232 191;
     --color-accent-foreground-rgb: 255 255 255;
-    --color-error-foreground-rgb: 255 255 255;
-    --color-success-foreground-rgb: 255 255 255;
-    --color-text-primary-rgb: 237 237 237;
-    --color-text-secondary-rgb: 180 180 180;
-    --color-text-muted-rgb: 138 138 138;
-    --color-success-rgb: 63 207 122;
-    --color-warning-rgb: 224 169 59;
-    --color-error-rgb: 240 100 100;
-    --data-grid-header-surface: #262626;
-    --data-grid-cell-surface: #1f1f1f;
-    --data-grid-cell-muted: #232323;
-    --data-grid-icon-surface: #1f3a2a;
-    --data-grid-border: #333333;
-    --data-grid-text-primary: #ededed;
-    --data-grid-text-secondary: #b4b4b4;
-    --data-grid-text-muted: #8a8a8a;
-    --workflow-canvas-dot: rgba(138, 138, 138, 0.28);
-    --workflow-edge: rgba(138, 138, 138, 0.52);
-    --workflow-minimap-mask: rgba(24, 24, 24, 0.84);
-    --workflow-minimap-node: rgb(var(--color-accent-rgb) / 0.5);
-    --code-preview-background: #1f1f1f;
-    --code-preview-gutter-background: #232323;
-    --code-preview-gutter-border: #333333;
-    --code-preview-text: #d4d4d4;
-    --code-preview-muted: #8a8a8a;
-    --code-preview-selection: rgb(var(--color-accent-rgb) / 0.24);
-    --code-token-keyword: #5fd892;
+    --color-error-foreground-rgb: 23 9 11;
+    --color-success-foreground-rgb: 9 19 13;
+    --color-text-primary-rgb: 243 245 248;
+    --color-text-secondary-rgb: 180 188 201;
+    --color-text-muted-rgb: 132 141 158;
+    --color-success-rgb: 52 199 123;
+    --color-warning-rgb: 229 169 60;
+    --color-error-rgb: 240 100 114;
+    --data-grid-header-surface: #161a22;
+    --data-grid-cell-surface: #1b1f28;
+    --data-grid-cell-muted: #161a22;
+    --data-grid-icon-surface: #17382a;
+    --data-grid-border: #2c3342;
+    --data-grid-text-primary: #f3f5f8;
+    --data-grid-text-secondary: #b4bcc9;
+    --data-grid-text-muted: #848d9e;
+    --workflow-canvas-dot: rgba(132, 141, 158, 0.28);
+    --workflow-edge: rgba(180, 188, 201, 0.45);
+    --workflow-minimap-mask: rgba(13, 15, 19, 0.84);
+    --workflow-minimap-node: rgb(var(--color-accent-rgb) / 0.55);
+    --code-preview-background: #161a22;
+    --code-preview-gutter-background: #12151b;
+    --code-preview-gutter-border: #2c3342;
+    --code-preview-text: #d6dce6;
+    --code-preview-muted: #848d9e;
+    --code-preview-selection: rgb(var(--color-accent-rgb) / 0.26);
+    --code-token-keyword: #7ce0b0;
     --code-token-string: #f6c177;
     --code-token-number: #c4b5fd;
     --code-token-atom: #8bd5ff;
     --code-token-property: #8bd5ca;
-    --code-token-variable: #d4d4d4;
-    --code-token-comment: #8a8a8a;
+    --code-token-variable: #d6dce6;
+    --code-token-comment: #848d9e;
     --glass-inset-highlight: rgba(255, 255, 255, 0.05);
-    --color-brand-mark-rgb: 95 216 146;
-    --color-primary: #ececec;
-    --color-primary-rgb: 236 236 236;
-    --color-primary-hover: #ffffff;
-    --color-primary-hover-rgb: 255 255 255;
-    --color-primary-foreground: #141414;
-    --color-primary-foreground-rgb: 20 20 20;
-    --color-tooltip: #3a3a3a;
-    --color-tooltip-rgb: 58 58 58;
-    --color-tooltip-foreground: #f5f5f5;
-    --color-tooltip-foreground-rgb: 245 245 245;
   }
 
-  /* Light theme — selected “Mint Workbench” direction.
+  /* Light theme — bright, airy, high-contrast neutral grey scale with pure white elevated surfaces.
      Scoped to :root so embedded .light classes (e.g. React Flow's colorMode
      wrapper) don't re-declare these variables inside their subtree. */
   :root.light {
     color-scheme: light;
-    --app-backdrop: #f8f8f8;
+    --app-backdrop: #f4f5f7;
     --glass-panel: #ffffff;
     --glass-card: #ffffff;
     --glass-card-strong: #ffffff;
     --color-background: #ffffff;
-    --color-background-secondary: #f8f8f8;
+    --color-background-secondary: #f4f5f7;
     --color-surface: #ffffff;
-    --color-surface-hover: #f2f2f2;
-    --color-surface-active: #e9e9e9;
-    --color-surface-muted: #f6f6f6;
-    --color-border: #e1e1e1;
-    --color-border-muted: #e7e7e7;
-    --color-border-subtle: #ebebeb;
-    --color-mcp: #1f9d55;
+    --color-surface-hover: #ebeef3;
+    --color-surface-active: #e1e5ed;
+    --color-surface-muted: #f4f5f7;
+    --color-border: #d5d9e2;
+    --color-border-muted: #e2e5ec;
+    --color-border-subtle: #eceef2;
+    --color-mcp: #198758;
     --color-background-rgb: 255 255 255;
-    --color-background-secondary-rgb: 248 248 248;
+    --color-background-secondary-rgb: 244 245 247;
     --color-surface-rgb: 255 255 255;
-    --color-surface-hover-rgb: 242 242 242;
-    --color-surface-active-rgb: 233 233 233;
-    --color-surface-muted-rgb: 246 246 246;
-    --color-border-rgb: 225 225 225;
-    --color-border-muted-rgb: 231 231 231;
-    --color-border-subtle-rgb: 235 235 235;
-    --color-mcp-rgb: 31 157 85;
-    --shadow-soft: 0 1px 3px rgba(0, 0, 0, 0.04), 0 2px 8px rgba(0, 0, 0, 0.04);
-    --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04);
-    --shadow-elevated: 0 8px 32px rgba(0, 0, 0, 0.1), 0 2px 8px rgba(0, 0, 0, 0.05);
-    --color-accent: #26c265;
-    --color-accent-hover: #20a656;
-    --color-accent-muted: #e6f7ed;
-    --color-accent-text: #1a8f4b;
-    --color-accent-text-hover: #14773e;
-    --color-accent-text-muted: #1d8547;
-    --color-brand-mark: #26c265;
+    --color-surface-hover-rgb: 235 238 243;
+    --color-surface-active-rgb: 225 229 237;
+    --color-surface-muted-rgb: 244 245 247;
+    --color-border-rgb: 213 217 226;
+    --color-border-muted-rgb: 226 229 236;
+    --color-border-subtle-rgb: 236 238 242;
+    --color-mcp-rgb: 25 135 88;
+    --shadow-soft: 0 1px 2px rgba(17, 19, 24, 0.05);
+    --shadow-card: 0 2px 10px rgba(17, 19, 24, 0.06), 0 1px 2px rgba(17, 19, 24, 0.04);
+    --shadow-elevated: 0 12px 32px rgba(17, 19, 24, 0.12), 0 2px 8px rgba(17, 19, 24, 0.06);
+    --color-cta: #181b20;
+    --color-cta-hover: #2c313a;
+    --color-cta-foreground: #ffffff;
+    --color-cta-rgb: 24 27 32;
+    --color-cta-hover-rgb: 44 49 58;
+    --color-cta-foreground-rgb: 255 255 255;
+    --color-tooltip-bg: #181b20;
+    --color-tooltip-text: #ffffff;
+    --color-tooltip-bg-rgb: 24 27 32;
+    --color-tooltip-text-rgb: 255 255 255;
+    --color-accent: #198758;
+    --color-accent-hover: #147049;
+    --color-accent-muted: #e6f6ee;
+    --color-accent-text: #15734b;
+    --color-accent-text-hover: #0f5c3b;
+    --color-accent-text-muted: #1a7a51;
+    --color-brand-mark: #15734b;
     --color-accent-foreground: #ffffff;
     --color-error-foreground: #ffffff;
     --color-success-foreground: #ffffff;
-    --color-text-primary: #141414;
-    --color-text-secondary: #5c5c5c;
-    --color-text-muted: #959595;
-    --color-success: #1f9d55;
-    --color-warning: #c27c0e;
-    --color-error: #e52222;
+    --color-text-primary: #111318;
+    --color-text-secondary: #4b5059;
+    --color-text-muted: #6a707c;
+    --color-success: #168053;
+    --color-warning: #b4690e;
+    --color-error: #d1344b;
     --color-syntax-verb: #0f766e;
     --color-syntax-keyword: #0369a1;
     --color-syntax-keyword-strong: #1e1b4b;
@@ -203,227 +212,224 @@
     --color-syntax-number: #7c3aed;
     --color-syntax-variable: #2563eb;
     --color-syntax-namespace: #be185d;
-    --color-accent-rgb: 38 194 101;
-    --color-accent-hover-rgb: 32 166 86;
-    --color-accent-muted-rgb: 230 247 237;
-    --color-accent-text-rgb: 26 143 75;
-    --color-accent-text-hover-rgb: 20 119 62;
-    --color-accent-text-muted-rgb: 29 133 71;
+    --color-accent-rgb: 25 135 88;
+    --color-accent-hover-rgb: 20 112 73;
+    --color-accent-muted-rgb: 230 246 238;
+    --color-accent-text-rgb: 21 115 75;
+    --color-accent-text-hover-rgb: 15 92 59;
+    --color-accent-text-muted-rgb: 26 122 81;
     --color-accent-foreground-rgb: 255 255 255;
     --color-error-foreground-rgb: 255 255 255;
     --color-success-foreground-rgb: 255 255 255;
-    --color-text-primary-rgb: 20 20 20;
-    --color-text-secondary-rgb: 92 92 92;
-    --color-text-muted-rgb: 149 149 149;
-    --color-success-rgb: 31 157 85;
-    --color-warning-rgb: 194 124 14;
-    --color-error-rgb: 229 34 34;
-    --data-grid-header-surface: #fafafa;
+    --color-text-primary-rgb: 17 19 24;
+    --color-text-secondary-rgb: 75 80 89;
+    --color-text-muted-rgb: 106 112 124;
+    --color-success-rgb: 22 128 83;
+    --color-warning-rgb: 180 105 14;
+    --color-error-rgb: 209 52 75;
+    --data-grid-header-surface: #f4f5f7;
     --data-grid-cell-surface: #ffffff;
-    --data-grid-cell-muted: #f8f8f8;
-    --data-grid-icon-surface: #f2f2f2;
-    --data-grid-border: #ebebeb;
-    --data-grid-text-primary: #141414;
-    --data-grid-text-secondary: #5c5c5c;
-    --data-grid-text-muted: #959595;
-    --workflow-canvas-dot: rgba(149, 149, 149, 0.3);
-    --workflow-edge: rgba(92, 92, 92, 0.5);
-    --workflow-minimap-mask: rgba(248, 248, 248, 0.92);
-    --workflow-minimap-node: rgb(var(--color-accent-rgb) / 0.38);
-    --code-preview-background: #fafafa;
-    --code-preview-gutter-background: #f6f6f6;
-    --code-preview-gutter-border: #ebebeb;
-    --code-preview-text: #141414;
-    --code-preview-muted: #959595;
+    --data-grid-cell-muted: #f8f9fb;
+    --data-grid-icon-surface: #e6f6ee;
+    --data-grid-border: #e2e5ec;
+    --data-grid-text-primary: #111318;
+    --data-grid-text-secondary: #4b5059;
+    --data-grid-text-muted: #6a707c;
+    --workflow-canvas-dot: rgba(106, 112, 124, 0.28);
+    --workflow-edge: rgba(75, 80, 89, 0.55);
+    --workflow-minimap-mask: rgba(244, 245, 247, 0.9);
+    --workflow-minimap-node: rgb(var(--color-accent-rgb) / 0.42);
+    --code-preview-background: #f8f9fb;
+    --code-preview-gutter-background: #f4f5f7;
+    --code-preview-gutter-border: #e2e5ec;
+    --code-preview-text: #111318;
+    --code-preview-muted: #6a707c;
     --code-preview-selection: rgb(var(--color-accent-rgb) / 0.16);
-    --code-token-keyword: #1a8f4b;
+    --code-token-keyword: #0f766e;
     --code-token-string: #9a3412;
     --code-token-number: #7c3aed;
     --code-token-atom: #2563eb;
     --code-token-property: #0369a1;
-    --code-token-variable: #141414;
-    --code-token-comment: #959595;
-    --glass-inset-highlight: rgba(255, 255, 255, 0.76);
-    --color-brand-mark-rgb: 38 194 101;
-    --color-primary: #333333;
-    --color-primary-rgb: 51 51 51;
-    --color-primary-hover: #1f1f1f;
-    --color-primary-hover-rgb: 31 31 31;
-    --color-primary-foreground: #ffffff;
-    --color-primary-foreground-rgb: 255 255 255;
-    --color-tooltip: #333333;
-    --color-tooltip-rgb: 51 51 51;
-    --color-tooltip-foreground: #ffffff;
-    --color-tooltip-foreground-rgb: 255 255 255;
+    --code-token-variable: #111318;
+    --code-token-comment: #6a707c;
+    --glass-inset-highlight: rgba(255, 255, 255, 0.85);
   }
 
-  /* Optional accent palettes. Chrome stays neutral grey (QwenWork-style); only accent tokens change. */
-  :root:not(.light)[data-accent-theme='mint'] {
-    --color-accent: #26c265;
-    --color-accent-hover: #20a656;
-    --color-accent-muted: #1f3a2a;
-    --color-accent-text: #5fd892;
-    --color-accent-text-hover: #8fe6b3;
-    --color-accent-text-muted: #74dea1;
-    --color-brand-mark: var(--color-accent-text);
-    --color-accent-rgb: 38 194 101;
-    --color-accent-hover-rgb: 32 166 86;
-    --color-accent-muted-rgb: 31 58 42;
-    --color-accent-text-rgb: 95 216 146;
-    --color-accent-text-hover-rgb: 143 230 179;
-    --color-accent-text-muted-rgb: 116 222 161;
-  }
-
-  :root.light[data-accent-theme='mint'] {
-    --color-accent: #26c265;
-    --color-accent-hover: #20a656;
-    --color-accent-muted: #e6f7ed;
-    --color-accent-text: #1a8f4b;
-    --color-accent-text-hover: #14773e;
-    --color-accent-text-muted: #1d8547;
-    --color-brand-mark: #26c265;
-    --color-accent-rgb: 38 194 101;
-    --color-accent-hover-rgb: 32 166 86;
-    --color-accent-muted-rgb: 230 247 237;
-    --color-accent-text-rgb: 26 143 75;
-    --color-accent-text-hover-rgb: 20 119 62;
-    --color-accent-text-muted-rgb: 29 133 71;
-  }
-
+  /* Optional accent palettes. The app chrome stays on the crisp high-contrast neutral scale; only accent tokens switch. */
   :root:not(.light)[data-accent-theme='lake'] {
-    --color-accent: #2f9fd1;
-    --color-accent-hover: #2485b2;
-    --color-accent-muted: #204452;
-    --color-accent-text: #8bd4f5;
-    --color-accent-text-hover: #b8e8fb;
-    --color-accent-text-muted: #a4def7;
+    --color-accent: #1978a8;
+    --color-accent-hover: #13648d;
+    --color-accent-muted: #163344;
+    --color-accent-text: #7dd3fc;
+    --color-accent-text-hover: #bae6fd;
+    --color-accent-text-muted: #9be0fd;
     --color-brand-mark: var(--color-accent-text);
-    --color-accent-rgb: 47 159 209;
-    --color-accent-hover-rgb: 36 133 178;
-    --color-accent-muted-rgb: 32 68 82;
-    --color-accent-text-rgb: 139 212 245;
-    --color-accent-text-hover-rgb: 184 232 251;
-    --color-accent-text-muted-rgb: 164 222 247;
+    --color-accent-foreground: #ffffff;
+    --color-mcp: #7dd3fc;
+    --color-accent-rgb: 25 120 168;
+    --color-accent-hover-rgb: 19 100 141;
+    --color-accent-muted-rgb: 22 51 68;
+    --color-accent-text-rgb: 125 211 252;
+    --color-accent-text-hover-rgb: 186 230 253;
+    --color-accent-text-muted-rgb: 155 224 253;
+    --color-accent-foreground-rgb: 255 255 255;
+    --color-mcp-rgb: 125 211 252;
+    --data-grid-icon-surface: #163344;
+    --code-token-keyword: #7dd3fc;
   }
 
   :root.light[data-accent-theme='lake'] {
-    /* Mode-agnostic accent tokens — the :not(.light) block is inert here. */
-    --color-accent: #2f9fd1;
-    --color-accent-hover: #2485b2;
-    --color-accent-rgb: 47 159 209;
-    --color-accent-hover-rgb: 36 133 178;
-    --color-accent-muted: #e8f5fb;
-    --color-accent-text: #247da5;
-    --color-accent-text-hover: #1c688c;
-    --color-accent-text-muted: #2b7395;
+    --color-accent: #1978a8;
+    --color-accent-hover: #13648d;
+    --color-accent-muted: #e6f4fb;
+    --color-accent-text: #166894;
+    --color-accent-text-hover: #105377;
+    --color-accent-text-muted: #1a72a0;
     --color-brand-mark: var(--color-accent-text);
-    --color-accent-muted-rgb: 232 245 251;
-    --color-accent-text-rgb: 36 125 165;
-    --color-accent-text-hover-rgb: 28 104 140;
-    --color-accent-text-muted-rgb: 43 115 149;
+    --color-accent-foreground: #ffffff;
+    --color-mcp: #1978a8;
+    --color-accent-rgb: 25 120 168;
+    --color-accent-hover-rgb: 19 100 141;
+    --color-accent-muted-rgb: 230 244 251;
+    --color-accent-text-rgb: 22 104 148;
+    --color-accent-text-hover-rgb: 16 83 119;
+    --color-accent-text-muted-rgb: 26 114 160;
+    --color-accent-foreground-rgb: 255 255 255;
+    --color-mcp-rgb: 25 120 168;
+    --data-grid-icon-surface: #e6f4fb;
+    --code-token-keyword: #0f5476;
   }
 
   :root:not(.light)[data-accent-theme='lavender'] {
-    --color-accent: #7656e8;
-    --color-accent-hover: #6244cc;
-    --color-accent-muted: #3b315d;
+    --color-accent: #6c4ce0;
+    --color-accent-hover: #5a3cc7;
+    --color-accent-muted: #2e2552;
     --color-accent-text: #c4b5fd;
     --color-accent-text-hover: #ddd6fe;
-    --color-accent-text-muted: #d0c5fd;
+    --color-accent-text-muted: #d0c4fd;
     --color-brand-mark: var(--color-accent-text);
     --color-accent-foreground: #ffffff;
-    --color-accent-rgb: 118 86 232;
-    --color-accent-hover-rgb: 98 68 204;
-    --color-accent-muted-rgb: 59 49 93;
+    --color-mcp: #c4b5fd;
+    --color-accent-rgb: 108 76 224;
+    --color-accent-hover-rgb: 90 60 199;
+    --color-accent-muted-rgb: 46 37 82;
     --color-accent-text-rgb: 196 181 253;
     --color-accent-text-hover-rgb: 221 214 254;
-    --color-accent-text-muted-rgb: 208 197 253;
+    --color-accent-text-muted-rgb: 208 196 253;
     --color-accent-foreground-rgb: 255 255 255;
+    --color-mcp-rgb: 196 181 253;
+    --data-grid-icon-surface: #2e2552;
+    --code-token-keyword: #c4b5fd;
   }
 
   :root.light[data-accent-theme='lavender'] {
-    /* Mode-agnostic accent tokens — the :not(.light) block is inert here. */
-    --color-accent: #7656e8;
-    --color-accent-hover: #6244cc;
-    --color-accent-rgb: 118 86 232;
-    --color-accent-hover-rgb: 98 68 204;
-    --color-accent-muted: #f0edff;
-    --color-accent-text: #6546c8;
-    --color-accent-text-hover: #5338ad;
-    --color-accent-text-muted: #6145b7;
-    --color-brand-mark: #6546c8;
+    --color-accent: #6c4ce0;
+    --color-accent-hover: #5a3cc7;
+    --color-accent-muted: #efebff;
+    --color-accent-text: #5b3cc4;
+    --color-accent-text-hover: #4a2fa6;
+    --color-accent-text-muted: #6243cd;
+    --color-brand-mark: #5b3cc4;
     --color-accent-foreground: #ffffff;
-    --color-accent-muted-rgb: 240 237 255;
-    --color-accent-text-rgb: 101 70 200;
-    --color-accent-text-hover-rgb: 83 56 173;
-    --color-accent-text-muted-rgb: 97 69 183;
+    --color-mcp: #6c4ce0;
+    --color-accent-rgb: 108 76 224;
+    --color-accent-hover-rgb: 90 60 199;
+    --color-accent-muted-rgb: 239 235 255;
+    --color-accent-text-rgb: 91 60 196;
+    --color-accent-text-hover-rgb: 74 47 166;
+    --color-accent-text-muted-rgb: 98 67 205;
     --color-accent-foreground-rgb: 255 255 255;
+    --color-mcp-rgb: 108 76 224;
+    --data-grid-icon-surface: #efebff;
+    --code-token-keyword: #4a2fa6;
   }
 
   :root:not(.light)[data-accent-theme='orange'] {
-    --color-accent: #e47b2e;
-    --color-accent-hover: #c96621;
-    --color-accent-muted: #503723;
+    --color-accent: #ba5810;
+    --color-accent-hover: #9e490c;
+    --color-accent-muted: #422a18;
     --color-accent-text: #fdba74;
     --color-accent-text-hover: #fed7aa;
-    --color-accent-text-muted: #fdc68e;
+    --color-accent-text-muted: #fdc88f;
     --color-brand-mark: var(--color-accent-text);
-    --color-accent-rgb: 228 123 46;
-    --color-accent-hover-rgb: 201 102 33;
-    --color-accent-muted-rgb: 80 55 35;
+    --color-accent-foreground: #ffffff;
+    --color-mcp: #fdba74;
+    --color-accent-rgb: 186 88 16;
+    --color-accent-hover-rgb: 158 73 12;
+    --color-accent-muted-rgb: 66 42 24;
     --color-accent-text-rgb: 253 186 116;
     --color-accent-text-hover-rgb: 254 215 170;
-    --color-accent-text-muted-rgb: 253 198 142;
+    --color-accent-text-muted-rgb: 253 200 143;
+    --color-accent-foreground-rgb: 255 255 255;
+    --color-mcp-rgb: 253 186 116;
+    --data-grid-icon-surface: #422a18;
+    --code-token-keyword: #fdba74;
   }
 
   :root.light[data-accent-theme='orange'] {
-    /* Mode-agnostic accent tokens — the :not(.light) block is inert here. */
-    --color-accent: #e47b2e;
-    --color-accent-hover: #c96621;
-    --color-accent-rgb: 228 123 46;
-    --color-accent-hover-rgb: 201 102 33;
-    --color-accent-muted: #fff1e6;
-    --color-accent-text: #b85c1d;
-    --color-accent-text-hover: #974916;
-    --color-accent-text-muted: #a5521a;
+    --color-accent: #ba5810;
+    --color-accent-hover: #9e490c;
+    --color-accent-muted: #fff0e5;
+    --color-accent-text: #a34b0d;
+    --color-accent-text-hover: #873d09;
+    --color-accent-text-muted: #b05310;
     --color-brand-mark: var(--color-accent-text);
-    --color-accent-muted-rgb: 255 241 230;
-    --color-accent-text-rgb: 184 92 29;
-    --color-accent-text-hover-rgb: 151 73 22;
-    --color-accent-text-muted-rgb: 165 82 26;
+    --color-accent-foreground: #ffffff;
+    --color-mcp: #ba5810;
+    --color-accent-rgb: 186 88 16;
+    --color-accent-hover-rgb: 158 73 12;
+    --color-accent-muted-rgb: 255 240 229;
+    --color-accent-text-rgb: 163 75 13;
+    --color-accent-text-hover-rgb: 135 61 9;
+    --color-accent-text-muted-rgb: 176 83 16;
+    --color-accent-foreground-rgb: 255 255 255;
+    --color-mcp-rgb: 186 88 16;
+    --data-grid-icon-surface: #fff0e5;
+    --code-token-keyword: #873d09;
   }
 
   :root:not(.light)[data-accent-theme='rose'] {
-    --color-accent: #d94d78;
-    --color-accent-hover: #bd3d66;
-    --color-accent-muted: #52303c;
+    --color-accent: #c73866;
+    --color-accent-hover: #ab2c55;
+    --color-accent-muted: #452030;
     --color-accent-text: #f9a8c4;
     --color-accent-text-hover: #fbcfe0;
     --color-accent-text-muted: #fabbd0;
     --color-brand-mark: var(--color-accent-text);
-    --color-accent-rgb: 217 77 120;
-    --color-accent-hover-rgb: 189 61 102;
-    --color-accent-muted-rgb: 82 48 60;
+    --color-accent-foreground: #ffffff;
+    --color-mcp: #f9a8c4;
+    --color-accent-rgb: 199 56 102;
+    --color-accent-hover-rgb: 171 44 85;
+    --color-accent-muted-rgb: 69 32 48;
     --color-accent-text-rgb: 249 168 196;
     --color-accent-text-hover-rgb: 251 207 224;
     --color-accent-text-muted-rgb: 250 187 208;
+    --color-accent-foreground-rgb: 255 255 255;
+    --color-mcp-rgb: 249 168 196;
+    --data-grid-icon-surface: #452030;
+    --code-token-keyword: #f9a8c4;
   }
 
   :root.light[data-accent-theme='rose'] {
-    /* Mode-agnostic accent tokens — the :not(.light) block is inert here. */
-    --color-accent: #d94d78;
-    --color-accent-hover: #bd3d66;
-    --color-accent-rgb: 217 77 120;
-    --color-accent-hover-rgb: 189 61 102;
+    --color-accent: #c73866;
+    --color-accent-hover: #ab2c55;
     --color-accent-muted: #fcebf1;
-    --color-accent-text: #b83a63;
-    --color-accent-text-hover: #982e50;
-    --color-accent-text-muted: #a9365a;
+    --color-accent-text: #ae2d57;
+    --color-accent-text-hover: #8f2246;
+    --color-accent-text-muted: #bc3460;
     --color-brand-mark: var(--color-accent-text);
+    --color-accent-foreground: #ffffff;
+    --color-mcp: #c73866;
+    --color-accent-rgb: 199 56 102;
+    --color-accent-hover-rgb: 171 44 85;
     --color-accent-muted-rgb: 252 235 241;
-    --color-accent-text-rgb: 184 58 99;
-    --color-accent-text-hover-rgb: 152 46 80;
-    --color-accent-text-muted-rgb: 169 54 90;
+    --color-accent-text-rgb: 174 45 87;
+    --color-accent-text-hover-rgb: 143 34 70;
+    --color-accent-text-muted-rgb: 188 52 96;
+    --color-accent-foreground-rgb: 255 255 255;
+    --color-mcp-rgb: 199 56 102;
+    --data-grid-icon-surface: #fcebf1;
+    --code-token-keyword: #8f2246;
   }
 
   * {
@@ -501,31 +507,28 @@
 
   /* Button styles */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-full text-[13px] font-medium transition-all duration-150;
-    @apply focus:outline-none focus:ring-2 focus:ring-accent/30;
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full text-[13px] font-medium transition-all duration-150;
+    @apply focus:outline-none focus:ring-2 focus:ring-accent/35;
   }
 
-  /* Primary actions are dark charcoal pills; the green accent is kept for
-     send, toggles, ticks and selection markers. */
   .btn-primary {
-    background: var(--color-primary);
-    color: var(--color-primary-foreground);
-    border-radius: 9999px;
+    background: var(--color-cta);
+    color: var(--color-cta-foreground);
+    @apply shadow-soft;
   }
 
   .btn-primary:hover {
-    background: var(--color-primary-hover);
+    background: var(--color-cta-hover);
   }
 
   .jade-primary-button {
-    background: var(--color-primary);
-    color: var(--color-primary-foreground);
-    border-radius: 9999px;
-    box-shadow: none;
+    background: var(--color-accent);
+    color: var(--color-accent-foreground);
+    box-shadow: var(--shadow-soft);
   }
 
   .jade-primary-button:hover {
-    background: var(--color-primary-hover);
+    background: var(--color-accent-hover);
   }
 
   .jade-primary-button:disabled {
@@ -535,7 +538,7 @@
   }
 
   .btn-secondary {
-    @apply bg-surface border border-border hover:bg-surface-hover text-text-primary;
+    @apply bg-surface border border-border hover:bg-surface-hover text-text-primary shadow-soft;
   }
 
   .btn-ghost {
@@ -544,22 +547,22 @@
 
   /* Input styles */
   .input {
-    @apply w-full px-3.5 py-2 rounded-full bg-surface border border-border text-[13px];
+    @apply w-full px-3.5 py-2 rounded-xl bg-surface border border-border text-[13px] shadow-soft;
     @apply text-text-primary placeholder:text-text-muted;
-    @apply focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/30;
+    @apply focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/25;
     @apply transition-all duration-150;
   }
 
   /* Card styles */
   .card {
-    @apply bg-surface rounded-2xl border border-border-subtle;
+    @apply bg-surface rounded-2xl shadow-card border border-border-muted;
   }
 
-  /* Tag/Chip styles - like the quick action buttons */
+  /* Tag/Chip styles - like the quick action pills */
   .tag {
-    @apply inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-surface border border-border-subtle shadow-soft;
+    @apply inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-surface border border-border-muted shadow-soft;
     @apply text-[13px] font-medium text-text-secondary;
-    @apply hover:bg-surface-hover hover:shadow-soft cursor-pointer transition-all duration-150;
+    @apply hover:bg-surface-hover hover:text-text-primary cursor-pointer transition-all duration-150;
   }
 
   /* Badge styles */
@@ -580,21 +583,21 @@
   .glass-surface {
     background: var(--glass-panel);
     border: 1px solid var(--color-border-subtle);
-    border-radius: 16px;
-    box-shadow: var(--shadow-soft);
+    border-radius: 12px;
+    box-shadow: var(--shadow-card);
   }
 
   .glass-card {
     background: var(--glass-card);
     border: 1px solid var(--color-border-subtle);
-    border-radius: 12px;
-    box-shadow: none;
+    border-radius: 10px;
+    box-shadow: var(--shadow-card);
   }
 
   .glass-card-strong {
     background: var(--glass-card-strong);
-    border: 1px solid var(--color-border-subtle);
-    border-radius: 16px;
+    border: 1px solid var(--color-border-muted);
+    border-radius: 12px;
     box-shadow: var(--shadow-elevated);
   }
 
@@ -673,7 +676,7 @@
 
   .chat-composer-panel {
     background: var(--color-surface);
-    border: 1px solid var(--color-border-subtle);
+    border: 1px solid var(--color-border-muted);
     border-radius: 20px;
     box-shadow: var(--shadow-card);
     transition:
@@ -686,17 +689,17 @@
   }
 
   .chat-composer-panel:focus-within {
-    border-color: rgb(var(--color-accent-rgb) / 0.55);
+    border-color: rgb(var(--color-accent-rgb) / 0.72);
     box-shadow:
       var(--shadow-card),
-      0 0 0 3px rgb(var(--color-accent-rgb) / 0.1);
+      0 0 0 3px rgb(var(--color-accent-rgb) / 0.14);
   }
 
   .composer-flat-button {
     border: 1px solid transparent;
+    border-radius: 9999px;
     background: transparent;
     box-shadow: none;
-    border-radius: 9999px;
     color: var(--color-text-secondary);
     transition:
       background-color 120ms ease,
@@ -722,10 +725,10 @@
 
   .composer-flat-pill {
     border: 1px solid transparent;
+    border-radius: 9999px;
     background: transparent;
     box-shadow: none;
-    border-radius: 9999px;
-    color: var(--color-text-primary);
+    color: var(--color-text-secondary);
     transition:
       background-color 120ms ease,
       color 120ms ease,
@@ -741,6 +744,13 @@
   .composer-flat-pill[data-state='open'] {
     background: var(--color-surface-active);
     color: var(--color-text-primary);
+  }
+
+  .dark-pill-tooltip {
+    background: var(--color-tooltip-bg);
+    color: var(--color-tooltip-text);
+    border-radius: 9999px;
+    box-shadow: var(--shadow-elevated);
   }
 
   .composer-flat-pill.composer-pill-warning {
@@ -808,9 +818,8 @@
   }
 
   .workflow-react-flow .react-flow__minimap {
-    background: var(--color-background);
     border: 1px solid var(--color-border-subtle);
-    border-radius: 12px;
+    border-radius: 0;
     overflow: hidden;
     box-shadow: none;
   }
@@ -830,9 +839,9 @@
 
   /* Message bubbles — flat, borderless tinted bubble (Codex-style) */
   .message-user {
-    background: var(--color-surface-hover);
+    background: var(--color-accent-muted);
     border: 0;
-    border-radius: 20px;
+    border-radius: 18px;
     box-shadow: none;
     width: fit-content;
     margin-left: auto;
@@ -1237,19 +1246,19 @@
   vertical-align: top;
 }
 
-/* Balanced compact spacing: a "group" is a 1px-bordered, 6px-radius block inset
-   from its container (tokens live in workflow-forms/shared/form-grid.css). */
+/* Rounded elevated config cards: crisp figure-ground on canvas with no per-property hairline grid clutter. */
 :root {
-  --space-inset: 12px;
-  --space-inset-lg: 16px;
-  --space-group: 10px;
-  --radius-group: 14px;
+  --space-inset: 16px;
+  --space-inset-lg: 20px;
+  --space-group: 12px;
+  --radius-group: 16px;
 }
 .ui-group {
   margin: var(--space-group) var(--space-inset) 0;
-  border: 1px solid transparent;
-  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border-muted);
   border-radius: var(--radius-group);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-soft);
   overflow: hidden;
 }
 .ui-group:first-child {
@@ -1262,35 +1271,38 @@
   margin: var(--space-inset);
 }
 .ui-group.ui-group-danger {
-  border-color: color-mix(in srgb, var(--color-error) 35%, transparent);
+  border-color: color-mix(in srgb, var(--color-error) 38%, transparent);
 }
 
-/* Config / detail pages: every group is a light-grey rounded card; rows are
-   separated by spacing only (no per-property horizontal rules). */
+/* Config / detail pages: rounded white cards inset over the neutral canvas. */
 .ui-config-flush {
-  padding: 4px 20px 20px;
+  background: var(--color-background-secondary);
+  padding: 16px;
 }
 .ui-config-flush .ui-group {
-  margin: 0 0 14px;
+  margin: 0 0 12px;
+  border: 1px solid var(--color-border-muted);
+  border-radius: 16px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-soft);
+}
+.ui-config-flush .ui-group:last-child {
+  margin-bottom: 0;
 }
 .ui-config-flush .ui-group.ui-group-fill {
   margin: 0;
+  border: 1px solid var(--color-border-muted);
+  border-radius: 16px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-soft);
 }
 
-/* Row content keeps a 10px inset from the card edge so controls do not kiss it. */
-.ui-config-flush .ui-group:not(.ui-group-fill) > ul {
-  padding-right: 10px;
-}
-.ui-group:not(.ui-group-fill) {
-  padding-bottom: 6px;
-}
-
-/* Editor form groups (raw / result table editors): section title row + 104px label column grid */
+/* Editor form groups: clean rounded card headers & borderless property rows. */
 .ui-group-title {
   display: flex;
   align-items: center;
-  height: 42px;
-  padding: 0 16px;
+  min-height: 40px;
+  padding: 10px 16px 6px;
   border-bottom: 0;
   background: transparent;
   font-size: 13px;
@@ -1299,50 +1311,52 @@
 }
 .ui-form-row {
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr);
-  min-height: 40px;
-  margin: 0 16px;
+  grid-template-columns: 124px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 16px;
   border-bottom: 0;
 }
 .ui-form-row.ui-form-row-wide {
   grid-template-columns: 200px minmax(0, 1fr);
 }
-/* 行与行之间只靠留白区分，不画逐行横线；所有行等高 40px。 */
 .ui-form-row:last-child {
-  min-height: 40px;
+  min-height: 44px;
+  padding-bottom: 12px;
   border-bottom: 0;
 }
 .ui-form-label {
   display: flex;
+  align-items: center;
   padding: 0;
   border-right: 0;
   background: transparent;
   font-size: 13px;
-  font-weight: 400;
-  color: var(--color-text-primary);
+  font-weight: 500;
+  color: var(--color-text-secondary);
 }
 .ui-form-value {
   min-width: 0;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 4px 8px;
+  padding: 0;
 }
 
-/* Flush form cells (config design c01–c12): value controls fill the entire value cell —
-   no inner padding, border or radius; the cell's 1px grid lines are the only frame. */
+/* Rounded form controls inside config cards. */
 .ui-form-flush .ui-form-row {
-  min-height: 40px;
+  min-height: 44px;
 }
 .ui-form-flush .ui-form-row:last-child {
-  min-height: 40px;
+  min-height: 44px;
 }
 .ui-form-flush .ui-form-label {
   padding: 0;
 }
 .ui-form-flush .ui-form-value {
   padding: 0;
-  justify-content: stretch;
+  justify-content: center;
 }
 .ui-form-flush .ui-form-value > button[role='combobox'],
 .ui-form-flush .ui-flush-split > button[role='combobox'],
@@ -1351,69 +1365,68 @@
 .ui-form-flush .ui-form-value > input {
   flex: 1 1 auto;
   width: 100%;
-  height: auto;
-  min-height: 30px;
-  margin: 4px 0;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: 9999px;
+  min-height: 36px;
+  border: 1px solid var(--color-border-muted);
+  border-radius: 10px;
   box-shadow: none;
   background: var(--color-surface);
   padding: 0 12px;
-  font-size: 12.5px;
+  font-size: 13px;
+  color: var(--color-text-primary);
 }
 .ui-form-flush .ui-form-value > button[role='combobox']:hover:not(:disabled),
 .ui-form-flush .ui-flush-split > button[role='combobox']:hover:not(:disabled),
 .ui-form-flush .ui-form-value > .ui-flush-control:hover:not(:disabled) {
+  border-color: var(--color-border);
   background: var(--color-surface-hover);
 }
 .ui-form-flush .ui-flush-text {
   display: flex;
   flex: 1 1 auto;
   align-items: center;
-  min-height: 35px;
-  padding: 0 10px;
-  font-size: 12px;
-  color: var(--color-text-muted);
+  min-height: 36px;
+  padding: 0 4px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
 }
-/* Prompt composer embedded in a flush form cell: no card frame of its own. */
+/* Prompt composer embedded in a form card. */
 .ui-form-flush .ui-form-value > .chat-composer-panel.ui-composer-flush {
-  min-height: 72px;
-  margin: 4px 0;
-  border: 1px solid var(--color-border-subtle);
+  min-height: 80px;
+  border: 1px solid var(--color-border-muted);
   border-radius: 14px;
-  background: var(--color-surface);
   box-shadow: none;
-  padding: 8px 12px;
+  padding: 10px 12px;
 }
 .ui-form-flush .ui-form-value > .chat-composer-panel.ui-composer-flush:focus-within {
-  border-color: var(--color-accent);
-  box-shadow: 0 0 0 3px rgb(var(--color-accent-rgb) / 0.15);
+  border-color: rgb(var(--color-accent-rgb) / 0.72);
+  box-shadow: 0 0 0 3px rgb(var(--color-accent-rgb) / 0.14);
 }
 .ui-form-flush .ui-form-value > .chat-composer-panel.ui-composer-flush textarea {
-  min-height: 40px;
-  font-size: 12.5px;
+  min-height: 44px;
+  font-size: 13px;
 }
-/* Accent-text action cell (「+ 新建…」/「+ 添加…」/「立即运行」): flush, restrained, no solid fill. */
+/* Accent-text pill action (「+ 新建…」/「+ 添加…」/「立即运行」). */
 .ui-accent-cell {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 0 12px;
-  font-size: 12px;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--color-accent-text, var(--color-accent));
   transition: background-color 150ms ease;
 }
 .ui-accent-cell:hover:not(:disabled) {
-  background: var(--color-surface-hover);
+  background: var(--color-accent-muted);
 }
 .ui-accent-cell:disabled {
   cursor: not-allowed;
   opacity: 0.5;
 }
 
-/* Data list tables sit flush against the content edges: no inset, no radius, 1px rules only. */
+/* Data list tables sit inside clean cards. */
 .glass-table.ui-table-flush {
   margin: 0;
   border: 0;
@@ -1421,31 +1434,32 @@
   box-shadow: none;
 }
 
-/* Settings content supplies the 12px inset itself. */
+/* Settings content supplies its own spacing. */
 .settings-content .ui-group {
   margin: 0 0 var(--space-group);
 }
 
-/* Padded dialogs supply the inset; their groups sit flush in the body. */
+/* Padded dialogs supply the inset; their groups sit cleanly in the body. */
 .ui-dialog-pad .ui-group {
   margin: 0;
 }
 
-/* Flush two-cell dialog/popover footer: one bordered strip, cells split by a 1px divider. */
+/* Right-aligned pill dialog footer (replaces legacy 50/50 split flat footer). */
 .ui-footer-split {
-  display: grid;
-  grid-auto-columns: 1fr;
-  grid-auto-flow: column;
-  gap: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
   gap: 8px;
   padding: 0;
   margin-top: 12px;
   border: 0;
+  border-radius: 0;
   overflow: visible;
 }
 .ui-footer-split > * {
-  height: 34px;
+  height: 36px;
   border-radius: 9999px;
-  box-shadow: none;
+  padding-left: 18px;
+  padding-right: 18px;
   justify-content: center;
 }

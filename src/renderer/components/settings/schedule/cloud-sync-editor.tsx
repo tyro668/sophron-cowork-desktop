@@ -80,7 +80,7 @@ export function CloudSyncEditor({
         <FormRow label={t('schedule.cloudSync.cloudLabel')}>
           <p
             role="alert"
-            className="my-1 flex min-h-[30px] items-center gap-1.5 rounded-xl bg-warning/10 px-3 py-1.5 text-[12.5px] text-warning"
+            className="flex min-h-[35px] items-center gap-1.5 bg-warning/10 px-[10px] py-2 text-[12.5px] text-warning"
           >
             <CircleAlert className="h-3.5 w-3.5 flex-shrink-0" />
             {t('schedule.cloudSync.legacyTarget')}

@@ -108,7 +108,7 @@ export const ToolResultBlock = memo(function ToolResultBlock({
         type="button"
         onClick={() => setExpanded(!expanded)}
         aria-expanded={expanded}
-        className="flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-surface-hover/60"
+        className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-surface-hover/60"
       >
         <span className="flex h-4 w-4 flex-shrink-0 items-center justify-center">
           {block.isError ? (
@@ -144,7 +144,7 @@ export const ToolResultBlock = memo(function ToolResultBlock({
           {preferImageOutput && hasImages && (
             <div className="space-y-1.5 py-1">
               {validImages.map((image, index) => (
-                <div key={index} className="overflow-hidden rounded-xl border border-border-subtle">
+                <div key={index} className="overflow-hidden rounded-lg border border-border-subtle">
                   <img
                     src={`data:${image.mimeType};base64,${image.data}`}
                     alt={`Screenshot ${index + 1}`}
@@ -157,7 +157,7 @@ export const ToolResultBlock = memo(function ToolResultBlock({
           )}
           {shouldShowOutputText && (
             <div
-              className={`max-h-[300px] overflow-y-auto whitespace-pre-wrap break-all rounded-xl border p-2.5 font-mono text-[11.5px] leading-5 ${
+              className={`max-h-[300px] overflow-y-auto whitespace-pre-wrap break-all rounded-lg border p-2.5 font-mono text-[11.5px] leading-5 ${
                 block.isError
                   ? 'border-error/25 bg-error/5 text-error'
                   : 'border-border-subtle bg-[var(--code-preview-background)] text-[var(--code-preview-text)]'
@@ -169,7 +169,7 @@ export const ToolResultBlock = memo(function ToolResultBlock({
           {!preferImageOutput && hasImages && (
             <div className="mt-1.5 space-y-1.5">
               {validImages.map((image, index) => (
-                <div key={index} className="overflow-hidden rounded-xl border border-border-subtle">
+                <div key={index} className="overflow-hidden rounded-lg border border-border-subtle">
                   <img
                     src={`data:${image.mimeType};base64,${image.data}`}
                     alt={`Screenshot ${index + 1}`}

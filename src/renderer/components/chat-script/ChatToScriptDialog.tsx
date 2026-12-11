@@ -11,7 +11,6 @@ import {
 } from '../../../shared/chat-to-script';
 import { useAppStore } from '../../store';
 import { Dialog } from '../ui/dialog';
-import { pillPrimaryClass, pillSecondaryClass } from '../ui/pill-styles';
 import { GlassSelect } from '../GlassSelect';
 import { RawTableConfigRow } from '../data-view/raw-table-editor-workbench';
 
@@ -270,11 +269,15 @@ export function ChatToScriptDialog() {
           </div>
         )}
 
-        <div className="flex flex-shrink-0 items-center gap-2 px-4 py-3">
-          <span className="flex min-w-0 flex-1 items-center truncate text-[11.5px] text-text-muted">
+        <div className="grid h-10 flex-shrink-0 grid-cols-[minmax(0,1fr)_104px_140px] border-t border-border-subtle">
+          <span className="flex min-w-0 items-center truncate px-3 text-[11.5px] text-text-muted">
             {needsAuth ? t('chatScript.authUnsupported') : t('chatScript.footerNote')}
           </span>
-          <button type="button" onClick={close} className={pillSecondaryClass}>
+          <button
+            type="button"
+            onClick={close}
+            className="border-l border-border-subtle text-xs text-text-secondary hover:bg-surface-hover"
+          >
             {t('common.cancel')}
           </button>
           <button
@@ -282,7 +285,7 @@ export function ChatToScriptDialog() {
             disabled={!canGenerate}
             onClick={generate}
             data-testid="chat-script-generate"
-            className={pillPrimaryClass}
+            className="ui-accent-cell border-l border-border-subtle disabled:opacity-50"
           >
             <Wand2 className="h-3.5 w-3.5" />
             {t('chatScript.generate')}

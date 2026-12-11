@@ -124,7 +124,7 @@ export function ToolExecutionDetails({
           <button
             type="button"
             onClick={() => void handleCopySection('input', formattedInput)}
-            className="inline-flex h-5 items-center gap-1 rounded-full px-1.5 text-[11px] text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
+            className="inline-flex h-5 items-center gap-1 rounded px-1.5 text-[11px] text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
             title={t('messageCard.copy')}
           >
             {copiedSection === 'input' ? (
@@ -140,7 +140,7 @@ export function ToolExecutionDetails({
             )}
           </button>
         </div>
-        <pre className="max-h-56 overflow-auto whitespace-pre-wrap break-all rounded-xl border border-border-subtle bg-[var(--code-preview-background)] p-2.5 font-mono text-[11.5px] leading-5 text-[var(--code-preview-text)]">
+        <pre className="max-h-56 overflow-auto whitespace-pre-wrap break-all rounded-lg border border-border-subtle bg-[var(--code-preview-background)] p-2.5 font-mono text-[11.5px] leading-5 text-[var(--code-preview-text)]">
           {shellCommand ? (
             <>
               <span className="mr-1.5 select-none text-accent">$</span>
@@ -163,7 +163,7 @@ export function ToolExecutionDetails({
               <button
                 type="button"
                 onClick={() => void handleCopySection('output', toolResult.content)}
-                className="inline-flex h-5 items-center gap-1 rounded-full px-1.5 text-[11px] text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
+                className="inline-flex h-5 items-center gap-1 rounded px-1.5 text-[11px] text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
                 title={t('messageCard.copy')}
               >
                 {copiedSection === 'output' ? (
@@ -184,7 +184,7 @@ export function ToolExecutionDetails({
             validImages.map((image, index) => (
               <div
                 key={index}
-                className="mt-1.5 overflow-hidden rounded-xl border border-border-subtle"
+                className="mt-1.5 overflow-hidden rounded-lg border border-border-subtle"
               >
                 <img
                   src={`data:${image.mimeType};base64,${image.data}`}
@@ -196,7 +196,7 @@ export function ToolExecutionDetails({
             ))}
           {shouldShowOutputText && (
             <div
-              className={`max-h-[300px] overflow-y-auto whitespace-pre-wrap break-all rounded-xl border p-2.5 font-mono text-[11.5px] leading-5 ${
+              className={`max-h-[300px] overflow-y-auto whitespace-pre-wrap break-all rounded-lg border p-2.5 font-mono text-[11.5px] leading-5 ${
                 isError
                   ? 'border-error/25 bg-error/5 text-error'
                   : 'border-border-subtle bg-[var(--code-preview-background)] text-[var(--code-preview-text)]'
@@ -209,7 +209,7 @@ export function ToolExecutionDetails({
             validImages.map((image, index) => (
               <div
                 key={index}
-                className="mt-1.5 overflow-hidden rounded-xl border border-border-subtle"
+                className="mt-1.5 overflow-hidden rounded-lg border border-border-subtle"
               >
                 <img
                   src={`data:${image.mimeType};base64,${image.data}`}
@@ -313,7 +313,7 @@ export const ToolUseBlock = memo(function ToolUseBlock({
         type="button"
         onClick={() => setExpanded(!expanded)}
         aria-expanded={expanded}
-        className={`group/tool flex w-full items-center gap-2 rounded-xl py-1 text-left transition-colors ${
+        className={`group/tool flex w-full items-center gap-2 rounded-md py-1 text-left transition-colors ${
           isError
             ? 'border border-error/25 bg-error/5 px-2.5 py-1.5 hover:bg-error/10'
             : isRunning
@@ -351,7 +351,7 @@ export const ToolUseBlock = memo(function ToolUseBlock({
 
         {/* MCP badge */}
         {isMCPTool && mcpServerName && (
-          <span className="flex-shrink-0 rounded-full border border-mcp/20 bg-mcp/10 px-1.5 py-px text-[10px] font-medium text-mcp">
+          <span className="flex-shrink-0 rounded border border-mcp/20 bg-mcp/10 px-1.5 py-px text-[10px] font-medium text-mcp">
             {mcpServerName}
           </span>
         )}

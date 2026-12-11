@@ -132,7 +132,7 @@ export function Dialog({
   return createPortal(
     <div
       className={cn(
-        'fixed inset-0 z-[9999] flex items-center justify-center bg-black/20 dark:bg-black/50',
+        'fixed inset-0 z-[9999] flex items-center justify-center bg-black/40',
         overlayClassName
       )}
       onMouseDown={(event) => {
@@ -150,7 +150,7 @@ export function Dialog({
         aria-describedby={ariaDescribedBy}
         tabIndex={-1}
         className={cn(
-          'mx-4 flex max-h-[calc(100vh-3rem)] w-full max-w-md flex-col gap-3 overflow-hidden rounded-[20px] border-0 bg-surface p-5 text-text-primary shadow-elevated outline-none',
+          'mx-4 flex max-h-[calc(100vh-3rem)] w-full max-w-md flex-col gap-3 overflow-hidden rounded-[20px] border border-border bg-surface p-6 text-text-primary shadow-elevated outline-none',
           className
         )}
       >
@@ -164,7 +164,7 @@ export function Dialog({
 export function DialogTitle({ className, ...rest }: React.HTMLAttributes<HTMLHeadingElement>) {
   return (
     <h2
-      className={cn('text-[17px] font-semibold leading-snug text-text-primary', className)}
+      className={cn('text-[15px] font-semibold leading-snug text-text-primary', className)}
       {...rest}
     />
   );
@@ -188,5 +188,5 @@ export function DialogHeader({ className, ...rest }: React.HTMLAttributes<HTMLDi
 }
 
 export function DialogFooter({ className, ...rest }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('flex justify-end gap-2 pt-1', className)} {...rest} />;
+  return <div className={cn('flex items-center justify-end gap-2.5 pt-2', className)} {...rest} />;
 }

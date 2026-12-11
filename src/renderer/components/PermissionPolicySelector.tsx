@@ -130,7 +130,7 @@ export function PermissionPolicySelect({
     >
       <Select.Trigger
         className={cn(
-          'group inline-flex h-8 w-auto min-w-0 items-center gap-1.5 rounded-full px-2.5 text-[13px] outline-none transition-colors',
+          'group inline-flex h-8 w-auto min-w-0 items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-medium outline-none transition-colors',
           'focus-visible:ring-2 focus-visible:ring-accent/25',
           triggerClassName
         )}
@@ -156,12 +156,12 @@ export function PermissionPolicySelect({
           align={align}
           sideOffset={6}
           collisionPadding={12}
-          className="z-[10000] w-[17.5rem] overflow-hidden rounded-xl border border-border-subtle bg-surface p-1.5 text-text-primary shadow-elevated"
+          className="z-[10000] w-[18.5rem] overflow-hidden rounded-2xl border border-border bg-surface p-1.5 text-text-primary shadow-elevated"
         >
-          <div className="border-b border-border-subtle bg-surface-muted/40 px-3 py-1.5 text-[11px] font-medium text-text-muted">
+          <div className="px-3 py-1.5 text-[11px] font-semibold text-text-muted">
             {t('chat.permissionPolicyMenuTitle')}
           </div>
-          <Select.Viewport className="p-0">
+          <Select.Viewport className="space-y-0.5 p-0">
             {options.map((option) => {
               const isSelected = option.id === activePolicy;
               return (
@@ -169,7 +169,7 @@ export function PermissionPolicySelect({
                   key={option.id}
                   value={option.id}
                   className={cn(
-                    'relative flex cursor-pointer select-none items-start gap-2.5 rounded-lg px-3 py-2 pr-7 outline-none transition-colors',
+                    'relative flex cursor-pointer select-none items-start gap-2.5 rounded-xl px-3 py-2 pr-8 outline-none transition-colors',
                     'data-[highlighted]:bg-surface-hover',
                     isSelected && 'bg-accent-muted'
                   )}

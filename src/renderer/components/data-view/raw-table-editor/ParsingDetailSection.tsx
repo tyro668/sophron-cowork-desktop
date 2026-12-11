@@ -94,7 +94,7 @@ export function ParsingDetailSection({
                     contentClassName="w-[var(--radix-select-trigger-width)]"
                   />
                   {excelConfig.headerMode === 'manual' ? (
-                    <label className="relative block">
+                    <label className="relative block border-l border-border-subtle">
                       <input
                         type="number"
                         min={1}
@@ -182,7 +182,7 @@ export function ParsingDetailSection({
           <div>
             <RawTableConfigRow label={t('data.rawSources.folder.strategy')}>
               <div className="flex min-w-0 flex-1 items-stretch text-[12.5px]">
-                <div className="ui-flush-split flex w-[140px] flex-none">
+                <div className="ui-flush-split flex w-[140px] flex-none border-r border-border-subtle">
                   <GlassSelect
                     ariaLabel={t('data.rawSources.folder.strategy')}
                     triggerTestId="raw-table-folder-sheet-by"
@@ -232,7 +232,7 @@ export function ParsingDetailSection({
                   />
                 ) : (
                   <div className="flex items-stretch">
-                    <span className="flex flex-none items-stretch">
+                    <span className="flex flex-none items-stretch border-r border-border-subtle">
                       <button
                         type="button"
                         disabled={
@@ -451,7 +451,7 @@ export function ParsingDetailSection({
                 contentClassName="w-[var(--radix-select-trigger-width)]"
               />
               {folderConfig.headerMode === 'manual' ? (
-                <label className="relative block">
+                <label className="relative block border-l border-border-subtle">
                   <input
                     type="number"
                     min={1}

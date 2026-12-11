@@ -59,7 +59,7 @@ export function ScriptMetadataSection({
             type="button"
             disabled={!packageId}
             onClick={onOpenFolder}
-            className="ui-accent-cell my-auto h-8 rounded-full w-[120px] flex-shrink-0"
+            className="ui-accent-cell w-[120px] flex-shrink-0 border-l border-border-subtle"
           >
             <FolderOpen className="h-3.5 w-3.5" />
             {t('scripts.editor.openFolder')}
@@ -109,7 +109,7 @@ export function ScriptMetadataSection({
               disabled={!originSessionExists}
               onClick={() => onOpenOriginSession(origin.sessionId)}
               data-testid="script-origin-open"
-              className="ui-accent-cell my-auto h-8 rounded-full w-[120px] flex-shrink-0 disabled:opacity-40"
+              className="ui-accent-cell w-[120px] flex-shrink-0 border-l border-border-subtle disabled:opacity-40"
             >
               {t('chatScript.openConversation')}
             </button>

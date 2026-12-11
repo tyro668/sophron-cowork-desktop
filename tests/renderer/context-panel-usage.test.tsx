@@ -114,12 +114,11 @@ describe('context usage display', () => {
     expect(collapseButton.querySelector('.lucide-panel-right-close')).not.toBeNull();
     expect(screen.getByText('Working Directory')).toBeTruthy();
 
-    // Panel groups its sections into light-grey rounded cards (no divide-y rules, no shadows)
+    // Panel uses unified flush bg-background style without nested rounded-xl / shadow-soft cards
     const contextPanel = screen.getByTestId('context-panel');
     expect(contextPanel.className).toContain('bg-background');
     expect(contextPanel.className).toContain('border-l border-border-subtle');
-    expect(contextPanel.querySelector('.divide-y')).toBeNull();
-    expect(contextPanel.querySelector('section.rounded-2xl.bg-surface-muted')).not.toBeNull();
+    expect(contextPanel.querySelector('.rounded-xl')).toBeNull();
     expect(contextPanel.querySelector('.shadow-soft')).toBeNull();
 
     // Hover shows styled tooltip for collapsing context

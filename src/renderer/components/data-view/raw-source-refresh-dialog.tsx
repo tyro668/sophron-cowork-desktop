@@ -118,12 +118,12 @@ export function RawSourceRefreshDialog({
                 {rename.oldKey} → {rename.newKey}
               </span>
               <span
-                className="shrink-0 rounded-full bg-surface-hover px-1 text-[11px] text-text-muted"
+                className="shrink-0 rounded bg-surface-hover px-1 text-[11px] text-text-muted"
                 title={tr('similarityTip')}
               >
                 {Math.round(rename.similarity * 100)}%
               </span>
-              <div className="ml-auto flex shrink-0 rounded-xl border border-border-subtle p-0.5">
+              <div className="ml-auto flex shrink-0 rounded-md border border-border-subtle p-0.5">
                 {(['rename', 'new'] as const).map((action) => (
                   <button
                     key={action}
@@ -189,7 +189,7 @@ export function RawSourceRefreshDialog({
           <button
             type="button"
             onClick={onLater}
-            className="h-8 rounded-full border border-border-subtle px-3 text-[13px]"
+            className="h-8 rounded-md border border-border-subtle px-3 text-[13px]"
             data-testid="raw-source-refresh-later"
           >
             {tr('later')}
@@ -207,7 +207,7 @@ export function RawSourceRefreshDialog({
               )
             }
             data-testid="raw-source-refresh-apply"
-            className="h-8 rounded-full bg-primary px-3 text-[13px] font-medium text-primary-foreground disabled:opacity-50"
+            className="h-8 rounded-md bg-accent px-3 text-[13px] font-medium text-accent-foreground disabled:opacity-50"
           >
             {tr('apply')}
           </button>

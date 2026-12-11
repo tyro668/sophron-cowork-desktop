@@ -21,7 +21,7 @@ import { useAppStore } from '../../../store';
 import { showToast } from '../../../utils/toast';
 import { useOptionalConfirmDialog } from '../../ConfirmDialog';
 import { Button, cn } from '../../ui';
-import { titleCellClass } from '../raw-source-wizard';
+import { pillAccentClass, pillGhostClass, pillPrimaryClass } from '../../ui/pill-styles';
 import { configFlushBodyClass, EmptyState } from '../shared';
 import { TableRefPickerDialog } from '../table-ref-picker-dialog';
 import { CloudDatasourcePreviewDialog, toDataRawTablePreview } from './cloud-datasource-preview';
@@ -48,7 +48,8 @@ export type CloudDatasourceRun = (
 const flushInputClass =
   'min-w-0 flex-1 outline-none hover:bg-surface-hover focus:bg-surface-hover disabled:cursor-default disabled:opacity-60';
 
-const paneToolbarClass = 'flex h-12 flex-shrink-0 pr-2';
+const paneToolbarClass =
+  'flex h-12 flex-shrink-0 items-center border-b border-border-subtle bg-surface px-4';
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -64,6 +65,7 @@ function HeaderAction({
   onClick,
   disabled,
   danger,
+  primary,
   testId,
   loading,
 }: {
@@ -71,6 +73,7 @@ function HeaderAction({
   onClick?: () => void;
   disabled?: boolean;
   danger?: boolean;
+  primary?: boolean;
   testId?: string;
   loading?: boolean;
 }) {
@@ -80,7 +83,14 @@ function HeaderAction({
       disabled={disabled || loading}
       data-testid={testId}
       onClick={onClick}
-      className={cn(titleCellClass, danger ? 'text-error hover:bg-error/[0.08]' : 'text-accent')}
+      className={cn(
+        primary
+          ? pillPrimaryClass
+          : danger
+            ? `${pillGhostClass} text-error hover:bg-error/10 hover:text-error`
+            : pillAccentClass,
+        'h-8 px-3.5 text-xs'
+      )}
     >
       {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : children}
     </button>
@@ -90,15 +100,15 @@ function HeaderAction({
 function PaneHeader({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div
-      className={cn(paneToolbarClass, 'items-stretch justify-between')}
+      className={cn(paneToolbarClass, 'justify-between gap-2')}
       data-testid="cloud-datasource-pane-header"
     >
-      <div className="flex min-w-0 items-center px-3">
+      <div className="flex min-w-0 items-center">
         <span className="min-w-0 truncate text-[14px] font-semibold text-text-primary">
           {title}
         </span>
       </div>
-      <div className="flex flex-shrink-0 items-stretch">{children}</div>
+      <div className="flex flex-shrink-0 items-center gap-2">{children}</div>
     </div>
   );
 }
@@ -112,14 +122,14 @@ export function CloudDatasourceUnconfiguredState({
 
   return (
     <div
-      className="grid min-h-0 flex-1 place-items-center overflow-y-auto px-6 py-5"
+      className="grid min-h-0 flex-1 place-items-center overflow-y-auto bg-background-secondary px-6 py-5"
       data-testid="cloud-datasource-unconfigured"
     >
-      <div className="flex w-full max-w-[340px] flex-col items-center text-center">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-muted text-accent-text">
+      <div className="flex w-full max-w-[380px] flex-col items-center rounded-2xl border border-border-muted bg-surface p-7 text-center shadow-card">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-muted text-accent">
           <Link2 className="h-5 w-5" />
         </div>
-        <h3 className="mt-4 text-[15px] font-semibold leading-tight text-text-primary">
+        <h3 className="mt-4 text-[16px] font-semibold leading-tight text-text-primary">
           {t('cloudDatasource.emptyConfig')}
         </h3>
         <p className="mt-1.5 text-[13px] leading-6 text-text-secondary">
@@ -130,7 +140,7 @@ export function CloudDatasourceUnconfiguredState({
             type="button"
             data-testid="cloud-datasource-open-settings"
             onClick={onOpenSettings}
-            className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-full bg-primary px-4 text-[13px] font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
+            className={`${pillPrimaryClass} w-full`}
           >
             <Settings2 className="h-4 w-4" />
             {t('cloudDatasource.actions.goToSettings')}
@@ -395,6 +405,7 @@ function GroupForm({
               {t('common.cancel')}
             </HeaderAction>
             <HeaderAction
+              primary
               testId="cloud-datasource-group-save"
               loading={busy === 'add-group'}
               onClick={() => void onSave({ sourceName })}
@@ -487,6 +498,7 @@ function TableRefForm({
         </HeaderAction>
         {pending && (
           <HeaderAction
+            primary
             testId="cloud-datasource-confirm-name"
             loading={busy === 'confirm-ref'}
             onClick={() => void handleConfirm()}

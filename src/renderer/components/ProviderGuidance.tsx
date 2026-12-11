@@ -102,7 +102,7 @@ export function CommonProviderSetupsCard({
                     <div className="flex items-center gap-1.5">
                       <span>{setup.name}</span>
                       {setup.isDetected && (
-                        <span className="rounded-full bg-accent-muted px-1.5 py-0.5 text-[10px] font-medium text-accent">
+                        <span className="rounded bg-accent-muted px-1.5 py-0.5 text-[10px] font-medium text-accent">
                           {t('api.guidance.detectedBadge')}
                         </span>
                       )}
@@ -120,11 +120,11 @@ export function CommonProviderSetupsCard({
                   <td className="border-r border-border-subtle px-2.5 py-2 leading-5">
                     {setup.notes}
                   </td>
-                  <td className="p-0 text-center">
+                  <td className="px-2.5 py-1.5 text-center">
                     <button
                       type="button"
                       onClick={() => onApplySetup(setup.id)}
-                      className="ui-accent-cell h-9 w-full"
+                      className="inline-flex h-7 items-center justify-center rounded-full bg-accent-muted px-3 text-xs font-medium text-accent transition-colors hover:bg-accent/15"
                     >
                       {t('api.guidance.apply')}
                     </button>
@@ -193,7 +193,7 @@ export function CommonProviderSetupsCard({
                   <button
                     type="button"
                     onClick={() => onApplySetup(setup.id)}
-                    className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text-primary transition-colors hover:bg-surface-hover"
+                    className="rounded-full border border-border bg-surface px-3.5 py-1.5 text-xs font-medium text-text-primary shadow-soft transition-colors hover:bg-surface-hover"
                   >
                     {t('api.guidance.apply')}
                   </button>

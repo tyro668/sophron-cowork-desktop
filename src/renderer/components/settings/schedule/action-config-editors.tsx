@@ -1,5 +1,6 @@
 import { useDataPipelineAuthoringCompletion } from '../../../features/data/hooks/use-data-pipeline-authoring';
 import { Button } from '../../ui/button';
+import { pillAccentClass, roundIconButtonClass } from '../../ui/pill-styles';
 import { CloudSyncEditor } from './cloud-sync-editor';
 import { ScriptRunEditor } from './script-run-editor';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -103,7 +104,7 @@ export function ActionChainSection({
         <button
           type="button"
           data-testid="automation-add-action"
-          className="ui-accent-cell my-auto mr-2 h-8 flex-shrink-0 rounded-full px-3.5"
+          className={`${pillAccentClass} h-8 px-3 text-xs`}
         >
           <Plus size={13} />
           {tr('schedule.addAction')}
@@ -123,63 +124,62 @@ export function ActionChainSection({
   );
   return (
     <div className="min-h-0 min-w-0 overflow-y-auto">
-      <section
-        className="ui-group ui-form-flush flex min-w-0 flex-col bg-surface"
-        data-testid="automation-actions-group"
-      >
-        <div className="flex h-[42px] flex-shrink-0 items-stretch">
-          <h2 className="flex min-w-0 flex-1 items-center px-4 text-[13px] font-semibold text-text-primary">
+      <section className="flex min-w-0 flex-col gap-3" data-testid="automation-actions-group">
+        <div className="flex items-center justify-between px-1">
+          <h2 className="text-[13px] font-semibold text-text-primary">
             {tr('schedule.actionsCount').replace('{{count}}', String(nodes.length))}
           </h2>
           {addActionButton}
         </div>
         {nodes.length === 0 ? (
-          <div className="flex min-h-24 items-center justify-center px-4 text-xs text-text-muted">
+          <div className="flex min-h-28 items-center justify-center rounded-2xl border border-border-muted bg-surface px-4 text-xs text-text-secondary shadow-soft">
             {tr('schedule.noActions')}
           </div>
         ) : (
-          nodes.map((node, index) => (
-            <Fragment key={node.id}>
-              {index > 0 && (
-                <ActionDependencyConnector
-                  previous={nodes[index - 1]}
-                  onChange={(previous) =>
-                    updateNodes(nodes.map((item) => (item.id === previous.id ? previous : item)))
+          <div className="flex flex-col gap-2.5">
+            {nodes.map((node, index) => (
+              <Fragment key={node.id}>
+                {index > 0 && (
+                  <ActionDependencyConnector
+                    previous={nodes[index - 1]}
+                    onChange={(previous) =>
+                      updateNodes(nodes.map((item) => (item.id === previous.id ? previous : item)))
+                    }
+                    tr={tr}
+                  />
+                )}
+                <ActionStepCard
+                  node={node}
+                  index={index}
+                  modified={
+                    baselineNodes !== undefined &&
+                    JSON.stringify(baselineNodes.find((item) => item.id === node.id) ?? null) !==
+                      JSON.stringify(node)
+                  }
+                  onMove={(delta) => {
+                    const target = index + delta;
+                    if (target < 0 || target >= nodes.length) return;
+                    const next = [...nodes];
+                    [next[index], next[target]] = [next[target], next[index]];
+                    updateNodes(next);
+                  }}
+                  isFirst={index === 0}
+                  isLast={index === nodes.length - 1}
+                  dataPipelines={dataPipelines}
+                  rawTables={rawTables}
+                  resultTables={resultTables}
+                  appConfig={appConfig}
+                  onGeneratedPipelineSuccess={onGeneratedPipelineSuccess}
+                  workingDirectory={workingDirectory}
+                  onRemove={() => updateNodes(nodes.filter((item) => item.id !== node.id))}
+                  onChange={(next) =>
+                    updateNodes(nodes.map((item) => (item.id === next.id ? next : item)))
                   }
                   tr={tr}
                 />
-              )}
-              <ActionStepCard
-                node={node}
-                index={index}
-                modified={
-                  baselineNodes !== undefined &&
-                  JSON.stringify(baselineNodes.find((item) => item.id === node.id) ?? null) !==
-                    JSON.stringify(node)
-                }
-                onMove={(delta) => {
-                  const target = index + delta;
-                  if (target < 0 || target >= nodes.length) return;
-                  const next = [...nodes];
-                  [next[index], next[target]] = [next[target], next[index]];
-                  updateNodes(next);
-                }}
-                isFirst={index === 0}
-                isLast={index === nodes.length - 1}
-                dataPipelines={dataPipelines}
-                rawTables={rawTables}
-                resultTables={resultTables}
-                appConfig={appConfig}
-                onGeneratedPipelineSuccess={onGeneratedPipelineSuccess}
-                workingDirectory={workingDirectory}
-                onRemove={() => updateNodes(nodes.filter((item) => item.id !== node.id))}
-                onChange={(next) =>
-                  updateNodes(nodes.map((item) => (item.id === next.id ? next : item)))
-                }
-                tr={tr}
-              />
-            </Fragment>
-          ))
+              </Fragment>
+            ))}
+          </div>
         )}
       </section>
     </div>
@@ -200,12 +200,15 @@ function ActionDependencyConnector({
   const setAlways = (value: boolean) =>
     onChange(withActionOnFailure(previous, value ? 'continue' : 'stop'));
   return (
-    <div className="flex h-9 items-center justify-center" data-testid="automation-action-connector">
+    <div
+      className="flex items-center justify-center py-0.5"
+      data-testid="automation-action-connector"
+    >
       <GlassDropdownMenu
         trigger={
           <button
             type="button"
-            className="my-auto inline-flex h-7 items-center gap-1 rounded-full bg-surface px-3 text-[12px] text-text-muted transition-colors hover:bg-surface-hover hover:text-text-secondary"
+            className="inline-flex h-7 items-center gap-1 rounded-full border border-border-muted bg-surface px-3 text-[12px] font-medium text-text-secondary shadow-soft transition-colors hover:bg-surface-hover hover:text-text-primary"
           >
             {always ? tr('schedule.dependencyAlways') : tr('schedule.dependencyOnSuccess')}
             <ChevronDown size={12} />
@@ -257,58 +260,59 @@ export function ActionStepCard({
   tr: (key: string, fallback?: string) => string;
 }) {
   const Icon = getActionIcon(node.type, node);
-  const cellButton =
-    'my-auto flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-surface-hover hover:text-text-secondary disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent';
+  const cellButton = `${roundIconButtonClass} h-7 w-7`;
   return (
     <div
-      className="mx-2 rounded-xl bg-surface/60 pb-1"
+      className="ui-group ui-form-flush !m-0 rounded-2xl border border-border-muted bg-surface shadow-soft"
       data-testid="automation-action-step"
       data-step-index={index}
     >
       <div className="min-w-0">
-        <div className="flex h-10 items-stretch gap-0.5 pr-2">
-          <div className="flex min-w-0 flex-1 items-center gap-2 px-3 text-[12.5px] font-medium text-text-primary">
-            <Icon className="h-3.5 w-3.5 flex-shrink-0 text-text-muted" />
+        <div className="flex items-center justify-between gap-2 px-4 pb-1 pt-3">
+          <div className="flex min-w-0 flex-1 items-center gap-2 text-[13px] font-semibold text-text-primary">
+            <Icon className="h-4 w-4 flex-shrink-0 text-text-secondary" />
             <span className="truncate">{getNodeLabel(node, tr)}</span>
             {modified && (
-              <span className="rounded-full bg-warning/10 px-2 py-0.5 text-[11px] font-medium text-warning">
+              <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[11px] font-medium text-warning">
                 {tr('schedule.actionModified')}
               </span>
             )}
           </div>
-          {onMove && (
-            <>
-              <button
-                type="button"
-                disabled={isFirst}
-                title={tr('schedule.moveUp')}
-                aria-label={tr('schedule.moveUp')}
-                className={cellButton}
-                onClick={() => onMove(-1)}
-              >
-                <ChevronUp size={13} />
-              </button>
-              <button
-                type="button"
-                disabled={isLast}
-                title={tr('schedule.moveDown')}
-                aria-label={tr('schedule.moveDown')}
-                className={cellButton}
-                onClick={() => onMove(1)}
-              >
-                <ChevronDown size={13} />
-              </button>
-            </>
-          )}
-          <button
-            type="button"
-            title={tr('common.delete')}
-            aria-label={tr('common.delete')}
-            className={cellButton}
-            onClick={onRemove}
-          >
-            <Trash2 size={13} />
-          </button>
+          <div className="flex shrink-0 items-center gap-0.5">
+            {onMove && (
+              <>
+                <button
+                  type="button"
+                  disabled={isFirst}
+                  title={tr('schedule.moveUp')}
+                  aria-label={tr('schedule.moveUp')}
+                  className={cellButton}
+                  onClick={() => onMove(-1)}
+                >
+                  <ChevronUp size={14} />
+                </button>
+                <button
+                  type="button"
+                  disabled={isLast}
+                  title={tr('schedule.moveDown')}
+                  aria-label={tr('schedule.moveDown')}
+                  className={cellButton}
+                  onClick={() => onMove(1)}
+                >
+                  <ChevronDown size={14} />
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              title={tr('common.delete')}
+              aria-label={tr('common.delete')}
+              className={`${cellButton} hover:bg-error/10 hover:text-error`}
+              onClick={onRemove}
+            >
+              <Trash2 size={14} />
+            </button>
+          </div>
         </div>
         <ActionConfigEditor
           node={node}
@@ -644,11 +648,7 @@ export function GeneratedPipelineReviewCard({
         )}
       </FormRow>
       <div
-        className={
-          requiredColumns.length > 0 || workflowOpen
-            ? 'space-y-2 border-t border-border-subtle px-3 py-2'
-            : 'hidden'
-        }
+        className={requiredColumns.length > 0 || workflowOpen ? 'space-y-2 px-4 pb-2' : 'hidden'}
       >
         {requiredColumns.length > 0 && (
           <div className="text-[12px] leading-5 text-text-muted">
@@ -668,13 +668,13 @@ export function GeneratedPipelineReviewCard({
             </div>
           ) : workflowDslLoadFailed ? (
             <div
-              className="rounded-xl bg-warning/10 px-3 py-2 text-[12px] leading-5 text-warning"
+              className="rounded-md border border-warning/25 bg-warning/10 px-2.5 py-2 text-[12px] leading-5 text-warning"
               role="alert"
             >
               {tr('schedule.workflowDslLoadFailed')}
             </div>
           ) : (
-            <pre className="max-h-48 overflow-auto rounded-xl border border-border-subtle bg-surface p-2 text-[11px] leading-5 text-text-secondary">
+            <pre className="max-h-48 overflow-auto rounded-md border border-border-muted bg-surface p-2 text-[11px] leading-5 text-text-secondary">
               {workflowDsl || tr('schedule.workflowDslEmpty')}
             </pre>
           ))}

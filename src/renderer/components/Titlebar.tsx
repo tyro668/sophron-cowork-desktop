@@ -29,7 +29,7 @@ export function Titlebar() {
   }
 
   return (
-    <div className="titlebar-drag flex h-10 shrink-0 items-center justify-between border-b border-border bg-background-secondary">
+    <div className="titlebar-drag flex h-10 shrink-0 items-center justify-between border-b border-border-muted bg-background-secondary">
       {/* Windows / Linux: the sidebar portals the brand (logo + name + update badge) here */}
       <div
         ref={registerTitlebarBrandSlot}

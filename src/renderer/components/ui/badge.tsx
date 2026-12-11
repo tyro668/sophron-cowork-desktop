@@ -8,11 +8,11 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
 }
 
 const toneClasses: Record<BadgeTone, string> = {
-  default: 'border-border-subtle bg-surface-muted text-text-secondary',
-  accent: 'border-accent/20 bg-accent-muted text-accent-text',
-  success: 'border-success/20 bg-success/10 text-success',
-  warning: 'border-warning/20 bg-warning/10 text-warning',
-  error: 'border-error/20 bg-error/10 text-error',
+  default: 'border-border-muted bg-surface-muted text-text-secondary',
+  accent: 'border-accent/25 bg-accent-muted text-accent-text',
+  success: 'border-success/25 bg-success/10 text-success',
+  warning: 'border-warning/25 bg-warning/10 text-warning',
+  error: 'border-error/25 bg-error/10 text-error',
 };
 
 export function Badge({ tone = 'default', className, ...rest }: BadgeProps) {

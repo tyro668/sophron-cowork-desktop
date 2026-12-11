@@ -100,7 +100,7 @@ export function SandboxSetupDialog({ progress, onComplete }: Props) {
       open
       ariaLabel={t('sandbox.setupTitle')}
       overlayClassName={`bg-black/60 transition-opacity duration-500 ${fadeOut ? 'opacity-0' : 'opacity-100'}`}
-      className="gap-0 overflow-hidden rounded-[2rem] border-border-subtle bg-background p-0"
+      className="gap-0 overflow-hidden rounded-[20px] border-border bg-surface p-0"
     >
       {/* Header */}
       <div className="bg-background-secondary/88 px-6 py-5 border-b border-border-muted">

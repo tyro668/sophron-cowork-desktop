@@ -23,11 +23,11 @@ export interface ChatScriptMessageInfo {
 }
 
 const cardClass =
-  'flex min-h-12 items-center gap-3 rounded-xl border border-border-muted bg-surface px-3 py-2 shadow-soft';
+  'flex min-h-13 items-center gap-3 rounded-2xl border border-border-muted bg-surface px-3.5 py-2.5 shadow-soft';
 const iconClass =
-  'flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-xl bg-accent-muted text-accent';
+  'flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl bg-accent-muted text-accent';
 const openClass =
-  'inline-flex h-7 flex-shrink-0 items-center gap-1 rounded-xl border border-border-muted px-2.5 text-xs text-text-secondary hover:border-accent/40 hover:text-text-primary disabled:pointer-events-none disabled:opacity-40';
+  'inline-flex h-7 flex-shrink-0 items-center gap-1 rounded-full border border-border bg-surface px-3 text-xs font-medium text-text-primary hover:bg-surface-hover disabled:pointer-events-none disabled:opacity-40';
 
 /** 「由本轮生成 · v1 草稿 · 试运行 10 行」 + 在编辑器中查看. */
 const BacklinkCard = memo(function BacklinkCard({ pkg }: { pkg: ScriptPackageSummary }) {
@@ -163,7 +163,7 @@ function ProposalCard({
             ...(time ? { scheduleTime: time } : {}),
           })
         }
-        className="inline-flex h-7 flex-shrink-0 items-center gap-1 rounded-full bg-primary px-3 text-xs text-primary-foreground hover:bg-primary-hover disabled:pointer-events-none disabled:opacity-50"
+        className="inline-flex h-7 flex-shrink-0 items-center gap-1 rounded-full bg-cta px-3 text-xs font-medium text-cta-foreground shadow-soft hover:bg-cta-hover disabled:pointer-events-none disabled:opacity-50"
       >
         <Wand2 className="h-3 w-3" />
         {t('chatScript.convert')}

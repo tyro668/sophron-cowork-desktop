@@ -69,15 +69,15 @@ export function WorkflowDslDialog({
       open
       onOpenChange={onClose}
       ariaLabel={isImport ? t('data.workflow.importDsl') : t('data.workflow.viewExportDsl')}
-      overlayClassName="bg-black/28 px-4 py-6"
-      className="h-[34rem] w-[54rem] max-w-[calc(100vw-2rem)] gap-0 overflow-hidden rounded-[20px] border-border-muted p-0 shadow-elevated"
+      overlayClassName="bg-black/35 px-4 py-6"
+      className="h-[34rem] w-[54rem] max-w-[calc(100vw-2rem)] gap-0 overflow-hidden rounded-[20px] border border-border bg-surface p-0 shadow-elevated"
     >
-      <div className="glass-panel-header flex h-12 flex-shrink-0 items-center justify-between px-4">
-        <div className="flex min-w-0 items-center gap-2">
+      <div className="flex h-14 flex-shrink-0 items-center justify-between border-b border-border-subtle bg-surface px-5">
+        <div className="flex min-w-0 items-center gap-2.5">
           <span className="inline-flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg bg-accent-muted text-accent">
             {isImport ? <Upload className="h-3.5 w-3.5" /> : <Workflow className="h-3.5 w-3.5" />}
           </span>
-          <div className="truncate text-[14px] font-semibold text-text-primary">
+          <div className="truncate text-[15px] font-semibold text-text-primary">
             {isImport ? t('data.workflow.importDsl') : t('data.workflow.viewExportDsl')}
           </div>
         </div>
@@ -85,7 +85,7 @@ export function WorkflowDslDialog({
           variant="ghost"
           size="icon"
           onClick={onClose}
-          className="text-text-muted hover:bg-accent-muted hover:text-accent"
+          className="text-text-secondary hover:bg-surface-hover hover:text-text-primary"
           title={t('common.close')}
           aria-label={t('common.close')}
         >
@@ -93,8 +93,8 @@ export function WorkflowDslDialog({
         </Button>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-3 bg-surface p-3">
-        <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-border-muted bg-surface">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 bg-surface p-4">
+        <div className="min-h-0 flex-1 overflow-hidden rounded-2xl border border-border-muted bg-surface">
           <JflowEditor
             value={value}
             catalog={catalog ?? EMPTY_CATALOG}
@@ -104,7 +104,7 @@ export function WorkflowDslDialog({
           />
         </div>
         {error && (
-          <div className="max-h-24 overflow-y-auto whitespace-pre-line rounded-lg border border-error/20 bg-error/10 px-3 py-2 text-xs font-medium text-error">
+          <div className="max-h-24 overflow-y-auto whitespace-pre-line rounded-xl border border-error/25 bg-error/10 px-3.5 py-2.5 text-xs font-medium text-error">
             <div className="flex items-start gap-2">
               <AlertCircle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
               <span>{error}</span>
@@ -113,23 +113,17 @@ export function WorkflowDslDialog({
         )}
       </div>
 
-      <div className="flex h-12 flex-shrink-0 items-center justify-end gap-2 border-t border-border-muted px-4">
-        <Button variant="secondary" size="sm" onClick={onClose} className="text-xs">
+      <div className="flex flex-shrink-0 items-center justify-end gap-2.5 border-t border-border-subtle bg-surface px-5 py-3">
+        <Button variant="secondary" size="md" onClick={onClose}>
           {isImport ? t('common.cancel') : t('common.close')}
         </Button>
         {isImport ? (
-          <Button variant="primary" size="sm" onClick={onApply} className="text-xs">
+          <Button variant="primary" size="md" onClick={onApply}>
             <Workflow className="h-3.5 w-3.5" />
             {t('data.workflow.applyDsl')}
           </Button>
         ) : (
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={onCopy}
-            disabled={!value}
-            className="text-xs"
-          >
+          <Button variant="primary" size="md" onClick={onCopy} disabled={!value}>
             <Copy className="h-3.5 w-3.5" />
             {t('data.workflow.copyDsl')}
           </Button>
@@ -215,7 +209,7 @@ export const WorkflowOperatorNode = memo(function WorkflowOperatorNode({
                 className="workflow-node-handle !h-2.5 !w-2.5 !rounded-full !border-2 !border-current !bg-background !opacity-100"
               />
             ))}
-      <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg bg-current/10">
+      <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md bg-current/10">
         <Icon className="h-3.5 w-3.5 flex-shrink-0" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5 leading-tight">

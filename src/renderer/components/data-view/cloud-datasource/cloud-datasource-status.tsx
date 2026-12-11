@@ -9,6 +9,7 @@ import type { CloudDatasourceState, CloudDatasourceStatus } from '../../../../sh
 import { isCloudDatasourceBadgeClickable } from '../../../../shared/contracts';
 import { useAppStore } from '../../../store';
 import { Badge, Dialog, DialogBody, DialogTitle, cn, type BadgeTone } from '../../ui';
+import { pillSecondaryClass } from '../../ui/pill-styles';
 import { formatDateTime } from '../shared';
 
 export const CLOUD_SPACE_SETTINGS_TAB = 'cloud-space';
@@ -139,16 +140,16 @@ export function CloudDatasourceLogDialog({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      className="w-[min(640px,92vw)] gap-0 overflow-hidden p-0 shadow-elevated"
+      className="w-[min(640px,92vw)] gap-0 overflow-hidden rounded-[20px] border border-border bg-surface p-0 shadow-elevated"
       ariaLabel={t('cloudDatasource.actions.activityLog')}
     >
-      <div className="flex h-12 flex-shrink-0 items-center border-b border-border-subtle px-4">
-        <DialogTitle className="text-[14px]">
+      <div className="flex h-14 flex-shrink-0 items-center border-b border-border-subtle bg-surface px-6">
+        <DialogTitle className="text-[15px]">
           {t('cloudDatasource.actions.activityLog')}
         </DialogTitle>
       </div>
       <DialogBody
-        className="ui-dialog-pad max-h-[70vh] overflow-auto p-2"
+        className="ui-dialog-pad max-h-[70vh] space-y-3 overflow-auto bg-background-secondary p-4"
         data-testid="cloud-datasource-runtime"
       >
         <section className="ui-group ui-form-flush bg-surface">
@@ -195,7 +196,7 @@ export function CloudDatasourceLogDialog({
               {state.activities.map((a, i) => (
                 <li
                   key={`${a.at}-${i}`}
-                  className="flex h-8 items-center gap-3 rounded-lg px-3 hover:bg-surface-hover"
+                  className="flex h-8 items-center gap-3 border-b border-border-subtle px-3 last:border-b-0"
                 >
                   <span className="w-[72px] flex-shrink-0 text-text-muted">
                     {new Date(a.at).toLocaleTimeString(i18n.language, { hour12: false })}
@@ -219,8 +220,8 @@ export function CloudDatasourceLogDialog({
           )}
         </section>
       </DialogBody>
-      <div className="ui-footer-split">
-        <button type="button" onClick={() => onOpenChange(false)}>
+      <div className="flex flex-shrink-0 items-center justify-end border-t border-border-subtle bg-surface px-6 py-3.5">
+        <button type="button" onClick={() => onOpenChange(false)} className={pillSecondaryClass}>
           {t('cloudDatasource.actions.close')}
         </button>
       </div>

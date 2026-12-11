@@ -221,17 +221,17 @@ export function RawSourceDetail({
 
   return (
     <div className="flex h-full min-h-0 flex-col" data-testid="raw-source-detail">
-      <div className="flex h-12 flex-shrink-0 items-stretch justify-between px-2">
+      <div className="flex h-12 flex-shrink-0 items-stretch justify-between border-b border-border-subtle">
         <div className="flex min-w-0 items-stretch">
           <button
             type="button"
             onClick={onBack}
-            className="my-auto inline-flex h-8 flex-shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
+            className="inline-flex w-[104px] flex-shrink-0 items-center justify-center gap-1.5 border-r border-border-subtle text-xs font-medium text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             {tr('back')}
           </button>
-          <div className="flex min-w-0 items-center gap-2 px-3">
+          <div className="flex min-w-0 items-center gap-2 border-r border-border-subtle px-3">
             <SourceIcon source={source} className="h-4 w-4 flex-shrink-0" />
             <span
               className="truncate text-[14px] font-semibold text-text-primary"
@@ -329,7 +329,7 @@ export function RawSourceDetail({
                     type="button"
                     disabled={refreshing}
                     onClick={() => void changePath(source)}
-                    className="ui-accent-cell my-auto mr-1 h-8 flex-shrink-0 whitespace-nowrap rounded-full px-3.5 disabled:opacity-50"
+                    className="ui-accent-cell w-[128px] flex-shrink-0 whitespace-nowrap border-l border-border-subtle disabled:opacity-50"
                     data-testid={isFolder ? 'raw-source-change-folder' : 'raw-source-change-file'}
                   >
                     <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
@@ -355,7 +355,7 @@ export function RawSourceDetail({
                   contentClassName="w-[var(--radix-select-trigger-width)]"
                 />
                 {modesForSource(source).length > 1 && (
-                  <div className="flex w-[128px] flex-shrink-0 items-center justify-center whitespace-nowrap text-[12px] text-text-muted">
+                  <div className="flex w-[128px] flex-shrink-0 items-center justify-center whitespace-nowrap border-l border-border-subtle text-[12px] text-text-muted">
                     {tr('detail.rebuildHint')}
                   </div>
                 )}
@@ -630,7 +630,7 @@ function TitleTableSwitcher({
       </button>
       {open && (
         <div
-          className="absolute left-0 top-full z-40 mt-1 w-[300px] overflow-hidden rounded-xl border border-border-subtle bg-surface shadow-elevated"
+          className="absolute left-0 top-full z-40 mt-1 w-[300px] overflow-hidden rounded-none border border-border bg-surface shadow-elevated"
           data-testid="raw-source-switcher"
         >
           {tables.length >= SWITCHER_SEARCH_MIN && (

@@ -9,25 +9,29 @@ interface SettingsSectionProps {
 }
 
 /**
- * 扁平贴边设置分组：在 `.ui-config-flush` 内自动去圆角去外边距，
- * 顶部标题栏固定 36px（`h-9`），内部以 1px 细线分隔各 36px 属性行。
+ * 圆角卡片设置分组：纯白表面与浅灰画布形成清晰层次，无逐行横线割裂感。
  */
 export function SettingsSection({ title, action, children, className = '' }: SettingsSectionProps) {
   return (
-    <section className={cn('ui-group ui-form-flush', className)}>
+    <section
+      className={cn(
+        'ui-group ui-form-flush mb-4 overflow-hidden rounded-2xl border border-border-muted bg-surface shadow-soft last:mb-0',
+        className
+      )}
+    >
       {(title || action) && (
-        <div className="ui-settings-section-head flex h-10 items-stretch justify-between">
+        <div className="flex min-h-11 items-center justify-between gap-3 px-4 pt-3 pb-1">
           {title ? (
-            <h3 className="flex min-w-0 flex-1 items-center truncate px-4 text-[13px] font-semibold text-text-primary">
+            <h3 className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-text-primary">
               {title}
             </h3>
           ) : (
             <div className="flex-1" />
           )}
-          {action && <div className="flex shrink-0 items-stretch">{action}</div>}
+          {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
         </div>
       )}
-      {children}
+      <div className="py-1">{children}</div>
     </section>
   );
 }
@@ -42,8 +46,7 @@ interface SettingsItemRowProps {
 }
 
 /**
- * 标准 36px 贴边属性行：左侧固定宽标签列（`bg-surface-muted` + 1px 竖线），
- * 右侧值单元格直接承载贴边控件或状态值，不堆砌冗余说明文字。
+ * 圆角卡片内属性行：左标签右控件，无竖线切分或逐行横线。
  */
 export function SettingsItemRow({
   label,
@@ -54,13 +57,13 @@ export function SettingsItemRow({
   valueClassName = '',
 }: SettingsItemRowProps) {
   return (
-    <div className={cn('ui-form-row !grid-cols-[164px_minmax(0,1fr)] !pr-0', className)}>
+    <div className={cn('ui-form-row !grid-cols-[164px_minmax(0,1fr)] !px-4 !py-2', className)}>
       {htmlFor ? (
         <label
           htmlFor={htmlFor}
           className={cn(
-            'ui-form-label min-w-0 truncate',
-            align === 'start' ? 'items-start pt-2.5' : 'items-center'
+            'ui-form-label min-w-0 truncate text-[13px] font-medium text-text-secondary',
+            align === 'start' ? 'items-start pt-2' : 'items-center'
           )}
         >
           <span className="truncate">{label}</span>
@@ -68,8 +71,8 @@ export function SettingsItemRow({
       ) : (
         <div
           className={cn(
-            'ui-form-label min-w-0 truncate',
-            align === 'start' ? 'items-start pt-2.5' : 'items-center'
+            'ui-form-label min-w-0 truncate text-[13px] font-medium text-text-secondary',
+            align === 'start' ? 'items-start pt-2' : 'items-center'
           )}
         >
           <span className="truncate">{label}</span>
@@ -77,8 +80,8 @@ export function SettingsItemRow({
       )}
       <div
         className={cn(
-          'ui-form-value !flex-row',
-          align === 'start' ? 'items-start' : 'items-stretch',
+          'ui-form-value !flex-row gap-2',
+          align === 'start' ? 'items-start' : 'items-center',
           valueClassName
         )}
       >
@@ -93,11 +96,11 @@ interface SettingsCardFooterProps {
   children: ReactNode;
 }
 
-/** 36px 扁平贴边分组底栏：左侧可选状态提示，右侧贴边全高操作单元。 */
+/** 设置卡片底栏：左侧状态提示，右侧右对齐胶囊按钮组。 */
 export function SettingsCardFooter({ hint, children }: SettingsCardFooterProps) {
   return (
-    <div className="flex h-11 items-center justify-between gap-2 px-4">
-      <div className="flex min-w-0 flex-1 items-center truncate text-[12px] text-text-muted">
+    <div className="flex min-h-12 items-center justify-between gap-3 border-t border-border-subtle bg-surface-muted/40 px-4 py-2.5">
+      <div className="flex min-w-0 flex-1 items-center truncate text-[12px] text-text-secondary">
         {hint}
       </div>
       <div className="flex shrink-0 items-center gap-2">{children}</div>
@@ -111,16 +114,15 @@ interface SettingsFlushButtonProps extends ButtonHTMLAttributes<HTMLButtonElemen
   variant?: SettingsFlushButtonVariant;
 }
 
-const FLUSH_BUTTON_VARIANTS: Record<SettingsFlushButtonVariant, string> = {
-  default:
-    'text-text-secondary hover:bg-surface-hover hover:text-text-primary disabled:hover:bg-transparent',
-  accent: 'text-accent hover:bg-accent-muted/60 disabled:hover:bg-transparent',
+const PILL_BUTTON_VARIANTS: Record<SettingsFlushButtonVariant, string> = {
+  default: 'border border-border bg-surface text-text-primary shadow-soft hover:bg-surface-hover',
+  accent: 'bg-accent-muted text-accent hover:bg-accent/15',
   primary:
-    'bg-primary font-semibold text-primary-foreground hover:bg-primary-hover disabled:bg-surface-muted disabled:text-text-muted',
-  danger: 'text-error hover:bg-error/10 disabled:hover:bg-transparent',
+    'bg-cta font-medium text-cta-foreground shadow-soft hover:bg-cta-hover disabled:opacity-45',
+  danger: 'border border-error/35 bg-surface text-error hover:bg-error/10',
 };
 
-/** 胶囊操作按钮（无分隔线），用于设置页卡片头部、行尾与底栏。 */
+/** 胶囊操作按钮，用于设置页卡片顶栏、行尾与底栏。 */
 export function SettingsFlushButton({
   variant = 'default',
   className,
@@ -131,8 +133,8 @@ export function SettingsFlushButton({
     <button
       type={type}
       className={cn(
-        'inline-flex h-8 my-auto shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[12px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45',
-        FLUSH_BUTTON_VARIANTS[variant],
+        'inline-flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[12.5px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45',
+        PILL_BUTTON_VARIANTS[variant],
         className
       )}
       {...rest}

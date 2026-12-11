@@ -57,24 +57,24 @@ export function GlobalNoticeToast({ notice, onDismiss, onAction }: Props) {
       role={notice.type === 'error' || notice.type === 'warning' ? 'alert' : 'status'}
       aria-live={notice.type === 'error' || notice.type === 'warning' ? 'assertive' : 'polite'}
     >
-      <div className={`max-w-sm rounded-2xl border bg-background shadow-elevated ${tone.border}`}>
+      <div className={`max-w-sm rounded-2xl border bg-surface shadow-elevated ${tone.border}`}>
         <div className="flex items-start gap-3 px-4 py-3">
-          <div className={`flex-1 text-sm leading-relaxed ${tone.text}`}>{message}</div>
+          <div className={`flex-1 text-sm font-medium leading-relaxed ${tone.text}`}>{message}</div>
           <button
             type="button"
             onClick={onDismiss}
-            className="text-text-muted hover:text-text-primary transition-colors"
+            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-text-secondary hover:bg-surface-hover hover:text-text-primary transition-colors"
             aria-label={t('common.close')}
           >
-            <X className="h-4 w-4" />
+            <X className="h-3.5 w-3.5" />
           </button>
         </div>
         {(noticeAction || notice.onAction) && actionLabel && (
-          <div className="px-4 pb-3">
+          <div className="px-4 pb-3 flex justify-end">
             <button
               type="button"
               onClick={handleActionClick}
-              className="w-full rounded-full border border-accent/40 bg-accent-muted px-3 py-2.5 text-sm font-medium text-accent hover:bg-accent-muted transition-colors"
+              className="rounded-full bg-cta px-4 py-1.5 text-xs font-medium text-cta-foreground hover:bg-cta-hover transition-colors"
             >
               {actionLabel}
             </button>

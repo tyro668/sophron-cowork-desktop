@@ -608,7 +608,7 @@ function PivotValueList({
 
   return (
     <div className="border-t border-border-subtle/80">
-      <div className="flex h-10 items-center gap-2 px-3">
+      <div className="flex h-10 items-center gap-2 border-b border-border-subtle/70 px-3">
         <Search className="h-3.5 w-3.5 flex-none text-text-muted" />
         <input
           type="text"
@@ -621,7 +621,7 @@ function PivotValueList({
           type="button"
           disabled={!canAddCustomValue}
           onClick={() => setAddingCustomValue((current) => !current)}
-          className="flex h-8 flex-none items-center gap-1 rounded-full px-1.5 text-[12px] text-text-secondary transition-colors hover:bg-surface-hover hover:text-accent disabled:cursor-not-allowed disabled:opacity-35"
+          className="flex h-8 flex-none items-center gap-1 rounded-md px-1.5 text-[12px] text-text-secondary transition-colors hover:bg-surface-hover hover:text-accent disabled:cursor-not-allowed disabled:opacity-35"
           aria-expanded={addingCustomValue}
           title={
             configuredValueCount >= MAX_PIVOT_VALUES_PER_FIELD
@@ -650,7 +650,7 @@ function PivotValueList({
         </label>
       </div>
       {addingCustomValue && (
-        <div className="flex h-10 items-center gap-2 px-3">
+        <div className="flex h-10 items-center gap-2 border-b border-border-subtle/70 px-3">
           <input
             autoFocus
             type="text"
@@ -661,20 +661,20 @@ function PivotValueList({
               if (event.key === 'Escape') closeCustomValueInput();
             }}
             placeholder={tr('pivotCustomValuePlaceholder')}
-            className="h-8 min-w-0 flex-1 rounded-full border border-border-muted bg-background px-2 text-[12px] text-text-primary outline-none placeholder:text-text-muted focus:border-accent"
+            className="h-8 min-w-0 flex-1 rounded-md border border-border-muted bg-background px-2 text-[12px] text-text-primary outline-none placeholder:text-text-muted focus:border-accent"
           />
           <button
             type="button"
             disabled={!customValue.trim()}
             onClick={submitCustomValue}
-            className="h-8 flex-none rounded-full bg-primary px-2.5 text-[12px] font-medium text-primary-foreground transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
+            className="h-8 flex-none rounded-md bg-accent px-2.5 text-[12px] font-medium text-accent-foreground transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
           >
             {tr('confirm')}
           </button>
           <button
             type="button"
             onClick={closeCustomValueInput}
-            className="h-8 flex-none rounded-full px-2 text-[12px] text-text-secondary hover:bg-surface-hover"
+            className="h-8 flex-none rounded-md px-2 text-[12px] text-text-secondary hover:bg-surface-hover"
           >
             {tr('cancel')}
           </button>
@@ -696,7 +696,7 @@ function PivotValueList({
           </button>
         ) : (
           <>
-            <div className="flex h-8 items-center gap-2 px-3 text-[13px] text-text-primary transition-colors hover:bg-surface-hover">
+            <div className="flex h-8 items-center gap-2 border-b border-border-subtle/70 px-3 text-[13px] text-text-primary transition-colors hover:bg-surface-hover">
               <label
                 className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5"
                 title={tr('pivotAllValues')}
@@ -734,7 +734,7 @@ function PivotValueList({
                       <button
                         type="button"
                         onClick={() => onCustomValueRemove(value.display)}
-                        className="flex h-8 w-8 flex-none items-center justify-center rounded-full text-text-muted transition-colors hover:bg-error/10 hover:text-error"
+                        className="flex h-8 w-8 flex-none items-center justify-center rounded-md text-text-muted transition-colors hover:bg-error/10 hover:text-error"
                         title={tr('pivotRemoveCustomValue')}
                         aria-label={tr('pivotRemoveCustomValue')}
                       >

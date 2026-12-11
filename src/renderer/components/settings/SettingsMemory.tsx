@@ -11,7 +11,6 @@ import { Badge, Switch } from '../ui';
 import { SettingsFlushButton } from './SettingsSectionPrimitives';
 import { useConfirmDialog } from '../ConfirmDialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
-import { underlineTabTriggerClass } from '../data-view/shared';
 import {
   getEntryTime,
   toMemoryRecord,
@@ -233,16 +232,16 @@ export function SettingsMemory() {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-surface">
-      {/* Compact 36px flush top control bar */}
-      <header className="flex h-11 shrink-0 items-center justify-between pr-1.5">
-        <div className="flex min-w-0 items-center gap-2 px-3">
-          <BrainCircuit className="h-3.5 w-3.5 shrink-0 text-text-muted" />
-          <span className="truncate text-[12px] font-semibold text-text-primary">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-background-secondary">
+      {/* Top control bar */}
+      <header className="flex min-h-12 shrink-0 items-center justify-between gap-3 border-b border-border-muted bg-surface px-5 py-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <BrainCircuit className="h-4 w-4 shrink-0 text-text-secondary" />
+          <span className="truncate text-[13.5px] font-semibold text-text-primary">
             {t('memory.policyTitle')}
           </span>
           {enabled && (
-            <span className="text-[11.5px] tabular-nums text-text-muted">
+            <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[11.5px] font-medium tabular-nums text-text-secondary">
               {t('memory.totalMemories', { count: memoryRecords.length })}
             </span>
           )}
@@ -253,7 +252,7 @@ export function SettingsMemory() {
           )}
         </div>
 
-        <div className="flex shrink-0 items-stretch">
+        <div className="flex shrink-0 items-center gap-3">
           {enabled && (
             <SettingsFlushButton
               variant="accent"
@@ -264,60 +263,53 @@ export function SettingsMemory() {
               {t('memory.organizeAction')}
             </SettingsFlushButton>
           )}
-          <div className="flex items-center px-3">
-            <Switch
-              size="sm"
-              checked={enabled}
-              onCheckedChange={handleToggle}
-              disabled={isBusy}
-              aria-label={t('memory.policyToggleLabel')}
-            />
-          </div>
+          <Switch
+            size="sm"
+            checked={enabled}
+            onCheckedChange={handleToggle}
+            disabled={isBusy}
+            aria-label={t('memory.policyToggleLabel')}
+          />
         </div>
       </header>
 
       {enabled ? (
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
-          {/* Left rail: filter tabs, flush search, flush list */}
-          <aside className="m-3 flex w-auto shrink-0 flex-col overflow-hidden rounded-2xl bg-surface-muted md:mr-0 md:w-[272px] lg:w-[296px]">
+          {/* Left rail: filter tabs, search, rounded list */}
+          <aside className="flex w-full shrink-0 flex-col border-b border-border-muted bg-surface md:w-[276px] md:border-b-0 md:border-r lg:w-[300px]">
             <Tabs
               value={activeTab}
               onValueChange={(value) => setActiveTab(value as MemoryTab)}
               className="contents"
             >
-              <TabsList className="flex h-9 w-full shrink-0 items-stretch gap-0 rounded-full border-0 bg-transparent px-1.5 py-1">
-                <TabsTrigger
-                  value="all"
-                  className={`${underlineTabTriggerClass} flex-1 justify-center px-2 text-[12px]`}
-                >
-                  {t('memory.allTab')}
-                </TabsTrigger>
-                <TabsTrigger
-                  value="core"
-                  className={`${underlineTabTriggerClass} flex-1 justify-center px-2 text-[12px]`}
-                >
-                  {t('memory.coreCapabilityTab')}
-                </TabsTrigger>
-                <TabsTrigger
-                  value="project"
-                  className={`${underlineTabTriggerClass} flex-1 justify-center border-r-0 px-2 text-[12px]`}
-                >
-                  {t('memory.projectContextTab')}
-                </TabsTrigger>
-              </TabsList>
+              <div className="px-3 pt-3 pb-2">
+                <TabsList className="w-full">
+                  <TabsTrigger value="all" className="flex-1 text-[12px]">
+                    {t('memory.allTab')}
+                  </TabsTrigger>
+                  <TabsTrigger value="core" className="flex-1 text-[12px]">
+                    {t('memory.coreCapabilityTab')}
+                  </TabsTrigger>
+                  <TabsTrigger value="project" className="flex-1 text-[12px]">
+                    {t('memory.projectContextTab')}
+                  </TabsTrigger>
+                </TabsList>
+              </div>
 
               <TabsContent value={activeTab} forceMount className="contents">
-                <label className="relative mx-1.5 mb-1 flex h-8 shrink-0 items-center rounded-full bg-surface">
-                  <Search className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-text-muted" />
-                  <input
-                    value={query}
-                    onChange={(event) => setQuery(event.target.value)}
-                    placeholder={t('memory.searchListPlaceholder')}
-                    className="h-full w-full bg-transparent pl-8 pr-3 text-[12px] text-text-primary outline-none placeholder:text-text-muted"
-                  />
-                </label>
+                <div className="px-3 pb-2">
+                  <label className="relative flex h-9 shrink-0 items-center rounded-xl border border-border bg-surface-muted/70">
+                    <Search className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-text-secondary" />
+                    <input
+                      value={query}
+                      onChange={(event) => setQuery(event.target.value)}
+                      placeholder={t('memory.searchListPlaceholder')}
+                      className="h-full w-full bg-transparent pl-8 pr-3 text-[12.5px] text-text-primary outline-none placeholder:text-text-muted"
+                    />
+                  </label>
+                </div>
 
-                <div className="scrollbar-hover max-h-56 flex-1 overflow-y-auto md:max-h-none">
+                <div className="scrollbar-hover max-h-56 flex-1 space-y-1 overflow-y-auto px-2.5 pb-3 md:max-h-none">
                   {filteredRecords.length ? (
                     filteredRecords.map((record) => (
                       <MemoryListItem
@@ -328,13 +320,13 @@ export function SettingsMemory() {
                       />
                     ))
                   ) : (
-                    <div className="px-3 py-8 text-center text-[12px] text-text-muted">
+                    <div className="px-3 py-8 text-center text-[12.5px] text-text-muted">
                       {t('memory.noResults')}
                     </div>
                   )}
                 </div>
 
-                <div className="flex h-9 shrink-0 items-center px-3 text-[11.5px] tabular-nums text-text-muted">
+                <div className="flex h-10 shrink-0 items-center border-t border-border-subtle px-4 text-[12px] tabular-nums text-text-secondary">
                   {t('memory.totalMemories', { count: filteredRecords.length })}
                 </div>
               </TabsContent>

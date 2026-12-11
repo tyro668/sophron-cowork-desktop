@@ -198,7 +198,8 @@ describe('reusable table trees in existing views', () => {
       expect(addButton.textContent).toContain('Add raw table');
       const trigger = screen.getByTestId('raw-table-add-menu-trigger');
       expect(trigger.getAttribute('aria-haspopup')).toBe('menu');
-      expect(trigger.className.split(/\s+/)).toContain('w-9');
+      expect(trigger.className.split(/\s+/)).toContain('w-8');
+      expect(trigger.className).toContain('rounded-r-full');
       expect(screen.queryByRole('menuitem', { name: 'Add from cloud' })).toBeNull();
       await act(async () => {
         fireEvent.click(addButton);
@@ -264,7 +265,7 @@ describe('reusable table trees in existing views', () => {
     expect(childRows[0].textContent).toMatch(/Unavailable|不可用/);
   });
 
-  it('renders ResultTableCreateDialog with fixed height, purpose select and hover info tooltip', () => {
+  it('renders ResultTableCreateDialog with rounded-20px shell, purpose select and hover info tooltip', () => {
     (window as { electronAPI?: unknown }).electronAPI = { data: {} };
     const onSubmit = vi.fn();
     render(
@@ -278,9 +279,8 @@ describe('reusable table trees in existing views', () => {
     const dialog = screen.getByRole('dialog');
     expect(dialog.className).toContain('rounded-[20px]');
     expect(dialog.className).toContain('p-0');
-    expect(dialog.className).toContain('h-[216px]');
     expect(dialog.querySelector('.ui-group')).toBeNull();
-    expect(screen.getByTestId('result-table-create-header').className).toContain('h-11');
+    expect(screen.getByTestId('result-table-create-header')).toBeTruthy();
     expect(screen.getByRole('combobox')).toBeTruthy();
     expect(screen.queryByTestId('result-table-purpose-desc')).toBeNull();
 

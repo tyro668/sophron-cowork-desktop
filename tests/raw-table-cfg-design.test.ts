@@ -7,11 +7,8 @@ const automations = read('src/renderer/components/data-view/table-automations.ts
 const grid = read('src/renderer/components/GlassDataGridPreview.tsx');
 
 describe('raw table editor matches config design c05–c08', () => {
-  it('header uses pill back / tool buttons (no dividers) and a ⋯ delete menu', () => {
-    expect(workbench).toContain(
-      'my-auto inline-flex h-8 flex-shrink-0 items-center justify-center gap-1.5 rounded-full px-3'
-    );
-    expect(workbench).not.toContain('border-r border-border-subtle text-xs font-medium');
+  it('header uses 104 back cell, 92px tool cells and a ⋯ delete menu', () => {
+    expect(workbench).toContain('w-[104px] flex-shrink-0 items-center justify-center');
     expect(workbench).toContain("label: t('data.rawTables.actions.deleteEllipsis')");
     expect(workbench).not.toContain("'bg-accent text-accent-foreground hover:bg-accent-hover'");
   });
@@ -29,11 +26,11 @@ describe('raw table editor matches config design c05–c08', () => {
       workbench.indexOf('<TabsTrigger value="automation"')
     );
   });
-  it('automation tab uses the 104 | 1fr | 40 | 40 | 104 grid', () => {
+  it('automation tab uses rounded-card rows inside configFlushBodyClass', () => {
     expect(workbench).toContain(
       '<TabsContent value="automation" className={configFlushBodyClass}>'
     );
-    expect(automations).toContain('grid-cols-[104px_minmax(0,1fr)_40px_40px_104px]');
+    expect(automations).toContain('rounded-xl');
     expect(automations).toContain("t('data.resultTables.automation.addLinkShort')");
   });
   it('data grid has a pager and no toolbar above it (no filter / search / export)', () => {

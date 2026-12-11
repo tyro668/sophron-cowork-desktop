@@ -18,6 +18,7 @@ import type {
 } from '../../../types';
 import { cn } from '../../ui';
 import { Button } from '../../ui/button';
+import { pillAccentClass, pillGhostClass } from '../../ui/pill-styles';
 import {
   DataMoreMenu,
   EmptyState,
@@ -31,7 +32,6 @@ import {
   DataListTable,
   DataListTypeIcon,
 } from '../data-list-table';
-import { titleCellClass } from '../raw-source-wizard';
 import {
   getCloudTableSourceType,
   getDriveFileMeta,
@@ -59,7 +59,7 @@ function HeaderAction({
       disabled={disabled}
       data-testid={testId}
       onClick={onClick}
-      className={cn(titleCellClass, active ? 'bg-accent-muted text-accent' : 'text-accent')}
+      className={cn(active ? pillAccentClass : pillGhostClass, 'h-8 px-3 text-xs')}
     >
       {children}
     </button>
@@ -158,10 +158,10 @@ export function AnalysisSpaceContentList({
   return (
     <section className="flex min-w-0 flex-1 flex-col bg-surface">
       <div
-        className="flex h-12 flex-shrink-0 items-stretch justify-between pr-2"
+        className="flex h-12 flex-shrink-0 items-center justify-between gap-2 border-b border-border-subtle bg-surface px-3"
         data-testid="analysis-space-content-header"
       >
-        <div className="flex min-w-0 items-center gap-3 px-3">
+        <div className="flex min-w-0 items-center gap-3">
           {selectedProjectRecord?.projectName && (
             <span className="min-w-0 truncate text-[14px] font-semibold text-text-primary">
               {selectedProjectRecord.projectName}
@@ -229,7 +229,7 @@ export function AnalysisSpaceContentList({
           )}
         </div>
         {!showListLocator && (
-          <div className="flex flex-shrink-0 items-stretch">
+          <div className="flex flex-shrink-0 items-center gap-1.5">
             <HeaderAction
               testId="analysis-space-preview"
               disabled={listTab === 'files' ? !singleSelectedFile : !singleSelectedTable}
@@ -540,27 +540,31 @@ export function AnalysisSpaceContentList({
               </DataListTable>
             )}
           </div>
-          <div className="flex h-12 flex-shrink-0 items-center gap-1 bg-surface px-3">
-            {(selectedProject ? (['tables', 'files'] as const) : (['tables'] as const)).map(
-              (tab) => (
-                <button
-                  key={tab}
-                  type="button"
-                  onClick={() => onListTabChange(tab)}
-                  title={t(tab === 'tables' ? 'analysisSpace.tablesTab' : 'analysisSpace.filesTab')}
-                  data-fixed-tab
-                  className={`relative flex h-8 items-center rounded-full text-xs font-medium transition-colors ${fixedTabWidthClass} ${
-                    listTab === tab
-                      ? 'bg-accent-muted text-accent'
-                      : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
-                  }`}
-                >
-                  <span className="truncate">
-                    {t(tab === 'tables' ? 'analysisSpace.tablesTab' : 'analysisSpace.filesTab')}
-                  </span>
-                </button>
-              )
-            )}
+          <div className="flex h-12 flex-shrink-0 items-center border-t border-border-subtle bg-surface px-3">
+            <div className="inline-flex items-center gap-1 rounded-full border border-border-muted bg-surface-muted p-0.5">
+              {(selectedProject ? (['tables', 'files'] as const) : (['tables'] as const)).map(
+                (tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => onListTabChange(tab)}
+                    title={t(
+                      tab === 'tables' ? 'analysisSpace.tablesTab' : 'analysisSpace.filesTab'
+                    )}
+                    data-fixed-tab
+                    className={`relative flex h-8 items-center rounded-full text-xs font-medium transition-colors ${fixedTabWidthClass} ${
+                      listTab === tab
+                        ? 'bg-surface text-text-primary shadow-soft'
+                        : 'text-text-secondary hover:text-text-primary'
+                    }`}
+                  >
+                    <span className="truncate">
+                      {t(tab === 'tables' ? 'analysisSpace.tablesTab' : 'analysisSpace.filesTab')}
+                    </span>
+                  </button>
+                )
+              )}
+            </div>
           </div>
         </>
       )}

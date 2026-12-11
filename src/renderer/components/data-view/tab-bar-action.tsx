@@ -16,7 +16,11 @@ export function useTabBarActionSlot() {
 
 export function TabBarActionSlot({ slotRef }: { slotRef: (el: HTMLElement | null) => void }) {
   return (
-    <div ref={slotRef} data-testid="tab-bar-action-slot" className="ml-auto flex items-stretch" />
+    <div
+      ref={slotRef}
+      data-testid="tab-bar-action-slot"
+      className="ml-auto flex items-center gap-2"
+    />
   );
 }
 

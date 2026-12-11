@@ -65,11 +65,11 @@ export function SettingsGeneral() {
 
   // Swatch hexes mirror each accent family's --color-accent in globals.css.
   const accentOptions = [
-    { value: 'mint' as const, label: t('general.accentMint'), swatch: '#26c265' },
-    { value: 'lake' as const, label: t('general.accentLake'), swatch: '#2f9fd1' },
-    { value: 'lavender' as const, label: t('general.accentLavender'), swatch: '#7656e8' },
-    { value: 'orange' as const, label: t('general.accentOrange'), swatch: '#e47b2e' },
-    { value: 'rose' as const, label: t('general.accentRose'), swatch: '#d94d78' },
+    { value: 'mint' as const, label: t('general.accentMint'), swatch: '#198758' },
+    { value: 'lake' as const, label: t('general.accentLake'), swatch: '#1978a8' },
+    { value: 'lavender' as const, label: t('general.accentLavender'), swatch: '#6c4ce0' },
+    { value: 'orange' as const, label: t('general.accentOrange'), swatch: '#ba5810' },
+    { value: 'rose' as const, label: t('general.accentRose'), swatch: '#c73866' },
   ];
   const logoOptions = [
     { value: 'mark' as const, label: t('general.logoMark') },

@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import type { PersonalAnalysisProject, PersonalAnalysisSpace } from '../../../types';
 import { GlassDropdownMenu, GlassMenuItem } from '../../GlassDropdownMenu';
 import { Badge } from '../../ui/badge';
+import { roundIconButtonClass } from '../../ui/pill-styles';
 import { DataTableSearch, fixedTabGroupWidth, flatToolbarRowClass } from '../shared';
 import type { SelectedProject } from './helpers';
 
@@ -65,7 +66,7 @@ export function AnalysisSpaceSidebar({
       data-testid="analysis-space-tree"
     >
       <div
-        className="flex h-12 flex-shrink-0 items-center justify-between bg-surface px-3"
+        className="flex h-12 flex-shrink-0 items-center justify-between border-b border-border-subtle bg-surface px-3"
         data-testid="analysis-space-tree-header"
       >
         <div className="flex min-w-0 flex-1 items-center gap-1.5">
@@ -105,14 +106,14 @@ export function AnalysisSpaceSidebar({
       </div>
 
       <div
-        className={`${flatToolbarRowClass} bg-surface-muted/50`}
+        className={`${flatToolbarRowClass} bg-surface`}
         data-testid="analysis-space-table-search-row"
       >
         <DataTableSearch
           value={tableSearchQuery}
           onChange={onTableSearchChange}
           placeholder={t('analysisSpace.searchTablesPlaceholder')}
-          className="min-w-0 border-l-0"
+          className="min-w-0"
           testId="analysis-space-table-search"
         />
         <GlassDropdownMenu
@@ -121,7 +122,7 @@ export function AnalysisSpaceSidebar({
           trigger={
             <button
               type="button"
-              className="inline-flex h-8 my-auto w-8 flex-shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent"
+              className={roundIconButtonClass}
               aria-label={t('data.actions.more')}
               title={t('data.actions.more')}
               data-testid="analysis-space-more"
@@ -147,13 +148,13 @@ export function AnalysisSpaceSidebar({
         </GlassDropdownMenu>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto bg-surface pb-2">
+      <div className="min-h-0 flex-1 overflow-y-auto bg-surface p-2">
         {spaces.length === 0 && !loadingCatalog ? (
-          <div className="px-3 py-6 text-[13px] text-text-muted">
+          <div className="px-3 py-6 text-[13px] text-text-secondary">
             <div>{t('analysisSpace.noSpaces')}</div>
           </div>
         ) : (
-          <div>
+          <div className="space-y-1">
             {spaces.map((space) => {
               const projects = projectsBySpace[space.spaceId] ?? [];
               const expanded = expandedSpaceIds.includes(space.spaceId);
@@ -169,7 +170,7 @@ export function AnalysisSpaceSidebar({
                   <button
                     type="button"
                     onClick={() => onToggleSpace(space.spaceId)}
-                    className="flex h-8 w-full items-center gap-2 rounded-lg px-3 text-left transition-colors hover:bg-surface-hover"
+                    className="flex h-8 w-full items-center gap-2 rounded-xl px-2.5 text-left transition-colors hover:bg-surface-hover"
                   >
                     <ChevronRight
                       className={`h-3.5 w-3.5 flex-shrink-0 text-text-muted transition-transform ${
@@ -177,19 +178,19 @@ export function AnalysisSpaceSidebar({
                       }`}
                     />
                     <Database className="h-3.5 w-3.5 flex-shrink-0 text-accent-text" />
-                    <span className="min-w-0 flex-1 truncate text-[12px] font-semibold text-text-primary">
+                    <span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold text-text-primary">
                       {space.spaceName}
                     </span>
                     {loadingProjects ? (
                       <Loader2 className="h-3.5 w-3.5 flex-shrink-0 animate-spin text-text-muted" />
                     ) : (
-                      <span className="flex-shrink-0 text-[11px] font-medium tabular-nums text-text-muted">
+                      <span className="flex-shrink-0 text-[11px] font-medium tabular-nums text-text-secondary">
                         {t('analysisSpace.projectCount', { count: projectCount })}
                       </span>
                     )}
                   </button>
                   {expanded && (
-                    <div>
+                    <div className="mt-0.5 space-y-0.5">
                       {!projectsLoaded || loadingProjects ? (
                         <div className="flex h-8 items-center pl-8 pr-3 text-[12px] text-text-muted">
                           {t('analysisSpace.loadingProjects')}
@@ -207,8 +208,10 @@ export function AnalysisSpaceSidebar({
                           return (
                             <div
                               key={project.projectId}
-                              className={`group flex h-8 items-stretch rounded-lg transition-colors ${
-                                active ? 'bg-accent-muted' : 'hover:bg-surface-hover'
+                              className={`group flex h-8 items-center rounded-xl transition-colors ${
+                                active
+                                  ? 'bg-accent-muted font-medium text-accent'
+                                  : 'hover:bg-surface-hover'
                               }`}
                             >
                               <button
@@ -219,9 +222,9 @@ export function AnalysisSpaceSidebar({
                                     projectId: project.projectId,
                                   })
                                 }
-                                className={`flex min-w-0 flex-1 items-center gap-2 pl-8 pr-2 text-left text-[13px] font-medium ${
+                                className={`flex min-w-0 flex-1 items-center gap-2 pl-7 pr-2 text-left text-[13px] font-medium ${
                                   active
-                                    ? 'text-accent-text'
+                                    ? 'text-accent'
                                     : 'text-text-secondary group-hover:text-text-primary'
                                 }`}
                               >
@@ -238,7 +241,7 @@ export function AnalysisSpaceSidebar({
                                 trigger={
                                   <button
                                     type="button"
-                                    className={`inline-flex h-8 my-auto w-8 flex-shrink-0 items-center justify-center rounded-full text-text-muted transition-all hover:bg-accent-muted hover:text-accent ${
+                                    className={`mr-1 inline-flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-text-secondary transition-all hover:bg-surface hover:text-text-primary ${
                                       refreshing
                                         ? 'opacity-100'
                                         : 'opacity-0 focus-visible:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100'

@@ -117,28 +117,31 @@ function ConfirmDialogOverlay({
       }}
       closeOnOverlayClick
       overlayClassName="px-4"
-      className="max-w-[24rem] gap-0 overflow-hidden rounded-[20px] p-0"
+      className="max-w-[26rem] gap-0 overflow-hidden rounded-[20px] p-0"
       ariaLabelledBy={dialog ? titleId : undefined}
       ariaDescribedBy={dialog ? descriptionId : undefined}
     >
       {dialog ? (
         <>
-          <div className="flex h-11 items-center justify-between gap-2 border-b border-border-subtle px-3">
-            <DialogTitle id={titleId} className="flex items-center gap-2 text-[14px] leading-6">
+          <div className="flex items-center justify-between gap-3 px-6 pt-5 pb-3">
+            <DialogTitle
+              id={titleId}
+              className="flex items-center gap-2 text-[16px] font-semibold leading-6"
+            >
               <Icon className={`h-4 w-4 ${isDanger ? 'text-error' : 'text-accent'}`} />
               {dialog.title ?? t('common.confirmTitle')}
             </DialogTitle>
             <button
               type="button"
               onClick={() => onClose(false)}
-              className="inline-flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
+              className="inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
               aria-label={t('common.close')}
             >
               <X className="h-4 w-4" />
             </button>
           </div>
-          <div className="ui-dialog-pad p-3">
-            <section className="ui-group bg-surface">
+          <div className="ui-dialog-pad space-y-4 px-6 pb-5 pt-1">
+            <section className="rounded-2xl border border-border-muted bg-background-secondary/70 overflow-hidden">
               {dialog.name != null ? (
                 <>
                   <DialogDescription id={descriptionId} className="sr-only">
@@ -148,7 +151,7 @@ function ConfirmDialogOverlay({
                     <span className="ui-form-label items-center">
                       {t('common.confirmNameLabel')}
                     </span>
-                    <div className="ui-form-value break-all text-[13px] text-text-primary">
+                    <div className="ui-form-value break-all text-[13px] font-medium text-text-primary">
                       {dialog.name}
                     </div>
                   </div>
@@ -157,7 +160,7 @@ function ConfirmDialogOverlay({
                       <span className="ui-form-label items-center">
                         {t('common.confirmImpactLabel')}
                       </span>
-                      <div className="ui-form-value text-[12.5px] text-text-muted">
+                      <div className="ui-form-value text-[12.5px] text-text-secondary">
                         {dialog.impact}
                       </div>
                     </div>
@@ -166,34 +169,27 @@ function ConfirmDialogOverlay({
               ) : (
                 <DialogDescription
                   id={descriptionId}
-                  className="px-3 py-2.5 text-[13px] leading-5 text-text-secondary"
+                  className="px-4 py-3 text-[13.5px] leading-relaxed text-text-secondary"
                 >
                   {dialog.message}
                 </DialogDescription>
               )}
               {dialog.option ? <ConfirmOption key={titleId} option={dialog.option} /> : null}
               {isDanger && (
-                <div className="flex items-center gap-1.5 border-t border-border-subtle bg-error/5 px-3 py-1.5 text-xs text-error">
-                  <AlertTriangle className="h-3.5 w-3.5" />
+                <div className="flex items-center gap-1.5 bg-error/8 px-4 py-2 text-xs font-medium text-error">
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                   {t('common.irreversible')}
                 </div>
               )}
             </section>
 
-            <DialogFooter className="ui-footer-split">
-              <Button
-                size="sm"
-                variant="ghost"
-                data-autofocus
-
-                onClick={() => onClose(false)}
-              >
+            <DialogFooter className="pt-1">
+              <Button size="lg" variant="secondary" data-autofocus onClick={() => onClose(false)}>
                 {dialog.cancelLabel ?? t('common.cancel')}
               </Button>
               <Button
-                size="sm"
-                variant={isDanger ? 'ghost' : 'primary'}
-                className={isDanger ? 'font-semibold text-error hover:bg-error/5' : 'font-semibold'}
+                size="lg"
+                variant={isDanger ? 'danger' : 'primary'}
                 onClick={() => onClose(true)}
               >
                 {dialog.confirmLabel ?? t('common.yes')}

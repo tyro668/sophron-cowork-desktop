@@ -5,7 +5,8 @@ import { isRawTableUnavailable } from '../../../../shared/contracts';
 import { dataClient } from '../../../features/data/api/data-client';
 import type { DataGroup, DataRawSource, DataRawTable } from '../../../types';
 import { GlassSelect } from '../../GlassSelect';
-import { Dialog, DialogBody, DialogTitle, cn } from '../../ui';
+import { Dialog, DialogBody, DialogTitle } from '../../ui';
+import { pillPrimaryClass, pillSecondaryClass, roundIconButtonClass } from '../../ui/pill-styles';
 import { RawTableTreeSelect } from '../raw-table-tree-select';
 import { RESULT_TABLE_INPUT_CHOICES_LIMIT } from '../shared';
 import { ResultTableSourceTypeInfoTip, type ResultTableSourceType } from './ResultTablePrimitives';
@@ -97,16 +98,16 @@ export function ResultTableCreateDialog({
       busy={busy}
       closeOnEscape={!sourcePickerOpen}
       ariaLabel={t('data.resultTables.create.title')}
-      overlayClassName="bg-black/25 px-4 py-6 dark:bg-black/50"
-      className="flex h-[216px] w-full max-w-[460px] flex-col gap-0 overflow-hidden border-border bg-surface p-0 shadow-elevated"
+      overlayClassName="bg-black/35 px-4 py-6 dark:bg-black/55"
+      className="flex w-full max-w-[480px] flex-col gap-0 overflow-hidden rounded-[20px] border border-border bg-surface p-0 shadow-elevated"
     >
       <div
-        className="grid h-11 flex-shrink-0 grid-cols-[minmax(0,1fr)_44px] bg-surface"
+        className="flex flex-shrink-0 items-center justify-between gap-3 px-6 pb-3 pt-5"
         data-testid="result-table-create-header"
       >
-        <div className="flex min-w-0 items-center gap-2 px-4">
+        <div className="flex min-w-0 items-center gap-2">
           <Table2 className="h-4 w-4 flex-shrink-0 text-accent" />
-          <DialogTitle className="min-w-0 truncate text-[14px] font-semibold text-text-primary">
+          <DialogTitle className="min-w-0 truncate text-[16px] font-semibold text-text-primary">
             {t('data.resultTables.create.title')}
           </DialogTitle>
         </div>
@@ -114,7 +115,7 @@ export function ResultTableCreateDialog({
           type="button"
           disabled={busy}
           onClick={() => onOpenChange(false)}
-          className="m-auto inline-flex h-8 w-8 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-50"
+          className={roundIconButtonClass}
           title={t('common.close')}
           aria-label={t('common.close')}
         >
@@ -122,92 +123,79 @@ export function ResultTableCreateDialog({
         </button>
       </div>
 
-      <DialogBody className="flex min-h-0 flex-1 flex-col overflow-hidden bg-surface p-0">
-        <div
-          className={cn(
-            'ui-form-flush flex-shrink-0 bg-surface',
-            sourceType === 'pipeline' && 'border-b border-border-subtle'
-          )}
-        >
-          <div className="ui-form-row h-[42px] !min-h-[42px] !grid-cols-[108px_minmax(0,1fr)]">
-            <span className="ui-form-label items-center !px-3.5 text-[12.5px]">
-              {t('data.resultTables.create.name')}
-            </span>
-            <div className="ui-form-value">
-              <input
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                placeholder={t('data.resultTables.create.namePlaceholder')}
-                aria-label={t('data.resultTables.create.name')}
-                data-autofocus
-                disabled={busy}
-                className="h-full !min-h-[41px] w-full border-0 bg-transparent !px-3.5 !text-[13px] text-text-primary outline-none placeholder:text-text-muted hover:bg-surface-hover/60 focus:bg-surface-hover/60 disabled:cursor-not-allowed disabled:opacity-60"
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') submit();
-                }}
-              />
-            </div>
-          </div>
-
-          <div className="ui-form-row h-[42px] !min-h-[42px] !grid-cols-[108px_minmax(0,1fr)]">
-            <span className="ui-form-label items-center !px-3.5 text-[12.5px]">
-              {t('data.resultTables.source.type')}
-            </span>
-            <div className="ui-form-value !flex-row items-stretch">
-              <GlassSelect
-                ariaLabel={t('data.resultTables.source.type')}
-                value={sourceType}
-                disabled={busy}
-                onValueChange={(value) => {
-                  const next: ResultTableSourceType = value === 'copy' ? 'copy' : 'pipeline';
-                  setSourceType(next);
-                  if (next !== 'copy') setSourcePickerOpen(false);
-                }}
-                options={[
-                  { value: 'pipeline', label: t('data.resultTables.source.typePipeline') },
-                  { value: 'copy', label: t('data.resultTables.source.typeCopy') },
-                ]}
-                triggerClassName="!min-h-[41px] min-w-0 flex-1 justify-between !px-3.5 !text-[13px] text-text-primary disabled:opacity-60"
-                contentClassName="w-[var(--radix-select-trigger-width)] rounded-lg border-border"
-              />
-              <ResultTableSourceTypeInfoTip currentType={sourceType} />
-            </div>
-          </div>
-
-          {sourceType === 'copy' && (
-            <div className="ui-form-row h-[42px] !min-h-[42px] !grid-cols-[108px_minmax(0,1fr)]">
-              <span className="ui-form-label items-center !px-3.5 text-[12.5px]">
-                {t('data.resultTables.source.rawTable')}
-              </span>
-              <div className="ui-form-value">
-                <RawTableTreeSelect
-                  value={sourceRawTableId}
-                  rawTables={rawTables}
-                  sources={sources}
-                  groups={groups}
-                  loading={sourcesLoading}
-                  disabled={busy}
-                  ariaLabel={t('data.resultTables.source.rawTable')}
-                  placeholder={t('data.resultTables.source.selectRawTable')}
-                  loadingLabel={t('data.resultTables.editor.loadingRawTables')}
-                  triggerClassName="!min-h-[41px] w-full !px-3.5 !text-[13px]"
-                  onValueChange={setSourceRawTableId}
-                  onOpenChange={setSourcePickerOpen}
-                />
-              </div>
-            </div>
-          )}
+      <DialogBody className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto bg-surface px-6 py-2">
+        <div className="space-y-1.5">
+          <span className="block text-[13px] font-medium text-text-secondary">
+            {t('data.resultTables.create.name')}
+          </span>
+          <input
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder={t('data.resultTables.create.namePlaceholder')}
+            aria-label={t('data.resultTables.create.name')}
+            data-autofocus
+            disabled={busy}
+            className="h-9 w-full rounded-xl border border-border bg-surface px-3.5 text-[13px] text-text-primary shadow-soft outline-none transition-colors placeholder:text-text-muted focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:cursor-not-allowed disabled:opacity-60"
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') submit();
+            }}
+          />
         </div>
 
-        <div className="min-h-0 flex-1 bg-surface" />
+        <div className="space-y-1.5">
+          <span className="block text-[13px] font-medium text-text-secondary">
+            {t('data.resultTables.source.type')}
+          </span>
+          <div className="flex items-center gap-2">
+            <GlassSelect
+              ariaLabel={t('data.resultTables.source.type')}
+              value={sourceType}
+              disabled={busy}
+              onValueChange={(value) => {
+                const next: ResultTableSourceType = value === 'copy' ? 'copy' : 'pipeline';
+                setSourceType(next);
+                if (next !== 'copy') setSourcePickerOpen(false);
+              }}
+              options={[
+                { value: 'pipeline', label: t('data.resultTables.source.typePipeline') },
+                { value: 'copy', label: t('data.resultTables.source.typeCopy') },
+              ]}
+              triggerClassName="h-9 min-w-0 flex-1 justify-between rounded-xl border border-border bg-surface px-3.5 text-[13px] text-text-primary shadow-soft disabled:opacity-60"
+              contentClassName="w-[var(--radix-select-trigger-width)]"
+            />
+            <ResultTableSourceTypeInfoTip currentType={sourceType} />
+          </div>
+        </div>
+
+        {sourceType === 'copy' && (
+          <div className="space-y-1.5">
+            <span className="block text-[13px] font-medium text-text-secondary">
+              {t('data.resultTables.source.rawTable')}
+            </span>
+            <RawTableTreeSelect
+              value={sourceRawTableId}
+              rawTables={rawTables}
+              sources={sources}
+              groups={groups}
+              loading={sourcesLoading}
+              disabled={busy}
+              ariaLabel={t('data.resultTables.source.rawTable')}
+              placeholder={t('data.resultTables.source.selectRawTable')}
+              loadingLabel={t('data.resultTables.editor.loadingRawTables')}
+              triggerClassName="h-9 w-full rounded-xl border border-border bg-surface px-3.5 text-[13px] shadow-soft"
+              onValueChange={setSourceRawTableId}
+              onOpenChange={setSourcePickerOpen}
+            />
+          </div>
+        )}
       </DialogBody>
 
-      <div className="flex flex-shrink-0 items-center justify-end gap-2 px-5 pb-4 pt-3">
+      <div className="flex flex-shrink-0 items-center justify-end gap-2.5 px-6 pb-5 pt-4">
         <button
           type="button"
           disabled={busy}
           onClick={() => onOpenChange(false)}
-          className="inline-flex h-9 items-center justify-center rounded-full border border-border-subtle bg-surface px-4 text-[13px] font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
+          className={pillSecondaryClass}
         >
           {t('common.cancel')}
         </button>
@@ -216,7 +204,7 @@ export function ResultTableCreateDialog({
           disabled={!canSubmit}
           onClick={submit}
           data-testid="result-table-create-confirm"
-          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-primary px-4 text-[13px] font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-muted"
+          className={pillPrimaryClass}
         >
           {busy ? t('common.saving') : t('data.resultTables.create.confirm')}
         </button>

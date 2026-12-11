@@ -7,6 +7,7 @@ import { dataClient } from '../../features/data/api/data-client';
 import { useAppStore } from '../../store';
 import type { DataResourceTarget } from '../../../shared/data-resource-link';
 import { Button } from '../ui/button';
+import { pillAccentClass, roundIconButtonClass } from '../ui/pill-styles';
 import { useConfirmDialog } from '../ConfirmDialog';
 import {
   DropdownMenu,
@@ -265,7 +266,10 @@ function TableAutomations({
       className="min-w-0 space-y-1"
     >
       {linked.length > 0 && (
-        <ul aria-label={t('data.resultTables.automation.info')} className="space-y-0.5 px-1.5">
+        <ul
+          aria-label={t('data.resultTables.automation.info')}
+          className="divide-y divide-border-muted"
+        >
           {linked.map((automation) => {
             return (
               <li
@@ -433,8 +437,6 @@ function TableAutomations({
     </div>
   );
   if (grid) {
-    const cell = 'flex min-h-[35px] items-center border-b border-border-subtle';
-    const iconCell = `${cell} justify-center border-l text-text-secondary transition-colors hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-45`;
     const nextRunText = (automation: Automation) =>
       automation.trigger.kind === 'manual'
         ? t('data.resultTables.automation.nextRunManual')
@@ -443,15 +445,15 @@ function TableAutomations({
           : t('data.resultTables.automation.nextRunNone');
     return (
       <section className="ui-group ui-form-flush bg-surface" data-testid="table-automation-grid">
-        <div className="flex items-center pr-1.5">
-          <div className="ui-group-title flex-1 !border-b-0">
+        <div className="flex items-center justify-between px-4 pb-1 pt-3">
+          <div className="text-[13px] font-semibold text-text-primary">
             {t('data.resultTables.automation.sectionTitle')}
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="ui-accent-cell h-8 rounded-full px-3.5"
+                className={`${pillAccentClass} h-8 px-3 text-xs`}
                 disabled={busy || loading || available.length === 0}
               >
                 <Plus className="h-3.5 w-3.5" />
@@ -485,91 +487,87 @@ function TableAutomations({
           <div className="ui-form-label items-center">
             {t('data.resultTables.automation.triggerCondition')}
           </div>
-          <div className="ui-form-value !flex-row items-center px-[10px] py-1.5 [&_label]:text-[12.5px]">
+          <div className="ui-form-value !flex-row items-center py-1.5 [&_label]:text-[12.5px]">
             {conditions}
           </div>
         </div>
         {linked.length > 0 && (
           <ul
             aria-label={t('data.resultTables.automation.info')}
-            className="grid grid-cols-[104px_minmax(0,1fr)_40px_40px_104px]"
+            className="space-y-2.5 px-4 pb-4 pt-1"
           >
-            <li className="contents" aria-hidden>
-              <span
-                className={`${cell} col-span-2 bg-surface-muted px-[10px] text-[11.5px] font-medium text-text-muted`}
-              >
-                {t('data.resultTables.automation.nameHeader')}
-              </span>
-              <span className={`${cell} col-span-3 bg-surface-muted`} />
-            </li>
             {linked.map((automation) => (
-              <li key={automation.id} aria-label={automation.name} className="contents">
-                <div className={`${cell} col-span-2 [&>label]:self-stretch`}>
-                  <RawTableSelect
-                    flush
-                    searchPlaceholder={t('schedule.searchPlaceholder')}
-                    value={automation.id}
-                    disabled={busy || loading || automation.status === 'running'}
-                    options={[automation, ...available.filter((a) => a.status !== 'running')].map(
-                      (a) => ({ value: a.id, label: a.name })
-                    )}
-                    onChange={(nextId) => {
-                      if (nextId !== automation.id)
-                        void execute(async () => {
-                          const current = await dataClient.getAutomation(automation.id);
-                          if (!current) throw new Error(t('data.resultTables.automation.missing'));
-                          if (!(await confirmSyncRemoval(current, true))) return;
-                          await dataClient.replaceTableAutomationAssociation(
-                            tableRef,
-                            automation.id,
-                            nextId
-                          );
-                          setAssociationOrder(
-                            linked.map((a) => (a.id === automation.id ? nextId : a.id))
-                          );
-                        });
-                    }}
-                  />
+              <li
+                key={automation.id}
+                aria-label={automation.name}
+                className="space-y-2 rounded-xl border border-border-muted bg-surface p-3 shadow-soft"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="min-w-0 flex-1">
+                    <RawTableSelect
+                      flush
+                      searchPlaceholder={t('schedule.searchPlaceholder')}
+                      value={automation.id}
+                      disabled={busy || loading || automation.status === 'running'}
+                      options={[automation, ...available.filter((a) => a.status !== 'running')].map(
+                        (a) => ({ value: a.id, label: a.name })
+                      )}
+                      onChange={(nextId) => {
+                        if (nextId !== automation.id)
+                          void execute(async () => {
+                            const current = await dataClient.getAutomation(automation.id);
+                            if (!current)
+                              throw new Error(t('data.resultTables.automation.missing'));
+                            if (!(await confirmSyncRemoval(current, true))) return;
+                            await dataClient.replaceTableAutomationAssociation(
+                              tableRef,
+                              automation.id,
+                              nextId
+                            );
+                            setAssociationOrder(
+                              linked.map((a) => (a.id === automation.id ? nextId : a.id))
+                            );
+                          });
+                      }}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    className={roundIconButtonClass}
+                    title={t('data.resultTables.automation.run')}
+                    aria-label={t('data.resultTables.automation.run')}
+                    disabled={busy || automation.status === 'running'}
+                    onClick={() => runAutomation(automation.id)}
+                  >
+                    <Play className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    className={roundIconButtonClass}
+                    title={t('data.resultTables.automation.edit')}
+                    aria-label={t('data.resultTables.automation.edit')}
+                    disabled={busy}
+                    onClick={() => navigateAndClose({ automationId: automation.id })}
+                  >
+                    <Settings className="h-3.5 w-3.5" />
+                  </button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="hover:border-error/40 hover:bg-error/10 hover:text-error"
+                    disabled={busy}
+                    onClick={() => void execute(() => unlink(automation.id))}
+                  >
+                    <Unlink className="h-3.5 w-3.5" />
+                    {t('data.resultTables.automation.unlink')}
+                  </Button>
                 </div>
-                <button
-                  type="button"
-                  className={iconCell}
-                  title={t('data.resultTables.automation.run')}
-                  aria-label={t('data.resultTables.automation.run')}
-                  disabled={busy || automation.status === 'running'}
-                  onClick={() => runAutomation(automation.id)}
-                >
-                  <Play className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  className={iconCell}
-                  title={t('data.resultTables.automation.edit')}
-                  aria-label={t('data.resultTables.automation.edit')}
-                  disabled={busy}
-                  onClick={() => navigateAndClose({ automationId: automation.id })}
-                >
-                  <Settings className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  className={`${iconCell} gap-1.5 text-[12px] font-medium hover:!bg-error/10 hover:!text-error`}
-                  disabled={busy}
-                  onClick={() => void execute(() => unlink(automation.id))}
-                >
-                  <Unlink className="h-3.5 w-3.5" />
-                  {t('data.resultTables.automation.unlink')}
-                </button>
-                <span className={`${cell} ui-form-label`}>
-                  {t('data.resultTables.automation.nextRun')}
-                </span>
-                <span
-                  className={`${cell} col-span-4 px-[10px] text-[12.5px] tabular-nums text-text-muted`}
-                >
-                  {nextRunText(automation)}
-                </span>
+                <div className="flex items-center gap-2 text-xs text-text-secondary">
+                  <span className="font-medium">{t('data.resultTables.automation.nextRun')}</span>
+                  <span className="tabular-nums text-text-primary">{nextRunText(automation)}</span>
+                </div>
                 {automation.lastError && (
-                  <p className={`${cell} col-span-5 px-[10px] text-xs text-error`}>
+                  <p className="text-xs text-error">
                     {t(automation.lastError, { defaultValue: automation.lastError })}
                   </p>
                 )}
@@ -578,8 +576,8 @@ function TableAutomations({
           </ul>
         )}
         {(loading || error) && (
-          <div className="px-[10px] py-2 text-xs">
-            {loading && <p className="text-text-muted">{t('common.loading')}</p>}
+          <div className="px-4 pb-3 text-xs">
+            {loading && <p className="text-text-secondary">{t('common.loading')}</p>}
             {error && (
               <p role="alert" className="text-error">
                 {error}

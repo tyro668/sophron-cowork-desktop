@@ -209,7 +209,7 @@ export function ChannelDetailPanel({
 
   return (
     <section className="bg-surface">
-      <header className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle px-4 py-2.5">
         <div className="flex min-w-0 items-center gap-2.5">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-surface-muted">
             <ChannelBrandIcon type={channel.type} className="h-5 w-5" />
@@ -248,7 +248,7 @@ export function ChannelDetailPanel({
         onValueChange={(v) => setActiveTab(v as ChannelConfigTab)}
         className="contents"
       >
-        <TabsList className="flex h-9 w-full items-stretch gap-0 overflow-x-auto rounded-full border-0 bg-transparent px-3 py-1">
+        <TabsList className="flex h-9 w-full items-stretch gap-0 overflow-x-auto rounded-none border-0 border-b border-border-subtle bg-surface-muted/35 p-0">
           {tabs.map(({ id, label, icon: Icon }) => (
             <TabsTrigger
               key={id}
@@ -266,13 +266,13 @@ export function ChannelDetailPanel({
 
         <div>
           {!channel.backendAvailable && (
-            <div className="mx-4 mt-2 flex items-start gap-2 rounded-xl bg-warning/8 px-4 py-2.5 text-[12px] text-text-secondary">
+            <div className="flex items-start gap-2 border-b border-border-subtle bg-warning/8 px-4 py-2.5 text-[12px] text-text-secondary">
               <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" />
               <span>{t('remote.previewOnlyNotice')}</span>
             </div>
           )}
           {channel.error && (
-            <div className="mx-4 mt-2 flex items-start gap-2 rounded-xl bg-error/8 px-4 py-2.5 text-[12px] text-error">
+            <div className="flex items-start gap-2 border-b border-border-subtle bg-error/8 px-4 py-2.5 text-[12px] text-error">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>{channel.error}</span>
             </div>
@@ -370,9 +370,11 @@ export function ChannelDetailPanel({
                 </>
               )}
 
-              <div className="ui-group-title">{t('remote.receiveMode')}</div>
+              <div className="ui-group-title border-t border-border-subtle">
+                {t('remote.receiveMode')}
+              </div>
 
-              <div className="grid space-y-0.5 px-1.5 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+              <div className="grid divide-y divide-border-subtle sm:grid-cols-2 sm:divide-x sm:divide-y-0">
                 <ConnectionOption
                   selected={channelUsesLongConnection}
                   title={
@@ -422,7 +424,7 @@ export function ChannelDetailPanel({
                         onClick={() =>
                           onCopy(`http://127.0.0.1:${gatewayPort}/webhook/${channel.type}`)
                         }
-                        className="flex h-9 w-9 shrink-0 items-center justify-center text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
+                        className="flex h-9 w-9 shrink-0 items-center justify-center border-l border-border-subtle text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
                         title={t('remote.copied')}
                       >
                         <Copy className="h-3.5 w-3.5" />
@@ -472,7 +474,7 @@ export function ChannelDetailPanel({
           <TabsContent value="access" className="contents">
             <div className="ui-form-flush">
               <div className="ui-group-title">{t('remote.dmPolicy')}</div>
-              <div className="space-y-0.5 px-1.5">
+              <div className="divide-y divide-border-subtle">
                 {policies.map(({ value, label, desc, icon: Icon }) => {
                   const selected = dmPolicy === value;
                   return (
@@ -499,7 +501,7 @@ export function ChannelDetailPanel({
                 })}
               </div>
 
-              <div className="ui-form-row">
+              <div className="ui-form-row border-t border-border-subtle">
                 <span className="ui-form-label items-center">{t('remote.requireMention')}</span>
                 <div className="ui-form-value !flex-row items-center justify-between gap-3 px-[10px]">
                   <span className="text-[12px] text-text-muted">
@@ -537,7 +539,7 @@ export function ChannelDetailPanel({
         </div>
       </Tabs>
 
-      <footer className="flex flex-wrap items-center justify-between gap-3 bg-surface-muted/40 px-4 py-2.5">
+      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle bg-surface-muted/40 px-4 py-2.5">
         <p className="text-[11.5px] text-text-muted">
           {channel.backendAvailable
             ? t(
@@ -659,7 +661,7 @@ function ConnectionOption({
           <Icon className={`h-3.5 w-3.5 ${selected ? 'text-accent' : 'text-text-muted'}`} />
           <span className="text-[12.5px] font-medium text-text-primary">{title}</span>
           {recommended && (
-            <span className="rounded-full bg-accent/15 px-1.5 py-0.5 text-[10px] font-medium leading-none text-accent">
+            <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[10px] font-medium leading-none text-accent">
               {t('remote.recommended')}
             </span>
           )}

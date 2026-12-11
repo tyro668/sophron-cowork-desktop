@@ -196,7 +196,7 @@ export function ChatComposerForm({
                 <PermissionPolicySelector
                   open={showPermissionMenu}
                   onOpenChange={onPermissionMenuOpenChange}
-                  buttonClassName="composer-flat-pill inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[13px]"
+                  buttonClassName="composer-flat-pill inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-medium"
                 />
               </div>
 
@@ -207,14 +207,14 @@ export function ChatComposerForm({
                     onOpenChange={onModelMenuOpenChange}
                     appConfig={appConfig}
                     fallbackLabel={modelLabel}
-                    triggerClassName="composer-flat-pill hidden h-8 min-w-0 max-w-[16rem] items-center gap-1.5 rounded-full px-2.5 text-[13px] sm:inline-flex"
+                    triggerClassName="composer-flat-pill hidden h-8 min-w-0 max-w-[16rem] items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-medium sm:inline-flex"
                     onSelect={onModelOptionClick}
                   />
                 ) : (
                   <button
                     type="button"
                     onClick={onModelButtonClick}
-                    className="composer-flat-pill hidden h-8 min-w-0 max-w-[16rem] items-center gap-1.5 rounded-full px-2.5 text-[13px] sm:inline-flex"
+                    className="composer-flat-pill hidden h-8 min-w-0 max-w-[16rem] items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-medium sm:inline-flex"
                     title={modelLabel}
                   >
                     <span className="truncate">{modelLabel}</span>
@@ -225,7 +225,7 @@ export function ChatComposerForm({
                   <button
                     type="button"
                     onClick={onStop}
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border-muted bg-surface-active text-text-primary transition-colors hover:bg-surface-hover"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-surface-active text-text-primary transition-colors hover:bg-surface-hover"
                     title={t('chat.stop')}
                   >
                     <Square className="h-2.5 w-2.5" fill="currentColor" />
@@ -242,7 +242,7 @@ export function ChatComposerForm({
                     !hasSelectedModel ||
                     isSubmitting
                   }
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-accent/25 disabled:text-white"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground shadow-soft transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-accent/25 disabled:text-accent/70 disabled:shadow-none"
                   title={t('chat.sendMessage')}
                 >
                   <ArrowUp className="h-4 w-4" strokeWidth={2.25} />

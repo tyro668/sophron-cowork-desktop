@@ -455,7 +455,7 @@ export function WorkflowInspector({
     return (
       <aside
         data-testid="inspector-empty"
-        className="flex min-h-0 flex-col items-center justify-center gap-2 overflow-y-auto bg-surface p-3 text-xs text-text-muted"
+        className="flex min-h-0 flex-col items-center justify-center gap-2 overflow-y-auto border-t border-border-subtle bg-surface p-3 text-xs text-text-muted"
       >
         <MousePointerClick className="h-5 w-5" aria-hidden />
         <span>{t('data.workflow.noNodeSelected')}</span>
@@ -487,7 +487,7 @@ export function WorkflowInspector({
         onValueChange={(v) => onActiveTabChange(v as WorkflowInspectorTab)}
         className="contents"
       >
-        <div className="flex h-10 shrink-0 items-stretch justify-between border-b border-border-subtle pl-3">
+        <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border-subtle bg-surface px-3">
           <div className="flex min-w-0 flex-1 items-center gap-2 pr-2">
             <span
               className={`flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg ${catalog.colorClassName}`}
@@ -496,7 +496,7 @@ export function WorkflowInspector({
             </span>
             <div className="flex min-w-0 items-center gap-1.5">
               {isEditingNodeTitle ? (
-                <span className="flex h-7 min-w-0 max-w-[16rem] items-center rounded-lg border border-accent/40 bg-surface px-2 shadow-soft ring-2 ring-accent/15">
+                <span className="flex h-7 min-w-0 max-w-[16rem] items-center rounded-xl border border-accent/50 bg-surface px-2.5 shadow-soft ring-2 ring-accent/15">
                   <input
                     ref={nodeTitleInputRef}
                     value={node.label}
@@ -508,18 +508,18 @@ export function WorkflowInspector({
                         event.currentTarget.blur();
                       }
                     }}
-                    className="min-w-0 flex-1 bg-transparent text-[14px] font-medium text-text-secondary outline-none"
+                    className="min-w-0 flex-1 bg-transparent text-[13.5px] font-semibold text-text-primary outline-none"
                   />
-                  <span className="ml-2 text-[10px] text-text-muted">{node.label.length}/50</span>
+                  <span className="ml-2 text-[11px] text-text-muted">{node.label.length}/50</span>
                 </span>
               ) : (
-                <div className="min-w-0 truncate text-[14px] font-medium text-text-secondary">
+                <div className="min-w-0 truncate text-[13.5px] font-semibold text-text-primary">
                   {node.label || t(catalog.labelKey)}
                 </div>
               )}
               <button
                 onClick={() => setIsEditingNodeTitle(true)}
-                className="inline-flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-accent-muted hover:text-accent"
+                className="inline-flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
                 title={t('common.edit')}
               >
                 <PencilLine className="h-3.5 w-3.5" />
@@ -528,18 +528,17 @@ export function WorkflowInspector({
             </div>
           </div>
           <div
-            className="flex min-w-0 flex-shrink items-stretch overflow-x-auto overflow-y-hidden [scrollbar-width:none]"
+            className="flex min-w-0 flex-shrink items-center overflow-x-auto overflow-y-hidden [scrollbar-width:none]"
             data-testid="inspector-tabs"
           >
-            {/* Flush segmented tabs: fixed shared width; scrolls horizontally if the panel is narrow. */}
-            <TabsList className="flex h-8 my-auto flex-none gap-1 rounded-full bg-transparent p-0 pr-2 text-xs">
+            <TabsList className="flex flex-none items-center gap-1 rounded-full border border-border-muted bg-surface-muted p-0.5 text-xs">
               {inspectorTabs.map((tab) => (
                 <TabsTrigger
                   key={tab.id}
                   value={tab.id}
                   title={tab.label}
                   data-fixed-tab
-                  className={`${fixedTabWidthClass} h-8 my-auto rounded-full text-[12px] font-medium text-text-secondary shadow-none last:border-r-0 data-[state=active]:bg-accent-muted data-[state=active]:text-accent-text data-[state=active]:shadow-[inset_0_-2px_0_var(--color-accent)]`}
+                  className={`${fixedTabWidthClass} h-7 rounded-full border-0 text-[12px] font-medium text-text-secondary shadow-none transition-colors hover:bg-surface-hover hover:text-text-primary data-[state=active]:bg-surface data-[state=active]:text-text-primary data-[state=active]:shadow-soft`}
                 >
                   <span className="truncate">{tab.label}</span>
                 </TabsTrigger>
@@ -571,7 +570,7 @@ export function WorkflowInspector({
           ) : resolvedTab === 'data' ? (
             <div className="flex h-full min-h-0 flex-col">
               {firstZeroOutputNode && nodePreviewData && nodePreviewData.totalRows === 0 ? (
-                <div className="mx-3 mt-2 rounded-xl bg-warning/10 px-3 py-1.5 text-[11px] text-warning">
+                <div className="mx-2 mt-2 rounded-lg border border-warning/30 bg-warning/10 px-2.5 py-1.5 text-[11px] text-warning">
                   {firstZeroOutputNode.id === node?.id
                     ? t('data.workflow.firstZeroOutputHere')
                     : t('data.workflow.firstZeroOutputUpstream', {
@@ -579,7 +578,7 @@ export function WorkflowInspector({
                       })}
                 </div>
               ) : null}
-              <div className="mx-3 mb-3 mt-1 min-h-0 flex-1 overflow-hidden rounded-2xl border border-border-subtle bg-surface">
+              <div className="min-h-0 flex-1">
                 <WorkflowNodeDataPreview
                   preview={nodePreviewData}
                   isLoading={nodePreviewLoading}
@@ -599,7 +598,7 @@ export function WorkflowInspector({
                         disabled={!onPreviewToHere || isPreviewRunning}
                         title={t('data.workflow.previewToThisStepHint')}
                         data-testid="preview-to-here"
-                        className="inline-flex h-7 flex-shrink-0 items-center gap-1.5 rounded-full bg-accent-muted px-3 text-xs font-semibold text-accent transition-colors hover:bg-accent-muted/70 disabled:cursor-not-allowed disabled:text-text-muted disabled:opacity-60"
+                        className="inline-flex h-7 flex-shrink-0 items-center gap-1.5 rounded-full bg-accent-muted px-3 text-xs font-medium text-accent transition-colors hover:bg-accent/15 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <Play className="h-3.5 w-3.5" />
                         {isPreviewRunning
@@ -607,12 +606,12 @@ export function WorkflowInspector({
                           : t('data.workflow.previewToThisStep')}
                       </button>
                       {runStat ? (
-                        <span className="flex-shrink-0 text-[11px] text-text-muted">
+                        <span className="flex-shrink-0 text-[11.5px] text-text-secondary">
                           {formatNodeRunStatLine(runStat, t)}
                         </span>
                       ) : null}
                       {nodePreviewGeneratedAt ? (
-                        <span className="flex-shrink-0 text-[11px] text-text-muted">
+                        <span className="flex-shrink-0 text-[11.5px] text-text-muted">
                           {t('data.workflow.nodeDataUpdatedAt', {
                             time: new Date(nodePreviewGeneratedAt).toLocaleTimeString(),
                           })}
@@ -621,7 +620,7 @@ export function WorkflowInspector({
                       {nodePreviewStale ? (
                         <span
                           data-testid="node-data-stale"
-                          className="inline-flex h-5 flex-shrink-0 items-center gap-1 rounded-[4px] bg-warning/10 px-[7px] text-[11px] font-medium text-warning"
+                          className="inline-flex h-5 flex-shrink-0 items-center gap-1 rounded-full bg-warning/15 px-2.5 text-[11px] font-medium text-warning"
                         >
                           <CircleAlert className="h-3 w-3" />
                           {t('data.workflow.nodeDataStale')}

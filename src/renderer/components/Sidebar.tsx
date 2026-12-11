@@ -745,12 +745,12 @@ export function Sidebar() {
         }}
         onMouseEnter={() => setHoveredSession(session.id)}
         onMouseLeave={() => setHoveredSession(null)}
-        className={`group relative mx-2.5 flex h-8 cursor-pointer items-center rounded-full pl-[18px] pr-1.5 transition-colors ${
+        className={`group relative mx-2.5 flex h-[34px] cursor-pointer items-center rounded-xl pl-[18px] pr-1.5 transition-colors ${
           isSelectMode && isSelected
-            ? 'bg-accent-muted text-text-primary'
+            ? 'bg-accent-muted text-accent ring-1 ring-inset ring-accent/25'
             : isActive && !isSelectMode
-              ? 'bg-accent-muted'
-              : 'hover:bg-surface-hover'
+              ? 'bg-accent-muted text-accent font-medium'
+              : 'text-text-primary hover:bg-surface-hover'
         }`}
       >
         <div className={`flex min-w-0 flex-1 items-center gap-2 ${!isSelectMode ? 'pr-6' : ''}`}>
@@ -785,7 +785,11 @@ export function Sidebar() {
                 className="h-[26px] w-full rounded-md border border-accent bg-surface px-1.5 text-[13px] text-text-primary outline-none ring-2 ring-accent/25"
               />
             ) : (
-              <div className="truncate text-[13px] leading-5 text-text-primary">
+              <div
+                className={`truncate text-[13px] font-medium leading-5 ${
+                  isActive && !isSelectMode ? 'text-accent' : 'text-text-primary'
+                }`}
+              >
                 {session.title}
               </div>
             )}
@@ -1015,9 +1019,9 @@ export function Sidebar() {
             aria-expanded={isTaskPanelOpen}
             aria-label={isTaskPanelOpen ? t('context.collapsePanel') : t('context.expandPanel')}
             title={isTaskPanelOpen ? t('context.collapsePanel') : t('context.expandPanel')}
-            className={`titlebar-no-drag flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md transition-colors ${
+            className={`titlebar-no-drag flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full transition-colors ${
               isTaskPanelOpen
-                ? 'bg-surface-active/70 text-text-primary hover:bg-surface-hover'
+                ? 'bg-surface-active text-text-primary hover:bg-surface-hover'
                 : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
             }`}
           >
@@ -1033,7 +1037,7 @@ export function Sidebar() {
             onClick={() => setIsSearchDialogOpen(true)}
             aria-label={t('sidebar.search')}
             title={`${t('sidebar.search')} (${searchShortcutHint})`}
-            className="titlebar-no-drag flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
+            className="titlebar-no-drag flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
           >
             <SearchIcon className="h-4 w-4" />
           </button>
@@ -1044,7 +1048,7 @@ export function Sidebar() {
               onClick={() => void handleNewSession()}
               aria-label={t('sidebar.newTask')}
               title={`${t('sidebar.newTask')} (Ctrl+N)`}
-              className="titlebar-no-drag flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
+              className="titlebar-no-drag flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
             >
               <SquarePen className="h-4 w-4" />
             </button>
@@ -1096,9 +1100,9 @@ export function Sidebar() {
               aria-expanded={isTaskPanelOpen}
               aria-label={isTaskPanelOpen ? t('context.collapsePanel') : t('context.expandPanel')}
               title={isTaskPanelOpen ? t('context.collapsePanel') : t('context.expandPanel')}
-              className={`titlebar-no-drag flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md transition-colors ${
+              className={`titlebar-no-drag flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full transition-colors ${
                 isTaskPanelOpen
-                  ? 'bg-surface-active/70 text-text-primary hover:bg-surface-hover'
+                  ? 'bg-surface-active text-text-primary hover:bg-surface-hover'
                   : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
               }`}
             >
@@ -1114,7 +1118,7 @@ export function Sidebar() {
               onClick={() => setIsSearchDialogOpen(true)}
               aria-label={t('sidebar.search')}
               title={`${t('sidebar.search')} (${searchShortcutHint})`}
-              className="titlebar-no-drag flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
+              className="titlebar-no-drag flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
             >
               <SearchIcon className="h-4 w-4" />
             </button>
@@ -1125,7 +1129,7 @@ export function Sidebar() {
                 onClick={() => void handleNewSession()}
                 aria-label={t('sidebar.newTask')}
                 title={`${t('sidebar.newTask')} (⌘N)`}
-                className="titlebar-no-drag flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
+                className="titlebar-no-drag flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
               >
                 <SquarePen className="h-4 w-4" />
               </button>
@@ -1155,7 +1159,7 @@ export function Sidebar() {
       {isTaskPanelOpen && (
         <div
           data-testid="sidebar-task-panel"
-          className="flex h-full w-[15.5rem] shrink-0 flex-col border-r border-border-subtle bg-background-secondary"
+          className="flex h-full w-[15.5rem] shrink-0 flex-col border-r border-border-muted bg-background-secondary"
         >
           {/* macOS 任务列表顶部 48px 拖拽条，独立于左侧窄栏以保留贯通到顶的分割竖线 */}
           {isMac && (
@@ -1170,27 +1174,25 @@ export function Sidebar() {
           )}
 
           <div data-testid="sidebar-top">
-            <div className={'relative mx-2.5 mt-2 flex h-10 items-stretch'}>
-              <button
-                type="button"
+            <div className="mx-2.5 mt-2.5 flex h-9 items-center">
+              <Button
+                variant="primary"
                 onClick={handleNewSession}
-                className={
-                  'group flex h-full min-w-0 flex-1 items-center justify-start gap-2.5 rounded-full bg-accent-muted pl-1 pr-16 text-text-primary transition-colors hover:bg-accent-muted/70'
-                }
+                className="h-9 w-full justify-between rounded-full px-3.5"
                 title={`${t('sidebar.newTask')} (${isMac ? '⌘N' : 'Ctrl+N'})`}
               >
-                <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-surface shadow-soft">
-                  <Plus className="h-4 w-4" />
+                <span className="flex min-w-0 items-center gap-2">
+                  <Plus className="h-4 w-4 flex-shrink-0" />
+                  <span className="truncate text-[13px]">{t('sidebar.newTask')}</span>
                 </span>
-                <span className="text-[13px] font-medium">{t('sidebar.newTask')}</span>
-              </button>
-              <span
-                aria-hidden="true"
-                data-testid="new-task-shortcut-cell"
-                className="pointer-events-none absolute right-3 top-1/2 flex -translate-y-1/2 items-center rounded-md border border-border bg-surface px-1.5 text-[10.5px] font-medium leading-4 text-text-muted"
-              >
-                {isMac ? '⌘N' : 'Ctrl+N'}
-              </span>
+                <span
+                  aria-hidden="true"
+                  data-testid="new-task-shortcut-cell"
+                  className="flex-shrink-0 rounded-full bg-white/15 px-2 py-0.5 text-[10.5px] font-medium leading-none dark:bg-black/15"
+                >
+                  {isMac ? '⌘N' : 'Ctrl+N'}
+                </span>
+              </Button>
             </div>
           </div>
 
@@ -1293,21 +1295,21 @@ export function Sidebar() {
                           </form>
                         ) : (
                           <div
-                            className={`flex items-center gap-1.5 transition-colors hover:bg-surface-hover/50 h-[26px] pl-2.5 pr-1`}
+                            className={`mx-2 flex h-7 items-center gap-1 rounded-xl px-1.5 transition-colors hover:bg-surface-hover`}
                           >
                             <button
                               type="button"
                               onClick={() => handleToggleProject(group)}
-                              className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1 py-1 text-left transition-colors hover:text-text-primary"
+                              className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-1 py-1 text-left transition-colors hover:text-text-primary"
                               aria-expanded={isProjectExpanded}
                               title={group.label}
                             >
                               {isProjectExpanded ? (
-                                <FolderOpen className="h-3.5 w-3.5 flex-shrink-0 text-text-muted" />
+                                <FolderOpen className="h-3.5 w-3.5 flex-shrink-0 text-text-secondary" />
                               ) : (
-                                <Folder className="h-3.5 w-3.5 flex-shrink-0 text-text-muted" />
+                                <Folder className="h-3.5 w-3.5 flex-shrink-0 text-text-secondary" />
                               )}
-                              <span className="min-w-0 flex-1 truncate text-[11.5px] font-normal leading-4 text-text-muted">
+                              <span className="min-w-0 flex-1 truncate text-[12px] font-medium leading-4 text-text-secondary">
                                 {group.label}
                               </span>
                             </button>

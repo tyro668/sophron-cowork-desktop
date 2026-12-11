@@ -19,7 +19,7 @@ export function GatewayControlCard({ status, isTogglingGateway, onToggle }: Prop
   const running = !!status?.running;
 
   return (
-    <div className="flex h-11 items-center justify-between pr-1.5">
+    <div className="flex h-9 items-stretch justify-between border-b border-border-subtle bg-surface-muted/40">
       <div className="flex min-w-0 items-center gap-2 px-3">
         <RadioTower
           className={`h-3.5 w-3.5 shrink-0 ${running ? 'text-success' : 'text-text-muted'}`}
