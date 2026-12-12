@@ -276,3 +276,31 @@ describe('summarizeStepOutput', () => {
     ).toBe('tableName: cloud · rawTableName: local');
   });
 });
+
+it('runs manually without unpausing the schedule, even during the run', async () => {
+  const store = createStore();
+  const registry = new AutomationActionRegistry();
+  const automation = createAutomation({ status: 'paused' });
+  vi.mocked(store.get).mockImplementation(() => automation);
+  vi.mocked(store.setRuntimeState).mockImplementation((_id, patch) =>
+    Object.assign(automation, patch)
+  );
+  for (const node of automation.actionGraph.nodes) {
+    registry.register({
+      type: node.type,
+      title: node.type,
+      category: 'custom',
+      icon: 'play',
+      version: 1,
+      configSchema: objectSchema({}),
+      defaultConfig: {},
+      execute: async () => {
+        expect(automation.status).toBe('paused');
+        return { ok: true };
+      },
+    });
+  }
+  const run = await new AutomationRunner({ store, registry }).run(automation, 'manual');
+  expect(run.status).toBe('succeeded');
+  expect(automation).toMatchObject({ status: 'paused', enabled: true, lockedRunId: null });
+});

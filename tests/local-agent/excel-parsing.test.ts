@@ -238,3 +238,14 @@ describe('row count (RowCountReader) matches the Java agent', () => {
     expect(await source.rowCount(table!)).toBe(expected);
   });
 });
+
+it('detects delimiters over logical records with quoted newlines and escaped quotes', () => {
+  const source = 'id,note\r\n1,"a\nb;""c"";d;e;f"\r\n2,ok';
+  const delimiter = detectCsvDelimiter(source);
+  expect(delimiter).toBe(',');
+  expect([...parseCsvRecords(source, delimiter)]).toEqual([
+    ['id', 'note'],
+    ['1', 'a\nb;"c";d;e;f'],
+    ['2', 'ok'],
+  ]);
+});

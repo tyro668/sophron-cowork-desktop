@@ -449,7 +449,13 @@ export function createAutomationStore(db: DatabaseInstance): AutomationStore {
           updates.concurrencyPolicy === undefined
             ? current.concurrencyPolicy
             : mergeConcurrencyPolicy(updates.concurrencyPolicy, current.concurrencyPolicy),
-        nextRunAt: nextEnabled ? computeNextAutomationRunAt(nextTrigger, Date.now()) : null,
+        nextRunAt: !nextEnabled
+          ? null
+          : updates.trigger === undefined &&
+              current.enabled &&
+              (current.nextRunAt != null || current.status === 'paused')
+            ? current.nextRunAt
+            : computeNextAutomationRunAt(nextTrigger, Date.now()),
         updatedAt: Date.now(),
       };
       raw.transaction(() => {

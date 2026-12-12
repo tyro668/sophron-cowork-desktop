@@ -322,18 +322,25 @@ export function TriggerConditionPanel({
         </FormRow>
       ) : (
         <>
-          <ScheduledConfigCard
-            trigger={
-              // Legacy file_change drafts open as a daily schedule on next save.
-              trigger.kind === 'file_change'
-                ? (normalizeDraftTrigger('daily', trigger) as ScheduledAutomationTrigger)
-                : trigger
-            }
-            mode={draft.triggerMode === 'file_change' ? 'daily' : draft.triggerMode}
-            onModeChange={setMode}
-            onChange={(next) => onDraftChange({ ...draft, triggerMode: next.kind, trigger: next })}
-            tr={tr}
-          />
+          {trigger.kind === 'cron' || trigger.kind === 'file_change' ? (
+            <FormRow label={tr('schedule.frequency')}>
+              <span className="ui-flush-text">
+                {trigger.kind === 'cron'
+                  ? `Cron: ${trigger.expression} (${trigger.timezone})`
+                  : tr('schedule.triggerSummary.fileChange')}
+              </span>
+            </FormRow>
+          ) : (
+            <ScheduledConfigCard
+              trigger={trigger}
+              mode={trigger.kind}
+              onModeChange={setMode}
+              onChange={(next) =>
+                onDraftChange({ ...draft, triggerMode: next.kind, trigger: next })
+              }
+              tr={tr}
+            />
+          )}
           <FormRow label={tr('schedule.nextRunLabel')}>
             <span className="ui-flush-text" data-testid="automation-next-run">
               {triggerDirty

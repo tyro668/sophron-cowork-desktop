@@ -37,6 +37,7 @@ import {
   createCloudTableAutomationDraft,
   createEmptyDraft,
   draftToPayload,
+  draftToUpdate,
   parsePendingCloudAutomationTemplate,
 } from './schedule/model';
 import { AutomationListPanel, AutomationRunLogPanel, getRunSortTime } from './schedule/listPanels';
@@ -58,7 +59,7 @@ import {
 
 export function SettingsSchedule({ isActive }: { isActive: boolean }) {
   const { t } = useTranslation();
-  const { confirmDelete } = useConfirmDialog();
+  const { confirm, confirmDelete } = useConfirmDialog();
   const outputNavigation = useAppStore((state) => state.pendingTableAutomationNavigation);
   const clearOutputNavigation = useAppStore((state) => state.clearTableAutomationNavigation);
   const projects = useAppStore((state) => state.projects);
@@ -142,7 +143,8 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
   const resultTables = dataDashboard?.resultTables ?? [];
 
   const hasRunningAutomation = useMemo(
-    () => automations.some((automation) => automation.status === 'running'),
+    () =>
+      automations.some((automation) => automation.status === 'running' || !!automation.lockedRunId),
     [automations]
   );
 
@@ -395,6 +397,7 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
 
   useEffect(() => {
     if (!isActive || !hasRunningAutomation) return;
+    if (isDraftDirty) return;
     const timer = window.setInterval(() => {
       void load({ silent: true });
       if (activeListTab === 'runs') {
@@ -402,7 +405,35 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
       }
     }, 2000);
     return () => window.clearInterval(timer);
-  }, [activeListTab, hasRunningAutomation, isActive, load, loadRuns]);
+  }, [activeListTab, hasRunningAutomation, isActive, isDraftDirty, load, loadRuns]);
+
+  // Short jobs can start and finish between renders without ever appearing as
+  // running. Refresh the visible list just after the next scheduled firing.
+  useEffect(() => {
+    if (!isActive || viewMode !== 'list' || hasRunningAutomation) return;
+    const next = Math.min(
+      ...automations.flatMap((row) =>
+        row.enabled && row.status !== 'paused' && row.nextRunAt != null ? [row.nextRunAt] : []
+      )
+    );
+    if (!Number.isFinite(next)) return;
+    const timer = window.setTimeout(
+      () => {
+        void loadAutomations({ silent: true });
+        if (activeListTab === 'runs') void loadRuns();
+      },
+      Math.min(2_147_483_647, Math.max(2000, next - Date.now() + 1000))
+    );
+    return () => window.clearTimeout(timer);
+  }, [
+    activeListTab,
+    automations,
+    hasRunningAutomation,
+    isActive,
+    loadAutomations,
+    loadRuns,
+    viewMode,
+  ]);
 
   useEffect(() => {
     if (!selectedAutomation) return;
@@ -464,7 +495,10 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
     setIsSaving(true);
     setBanner(null);
     try {
-      const payload = draftToPayload(draft, appConfig);
+      if (selectedId && !selectedAutomation) throw new Error(tr('schedule.taskMissing'));
+      const payload = selectedAutomation
+        ? draftToUpdate(draft, selectedAutomation, appConfig)
+        : draftToPayload(draft, appConfig);
       let saved = selectedId
         ? await automationClient.update(selectedId, payload)
         : await automationClient.create(payload as AutomationCreateInput);
@@ -618,7 +652,18 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
         }}
         onSave={() => void save()}
         onRun={() => void runNow()}
-        onBack={() => {
+        onBack={async () => {
+          if (isSaving) return;
+          if (
+            isDraftDirty &&
+            !(await confirm({
+              title: tr('schedule.unsavedChanges'),
+              message: tr('schedule.discardOnLeave'),
+              confirmLabel: tr('schedule.discardChanges'),
+            }))
+          )
+            return;
+          suppressSelectedAutomationSyncRef.current = false;
           if (tableReturnTarget) {
             setTableReturnTarget(null);
             setBanner(null);

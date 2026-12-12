@@ -6,7 +6,6 @@ import {
   draftToPayload,
   getCloudAutomationConfigsFromDraft,
   normalizeDraftTrigger,
-  relinkLinearGraph,
   validateEnabledActionNodes,
 } from './model';
 import {
@@ -123,10 +122,23 @@ export function prependMissingCloudInputNode(
   };
   return {
     ...draft,
-    actionGraph: relinkLinearGraph({
+    actionGraph: {
       ...draft.actionGraph,
       nodes: [node, ...draft.actionGraph.nodes],
-    }),
+      edges: [
+        ...draft.actionGraph.edges,
+        ...draft.actionGraph.nodes
+          .filter(
+            (candidate) =>
+              !draft.actionGraph.edges.some((edge) => edge.targetNodeId === candidate.id)
+          )
+          .map((root) => ({
+            id: crypto.randomUUID(),
+            sourceNodeId: node.id,
+            targetNodeId: root.id,
+          })),
+      ],
+    },
   };
 }
 

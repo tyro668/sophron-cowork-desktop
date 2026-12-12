@@ -168,6 +168,7 @@ export function McpServerForm({
   isLoading: boolean;
 }) {
   const { t } = useTranslation();
+  const [serverId] = useState(() => server?.id || `mcp-${crypto.randomUUID()}`);
   const [name, setName] = useState(server?.name || '');
   const [type, setType] = useState<'stdio' | 'sse' | 'streamable-http'>(
     server?.type || 'streamable-http'
@@ -196,7 +197,7 @@ export function McpServerForm({
     }
 
     const config: MCPServerConfig = {
-      id: server?.id || `mcp-${Date.now()}`,
+      id: serverId,
       name: name.trim(),
       type,
       enabled,

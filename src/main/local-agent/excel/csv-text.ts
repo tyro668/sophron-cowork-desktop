@@ -33,28 +33,33 @@ export function decodeCsvBuffer(buf: Uint8Array): DecodedCsv {
 
 const DELIMITER_CANDIDATES = [',', ';', '\t', '|'] as const;
 
-function countOutsideQuotes(line: string, ch: string): number {
-  let inQuotes = false;
-  let n = 0;
-  for (let i = 0; i < line.length; i++) {
-    const c = line[i];
-    if (c === '"') inQuotes = !inQuotes;
-    else if (!inQuotes && c === ch) n++;
+// Count separators across logical records, including embedded CR/LF and escaped quotes.
+function sampleDelimiterCounts(text: string, delimiter: string): number[] {
+  const counts: number[] = [];
+  let quoted = false;
+  let count = 0;
+  let start = 0;
+  for (let i = 0; i <= text.length && counts.length < 5; i++) {
+    const c = text[i];
+    if (c === '"') {
+      if (quoted && text[i + 1] === '"') i++;
+      else quoted = !quoted;
+    } else if (!quoted && c === delimiter) count++;
+    else if (i === text.length || (!quoted && (c === '\r' || c === '\n'))) {
+      if (text.slice(start, i).trim()) counts.push(count);
+      start = i + 1;
+      count = 0;
+    }
   }
-  return n;
+  return counts;
 }
 
 export function detectCsvDelimiter(text: string): string {
-  const lines = text
-    .slice(0, 64 * 1024)
-    .split(/\r\n|\n|\r/)
-    .filter((l) => l.trim().length > 0)
-    .slice(0, 5);
-  if (lines.length === 0) return ',';
+  const sample = text.slice(0, 64 * 1024);
   let best: string = ',';
   let bestScore = -1;
   for (const ch of DELIMITER_CANDIDATES) {
-    const counts = lines.map((l) => countOutsideQuotes(l, ch));
+    const counts = sampleDelimiterCounts(sample, ch);
     const total = counts.reduce((a, b) => a + b, 0);
     if (total === 0) continue;
     const consistent = counts.every((c) => c === counts[0]) && counts[0] > 0;

@@ -405,7 +405,7 @@ export function buildCloudAutomationPrompt(config: CloudTableAutomationConfig): 
 }
 
 export function automationToDraft(automation: Automation): AutomationDraft {
-  const trigger = automation.trigger as EditableAutomationTrigger;
+  const trigger = automation.trigger;
   return {
     name: automation.name,
     outputBindings: automation.outputBindings ?? [],
@@ -434,8 +434,26 @@ export function draftToPayload(
     projectId: draft.projectId || null,
     enabled: draft.enabled,
     trigger: normalizeDraftTrigger(draft.triggerMode, draft.trigger),
-    actionGraph: relinkLinearGraph(enrichActionGraphDefaults(draft.actionGraph, appConfig)),
+    actionGraph: enrichActionGraphDefaults(draft.actionGraph, appConfig),
   };
+}
+
+// Send only edited fields. In particular, a paused automation and a disabled
+// one both display an off switch, but only an explicit toggle should update it.
+export function draftToUpdate(
+  draft: AutomationDraft,
+  original: Automation,
+  appConfig: AppConfig | null
+): AutomationUpdateInput {
+  const before = draftToPayload(automationToDraft(original), appConfig);
+  const after = draftToPayload(draft, appConfig);
+  const changes: AutomationUpdateInput = {};
+  for (const key of Object.keys(after) as Array<keyof typeof after>) {
+    if (JSON.stringify(before[key]) !== JSON.stringify(after[key])) {
+      Object.assign(changes, { [key]: after[key] });
+    }
+  }
+  return changes;
 }
 
 export function enrichActionGraphDefaults(
@@ -473,6 +491,8 @@ export function normalizeDraftTrigger(
   mode: TriggerMode,
   trigger: EditableAutomationTrigger
 ): EditableAutomationTrigger {
+  // Cron is read-only in the frequency editor. Never synthesize a one-shot run.
+  if (mode === 'cron') return trigger;
   const timezone = trigger.timezone || SYSTEM_TIMEZONE;
   if (mode === 'manual') return { kind: 'manual', timezone };
   if (mode === 'file_change') {
@@ -498,6 +518,7 @@ export function normalizeDraftTrigger(
   }
   if (mode === 'daily') {
     return {
+      ...(trigger.kind === 'daily' ? trigger : {}),
       kind: 'daily',
       times: trigger.kind === 'daily' && trigger.times.length ? trigger.times : [DEFAULT_TIME],
       timezone,
@@ -505,6 +526,7 @@ export function normalizeDraftTrigger(
   }
   if (mode === 'weekly') {
     return {
+      ...(trigger.kind === 'weekly' ? trigger : {}),
       kind: 'weekly',
       weekdays: trigger.kind === 'weekly' ? trigger.weekdays : [1],
       times: trigger.kind === 'weekly' && trigger.times.length ? trigger.times : [DEFAULT_TIME],
@@ -514,6 +536,7 @@ export function normalizeDraftTrigger(
   if (mode === 'monthly') {
     const includeLastDay = trigger.kind === 'monthly' ? trigger.includeLastDay === true : false;
     return {
+      ...(trigger.kind === 'monthly' ? trigger : {}),
       kind: 'monthly',
       daysOfMonth:
         trigger.kind === 'monthly' && (trigger.daysOfMonth.length || includeLastDay)

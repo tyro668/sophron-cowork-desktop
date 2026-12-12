@@ -123,10 +123,10 @@ export function getProjectOptionLabel(project: Project, tr: TranslateFn): string
   );
 }
 
-export type EditableAutomationTrigger = Exclude<AutomationTrigger, { kind: 'cron' }>;
+export type EditableAutomationTrigger = AutomationTrigger;
 export type ScheduledAutomationTrigger = Exclude<
   EditableAutomationTrigger,
-  { kind: 'file_change' | 'manual' }
+  { kind: 'file_change' | 'manual' | 'cron' }
 >;
 export type TriggerMode = EditableAutomationTrigger['kind'];
 export type ListTab = 'automations' | 'runs';

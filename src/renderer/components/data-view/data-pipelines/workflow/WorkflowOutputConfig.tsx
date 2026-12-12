@@ -99,6 +99,7 @@ export function WorkflowOutputConfig({
         if (selected) {
           nextConfig.outputResultTableId = selected.id;
           nextConfig.table = selected.tableName;
+          nextConfig.resultTableName = selected.name;
         } else {
           delete nextConfig.outputResultTableId;
           delete nextConfig.resultTableId;
@@ -195,8 +196,9 @@ export function WorkflowOutputConfig({
   const tableLabel =
     strategy === 'auto'
       ? autoResultTableName || t('data.workflow.autoResultTable')
-      : stringValue(node.config.resultTableName) ||
-        availableResultTables.find((item) => item.id === selectedOutputRawTableId)?.name ||
+      : availableResultTables.find((item) => item.id === selectedOutputRawTableId)?.name ||
+        (selectedOutputRawTableId &&
+          (stringValue(node.config.resultTableName) || selectedOutputRawTableId)) ||
         t('data.workflow.noAvailableResultTables');
   const summaryParts = [
     mode === 'merge'

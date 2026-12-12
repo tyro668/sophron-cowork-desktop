@@ -29,6 +29,20 @@ function sanitizeFileName(name: string): string {
   return cleaned.length > 0 ? cleaned : 'table';
 }
 
+// DuckDB's JSON reader stringifies wide integers and decimals. Only convert
+// known numeric columns and stay within Excel's 15 significant digit limit.
+function excelCell(value: unknown, storageType: string | undefined): unknown {
+  if (
+    typeof value !== 'string' ||
+    !storageType ||
+    !/^(?:U?(?:BIGINT|HUGEINT)|DECIMAL\b)/i.test(storageType)
+  )
+    return value ?? null;
+  if (!/^-?\d+(?:\.\d+)?$/.test(value)) return value;
+  const digits = value.replace(/^-?0*/, '').replace('.', '').replace(/^0+/, '');
+  return digits.length <= 15 ? Number(value) : value;
+}
+
 export class TableExportService {
   constructor(
     private readonly ctx: DataStoreContext,
@@ -61,9 +75,17 @@ export class TableExportService {
 
     if (input.format === 'xlsx') {
       const snapshot = await this.readRows(rawTable.tableName, EXPORT_MAX_ROWS);
+      const types = new Map(
+        (await this.ctx.getTableColumnTypes(rawTable.tableName)).map((column) => [
+          column.name,
+          column.storageType,
+        ])
+      );
       const sheet = XLSX.utils.aoa_to_sheet([
         snapshot.columns,
-        ...snapshot.rows.map((row) => snapshot.columns.map((column) => row[column] ?? null)),
+        ...snapshot.rows.map((row) =>
+          snapshot.columns.map((column) => excelCell(row[column], types.get(column)))
+        ),
       ]);
       const book = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(book, sheet, 'data');

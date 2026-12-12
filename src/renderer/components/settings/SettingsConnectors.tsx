@@ -101,8 +101,11 @@ export function SettingsConnectors({ isActive }: { isActive: boolean }) {
     setError('');
     try {
       const result = await mcpClient.saveServer(server);
-      if (result && !result.success && result.error) {
-        setError(result.error);
+      if (result && !result.success) {
+        // The IPC handler persists the connector before attempting to connect.
+        await loadAll();
+        setSelectedServerId(server.id);
+        setError([t('mcp.savedDisconnected'), result.error].filter(Boolean).join(' '));
         return;
       }
       if (result?.authorizing) {

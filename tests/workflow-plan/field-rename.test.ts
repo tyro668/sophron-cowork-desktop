@@ -147,3 +147,12 @@ describe('AST / origin-based rename propagation', () => {
     expect(next.nodes[2].config).toEqual({ condition: '[x] > 1' });
   });
 });
+
+it('uses actual JFlow verbs for every operator tooltip', async () => {
+  const { VERB_ARGS } = await import('../../src/shared/jflow/args');
+  expect(OPERATOR_NAMING.input.dsl).toEqual(['source']);
+  for (const [op, info] of Object.entries(OPERATOR_NAMING)) {
+    if (op === 'input') continue;
+    for (const verb of info.dsl) expect(Object.hasOwn(VERB_ARGS, verb), verb).toBe(true);
+  }
+});

@@ -242,7 +242,7 @@ export function SettingsGeneral() {
         <SettingsSection title={t('general.about')}>
           <SettingsItemRow label={t('general.version')}>
             <span className="ui-flush-text font-mono tabular-nums text-text-primary">
-              v{appVer}
+              {t('common.appName')} v{appVer}
             </span>
           </SettingsItemRow>
         </SettingsSection>

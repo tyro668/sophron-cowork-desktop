@@ -29,12 +29,13 @@ export function searchSessionsInDatabase(
 
   const titleRows = db
     .prepare(
-      `SELECT id, updated_at
-       FROM sessions
-       WHERE LOWER(title) LIKE ? ESCAPE '\\'
-          OR LOWER(COALESCE(project_name, '')) LIKE ? ESCAPE '\\'
-          OR LOWER(COALESCE(cwd, '')) LIKE ? ESCAPE '\\'
-       ORDER BY updated_at DESC
+      `SELECT s.id, s.updated_at
+       FROM sessions s
+       LEFT JOIN projects p ON p.id = s.project_id
+       WHERE LOWER(s.title) LIKE ? ESCAPE '\\'
+          OR LOWER(COALESCE(p.name, '')) LIKE ? ESCAPE '\\'
+          OR LOWER(COALESCE(s.cwd, '')) LIKE ? ESCAPE '\\'
+       ORDER BY s.updated_at DESC
        LIMIT ?`
     )
     .all(likePattern, likePattern, likePattern, limit) as Array<{

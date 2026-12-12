@@ -59,3 +59,24 @@ describe('session search utilities', () => {
     ]);
   });
 });
+
+it('searches message text and joined project names with the current SQLite schema', async () => {
+  const { default: Database } = await import('better-sqlite3');
+  const db = new Database(':memory:');
+  try {
+    db.exec(`CREATE TABLE sessions (id TEXT, title TEXT, project_id TEXT, cwd TEXT, updated_at INTEGER);
+      CREATE TABLE projects (id TEXT, name TEXT, updated_at INTEGER);
+      CREATE TABLE messages (session_id TEXT, role TEXT, content TEXT, timestamp INTEGER);
+      INSERT INTO projects VALUES ('p','Project-X', 10);
+      INSERT INTO sessions VALUES ('s','title',NULL,NULL,1),('t','test','p',NULL,2);
+      INSERT INTO messages VALUES ('s','user','[{"type":"text","text":"detail QA774"}]',3);`);
+    const search = (q: string) => searchSessionsInDatabase(db as unknown as DatabaseInstance, q);
+    expect(search('QA774')).toMatchObject([
+      { sessionId: 's', matchedIn: 'message', snippet: 'detail QA774' },
+    ]);
+    expect(search('Project-X')).toMatchObject([{ sessionId: 't', matchedIn: 'title' }]);
+    expect(search('title')).toMatchObject([{ sessionId: 's' }]);
+  } finally {
+    db.close();
+  }
+});

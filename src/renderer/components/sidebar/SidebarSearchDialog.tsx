@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Folder, MessageSquare, Search, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { Session, SessionSearchMatch } from '../../shared/contracts';
+import type { Session, SessionSearchMatch } from '../../../shared/contracts';
 import { Dialog, Kbd } from '../ui';
 
 export interface SidebarSearchDialogProps {
@@ -53,6 +53,7 @@ export function SidebarSearchDialog({
 }: SidebarSearchDialogProps) {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
+  const [searchFailed, setSearchFailed] = useState(false);
   const [remoteMatches, setRemoteMatches] = useState<SessionSearchMatch[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -71,6 +72,7 @@ export function SidebarSearchDialog({
 
   useEffect(() => {
     if (!open) return;
+    setSearchFailed(false);
     if (!normalizedQuery) {
       requestSeqRef.current += 1;
       setRemoteMatches([]);
@@ -87,6 +89,7 @@ export function SidebarSearchDialog({
         })
         .catch(() => {
           if (requestSeqRef.current === requestId) {
+            setSearchFailed(true);
             setRemoteMatches([]);
           }
         });
@@ -227,10 +230,17 @@ export function SidebarSearchDialog({
             </div>
           )}
 
-          {displayItems.length === 0 ? (
-            <div className="flex h-[148px] items-center justify-center px-4 text-center text-[13px] text-text-muted">
-              {normalizedQuery ? t('sidebar.searchNoResults') : t('sidebar.noTasks')}
+          {searchFailed && (
+            <div role="alert" className="px-4 py-2 text-sm text-error">
+              {t('sidebar.searchFailed')}
             </div>
+          )}
+          {displayItems.length === 0 ? (
+            !searchFailed && (
+              <div className="flex h-[148px] items-center justify-center px-4 text-center text-[13px] text-text-muted">
+                {normalizedQuery ? t('sidebar.searchNoResults') : t('sidebar.noTasks')}
+              </div>
+            )
           ) : (
             <div role="listbox" aria-label={t('sidebar.searchModalTitle')}>
               {displayItems.map((item, index) => {

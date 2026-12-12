@@ -82,10 +82,26 @@ export function ActionChainSection({
   tr: (key: string, fallback?: string) => string;
 }) {
   const nodes = draft.actionGraph.nodes;
+  // The list only has controls for a simple chain. Never flatten a saved DAG
+  // or discard edge mappings when editing individual steps.
+  const { edges } = draft.actionGraph;
+  const linear =
+    edges.length === Math.max(0, nodes.length - 1) &&
+    edges.every(
+      (edge, i) =>
+        edge.sourceNodeId === nodes[i].id &&
+        edge.targetNodeId === nodes[i + 1].id &&
+        edge.inputKey == null &&
+        edge.outputKey == null
+    );
   const updateNodes = (nextNodes: AutomationActionNode[]) =>
     onDraftChange({
       ...draft,
-      actionGraph: relinkLinearGraph({ version: 1, nodes: nextNodes, edges: [] }),
+      actionGraph:
+        linear &&
+        (nodes.length !== nextNodes.length || nodes.some((node, i) => node.id !== nextNodes[i].id))
+          ? relinkLinearGraph({ version: 1, nodes: nextNodes, edges: [] })
+          : { ...draft.actionGraph, nodes: nextNodes },
     });
   const availableActionTypes = new Set(actionDefinitions.map((definition) => definition.type));
   const menuActionTypes = ACTION_MENU_TYPES.filter((type) => availableActionTypes.has(type));
@@ -132,7 +148,13 @@ export function ActionChainSection({
           <h2 className="text-[13px] font-semibold text-text-primary">
             {tr('schedule.actionsCount').replace('{{count}}', String(nodes.length))}
           </h2>
-          {addActionButton}
+          {linear ? (
+            addActionButton
+          ) : (
+            <span className="text-xs text-text-secondary">
+              {tr('schedule.dependenciesReadOnly')}
+            </span>
+          )}
         </div>
         {nodes.length === 0 ? (
           <div className="flex min-h-28 items-center justify-center rounded-2xl border border-border-muted bg-surface px-4 text-xs text-text-secondary shadow-soft">
@@ -142,7 +164,7 @@ export function ActionChainSection({
           <div className="flex flex-col gap-2.5">
             {nodes.map((node, index) => (
               <Fragment key={node.id}>
-                {index > 0 && (
+                {linear && index > 0 && (
                   <ActionDependencyConnector
                     previous={nodes[index - 1]}
                     onChange={(previous) =>
@@ -159,13 +181,17 @@ export function ActionChainSection({
                     JSON.stringify(baselineNodes.find((item) => item.id === node.id) ?? null) !==
                       JSON.stringify(node)
                   }
-                  onMove={(delta) => {
-                    const target = index + delta;
-                    if (target < 0 || target >= nodes.length) return;
-                    const next = [...nodes];
-                    [next[index], next[target]] = [next[target], next[index]];
-                    updateNodes(next);
-                  }}
+                  onMove={
+                    !linear
+                      ? undefined
+                      : (delta) => {
+                          const target = index + delta;
+                          if (target < 0 || target >= nodes.length) return;
+                          const next = [...nodes];
+                          [next[index], next[target]] = [next[target], next[index]];
+                          updateNodes(next);
+                        }
+                  }
                   isFirst={index === 0}
                   isLast={index === nodes.length - 1}
                   dataPipelines={dataPipelines}
@@ -174,7 +200,11 @@ export function ActionChainSection({
                   appConfig={appConfig}
                   onGeneratedPipelineSuccess={onGeneratedPipelineSuccess}
                   workingDirectory={workingDirectory}
-                  onRemove={() => updateNodes(nodes.filter((item) => item.id !== node.id))}
+                  onRemove={
+                    !linear
+                      ? undefined
+                      : () => updateNodes(nodes.filter((item) => item.id !== node.id))
+                  }
                   onChange={(next) =>
                     updateNodes(nodes.map((item) => (item.id === next.id ? next : item)))
                   }
@@ -258,7 +288,7 @@ export function ActionStepCard({
   appConfig: AppConfig | null;
   onGeneratedPipelineSuccess: (workflowDslAvailable: boolean) => void;
   workingDirectory?: string;
-  onRemove: () => void;
+  onRemove?: () => void;
   onChange: (node: AutomationActionNode) => void;
   tr: (key: string, fallback?: string) => string;
 }) {
@@ -311,6 +341,7 @@ export function ActionStepCard({
               title={tr('common.delete')}
               aria-label={tr('common.delete')}
               className={`${cellButton} hover:bg-error/10 hover:text-error`}
+              disabled={!onRemove}
               onClick={onRemove}
             >
               <Trash2 size={14} />

@@ -162,7 +162,8 @@ export class AutomationRunner {
         startedAt,
       });
     this.store.setRuntimeState(automation.id, {
-      status: 'running',
+      // The run has its own status. Keep a paused schedule excluded from timers.
+      status: automation.status === 'paused' ? 'paused' : 'running',
       lockedRunId: run.id,
       lastError: null,
     });

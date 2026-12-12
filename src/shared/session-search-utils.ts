@@ -34,10 +34,11 @@ export function extractPlainTextFromStoredContent(rawContent: string): string {
       typeof parsed === 'object' &&
       parsed !== null &&
       'type' in parsed &&
-      (parsed as { type?: unknown }).type === 'text' &&
-      typeof (parsed as { text?: unknown }).text === 'string'
+      parsed.type === 'text' &&
+      'text' in parsed &&
+      typeof parsed.text === 'string'
     ) {
-      return (parsed as { text: string }).text;
+      return parsed.text;
     }
     return '';
   } catch {

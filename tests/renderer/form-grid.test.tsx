@@ -209,7 +209,11 @@ describe('WorkflowOutputConfig', () => {
         node: {
           id: 'o',
           type: 'output',
-          config: { outputStrategy: 'existing', outputResultTableId: 'res1' },
+          config: {
+            outputStrategy: 'existing',
+            outputResultTableId: 'res1',
+            resultTableName: '旧的自动表名',
+          },
         },
         resultTables: [
           {
@@ -235,6 +239,8 @@ describe('WorkflowOutputConfig', () => {
     ) as HTMLButtonElement | null;
     expect(trigger).toBeTruthy();
     expect(trigger?.textContent).toContain('月度销售汇总');
+    expect(view.host.querySelector('b')?.textContent).toBe('月度销售汇总');
+    expect(view.host.textContent).not.toContain('旧的自动表名');
 
     await act(async () => {
       trigger?.click();
