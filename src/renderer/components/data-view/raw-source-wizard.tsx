@@ -175,6 +175,8 @@ export function RawSourceWizard({
           setChecked(dataSheets.map((sheet) => sheet.name));
           setMergedName(`${stemOf(next.name)}${t('data.rawSources.mergedNameSuffix')}`);
           setNames({});
+          setHeaderRows({});
+          setMergeSheets(false);
           setUnchecked([]);
           if (next.kind === 'csv') {
             setMode('single');
@@ -332,6 +334,12 @@ export function RawSourceWizard({
         return {
           ...base,
           sheets: checkedSheets,
+          mergeHeaderRows: Object.fromEntries(
+            checkedSheets.flatMap((key) => {
+              const row = headerRows[key];
+              return typeof row === 'number' ? [[key, row] as const] : [];
+            })
+          ),
           tableName: mergedName,
           fieldStrategy: fieldAllText ? 'all_text' : 'auto',
           ...(password ? { password } : {}),

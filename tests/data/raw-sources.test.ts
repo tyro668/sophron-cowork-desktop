@@ -107,6 +107,40 @@ describe('raw-table sources (1:N)', () => {
     expect(preview.rows.map((r) => r._sheet)).toEqual(['1月', '2月', '2月']);
   });
 
+  it('applies per-sheet manual headers and keeps automatic sheets intact on merge and refresh', async () => {
+    const { store, root } = makeStore();
+    const columns = ['编号', '金额'];
+    const old = ['old_id', 'old_amount'];
+    const workbook = {
+      A: [old, columns, [101, 100]],
+      B: [old, old, columns, [102, 200]],
+      C: [columns, [103, 300]],
+    };
+    const file = writeWorkbook(path.join(root, 'headers.xlsx'), workbook);
+    const created = await store.createRawSource({
+      sourcePath: file,
+      buildMode: 'excel_merge_sheets',
+      sheets: ['A', 'B', 'C'],
+      mergeHeaderRows: { A: 2, B: 3 },
+    });
+    const id = created.tables[0].id;
+    const preview = await store.previewRawTable({ id, limit: 10 });
+    expect(preview.columns).toEqual([...columns, '_sheet']);
+    expect(preview.rows.map((r) => [r._sheet, Number(r.编号), Number(r.金额)])).toEqual([
+      ['A', 101, 100],
+      ['B', 102, 200],
+      ['C', 103, 300],
+    ]);
+    expect((await store.getRawTableRecord(id))?.inputConfig).toMatchObject({
+      mergeHeaderRows: { A: 2, B: 3 },
+    });
+    writeWorkbook(file, { ...workbook, B: [...workbook.B, [104, 400]] });
+    expect((await store.refreshRawSource(created.source.id)).failed).toEqual([]);
+    const refreshed = await store.previewRawTable({ id, limit: 10 });
+    expect(refreshed.columns).toEqual([...columns, '_sheet']);
+    expect(refreshed.rows.map((r) => Number(r.金额))).toEqual([100, 200, 400, 300]);
+  });
+
   it('a plain import gets its own single-table source; deleting the table removes it', async () => {
     const { store, root } = makeStore();
     const csv = path.join(root, 'a.csv');

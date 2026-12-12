@@ -377,6 +377,8 @@ export interface DataRawTableExcelConfig {
   dataProcessing?: DataRawTableProcessingConfig;
   /** When set, these sheets are stacked into one table with a `_sheet` system column. */
   mergeSheets?: string[];
+  /** One-based manual header rows by merged sheet name; omitted sheets use the default. */
+  mergeHeaderRows?: Record<string, number>;
   /** Merged sheets that were missing at the last refresh (the table keeps the last import). */
   missingMergeSheets?: string[];
   /** Workbook password; never returned to the renderer (see hasPassword). */
@@ -607,6 +609,8 @@ export interface DataCreateRawSourceInput {
   members?: DataRawSourceMemberPlan[];
   /** excel_merge_sheets: sheets to stack. */
   sheets?: string[];
+  /** One-based manual header rows by merged sheet name; omitted sheets use the default. */
+  mergeHeaderRows?: Record<string, number>;
   /** excel_merge_sheets / folder_merge: name of the single table. */
   tableName?: string;
   sheetSelector?: DataRawSheetSelector;

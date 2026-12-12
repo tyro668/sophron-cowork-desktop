@@ -378,6 +378,7 @@ export class RawSourceService {
             ...defaultExcelConfig(sourcePath),
             sheetName: sheets[0],
             mergeSheets: sheets,
+            mergeHeaderRows: input.mergeHeaderRows,
             ...(input.password ? { password: input.password } : {}),
             ...(input.fieldStrategy === 'all_text' ? { fieldStrategy: 'all_text' as const } : {}),
           },

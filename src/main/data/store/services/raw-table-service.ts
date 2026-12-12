@@ -829,9 +829,11 @@ export class RawTableService {
     if (config.sourceKind === 'excel' && config.mergeSheets && config.mergeSheets.length > 1) {
       for (const [index, sheetName] of config.mergeSheets.entries()) {
         const tempTable = tableNameFromId(prefix, `${uuidv4()}_${index}`);
+        const headerRow = config.mergeHeaderRows?.[sheetName];
         await this.createImportTempTable(tempTable, sourcePath, index, false, {
           ...config,
           sheetName,
+          ...(typeof headerRow === 'number' ? { headerMode: 'manual' as const, headerRow } : {}),
         });
         tempTables.push(tempTable);
         await this.appendConstantColumn(tempTable, SHEET_SYSTEM_COLUMN, sheetName);

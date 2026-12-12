@@ -38,6 +38,28 @@ export function ParsingDetailSection({
 }: ParsingDetailSectionProps) {
   const { t } = useTranslation();
 
+  // Legacy merges with a global manual header still use one setting for all sheets.
+  const mergedSheets = excelConfig.headerMode === 'auto' ? excelConfig.mergeSheets : undefined;
+  const selectedSheet = excelConfig.sheetName ?? '';
+  const sheetHeader =
+    mergedSheets && Object.hasOwn(excelConfig.mergeHeaderRows ?? {}, selectedSheet)
+      ? excelConfig.mergeHeaderRows?.[selectedSheet]
+      : undefined;
+  const manual = excelConfig.headerMode === 'manual' || sheetHeader !== undefined;
+  const changeHeader = (row: number | undefined) => {
+    if (!mergedSheets) {
+      onUpdateConfig({
+        ...excelConfig,
+        headerMode: row === undefined ? 'auto' : 'manual',
+        headerRow: row ?? excelConfig.headerRow,
+      });
+      return;
+    }
+    const rows = { ...excelConfig.mergeHeaderRows, [selectedSheet]: row ?? 1 };
+    if (row === undefined) delete rows[selectedSheet];
+    onUpdateConfig({ ...excelConfig, mergeHeaderRows: rows });
+  };
+
   return (
     <div className="min-h-0 flex-1 overflow-y-auto bg-surface">
       <div className="ui-group ui-form-flush bg-surface">
@@ -53,9 +75,9 @@ export function ParsingDetailSection({
                     sheetName: value,
                   })
                 }
-                options={(excelConfig.sheetNames.length > 0
-                  ? excelConfig.sheetNames
-                  : ['Sheet1']
+                options={(
+                  mergedSheets ??
+                  (excelConfig.sheetNames.length > 0 ? excelConfig.sheetNames : ['Sheet1'])
                 ).map((sheetName) => ({ value: sheetName, label: sheetName }))}
                 disabled={disabled}
                 triggerClassName="w-full justify-between text-text-primary disabled:opacity-60"
@@ -71,16 +93,13 @@ export function ParsingDetailSection({
               <div className="ui-form-value">
                 <div
                   className={`ui-flush-split grid flex-1 gap-2 ${
-                    excelConfig.headerMode === 'manual' ? 'grid-cols-[minmax(0,1fr)_10rem]' : ''
+                    manual ? 'grid-cols-[minmax(0,1fr)_10rem]' : ''
                   }`}
                 >
                   <GlassSelect
-                    value={excelConfig.headerMode}
+                    value={manual ? 'manual' : 'auto'}
                     onValueChange={(value) =>
-                      onUpdateConfig({
-                        ...excelConfig,
-                        headerMode: value as DataRawTableExcelConfig['headerMode'],
-                      })
+                      changeHeader(value === 'manual' ? excelConfig.headerRow : undefined)
                     }
                     options={[
                       { value: 'auto', label: t('data.rawTables.editor.smartDetect') },
@@ -93,18 +112,15 @@ export function ParsingDetailSection({
                     triggerClassName="w-full justify-between text-text-primary disabled:opacity-60"
                     contentClassName="w-[var(--radix-select-trigger-width)]"
                   />
-                  {excelConfig.headerMode === 'manual' ? (
+                  {manual ? (
                     <label className="relative block">
                       <input
                         type="number"
                         min={1}
                         step={1}
-                        value={excelConfig.headerRow}
+                        value={sheetHeader ?? excelConfig.headerRow}
                         onChange={(event) =>
-                          onUpdateConfig({
-                            ...excelConfig,
-                            headerRow: Math.max(1, Math.floor(Number(event.target.value) || 1)),
-                          })
+                          changeHeader(Math.max(1, Math.floor(Number(event.target.value) || 1)))
                         }
                         disabled={disabled}
                         className="box-border h-9 w-full rounded-xl border border-border-muted bg-surface pl-3 pr-10 text-[13px] text-text-primary outline-none placeholder:text-text-muted hover:border-border focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:cursor-not-allowed disabled:opacity-60"

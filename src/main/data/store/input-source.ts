@@ -318,7 +318,7 @@ export function normalizeRawTableConfig(
       headerRow: Math.max(1, Math.floor(Number(config.headerRow) || 1)),
       columnTypeOverrides: normalizeColumnTypeOverrides(config.columnTypeOverrides),
       dataProcessing: normalizeRawTableDataProcessing(config.dataProcessing),
-      ...normalizeMergeSheets(config.mergeSheets, fallback.sheetNames),
+      ...normalizeMergeSheets(config, fallback.sheetNames),
       ...normalizeSecretAndField(config),
     };
   }
@@ -447,12 +447,22 @@ export function resolveSheetBySelector(
   return sheetNames[selector.index - 1] ?? null;
 }
 
-function normalizeMergeSheets(value: unknown, available: string[]): { mergeSheets?: string[] } {
-  if (!Array.isArray(value)) return {};
-  const sheets = value.filter(
+function normalizeMergeSheets(
+  config: DataRawTableExcelConfig,
+  available: string[]
+): Pick<DataRawTableExcelConfig, 'mergeSheets' | 'mergeHeaderRows'> {
+  if (!Array.isArray(config.mergeSheets)) return {};
+  const sheets = config.mergeSheets.filter(
     (item): item is string => typeof item === 'string' && available.includes(item)
   );
-  return sheets.length > 1 ? { mergeSheets: sheets } : {};
+  if (sheets.length < 2) return {};
+  const headers = Object.entries(config.mergeHeaderRows ?? {}).filter(
+    ([sheet, row]) => sheets.includes(sheet) && Number.isSafeInteger(row) && row > 0
+  );
+  return {
+    mergeSheets: sheets,
+    ...(headers.length ? { mergeHeaderRows: Object.fromEntries(headers) } : {}),
+  };
 }
 
 function normalizeFolderSelection(
@@ -502,9 +512,7 @@ export function normalizeStoredRawTableConfig(
       dataProcessing: normalizeRawTableDataProcessing(
         config?.sourceKind === 'excel' ? config.dataProcessing : undefined
       ),
-      ...(config?.sourceKind === 'excel'
-        ? normalizeMergeSheets(config.mergeSheets, sheetNames)
-        : {}),
+      ...(config?.sourceKind === 'excel' ? normalizeMergeSheets(config, sheetNames) : {}),
       ...(config?.sourceKind === 'excel' && Array.isArray(config.missingMergeSheets)
         ? { missingMergeSheets: config.missingMergeSheets.filter((v) => typeof v === 'string') }
         : {}),

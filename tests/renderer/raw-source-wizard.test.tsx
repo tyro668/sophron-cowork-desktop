@@ -70,6 +70,13 @@ async function scanPath(path: string) {
   });
 }
 
+async function selectHeaderRow(sheetIndex: number, row: number) {
+  const trigger = screen.getAllByRole('combobox', { name: 'Header row' })[sheetIndex];
+  fireEvent.keyDown(trigger, { key: 'Enter' });
+  fireEvent.click(await screen.findByRole('option', { name: `Row ${row}` }));
+  expect(trigger.textContent).toContain(`Row ${row}`);
+}
+
 beforeEach(() => {
   Object.values(client).forEach((fn) => fn.mockReset());
 });
@@ -154,6 +161,60 @@ describe('RawSourceWizard', () => {
     });
     expect(client.createRawSource).toHaveBeenCalledWith(
       expect.objectContaining({ buildMode: 'excel_merge_sheets', sheets: ['1月', '2月'] })
+    );
+  });
+
+  it('submits only the manual header rows of selected sheets when merging', async () => {
+    client.scanRawSource.mockResolvedValue(excelScan);
+    client.createRawSource.mockResolvedValue({
+      source: source(),
+      tables: [table('t1')],
+      skipped: [],
+    });
+    render(<RawSourceWizard {...props()} />);
+    await scanPath(excelScan.sourcePath);
+    fireEvent.click(screen.getByTestId('raw-source-mode-excel_per_sheet'));
+    fireEvent.click(screen.getByTestId('raw-source-next'));
+    await selectHeaderRow(2, 3);
+    fireEvent.click(screen.getByTestId('raw-source-sheet-说明'));
+    fireEvent.click(screen.getByTestId('raw-source-merge-sheets'));
+    await selectHeaderRow(0, 2);
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('raw-source-create'));
+    });
+    expect(client.createRawSource).toHaveBeenCalledWith(
+      expect.objectContaining({
+        buildMode: 'excel_merge_sheets',
+        sheets: ['1月', '2月'],
+        mergeHeaderRows: { '1月': 2 },
+      })
+    );
+  });
+
+  it('resets manual headers when replacing a workbook with the same sheet name', async () => {
+    const scan = { ...excelScan, sheets: [sheet('Sheet1')] };
+    client.scanRawSource
+      .mockResolvedValueOnce(scan)
+      .mockResolvedValueOnce({ ...scan, sourcePath: '/d/new.xlsx', name: 'new.xlsx' });
+    client.createRawSource.mockResolvedValue({
+      source: source(),
+      tables: [table('t1')],
+      skipped: [],
+    });
+    render(<RawSourceWizard {...props()} />);
+    await scanPath(scan.sourcePath);
+    await selectHeaderRow(0, 2);
+    fireEvent.click(screen.getByTestId('raw-source-change-file'));
+    await scanPath('/d/new.xlsx');
+    expect(screen.getByRole('combobox', { name: 'Header row' }).textContent).toContain('Auto');
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('raw-source-create'));
+    });
+    expect(client.createRawSource).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sourcePath: '/d/new.xlsx',
+        members: [{ key: 'Sheet1', name: 'new', headerRow: undefined }],
+      })
     );
   });
 
