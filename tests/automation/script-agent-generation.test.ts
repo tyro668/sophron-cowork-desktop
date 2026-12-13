@@ -1,4 +1,12 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'fs';
 import os from 'os';
 import path from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -12,6 +20,7 @@ import {
   type ScriptFilesGenerator,
 } from '../../src/main/automation/script-packages/generator';
 import { createWorkspaceTools } from '../../src/main/agent/workspace-tools';
+import { dataOperationMessage } from '../../src/main/utils/harness-messages';
 import { buildExecEnv } from '../../src/main/exec-guard/env';
 import { evaluatePass } from '../../src/shared/fix-error';
 import type { AppConfig } from '../../src/main/config/config-store';
@@ -52,6 +61,38 @@ beforeEach(() => {
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 describe('规则生成 with a self-testing agent', () => {
+  it('rejects local file rules before model access, allowing remote CSV endpoints', async () => {
+    const generator = { generate: vi.fn().mockRejectedValue(new Error('remote')), fix: vi.fn() };
+    const generate = (rulePrompt: string) =>
+      service.generateDraft(
+        { name: 'sales', rulePrompt, baseVersion: null, runtime: 'node' },
+        generator
+      );
+    await expect(generate('Read /Users/test/Documents/shop report.csv')).rejects.toThrow(
+      dataOperationMessage('localScriptInput')
+    );
+    expect(generator.generate).not.toHaveBeenCalled();
+    await expect(generate('Fetch https://example.org/data/report.csv')).rejects.toThrow('remote');
+    expect(generator.generate).toHaveBeenCalledOnce();
+  });
+
+  it('confines file tools to the package, including links and app state', async () => {
+    const dir = path.join(root, 'workspace');
+    mkdirSync(dir);
+    const tools = createWorkspaceTools({ dir });
+    const call = (name: string, target: string) =>
+      tools.find((t) => t.name === name)!.execute('test', { path: target, content: 'test' });
+    writeFileSync(path.join(root, 'other.csv'), 'private');
+    symlinkSync(root, path.join(dir, 'linked'), 'junction');
+    for (const target of ['../other.csv', 'linked/other.csv', '.sophron/log']) {
+      await expect(call('read', target)).rejects.toThrow(dataOperationMessage('accessDenied'));
+      await expect(call('write', target)).rejects.toThrow(dataOperationMessage('accessDenied'));
+    }
+    await expect(call('ls', '..')).rejects.toThrow(dataOperationMessage('accessDenied'));
+    await call('write', 'inside.csv');
+    expect(readFileSync(path.join(dir, 'inside.csv'), 'utf8')).toBe('test');
+  });
+
   it('runs the final trial, auto-fixes a 0-row result and saves one rule draft', async () => {
     const fixCalls: string[] = [];
     const generator: ScriptFilesGenerator = {
@@ -276,6 +317,26 @@ describe('agent generator tools', () => {
     rmSync(work, { recursive: true, force: true });
   });
 
+  it('stops generation on a denied read before another tool turn', async () => {
+    faux.setResponses([
+      fauxAssistantMessage([fauxToolCall('read', { path: path.join(root, 'outside.csv') })], {
+        stopReason: 'toolUse',
+      }),
+      fauxAssistantMessage([fauxToolCall('script_package_test', {})], { stopReason: 'toolUse' }),
+    ]);
+    const test = vi.fn();
+    await expect(
+      createAgentScriptFilesGenerator(() => ({}) as AppConfig).generate({
+        name: 'test',
+        rulePrompt: 'read rows',
+        runtime: 'node',
+        baseFiles: [],
+        workspace: { dir: work, test },
+      })
+    ).rejects.toThrow(dataOperationMessage('localScriptInput'));
+    expect(test).not.toHaveBeenCalled();
+  });
+
   it('writes files in the folder, self-tests and refuses writes outside it', async () => {
     const outside = path.join(os.tmpdir(), `outside-${Date.now()}.txt`);
     faux.setResponses([
@@ -311,8 +372,9 @@ describe('agent generator tools', () => {
     expect(test).toHaveBeenCalledTimes(1);
     expect(progress).toContain('code_generation:写入 manifest.json（1 行）');
     expect(progress.some((line) => line.startsWith('verify:✓ 通过'))).toBe(true);
-    expect(progress.some((line) => line.includes('只能写入工作目录内的文件'))).toBe(true);
-    expect(progress.some((line) => line.includes('不能写入 .git/'))).toBe(true);
+    expect(
+      progress.filter((line) => line.includes(dataOperationMessage('accessDenied')))
+    ).toHaveLength(2);
     expect(progress.join('\n')).not.toContain('{"');
   });
 

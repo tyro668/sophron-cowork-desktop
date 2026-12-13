@@ -41,6 +41,7 @@ import {
   isFolderRangeFile,
   normalizeImportSourcePath,
   normalizeSheetSelector,
+  MissingFormulaResultsError,
   parseWorkbookRows,
   rawTableNameFromPath,
   resolveSheetBySelector,
@@ -1190,8 +1191,17 @@ function scanWorkbookSheets(filePath: string): DataRawSourceSheetScan[] {
         columns,
         empty: columns.length === 0 || parsed.rows.length === 0,
       };
-    } catch {
-      return { name, rowCount: 0, columnCount: 0, columns: [], empty: true };
+    } catch (error) {
+      return {
+        name,
+        rowCount: 0,
+        columnCount: 0,
+        columns: [],
+        empty: true,
+        ...(error instanceof MissingFormulaResultsError
+          ? { missingFormulaResults: { count: error.count, range: error.range } }
+          : {}),
+      };
     }
   });
 }

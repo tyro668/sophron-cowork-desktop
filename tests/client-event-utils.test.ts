@@ -37,6 +37,8 @@ function makeEvent(type: ClientEvent['type']): ClientEvent {
       return { type, payload: { cwd: '/tmp/project', name: 'Project' } };
     case 'project.delete':
       return { type, payload: { projectId: 'project-1' } };
+    case 'session.search':
+      return { type, payload: { query: 'orders.xlsx' } };
     case 'session.list':
     case 'settings.update':
     case 'folder.select':
@@ -74,6 +76,7 @@ describe('eventRequiresSessionManager', () => {
       'session.duplicate',
       'session.batchDelete',
       'session.list',
+      'session.search',
       'session.getMessages',
       'session.getTraceSteps',
       'permission.response',

@@ -1,3 +1,4 @@
+import { dataOperationMessage } from '../../utils/harness-messages';
 import { normalizeCsvEncoding } from './csv-encoding';
 import { detectDriveFileHeader } from '../drive-preview-header';
 import * as fs from 'fs';
@@ -749,6 +750,7 @@ export function prepareWorkbookNormalizerSources(input: {
   const selectedSheetNames = selectNormalizerWorkbookSheets(workbook.SheetNames, input.config);
   return selectedSheetNames.map((sheetName, sheetIndex) => {
     const sheet = workbook.Sheets[sheetName];
+    checkFormulaResults(sheet, sheetName);
     const matrix = sheetToExpandedMatrix(sheet);
     const preparedPath = join(
       input.directory,
@@ -1114,6 +1116,37 @@ export function isExcelFile(filePath: string): boolean {
   return extension === '.xlsx' || extension === '.xls';
 }
 
+export class MissingFormulaResultsError extends Error {
+  constructor(
+    sheet: string,
+    readonly count: number,
+    readonly range: string
+  ) {
+    super('E_FORMULA_CACHE: ' + dataOperationMessage('formulaCache', { sheet, count, range }));
+  }
+}
+
+function checkFormulaResults(sheet: XLSX.WorkSheet, sheetName: string): void {
+  const start = { r: Infinity, c: Infinity };
+  const end = { r: 0, c: 0 };
+  let count = 0;
+  for (const address in sheet) {
+    if (address.startsWith('!')) continue;
+    const cell = sheet[address];
+    // SheetJS represents a missing result as a stub with v = 0. A numeric zero is valid.
+    if (cell?.f && (cell.t === 'z' || cell.v == null)) {
+      const { r, c } = XLSX.utils.decode_cell(address);
+      start.r = Math.min(start.r, r);
+      start.c = Math.min(start.c, c);
+      end.r = Math.max(end.r, r);
+      end.c = Math.max(end.c, c);
+      count++;
+    }
+  }
+  if (count)
+    throw new MissingFormulaResultsError(sheetName, count, XLSX.utils.encode_range(start, end));
+}
+
 export function parseWorkbookRows(
   filePath: string,
   config: DataRawTableExcelConfig
@@ -1126,7 +1159,8 @@ export function parseWorkbookRows(
     throw new Error(`Excel workbook has no sheets: ${filePath}`);
   }
   const sheet = workbook.Sheets[sheetName];
-  const matrix = sheetToExpandedMatrix(sheet);
+  checkFormulaResults(sheet, sheetName);
+  const matrix = sheetToExpandedMatrix(sheet, config.headerMode === 'manual');
   if (config.headerMode !== 'manual') {
     if (matrix.length === 0) {
       throw new Error(`E_NO_HEADER_ROW: Excel 工作表没有表头（空表）：${filePath}`);
@@ -1141,10 +1175,14 @@ export function parseWorkbookRows(
       .map((row) => columns.map((_, index) => normalizeWorkbookCell(row[index])));
     return { columns, rows, sheetName, sheetNames };
   }
-  const headerIndex = Math.max(0, config.headerRow - 1);
+  const firstRow = sheet['!ref'] ? XLSX.utils.decode_range(sheet['!ref']).s.r : 0;
+  const headerIndex = config.headerRow - 1 - firstRow;
   const headerRow = matrix[headerIndex];
-  if (!headerRow) {
-    throw new Error(`Excel header row does not exist: ${filePath}`);
+  if (!headerRow?.some(hasCellValue)) {
+    throw new Error(
+      'E_NO_HEADER_ROW: ' +
+        dataOperationMessage('invalidHeader', { sheet: sheetName, row: config.headerRow })
+    );
   }
 
   const columns = normalizeWorkbookColumns(headerRow);
@@ -1263,6 +1301,7 @@ export function readWorkbookFile(
   const decrypted = decryptOfficeFile(fs.readFileSync(filePath), password);
   return XLSX.read(decrypted, {
     cellDates: false,
+    sheetStubs: true,
     raw: false,
     type: 'buffer',
     ...options,
@@ -1270,7 +1309,8 @@ export function readWorkbookFile(
 }
 
 export function sheetToExpandedMatrix(
-  sheet: XLSX.WorkSheet
+  sheet: XLSX.WorkSheet,
+  keepBlankRows = false
 ): Array<Array<string | number | boolean | null>> {
   // Read blank rows too so merge ranges (absolute sheet coordinates) line up with
   // the matrix; blank rows are dropped only after the merged values are filled in.
@@ -1309,7 +1349,9 @@ export function sheetToExpandedMatrix(
       }
     }
   }
-  return expanded.filter((row) => Array.isArray(row) && row.some(hasCellValue));
+  return keepBlankRows
+    ? expanded
+    : expanded.filter((row) => Array.isArray(row) && row.some(hasCellValue));
 }
 
 export function summarizeDelimitedFileRows(

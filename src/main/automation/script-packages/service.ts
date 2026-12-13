@@ -1,3 +1,4 @@
+import { dataOperationMessage } from '../../utils/harness-messages';
 import { RepairDraftError, ScriptPackageError } from './errors';
 export { ScriptPackageError } from './errors';
 import { cancelledError } from '../../../shared/cancel';
@@ -37,6 +38,7 @@ import {
   PUBLISHED_TAG,
 } from '../../versioning/git-repo';
 import {
+  isScriptInputDenied,
   normalizeScriptManifest,
   type ScriptAgentPhase,
   type ScriptFilesGenerator,
@@ -699,6 +701,15 @@ export class ScriptPackageService {
     options: GenerateDraftOptions = {}
   ): Promise<ScriptGenerateDraftResult> {
     const emit = options.onProgress ?? (() => undefined);
+    // Reject explicit external data paths before creating a draft or sending text to a model.
+    const rule = (input.rulePrompt ?? '').replace(/https?:\/\/[^\s"'<>]+/gi, '');
+    if (
+      /(?:file:\/\/|(?:~|\.\.|[a-z]:)[\\/]|\/(?:Users|home|tmp|private|Volumes|var|mnt|opt|data)\/)[^\r\n"'<>]*?\.(?:csv|tsv|xlsx?|xlsm|parquet|jsonl?|txt)\b/i.test(
+        rule
+      )
+    ) {
+      throw new ScriptPackageError(dataOperationMessage('localScriptInput'), 'invalid');
+    }
     if (input.fix) return this.fixDraft(input, generator, options);
     let started: string | null = null;
     try {
@@ -786,6 +797,8 @@ export class ScriptPackageService {
       const attempts: string[] = [];
       let rounds = 0;
       while (!check.passed && rounds < AUTO_FIX_ROUNDS && !options.signal?.aborted) {
+        if (isScriptInputDenied(check))
+          throw new ScriptPackageError(dataOperationMessage('localScriptInput'), 'invalid');
         rounds += 1;
         attempts.push(`第 ${rounds} 轮前：${check.reason ?? ''}`.slice(0, 1800));
         emit({

@@ -536,6 +536,22 @@ export function DataProcessActionEditor({
           />
         </FormRow>
       )}
+      {selectedPipelineId && processMode === 'pipeline' && node.type === 'data.pipeline.run' && (
+        <FormRow label={tr('schedule.inputVersion')}>
+          <GlassSelect
+            value={String(node.config.inputVersion ?? 'latest')}
+            options={[
+              { value: 'latest', label: tr('schedule.inputLatest') },
+              { value: 'imported', label: tr('schedule.inputImported') },
+            ]}
+            onValueChange={(inputVersion) =>
+              onChange({ ...node, config: { ...node.config, inputVersion } })
+            }
+            triggerClassName="w-full justify-between"
+            contentClassName="w-[var(--radix-select-trigger-width)]"
+          />
+        </FormRow>
+      )}
       {selectedPipelineId && processMode === 'pipeline' && (
         <FormRow label={tr('schedule.executionMode')}>
           <GlassSelect

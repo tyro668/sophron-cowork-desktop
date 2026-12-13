@@ -1,4 +1,12 @@
 {
+  "dataOperations": {
+    "localScriptInput": "脚本包无法读取外部本地文件。请在「数据 → 原始表」导入文件，再使用「数据加工」自动化。",
+    "missingSheet": "缺少工作表「{{sheet}}」。请检查来源文件。",
+    "refreshFailed": "无法刷新原始表「{{name}}」，已停止加工。{{reason}}",
+    "invalidHeader": "工作表「{{sheet}}」第 {{row}} 行为空或不存在。请选择实际的表头行。",
+    "formulaCache": "工作表「{{sheet}}」有 {{count}} 个公式缺少计算结果（范围 {{range}}）。请用 Excel 或 WPS 重新计算并保存后再导入。",
+    "accessDenied": "仅允许访问当前脚本工作目录中的普通文件和目录"
+  },
   "agentHarness": {
     "lmbpInvalidCode": "配对码无效或已过期，请输入 Avora 当前显示的配对码。",
     "lmbpCodeRateLimited": "配对尝试过于频繁，请在一分钟后重试。",
@@ -2006,6 +2014,11 @@
       "aiInputBound": "将基于原始表「{{name}}」生成",
       "aiInputMissing": "先在输入节点绑定原始表，或先应用起始模板",
       "aiReplaceWarning": "生成将替换当前画布上的流程；未保存的修改会丢失。",
+      "aiIncompleteDraft": "{{reason}} 请先补全或删除已定位的节点，再从选中的节点继续生成。",
+      "newSavedVersion": "加工流程已有新的保存版本",
+      "compareVersions": "当前草稿有 {{draft}} 个节点，已保存版本有 {{saved}} 个节点。继续保存草稿会覆盖新版本。",
+      "loadSavedVersion": "载入已保存版本",
+      "discardAndLoad": "载入后将丢弃当前未保存的修改。是否继续？",
       "aiAnchorHint": "将以所选算子「{{name}}」为起点继续生成，新算子接入现有流程，不会覆盖画布。",
       "aiRequirementPlaceholder": "描述想要的处理流程，例如：筛选金额大于 0 的记录，按地区汇总销售额。",
       "aiStatusSupported": "可生成",
@@ -2212,6 +2225,7 @@
         "selected": "已选 {{selected}} / {{total}}",
         "selectAll": "全选",
         "sheetMeta": "{{rows}} 行 · {{cols}} 列",
+        "needsRecalculation": "需重算",
         "sheetEmpty": "{{rows}} 行 · 无表格数据",
         "tableName": "原始表名",
         "headerRow": "标题行",
@@ -3979,6 +3993,9 @@
     "dataTypeLabel": "数据类型",
     "dataTypePlaceholder": "选择数据类型",
     "executionMode": "执行方式",
+    "inputVersion": "本地文件输入",
+    "inputLatest": "运行前刷新，失败时停止",
+    "inputImported": "使用已导入的版本",
     "executionFormal": "正式执行",
     "executionTemporary": "临时执行",
     "inputDataLabel": "输入数据",

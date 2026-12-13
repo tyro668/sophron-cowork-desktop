@@ -149,10 +149,16 @@ export function createDefaultAutomationActionRegistry(
     category: 'data',
     icon: 'database',
     version: 1,
-    defaultConfig: { pipelineId: '', outputMode: 'persisted' },
+    defaultConfig: { pipelineId: '', outputMode: 'persisted', inputVersion: 'latest' },
     configSchema: objectSchema(
       {
         pipelineId: { type: 'string', title: 'Data pipeline' },
+        inputVersion: {
+          type: 'string',
+          title: 'Local file inputs',
+          enum: ['latest', 'imported'],
+          default: 'latest',
+        },
         outputMode: {
           type: 'string',
           title: 'Output mode',
@@ -170,6 +176,7 @@ export function createDefaultAutomationActionRegistry(
     execute: async (config, context, node) => {
       const pipelineId = String(config.pipelineId);
       const pipeline = await options.dataPipelineStore.runPipeline(pipelineId, {
+        refreshLocalInputs: config.inputVersion !== 'imported',
         outputMode: config.outputMode === 'temporary' ? 'temporary' : 'persisted',
       });
       const workflow = await options.dataPipelineStore.getPipelineWorkflow(pipelineId);

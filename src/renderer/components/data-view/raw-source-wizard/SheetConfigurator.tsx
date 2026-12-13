@@ -148,7 +148,7 @@ export function SheetConfigurator(props: {
               return (
                 <tr
                   key={sheet.name}
-                  className={`h-10 border-b border-border-subtle last:border-b-0 ${active ? 'bg-accent/[0.04]' : ''} ${sheet.empty ? 'opacity-50' : ''}`}
+                  className={`h-10 border-b border-border-subtle last:border-b-0 ${active ? 'bg-accent/[0.04]' : ''} ${sheet.empty && !sheet.missingFormulaResults ? 'opacity-50' : ''}`}
                   data-testid={`raw-source-sheet-row-${sheet.name}`}
                 >
                   <td className="text-center">
@@ -212,9 +212,13 @@ export function SheetConfigurator(props: {
                     />
                   </td>
                   <td className="px-2.5 text-right tabular-nums text-text-muted">
-                    {sheet.empty
-                      ? tr('excel.sheetEmpty', { rows: sheet.rowCount })
-                      : tr('config.sizeCompact', { rows: sheet.rowCount, cols: sheet.columnCount })}
+                    {sheet.missingFormulaResults ? (
+                      <span className="text-error">{tr('excel.needsRecalculation')}</span>
+                    ) : sheet.empty ? (
+                      tr('excel.sheetEmpty', { rows: sheet.rowCount })
+                    ) : (
+                      tr('config.sizeCompact', { rows: sheet.rowCount, cols: sheet.columnCount })
+                    )}
                   </td>
                 </tr>
               );

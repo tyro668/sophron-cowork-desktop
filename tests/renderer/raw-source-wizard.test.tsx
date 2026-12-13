@@ -82,6 +82,23 @@ beforeEach(() => {
 });
 
 describe('RawSourceWizard', () => {
+  it('explains uncached formulas and prevents creating an unusable single sheet', async () => {
+    client.scanRawSource.mockResolvedValue({
+      ...excelScan,
+      sheets: [
+        {
+          ...sheet('Summary', [], 0),
+          empty: true,
+          missingFormulaResults: { count: 20, range: 'B5:F8' },
+        },
+      ],
+    });
+    render(<RawSourceWizard {...props()} />);
+    await scanPath('/d/orders.xlsx');
+    expect(screen.getByRole('alert').textContent).toMatch(/Summary.*20.*B5:F8/);
+    expect((screen.getByTestId('raw-source-create') as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it('creates one table per selected sheet and hands off directly via onCreated without a Done step', async () => {
     client.scanRawSource.mockResolvedValue(excelScan);
     const createdResult = {

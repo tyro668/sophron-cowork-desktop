@@ -1,4 +1,5 @@
 import * as fs from 'fs';
+import { dataOperationMessage } from '../../utils/harness-messages';
 import * as path from 'path';
 import { Type } from 'typebox';
 import type { AgentTool } from '@earendil-works/pi-agent-core';
@@ -41,11 +42,20 @@ const KEPT_AGENT_LOGS = 20;
 /** Result of trial-running the package working tree (with the pass verdict applied). */
 export type ScriptCheck = ScriptDraftCheck;
 
+export function isScriptInputDenied(check: ScriptCheck): boolean {
+  return (
+    !check.passed &&
+    /\b(?:EACCES|EPERM|PermissionError|permission denied|operation not permitted)\b/i.test(
+      [check.reason, check.log].join(' ')
+    )
+  );
+}
+
 /** The package folder the agent edits, and a trial run of what is in it. */
 export interface ScriptWorkspace {
   dir: string;
   test(): Promise<ScriptCheck>;
-  /** Package secrets: env vars for the agent's bash and every run (values never in prompts). */
+  /** Package secrets: env vars for every run (values never in prompts). */
   secrets?: Record<string, string>;
 }
 
@@ -176,7 +186,7 @@ export function describeCommand(command: string): string {
   return `执行：${clip(text)}`;
 }
 
-/** Agent-based 规则生成 / AI 修复: the same tools as chat (bash, web, files, trial run). */
+/** Agent-based 规则生成 / AI 修复: web, package files and isolated trial runs. */
 export function createAgentScriptFilesGenerator(
   getConfig: () => AppConfig | Promise<AppConfig>
 ): ScriptFilesGenerator {
@@ -234,9 +244,12 @@ async function runScriptAgent(
   }
 ): Promise<ScriptAgentOutcome> {
   const progress = input.onProgress ?? (() => undefined);
+  const denied = new AbortController();
+  const stopForInput = () => denied.abort(new Error(dataOperationMessage('localScriptInput')));
   let lastCheck: ScriptCheck | undefined;
   let selfTests = 0;
   const testTool = createScriptTestTool(input.workspace, (check) => {
+    if (isScriptInputDenied(check)) stopForInput();
     lastCheck = check;
     selfTests += 1;
   });
@@ -246,9 +259,8 @@ async function runScriptAgent(
     tools: [
       ...createWorkspaceTools({
         dir: input.workspace.dir,
-        bash: true,
+        onReadDenied: stopForInput,
         web: true,
-        env: input.workspace.secrets,
       }),
       testTool,
     ],
@@ -256,7 +268,7 @@ async function runScriptAgent(
     timeoutMs: options.limits.timeoutMs,
     maxTotalTokens: options.limits.maxTotalTokens,
     toolLogFile: agentLogFile(input.workspace.dir, options.kind),
-    signal: input.signal,
+    signal: input.signal ? AbortSignal.any([input.signal, denied.signal]) : denied.signal,
     maxTokens: 16_000,
     onEvent: (event) => describeAgentEvent(event, progress),
     budgetNotice: ({ turn, maxTurns }) => {
@@ -273,6 +285,7 @@ async function runScriptAgent(
   });
   try {
     let result = await agent.prompt(options.prompt);
+    denied.signal.throwIfAborted();
     if (result.stop === 'aborted') throw new ScriptAgentCancelled();
     const missingManifest = !fs.existsSync(path.join(input.workspace.dir, 'manifest.json'));
     if (result.stop === 'max_turns' && (missingManifest || lastCheck === undefined)) {
@@ -281,6 +294,7 @@ async function runScriptAgent(
         '[budget] 轮次已用尽。不要再探查：用已掌握的信息立即写出完整脚本包（manifest.json、入口、config.json），调用一次 script_package_test，然后用 2-4 句中文总结。',
         { maxTurns: GRACE_TURNS }
       );
+      denied.signal.throwIfAborted();
       if (result.stop === 'aborted') throw new ScriptAgentCancelled();
     }
     progress('verify', formatAgentUsage(result));
@@ -430,7 +444,7 @@ const COMMON_RULES = (runtime: ScriptRuntime): string[] => {
       ? 'Node.js 20+: use CommonJS (require) unless package.json sets "type": "module"; global fetch is available. Put npm libraries in package.json "dependencies" with exact versions; never rely on globally installed modules.'
       : 'Python 3.9+: standard library preferred (urllib.request, json, html.parser); third-party libraries go into requirements.txt with pinned versions (requirements.txt may be empty).',
     'Split the code into the entry plus at least one helper module (HTTP client, parsing/transform).',
-    'Credentials: never write keys, tokens, passwords or cookies into any file (config.json, code, comments) — files are committed to version history and such commits are rejected. The package\'s secrets are environment variables (names in "secrets"; ${SECRET:NAME} in the rule prompt means the env var NAME): read them with os.environ["NAME"] / process.env.NAME at run time; in bash probes use "$NAME". A required secret env var that is missing is a failure: exit non-zero with a Chinese reason naming it.',
+    'Credentials: never write keys, tokens, passwords or cookies into any file (config.json, code, comments) — files are committed to version history and such commits are rejected. The package\'s secrets are environment variables (names in "secrets"; ${SECRET:NAME} in the rule prompt means the env var NAME): read them with os.environ["NAME"] / process.env.NAME at run time. A required secret env var that is missing is a failure: exit non-zero with a Chinese reason naming it.',
     'Authentication failures (HTTP 401/403, an "invalid key / unauthorized / quota" response) are failures: exit non-zero with a clear Chinese reason. NEVER switch to another data source, endpoint or website, and never fabricate data, when the requested source rejects the request.',
     'No logins with user passwords and no headless browsers. Every HTTP request has a timeout and sends a real browser User-Agent (e.g. Chrome on Windows), an Accept header, and the Referer / Origin of the site the data belongs to; put these headers in config.json.',
     'Front-end rendered pages (an HTML shell with little text, a root <div id="app"> and script bundles): do NOT scrape the static HTML. Find the XHR/JSON API the page actually calls: download the JS bundles (browser UA + the site Referer; static hosts often return 403 without them), search them for apiBaseUrl / baseURL / fetch( / axios / "/api" / endpoint paths and the component that renders the data you need, then call the candidate endpoints and inspect the JSON. Prefer a JSON/CSV API over HTML scraping; fall back to embedded JSON (__NEXT_DATA__, window.__INITIAL_STATE__) before parsing HTML.',
@@ -442,9 +456,10 @@ const COMMON_RULES = (runtime: ScriptRuntime): string[] => {
 
 const AGENT_WORKFLOW = [
   'You work like a developer in a terminal. Your cwd is the package folder: write/edit files there with the write and edit tools (paths relative to it). Do not touch .git, .sophron, .venv or node_modules; keep scratch downloads in /tmp, not in the package folder.',
-  'Tools: bash (curl, python3, grep… for exploring), webfetch (GET/POST with custom headers), websearch, read/ls, write/edit, script_package_test (trial run + verdict).',
+  'Use only the requested source and files in the package. If an input is inaccessible, stop immediately and explain why. Never search other directories or logs for substitutes.',
+  'Tools: webfetch (GET/POST with custom headers), websearch, read/ls, write/edit, script_package_test (trial run + verdict).',
   'Workflow: 1) explore the data source first and find the real endpoint, parameters and required headers; 2) write the package; 3) run script_package_test; 4) if it fails or the data looks wrong, investigate (look at the actual responses again) and fix; repeat until script_package_test PASSES. Do not stop while the last script_package_test failed, unless the source is genuinely unusable — then say exactly why.',
-  'Be efficient: you have a limited number of turns (about 40) and minutes. Explore for at most ~12 turns, then WRITE a first runnable version and run script_package_test — a failing trial run tells you more than more exploring. Combine probes into one bash call (e.g. a short python3 script that fetches the endpoint and prints only the keys / first items you need). Do not print huge files; grep bundles for what you need.',
+  'Be efficient: you have a limited number of turns (about 40) and minutes. Explore for at most ~12 turns, then WRITE a first runnable version and run script_package_test — a failing trial run tells you more than more exploring. Keep requests small.',
   'Finish with a short Chinese summary (2-4 sentences): data source (endpoint + key params), output columns, and the on_empty behaviour. No markdown tables, no code.',
 ];
 
@@ -459,7 +474,7 @@ export function buildScriptConversationSystemPrompt(runtime: ScriptRuntime): str
     buildScriptAgentSystemPrompt(runtime),
     '',
     "The rule prompt comes from a conversation that already fetched this data successfully (【来自对话…已验证】): its endpoints, parameters, headers, rules and result columns were verified there, and referenceFiles may hold the conversation's last working fetch code (redacted, for reference only — never copy <redacted> / <workdir> placeholders into the package).",
-    'Start from those endpoints: confirm them with ONE quick probe (curl / python3), then write the package right away and run script_package_test. Only explore further when a verified endpoint no longer works. Follow the 空数据 line for config.json on_empty.',
+    'Start from those endpoints: confirm them with ONE quick probe (webfetch), then write the package right away and run script_package_test. Only explore further when a verified endpoint no longer works. Follow the 空数据 line for config.json on_empty.',
   ].join('\n');
 }
 
@@ -473,7 +488,7 @@ function buildScriptFixSystemPrompt(runtime: ScriptRuntime): string {
     buildScriptAgentSystemPrompt(runtime),
     '',
     'This is a FIX turn on the current draft (its files are in the folder), not a regeneration.',
-    'You get the failure of the last trial run (error, call stack with package-relative paths, stderr tail, the failing file, config.json as the input) and optional user notes. Find the root cause — verify it against the live source with webfetch / curl when the failure involves remote data (status codes, changed fields, empty JSON, an HTML shell instead of data) — and make the smallest change that fixes it. Keep the manifest output columns unless a note asks otherwise.',
+    'You get the failure of the last trial run (error, call stack with package-relative paths, stderr tail, the failing file, config.json as the input) and optional user notes. Find the root cause — verify it against the live source with webfetch when the failure involves remote data (status codes, changed fields, empty JSON, an HTML shell instead of data) — and make the smallest change that fixes it. Keep the manifest output columns unless a note asks otherwise.',
     'If the run succeeded but the result is wrong (0 rows, missing columns, a column that is entirely empty), fix the logic so every expected column is filled.',
     'failure.round.previousAttempts lists the original error and what earlier rounds changed and why they still failed: keep everything they fixed and only add what the new failure needs.',
     "failure.userNote holds the user's 补充 notes, oldest first. They override the original rule wherever they conflict.",

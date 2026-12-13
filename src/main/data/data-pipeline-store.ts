@@ -89,7 +89,7 @@ import {
   TableExportService,
   type PreparedTableExport,
 } from './store/services/table-export-service';
-import { PipelineService } from './store/services/pipeline-service';
+import { PipelineService, type PipelineRunOptions } from './store/services/pipeline-service';
 import { WorkflowBindingResolver } from './store/services/workflow-binding-resolver';
 import { WorkflowCompiler } from './store/services/workflow-compiler';
 import { WorkflowExecutor } from './store/services/workflow-executor';
@@ -185,7 +185,8 @@ export class DataPipelineStore {
       executor,
       validator,
       commitCoordinator,
-      binding
+      binding,
+      rawTables
     );
     const tableExport = new TableExportService(this.ctx, rawTableRepo);
 
@@ -403,7 +404,7 @@ export class DataPipelineStore {
   deletePipelineMetadataOnly(id: string): Promise<boolean> {
     return this.pipelineService.deletePipelineMetadataOnly(id);
   }
-  runPipeline(id: string, input: DataRunPipelineInput = {}): Promise<DataPipeline> {
+  runPipeline(id: string, input: PipelineRunOptions = {}): Promise<DataPipeline> {
     return this.pipelineService.runPipeline(id, input);
   }
   runPipelineWithDiagnostics(

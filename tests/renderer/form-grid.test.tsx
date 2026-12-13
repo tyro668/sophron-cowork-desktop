@@ -263,3 +263,40 @@ describe('WorkflowOutputConfig', () => {
     await view.cleanup();
   });
 });
+
+it('commits a literal fill when leaving the field after live draft validation', async () => {
+  const { default: FormMissingValue } =
+    await import('../../src/renderer/components/workflow-forms/FormMissingValue');
+  const node = {
+    type: 'missing_value',
+    config: {
+      strategy: 'by_column',
+      rules: [{ id: 'one', field: 'channel', method: 'literal_fill', value: '' }],
+    },
+  };
+  const onNodeChange = vi.fn();
+  const { host, cleanup } = await render(
+    createElement(FormMissingValue, {
+      node,
+      onNodeChange,
+      fieldCompletions: [],
+      pipelineId: 'p',
+      sourceNode: null,
+    } as never)
+  );
+  try {
+    const input = host.querySelector(
+      'input[aria-invalid],input[aria-label][type=text]:last-child'
+    ) as HTMLInputElement;
+    await act(async () => {
+      input.focus();
+      type(input, 'unknown');
+    });
+    expect(input.getAttribute('aria-invalid')).toBeNull();
+    await act(async () => input.blur());
+    expect(onNodeChange).toHaveBeenCalledTimes(1);
+    expect(onNodeChange.mock.calls[0][0](node).config.rules[0].value).toBe('unknown');
+  } finally {
+    await cleanup();
+  }
+});

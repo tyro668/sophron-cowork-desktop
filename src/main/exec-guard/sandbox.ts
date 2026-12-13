@@ -228,8 +228,8 @@ export function macProfile(spec: SandboxSpec, home: string): string {
     '(version 1)',
     '(allow default)',
     '(deny file-write*)',
-    `(allow file-write* (subpath "/private/tmp") (subpath "/private/var/folders") (literal "/dev/null") (regex #"^/dev/tty") ${writable.map((dir) => `(subpath ${sbString(dir)})`).join(' ')})`,
-    `(deny file-read* (subpath ${sbString(real(os.homedir()))}))`,
+    `(allow file-write* (literal "/dev/null") (regex #"^/dev/tty") ${writable.map((dir) => `(subpath ${sbString(dir)})`).join(' ')})`,
+    `(deny file-read* (subpath ${sbString(real(os.homedir()))}) (subpath "/Users") (subpath "/Volumes") (subpath "/private/tmp") (subpath "/private/var/tmp") (subpath "/private/var/folders"))`,
     `(allow file-read-metadata ${[...parents].map((dir) => `(literal ${sbString(dir)})`).join(' ')})`,
     `(allow file-read* ${readable.map((dir) => `(subpath ${sbString(dir)})`).join(' ')})`,
   ].join('\n');
@@ -254,13 +254,16 @@ export function wrapCommand(command: string, args: string[], spec: SandboxSpec):
       sandbox: kind,
       env,
     };
-  if (kind === 'sandbox-exec')
+  if (kind === 'sandbox-exec') {
+    const tmp = path.join(home, 'tmp');
+    mkdirSync(tmp, { recursive: true, mode: 0o700 });
     return {
       command: '/usr/bin/sandbox-exec',
       args: ['-p', macProfile(spec, home), command, ...args],
       sandbox: kind,
-      env,
+      env: { ...env, TMPDIR: tmp, TMP: tmp, TEMP: tmp },
     };
+  }
   return { command, args, sandbox: 'none', env: {} };
 }
 

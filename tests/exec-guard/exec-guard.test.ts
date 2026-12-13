@@ -248,6 +248,42 @@ describe('sandbox', () => {
     configureExecSandbox({ unsandboxedAllowed: false, confirmUnsandboxed: undefined });
   });
 
+  it.runIf(process.platform === 'darwin')(
+    'uses private scratch space and denies unrelated temporary files',
+    () => {
+      resetSandboxDetection('sandbox-exec');
+      const pkg = mkdtempSync(path.join(tmpdir(), 'pkg-'));
+      const other = mkdtempSync(path.join(tmpdir(), 'unrelated-'));
+      try {
+        const file = path.join(other, 'sample.txt');
+        writeFileSync(file, 'unrelated');
+        const wrapped = wrapCommand(
+          '/bin/sh',
+          [
+            '-c',
+            'echo ok > "$TMPDIR/test-$$" && rm "$TMPDIR/test-$$" && echo ok > result && ! cat "$1" && ! echo changed > "$1"',
+            'check',
+            file,
+          ],
+          { writable: [pkg], cwd: pkg }
+        );
+        expect(wrapped.sandbox).toBe('sandbox-exec');
+        const result = spawnSync(wrapped.command, wrapped.args, {
+          cwd: pkg,
+          env: { ...process.env, ...wrapped.env },
+          encoding: 'utf8',
+        });
+        expect(result.status, result.stderr).toBe(0);
+        expect(readFileSync(file, 'utf8')).toBe('unrelated');
+        expect(readFileSync(path.join(pkg, 'result'), 'utf8')).toBe('ok\n');
+      } finally {
+        resetSandboxDetection();
+        rmSync(pkg, { recursive: true, force: true });
+        rmSync(other, { recursive: true, force: true });
+      }
+    }
+  );
+
   const hasBwrap =
     process.platform === 'linux' &&
     existsSync('/usr/bin/bwrap') &&

@@ -29,6 +29,7 @@ import {
   workflowExecutionSignature,
 } from '../workflow-model';
 import { OutputCommitCoordinator } from './output-commit-coordinator';
+import type { RawTableService } from './raw-table-service';
 import { WorkflowBindingResolver } from './workflow-binding-resolver';
 import { WorkflowExecutor } from './workflow-executor';
 import { WorkflowValidator } from './workflow-validator';
@@ -46,6 +47,8 @@ function failedNodeIdOf(error: unknown): string | null {
   return /^Workflow node (\S+) \(/.exec(message)?.[1] ?? null;
 }
 
+export type PipelineRunOptions = DataRunPipelineInput & { refreshLocalInputs?: boolean };
+
 export class PipelineService {
   constructor(
     private readonly ctx: DataStoreContext,
@@ -58,7 +61,8 @@ export class PipelineService {
     private readonly executor: WorkflowExecutor,
     private readonly validator: WorkflowValidator,
     private readonly commitCoordinator: OutputCommitCoordinator,
-    private readonly binding: WorkflowBindingResolver
+    private readonly binding: WorkflowBindingResolver,
+    private readonly rawTableService: RawTableService
   ) {}
   async createPipeline(input: DataCreatePipelineInput): Promise<DataPipeline> {
     await this.ctx.ensureMetadataReady();
@@ -99,14 +103,14 @@ export class PipelineService {
     await this.pipelines.renamePipeline(pipeline.id, name ?? pipeline.name, updatedAt);
     return this.pipelines.requirePipeline(pipeline.id);
   }
-  async runPipeline(id: string, input: DataRunPipelineInput = {}): Promise<DataPipeline> {
+  async runPipeline(id: string, input: PipelineRunOptions = {}): Promise<DataPipeline> {
     const result = await this.runPipelineWithDiagnostics(id, input);
     if (result.failure) throw new Error(result.failure.message);
     return result.pipeline;
   }
   async runPipelineWithDiagnostics(
     id: string,
-    input: DataRunPipelineInput = {}
+    input: PipelineRunOptions = {}
   ): Promise<{
     pipeline: DataPipeline;
     diagnostics: WorkflowDiagnostic[];
@@ -119,6 +123,13 @@ export class PipelineService {
         ? normalizeRuntimeWorkflowInput(id, input.workflow, this.ctx.now())
         : await this.workflows.getRuntimeWorkflow(id);
       const workflow = input.workflow ?? toWorkflowSaveInput(runtimeWorkflow);
+      if (input.refreshLocalInputs) {
+        const { sourceRawTableId } = await this.pipelines.requirePipeline(id);
+        await this.rawTableService.refreshWorkflowInputsUnsafe(
+          runtimeWorkflow.nodes,
+          sourceRawTableId
+        );
+      }
       const signature = workflowExecutionSignature(workflow);
       const trigger: DataPipelineRunTrigger = input.outputMode === 'temporary' ? 'trial' : 'run';
       const runId = uuidv4();

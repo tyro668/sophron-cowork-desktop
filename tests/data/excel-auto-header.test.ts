@@ -85,3 +85,61 @@ describe('Excel 智能识别 header', () => {
     ).toEqual({ columns: ['门店编码', '门店名称', '区域'], dataStart: 1 });
   });
 });
+
+function workbookWithSummary(uncached: boolean) {
+  const dir = mkdtempSync(join(tmpdir(), 'excel-summary-'));
+  dirs.push(dir);
+  const book = XLSX.utils.book_new();
+  const sheet = XLSX.utils.aoa_to_sheet([
+    [],
+    ['Notes'],
+    [],
+    ['Shop', 'Orders', 'Sales', 'Costs', 'Profit', 'Margin'],
+    ...['South', 'East', 'West', 'North'].map((name) => [name, 0, 0, 0, 0, 0]),
+  ]);
+  for (let r = 5; r <= 8; r++) {
+    for (const col of 'BCDEF')
+      sheet[col + r] = uncached ? { t: 'n', f: '1-1' } : { t: 'n', f: '1-1', v: 0 };
+  }
+  XLSX.utils.book_append_sheet(book, sheet, 'Summary');
+  XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([['Shop'], ['South']]), 'Detail');
+  const file = join(dir, 'summary.xlsx');
+  XLSX.writeFile(book, file);
+  return file;
+}
+
+describe('Excel physical coordinates and formula cache', () => {
+  const config = {
+    sourceKind: 'excel',
+    sheetName: 'Summary',
+    sheetNames: ['Summary', 'Detail'],
+    headerMode: 'manual',
+    headerRow: 4,
+  } as const;
+  it('preserves the first shop, a cached zero, and blank rows before the header', () => {
+    const file = workbookWithSummary(false);
+    const result = parseWorkbookRows(file, { ...config, sheetNames: [...config.sheetNames] });
+    expect(result.columns[0]).toBe('Shop');
+    expect(result.rows).toHaveLength(4);
+    expect(result.rows[0].slice(0, 2)).toEqual(['South', '0']);
+    expect(() =>
+      parseWorkbookRows(file, { ...config, sheetNames: [...config.sheetNames], headerRow: 3 })
+    ).toThrow('E_NO_HEADER_ROW');
+  });
+  it('blocks uncached formulas without blocking a different sheet', () => {
+    const file = workbookWithSummary(true);
+    for (const headerMode of ['auto', 'manual'] as const) {
+      expect(() =>
+        parseWorkbookRows(file, { ...config, sheetNames: [...config.sheetNames], headerMode })
+      ).toThrow(/E_FORMULA_CACHE.*Summary.*20.*B5:F8/);
+    }
+    expect(
+      parseWorkbookRows(file, {
+        ...config,
+        sheetNames: [...config.sheetNames],
+        sheetName: 'Detail',
+        headerRow: 1,
+      }).rows
+    ).toEqual([['South']]);
+  });
+});

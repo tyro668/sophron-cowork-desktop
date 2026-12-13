@@ -100,6 +100,7 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
   const [banner, setBanner] = useState<Banner | null>(null);
   const automationsRef = useRef<Automation[]>([]);
   const isMountedRef = useRef(true);
+  const searchRef = useRef(search);
   const loadRequestSeq = useRef(0);
   const loadRunsRequestSeq = useRef(0);
   const selectedIdRef = useRef<string | null>(selectedId);
@@ -190,6 +191,7 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
   const load = useCallback(
     async ({ silent = false }: { silent?: boolean } = {}) => {
       if (!isElectron) return;
+      const query = searchRef.current;
       const requestId = ++loadRequestSeq.current;
       if (!silent) {
         setIsLoading(true);
@@ -198,18 +200,19 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
       try {
         const [{ automations: automationRows, groupCounts }, groups, actions, dashboard] =
           await Promise.all([
-            automationClient.list({ perGroupLimit: AUTOMATION_TABLE_PAGE_SIZE }),
+            automationClient.list({ query, perGroupLimit: AUTOMATION_TABLE_PAGE_SIZE }),
             automationClient.groups.list(),
             automationClient.listActionDefinitions(),
             loadDataPipelineResources(),
           ]);
         if (!isMountedRef.current || requestId !== loadRequestSeq.current) return;
-        automationsRef.current = automationRows;
-        setAutomations(automationRows);
-        setAutomationGroupCounts(groupCounts);
         setAutomationGroups(groups);
         setActionDefinitions(actions);
         setDataDashboard(dashboard);
+        if (query !== searchRef.current) return;
+        automationsRef.current = automationRows;
+        setAutomations(automationRows);
+        setAutomationGroupCounts(groupCounts);
         if (
           !skipNextAutoSelectRef.current &&
           !suppressSelectedAutomationSyncRef.current &&
@@ -248,7 +251,7 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
           query: search,
           perGroupLimit: AUTOMATION_TABLE_PAGE_SIZE,
         });
-        if (!isMountedRef.current) return;
+        if (!isMountedRef.current || search !== searchRef.current) return;
         automationsRef.current = automationRows;
         setAutomations(automationRows);
         setAutomationGroupCounts(groupCounts);
@@ -282,6 +285,7 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
           offset: (page - 1) * AUTOMATION_TABLE_PAGE_SIZE,
           limit: AUTOMATION_TABLE_PAGE_SIZE,
         });
+        if (search !== searchRef.current) return;
         setAutomations((current) => {
           const combined = [...current.filter((item) => item.groupId !== groupId), ...loadedRows];
           return buildGroupSections(combined, automationGroups, (item) => item.groupId).flatMap(
@@ -737,7 +741,10 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
                 searchQuery={search}
                 isLoading={isLoading}
                 onCreate={createNew}
-                onSearchChange={setSearch}
+                onSearchChange={(query) => {
+                  searchRef.current = query;
+                  setSearch(query);
+                }}
                 onRefresh={() => void load()}
                 onGroupPageChange={setAutomationGroupPage}
                 onRun={() => void runNow()}

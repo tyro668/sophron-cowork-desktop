@@ -69,10 +69,11 @@ it('searches message text and joined project names with the current SQLite schem
       CREATE TABLE messages (session_id TEXT, role TEXT, content TEXT, timestamp INTEGER);
       INSERT INTO projects VALUES ('p','Project-X', 10);
       INSERT INTO sessions VALUES ('s','title',NULL,NULL,1),('t','test','p',NULL,2);
-      INSERT INTO messages VALUES ('s','user','[{"type":"text","text":"detail QA774"}]',3);`);
+      INSERT INTO messages VALUES ('s','user','[{"type":"text","text":"detail QA774 orders_1212.csv"}]',3);`);
     const search = (q: string) => searchSessionsInDatabase(db as unknown as DatabaseInstance, q);
+    expect(search('orders_1212.csv')).toMatchObject([{ sessionId: 's', matchedIn: 'message' }]);
     expect(search('QA774')).toMatchObject([
-      { sessionId: 's', matchedIn: 'message', snippet: 'detail QA774' },
+      { sessionId: 's', matchedIn: 'message', snippet: 'detail QA774 orders_1212.csv' },
     ]);
     expect(search('Project-X')).toMatchObject([{ sessionId: 't', matchedIn: 'title' }]);
     expect(search('title')).toMatchObject([{ sessionId: 's' }]);

@@ -6,6 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import './i18n-test';
+import { incompleteConfigMessageKey } from '../../src/renderer/components/data-view/workflow-config-guards';
 import { buildWorkflowStarterGraph } from '../../src/renderer/components/data-view/data-pipelines/workflow/workflow-starter';
 import { orderWorkflowNodes } from '../../src/renderer/components/data-view/data-pipelines/workflow/WorkflowExplainDialog';
 import type { DataWorkflowEdge, DataWorkflowNode } from '../../src/renderer/types';
@@ -49,6 +50,11 @@ describe('buildWorkflowStarterGraph', () => {
 
     expect(graph.nodes.map((node) => node.type)).toEqual(['input', 'filter', 'output']);
     expect(graph.edges).toHaveLength(2);
+    const filter = graph.nodes[1];
+    expect(incompleteConfigMessageKey(filter)).toBeTruthy();
+    expect(
+      incompleteConfigMessageKey({ ...filter, config: { condition: 'amount > 0' } })
+    ).toBeNull();
     expect(graph.edges[0].sourceNodeId).toBe(graph.nodes[0].id);
     expect(graph.edges[0].targetNodeId).toBe(graph.nodes[1].id);
     expect(graph.edges[1].sourceNodeId).toBe(graph.nodes[1].id);

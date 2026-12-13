@@ -2,7 +2,8 @@
  * Tools for headless editor agents (script packages, raw-table normalizers): file tools confined
  * to one working directory, bash with that directory as cwd, and web fetch / search.
  */
-import os from 'os';
+import { lstatSync } from 'fs';
+import { dataOperationMessage } from '../utils/harness-messages';
 import path from 'path';
 import { Type } from 'typebox';
 import type { AgentTool } from '@earendil-works/pi-agent-core';
@@ -40,22 +41,36 @@ function isInside(root: string, target: string): boolean {
   return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative));
 }
 
-function resolveIn(root: string, value: unknown): string {
-  const raw = typeof value === 'string' && value.trim() ? value.trim() : '.';
-  return path.resolve(root, raw.replace(/^@/, ''));
+function resolveWorkspacePath(root: string, value: unknown, write: boolean): string | null {
+  const raw = typeof value === 'string' && value.trim() ? value.trim().replace(/^@/, '') : '.';
+  const target = path.resolve(root, raw);
+  if (!isInside(root, target)) return null;
+  let current = root;
+  for (const part of path.relative(root, target).split(path.sep)) {
+    const name = part.toLowerCase();
+    if (name === '.sophron' || name === '.git' || (write && PROTECTED_DIRS.has(name))) return null;
+    current = path.join(current, part);
+    // Check every existing component, including dangling links and parents of new files.
+    const stat = lstatSync(current, { throwIfNoEntry: false });
+    if (stat && !stat.isDirectory() && (!stat.isFile() || stat.nlink > 1)) return null;
+  }
+  return target;
 }
 
 function guardPath(
   tool: AnyAgentTool,
-  check: (absolute: string) => string | null,
-  root: string
+  options: WorkspaceToolsOptions,
+  write = false
 ): AnyAgentTool {
   return {
     ...tool,
     execute: async (id, params, signal, onUpdate) => {
-      const problem = check(resolveIn(root, (params as { path?: unknown }).path));
-      if (problem) throw new Error(problem);
-      return tool.execute(id, params, signal, onUpdate);
+      const target = resolveWorkspacePath(path.resolve(options.dir), params.path, write);
+      if (!target) {
+        if (!write) options.onReadDenied?.();
+        throw new Error(dataOperationMessage('accessDenied'));
+      }
+      return tool.execute(id, { ...params, path: target }, signal, onUpdate);
     },
   };
 }
@@ -63,6 +78,7 @@ function guardPath(
 export interface WorkspaceToolsOptions {
   /** The only folder file tools may write; bash runs here. */
   dir: string;
+  onReadDenied?: () => void;
   /** Include bash (network exploration, running code). */
   bash?: boolean;
   /** Include webfetch / websearch. */
@@ -71,27 +87,14 @@ export interface WorkspaceToolsOptions {
   env?: Record<string, string>;
 }
 
-/** read / ls / write / edit confined to `dir` (reads may also look at the temp folder). */
+/** read / ls / write / edit confined to `dir`. */
 export function createWorkspaceTools(options: WorkspaceToolsOptions): AnyAgentTool[] {
   const root = path.resolve(options.dir);
-  const tmp = path.resolve(os.tmpdir());
-  const inRoot = (absolute: string) => isInside(root, absolute);
-  const readable = (absolute: string) =>
-    inRoot(absolute) || isInside(tmp, absolute)
-      ? null
-      : `只能读取工作目录内的文件（${path.basename(root)}）`;
-  const writable = (absolute: string) => {
-    if (!inRoot(absolute)) return `只能写入工作目录内的文件（${path.basename(root)}）`;
-    const parts = path.relative(root, absolute).split(path.sep);
-    if (parts.some((part) => PROTECTED_DIRS.has(part)))
-      return `不能写入 ${parts.find((part) => PROTECTED_DIRS.has(part))}/`;
-    return null;
-  };
   const tools: AnyAgentTool[] = [
-    guardPath(createReadTool(root), readable, root),
-    guardPath(createLsTool(root), readable, root),
-    guardPath(createWriteTool(root), writable, root),
-    guardPath(createEditTool(root), writable, root),
+    guardPath(createReadTool(root), options),
+    guardPath(createLsTool(root), options),
+    guardPath(createWriteTool(root), options, true),
+    guardPath(createEditTool(root), options, true),
   ];
   if (options.bash) tools.push(createWorkspaceBashTool(root, options.env ?? {}));
   if (options.web) tools.push(createWebFetchTool(), createWebSearchTool());

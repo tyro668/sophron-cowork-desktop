@@ -1,6 +1,8 @@
+import { dataOperationMessage } from '../../../utils/harness-messages';
 import { RawTableError } from '../../../../shared/contracts/data/issues';
 /** Input/output table materialization: import, update, preview, export. */
 import type {
+  DataWorkflowNode,
   DataRawTableColumnTypeOverride,
   DataRawTableConfig,
   DataRawTableFolderConfig,
@@ -1268,6 +1270,54 @@ export class RawTableService {
       if (rows.length < pageSize) break;
     }
     return { columns: described.columns, rowCount: written, materialized: true };
+  }
+
+  /** Called inside the pipeline's exclusive section. Refresh only the referenced members,
+   * never reconcile a whole folder (which can add or delete unrelated tables). */
+  async refreshWorkflowInputsUnsafe(
+    nodes: DataWorkflowNode[],
+    fallback?: string | null
+  ): Promise<void> {
+    const refreshed = new Set<string>();
+    const refs = nodes
+      .filter((node) => node.type === 'input' && node.config.disabled !== true)
+      .map(({ config }) => {
+        if (config.source === 'pipeline') return fallback;
+        if (config.source && config.source !== 'rawTable') return null;
+        return (
+          config.rawTableId ??
+          config.sourceRawTableId ??
+          (config.source === 'rawTable' ? (config.name ?? config.alias) : fallback)
+        );
+      });
+    if (!nodes.length) refs.push(fallback);
+    for (const ref of refs) {
+      if (typeof ref !== 'string' || !ref) continue;
+      const table = await this.rawTables.findRawTableByReference(ref);
+      if (!table || refreshed.has(table.id)) continue;
+      const config = table.inputConfig;
+      if (
+        table.sourceKind === 'cloud' ||
+        (config.sourceKind === 'csv' && config.cloudMirror) ||
+        /^(duckdb|raw-table):\/\//.test(table.sourcePath)
+      )
+        continue;
+      try {
+        if (config.sourceKind === 'excel') {
+          const names = getWorkbookSheetNames(table.sourcePath, config.password);
+          const selected = config.mergeSheets?.length ? config.mergeSheets : [config.sheetName];
+          const missing = selected.find((sheet) => sheet && !names.includes(sheet));
+          if (missing) throw new Error(dataOperationMessage('missingSheet', { sheet: missing }));
+        }
+        await this.updateRawTableUnsafe({ id: table.id, config });
+        refreshed.add(table.id);
+      } catch (error) {
+        throw new Error(
+          dataOperationMessage('refreshFailed', { name: table.name, reason: errorText(error) }),
+          { cause: error }
+        );
+      }
+    }
   }
 
   async refreshRawTableIfSourceChanged(id: string): Promise<void> {

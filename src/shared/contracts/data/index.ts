@@ -552,6 +552,7 @@ export interface DataScanRawSourceInput {
 }
 
 export interface DataRawSourceSheetScan {
+  missingFormulaResults?: { count: number; range: string };
   name: string;
   rowCount: number;
   columnCount: number;

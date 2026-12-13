@@ -1,0 +1,90 @@
+import { expect, it } from 'vitest';
+import Database from 'better-sqlite3';
+import * as fs from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { migrateMainSchema } from '../../src/main/db/database';
+import { createAutomationStore } from '../../src/main/automation/automation-store';
+import { AutomationService } from '../../src/main/automation/automation-service';
+import { AutomationRunner } from '../../src/main/automation/automation-runner';
+import { createDefaultAutomationActionRegistry } from '../../src/main/automation/default-actions';
+import { createDataPipelineStore } from '../../src/main/data/data-pipeline-store';
+import { jflowTestWorkflow } from '../helpers/jflow-test-workflow';
+
+it('runs against the chosen local file version, stops on missing input, and recovers', async () => {
+  const root = fs.mkdtempSync(join(tmpdir(), 'pipeline-inputs-'));
+  const dbPath = join(root, 'store.duckdb');
+  const path = join(root, 'orders.csv');
+  fs.writeFileSync(path, 'order_id,status,channel\nW014,paid,\nW015,cancelled,web\n');
+  const raw = new Database(':memory:');
+  migrateMainSchema(raw);
+  const store = createAutomationStore({ raw } as never);
+  const data = createDataPipelineStore(dbPath);
+  const registry = createDefaultAutomationActionRegistry({
+    dataPipelineStore: data,
+    sessionManager: {} as never,
+    dataCommandService: {} as never,
+  });
+  const runner = new AutomationRunner({ store, registry });
+  const service = new AutomationService({ store, registry, runner });
+  try {
+    const created = await data.createRawSource({ sourcePath: path, buildMode: 'single' });
+    const table = created.tables[0];
+    const p = await data.createPipeline({ name: 'Orders' });
+    const { nodes, edges } = jflowTestWorkflow(`source orders = @id('local:raw/${table.id}')
+
+orders
+  | where [status] = 'paid'
+  | fill [channel] with 'unknown'
+  | write @new('out')
+`);
+    const output = await data.createResultTable({ name: 'weekly_result' });
+    await data.savePipelineWorkflow(p.id, {
+      nodes: nodes.map((n) =>
+        n.type === 'output'
+          ? { ...n, config: { outputResultTableId: output.id, mode: 'replace' } }
+          : n
+      ),
+      edges,
+    });
+    const timezone = 'Asia/Shanghai';
+
+    const createJob = (inputVersion?: string) =>
+      service.create({
+        name: inputVersion ?? 'default',
+        enabled: true,
+        trigger: { kind: 'manual', timezone },
+        actionGraph: {
+          version: 1,
+          edges: [],
+          nodes: [
+            {
+              id: 'step',
+              type: 'data.pipeline.run',
+              enabled: true,
+              config: { pipelineId: p.id, outputMode: 'persisted', inputVersion },
+            },
+          ],
+        },
+      });
+    const latest = createJob();
+    const imported = createJob('imported');
+    const preview = () => data.previewBoundTable('result', output.id);
+    expect((await service.runNow(latest.id))?.status).toBe('succeeded');
+    expect((await preview()).rows).toMatchObject([{ order_id: 'W014', channel: 'unknown' }]);
+    fs.appendFileSync(path, 'W024,paid,web\n');
+    expect((await service.runNow(imported.id))?.status).toBe('succeeded');
+    expect((await preview()).rowCount).toBe(1);
+    expect((await service.runNow(latest.id))?.status).toBe('succeeded');
+    expect((await preview()).rows).toContainEqual(expect.objectContaining({ order_id: 'W024' }));
+    fs.renameSync(path, path + '.offline');
+    expect((await service.runNow(latest.id))?.status).toBe('failed');
+    expect((await preview()).rowCount).toBe(2);
+    fs.renameSync(path + '.offline', path);
+    expect((await service.runNow(latest.id))?.status).toBe('succeeded');
+  } finally {
+    await data.close();
+    raw.close();
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

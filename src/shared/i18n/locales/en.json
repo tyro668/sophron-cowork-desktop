@@ -1,4 +1,12 @@
 {
+  "dataOperations": {
+    "localScriptInput": "A script package cannot read external local files. Import the file under Data → Raw tables and use a data pipeline automation.",
+    "missingSheet": "Missing sheet “{{sheet}}”. Check the source workbook.",
+    "refreshFailed": "Stopped the pipeline because “{{name}}” could not be refreshed. {{reason}}",
+    "invalidHeader": "Row {{row}} of “{{sheet}}” is empty or missing. Select a populated header row.",
+    "formulaCache": "Sheet “{{sheet}}” has {{count}} formulas without cached results in {{range}}. Recalculate and save in Excel or WPS before importing.",
+    "accessDenied": "Only regular files and directories within this workspace are allowed."
+  },
   "agentHarness": {
     "lmbpInvalidCode": "The pairing code is invalid or expired. Enter the current code from Avora.",
     "lmbpCodeRateLimited": "Too many pairing attempts. Wait a minute before trying again.",
@@ -2006,6 +2014,11 @@
       "aiInputBound": "Generates from raw table \"{{name}}\"",
       "aiInputMissing": "Bind a raw table on a source node first, or start from the template",
       "aiReplaceWarning": "Generation replaces the flow on this canvas; unsaved edits will be lost.",
+      "aiIncompleteDraft": "{{reason}} Complete or remove the highlighted operator before generating from a selection.",
+      "newSavedVersion": "A newer pipeline is available",
+      "compareVersions": "The draft has {{draft}} nodes. The saved version has {{saved}}. Saving the draft will overwrite the newer version.",
+      "loadSavedVersion": "Load saved version",
+      "discardAndLoad": "Loading the saved version discards your unsaved edits. Continue?",
       "aiAnchorHint": "Generation continues from the selected operator \"{{name}}\" — new operators join the existing flow without replacing the canvas.",
       "aiRequirementPlaceholder": "Describe the pipeline you want, e.g. keep rows with amount > 0, then aggregate sales by region.",
       "aiStatusSupported": "Supported",
@@ -2212,6 +2225,7 @@
         "selected": "{{selected}} / {{total}} selected",
         "selectAll": "Select all",
         "sheetMeta": "{{rows}} rows · {{cols}} columns",
+        "needsRecalculation": "Recalculate",
         "sheetEmpty": "{{rows}} rows · no table data",
         "tableName": "Table name",
         "headerRow": "Header row",
@@ -3979,6 +3993,9 @@
     "dataTypeLabel": "Data type",
     "dataTypePlaceholder": "Select data type",
     "executionMode": "Execution mode",
+    "inputVersion": "Local file inputs",
+    "inputLatest": "Refresh before run and stop on failure",
+    "inputImported": "Use imported data",
     "executionFormal": "Formal run",
     "executionTemporary": "Temporary run",
     "inputDataLabel": "Input data",

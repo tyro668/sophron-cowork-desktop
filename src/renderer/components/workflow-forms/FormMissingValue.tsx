@@ -295,7 +295,7 @@ export default function FormMissingValue({
       method,
       needsValue,
       draftKey,
-      displayedValue,
+      formattedValue,
       errorMessage,
     };
   });
@@ -420,7 +420,7 @@ export default function FormMissingValue({
                     {view.needsValue ? (
                       <Cell v={['ctl', Boolean(view.errorMessage) && 'err']}>
                         <GlassCommitTextInput
-                          value={view.displayedValue}
+                          value={view.formattedValue}
                           ariaLabel={tr('missingValueHeader')}
                           ariaInvalid={Boolean(view.errorMessage)}
                           onDraftChange={(raw) =>

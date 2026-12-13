@@ -267,7 +267,9 @@ export function RawSourceWizard({
     () => new Map((scan?.sheets ?? []).map((sheet) => [sheet.name, sheet])),
     [scan]
   );
-  const checkedSheets = checked.filter((name) => sheetByName.has(name));
+  const checkedSheets = checked.filter(
+    (name) => sheetByName.has(name) && !sheetByName.get(name)?.missingFormulaResults
+  );
   const mergeable =
     checkedSheets.length > 1 &&
     checkedSheets.every((name) =>
@@ -302,7 +304,7 @@ export function RawSourceWizard({
       case 'single':
         return { ...base, tableName: names.__single || fileStem };
       case 'excel_single':
-        return singleSheet
+        return singleSheet && !sheetByName.get(singleSheet)?.missingFormulaResults
           ? {
               ...base,
               members: [
@@ -446,6 +448,17 @@ export function RawSourceWizard({
               </div>
             </div>
           </section>
+        )}
+        {scan.sheets.map(
+          (sheet) =>
+            sheet.missingFormulaResults && (
+              <p key={sheet.name} role="alert" className="text-sm text-error">
+                {t('dataOperations.formulaCache', {
+                  sheet: sheet.name,
+                  ...sheet.missingFormulaResults,
+                })}
+              </p>
+            )
         )}
         {scan.kind === 'excel' && (
           <SheetConfigurator

@@ -153,35 +153,52 @@ export function PipelineEditor({
   // successive changes (e.g. drag moves) within 400ms collapse into one step.
   const { canUndo, canRedo, undo, redo, resetHistory } = useWorkflowHistory(workflow, setWorkflow);
 
-  const loadWorkflow = useCallback(async () => {
-    if (!dataClient.isAvailable()) return;
-    setLocalError(null);
-    try {
-      const fetchedWorkflow = await dataClient.getPipelineWorkflow(pipeline.id);
-      // Layouts saved for the old 116px node width can overlap at 148px; re-layout
-      // once on open (treated as the baseline so it does not mark the editor dirty).
-      const nextWorkflow = hasOverlappingNodes(fetchedWorkflow.nodes)
-        ? {
-            ...fetchedWorkflow,
-            nodes: layoutWorkflowNodes(
-              fetchedWorkflow.nodes,
-              fetchedWorkflow.edges,
-              canvasViewportSizeRef.current.width || Number.POSITIVE_INFINITY
-            ),
-          }
-        : fetchedWorkflow;
-      resetHistory();
-      setWorkflow(nextWorkflow);
-      setSavedWorkflowSignature(getWorkflowSaveInputSignature(nextWorkflow));
-      setLoadedWorkflowInput(toWorkflowSaveInput(nextWorkflow));
-      setSelectedNodeIds((current) =>
-        current.length > 0 ? current : nextWorkflow.nodes[0] ? [nextWorkflow.nodes[0].id] : []
-      );
-      setSelectedNodeId((current) => current ?? nextWorkflow.nodes[0]?.id ?? null);
-    } catch (err) {
-      setLocalError(formatIpcError(err, String(err)));
-    }
-  }, [pipeline.id, resetHistory]);
+  const storedSignature = useRef<string | null>(null);
+  const [externalNodeCount, setExternalNodeCount] = useState<number | null>(null);
+  const loadWorkflow = useCallback(
+    async (preserveDraft = false) => {
+      if (!dataClient.isAvailable()) return;
+      setLocalError(null);
+      try {
+        const fetchedWorkflow = await dataClient.getPipelineWorkflow(pipeline.id);
+        const signature = getWorkflowSaveInputSignature(fetchedWorkflow);
+        if (preserveDraft) {
+          setExternalNodeCount(
+            signature === storedSignature.current ? null : fetchedWorkflow.nodes.length
+          );
+          return;
+        }
+        storedSignature.current = signature;
+        setExternalNodeCount(null);
+        // Layouts saved for the old 116px node width can overlap at 148px; re-layout
+        // once on open (treated as the baseline so it does not mark the editor dirty).
+        const nextWorkflow = hasOverlappingNodes(fetchedWorkflow.nodes)
+          ? {
+              ...fetchedWorkflow,
+              nodes: layoutWorkflowNodes(
+                fetchedWorkflow.nodes,
+                fetchedWorkflow.edges,
+                canvasViewportSizeRef.current.width || Number.POSITIVE_INFINITY
+              ),
+            }
+          : fetchedWorkflow;
+        resetHistory();
+        setWorkflow(nextWorkflow);
+        setSavedWorkflowSignature(getWorkflowSaveInputSignature(nextWorkflow));
+        setLoadedWorkflowInput(toWorkflowSaveInput(nextWorkflow));
+        const ids = new Set(nextWorkflow.nodes.map((node) => node.id));
+        const firstId = nextWorkflow.nodes[0]?.id;
+        setSelectedNodeIds((current) => {
+          const remaining = current.filter((id) => ids.has(id));
+          return remaining.length || !firstId ? remaining : [firstId];
+        });
+        setSelectedNodeId((current) => (current && ids.has(current) ? current : (firstId ?? null)));
+      } catch (err) {
+        setLocalError(formatIpcError(err, String(err)));
+      }
+    },
+    [pipeline.id, resetHistory]
+  );
 
   useEffect(() => {
     void loadWorkflow();
@@ -331,8 +348,7 @@ export function PipelineEditor({
     Boolean(savedWorkflowSignature) &&
     workflowSignature !== savedWorkflowSignature;
   useDataWorkspaceActivation(() => {
-    if (isWorkflowDirty) return;
-    void loadWorkflow();
+    void loadWorkflow(isWorkflowDirty);
     void loadResultTableChoices();
   });
   const selectedNode = useMemo(
@@ -916,6 +932,8 @@ export function PipelineEditor({
       setWorkflow((current) =>
         current && getWorkflowSaveInputSignature(current) !== submittedSignature ? current : saved
       );
+      storedSignature.current = savedSignature;
+      setExternalNodeCount(null);
       setSavedWorkflowSignature(savedSignature);
       const remapSavedId = (current: string | null): string | null => {
         if (!current) return saved.nodes[0]?.id ?? null;
@@ -1498,7 +1516,19 @@ export function PipelineEditor({
           setIsEditingPipelineTitle(false);
         }}
         onStartEditTitle={() => setIsEditingPipelineTitle(true)}
-        onOpenAiDialog={() => setAiDialogOpen(true)}
+        onOpenAiDialog={() => {
+          // Only anchored generation merges the draft into the new graph.
+          if (selectionIdSet.size === 1 && selectedNode) {
+            const issue = flagIncompleteNodes(nodes.filter((n) => n.config.disabled !== true));
+            if (issue) {
+              setActiveInspectorTab('config');
+              setLocalError(t('data.workflow.aiIncompleteDraft', { reason: t(issue) }));
+              return;
+            }
+          }
+          setLocalError(null);
+          setAiDialogOpen(true);
+        }}
         onSaveWorkflow={() => void saveWorkflow()}
         onTrialRun={() => void handleTrialRun()}
         onSaveAndRun={() => void handleSaveAndRun()}
@@ -1508,6 +1538,35 @@ export function PipelineEditor({
         onOpenExportDsl={openExportDsl}
       />
 
+      {externalNodeCount !== null && isWorkflowDirty && (
+        <InlineBanner
+          tone="warning"
+          title={t('data.workflow.newSavedVersion')}
+          description={t('data.workflow.compareVersions', {
+            draft: nodes.length,
+            saved: externalNodeCount,
+          })}
+          actions={
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={async () => {
+                if (
+                  await confirm({
+                    title: t('data.editor.unsavedChangesTitle'),
+                    message: t('data.workflow.discardAndLoad'),
+                    confirmLabel: t('data.workflow.loadSavedVersion'),
+                    cancelLabel: t('common.cancel'),
+                  })
+                )
+                  await loadWorkflow();
+              }}
+            >
+              {t('data.workflow.loadSavedVersion')}
+            </Button>
+          }
+        />
+      )}
       {!workflow ? (
         <div className="flex flex-1 min-h-0 items-center justify-center bg-surface text-xs text-text-muted">
           {t('common.loading')}
@@ -1634,7 +1693,7 @@ export function PipelineEditor({
         hasExistingNodes={nodes.length > 0}
         isCanvasDirty={isWorkflowDirty}
         onApplied={async () => {
-          await loadWorkflow();
+          await loadWorkflow(isWorkflowDirty);
           await loadResultTableChoices();
           await onWorkflowSaved();
         }}
