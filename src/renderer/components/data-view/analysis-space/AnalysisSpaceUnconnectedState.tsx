@@ -5,6 +5,7 @@ import { pillPrimaryClass, pillSecondaryClass } from '../../ui/pill-styles';
 
 interface AnalysisSpaceUnconnectedStateProps {
   serverUnavailable: boolean;
+  catalogError?: string | null;
   retryingConnection: boolean;
   loadingCatalog: boolean;
   loginBusy: boolean;
@@ -15,6 +16,7 @@ interface AnalysisSpaceUnconnectedStateProps {
 
 export function AnalysisSpaceUnconnectedState({
   serverUnavailable,
+  catalogError,
   retryingConnection,
   loadingCatalog,
   loginBusy,
@@ -30,8 +32,11 @@ export function AnalysisSpaceUnconnectedState({
         <div className="flex flex-col items-center gap-4 text-center">
           <Cloud className="h-8 w-8 text-text-muted" />
           <p role="alert" className="text-sm text-text-secondary">
-            {t('analysisSpace.serverUnavailable')}
+            {catalogError || t('analysisSpace.serverUnavailable')}
           </p>
+          <button className={pillSecondaryClass} onClick={onOpenSettings}>
+            {t('analysisSpace.cloudSettings')}
+          </button>
           <Button onClick={onRetryConnection} disabled={retryingConnection || loadingCatalog}>
             <RefreshCw className="mr-1.5 h-4 w-4" />
             {t('analysisSpace.retryConnection')}

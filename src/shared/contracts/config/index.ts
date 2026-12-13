@@ -325,7 +325,7 @@ export interface ApiTestResult {
 }
 
 // API Diagnostics types
-export type DiagnosticStepName = 'dns' | 'tcp' | 'tls' | 'auth' | 'model';
+export type DiagnosticStepName = 'device' | 'dns' | 'tcp' | 'tls' | 'auth' | 'model';
 
 export type DiagnosticStepStatus = 'pending' | 'running' | 'ok' | 'fail' | 'skip';
 

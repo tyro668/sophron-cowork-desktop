@@ -432,6 +432,7 @@ const scheduleAutomationConfig = z
 export const IPC_INPUT_SCHEMAS = {
   // system / update / auth
   'get-version': [],
+  'system.setLocale': [z.enum(['zh', 'en'])],
   'system.getTheme': [],
   'update.getState': [],
   'update.checkAndInstall': [],

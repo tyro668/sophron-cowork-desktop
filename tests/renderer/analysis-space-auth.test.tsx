@@ -200,6 +200,41 @@ describe('cloud analysis account gate', () => {
     });
   });
 
+  it('keeps a missing catalog route separate from account failure and retries it', async () => {
+    signIn();
+    listCloudSpaces.mockRejectedValueOnce(new Error('Request failed: HTTP 404 ?apiKey=secret'));
+    render(<CloudSpacePanel initialArea="analysis_space" />);
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      i18n.t('analysisSpace.cloudMissing')
+    );
+    expect(useAppStore.getState().desktopAuthStatus.connectionStatus).not.toBe('disconnected');
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('analysisSpace.retryConnection') }));
+    await screen.findByText('Private space');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(listCloudSpaces).toHaveBeenCalledTimes(2);
+  });
+
+  it('retrieves the analysis catalog on retry even when the signed-in account status endpoint is unavailable', async () => {
+    signIn();
+    const offline = {
+      ...useAppStore.getState().desktopAuthStatus,
+      connectionStatus: 'disconnected' as const,
+      error: 'Request failed: HTTP 404',
+    };
+    useAppStore.getState().setDesktopAuthStatus(offline);
+    (
+      window as unknown as { electronAPI: { auth: { getStatus: unknown } } }
+    ).electronAPI.auth.getStatus = vi.fn().mockResolvedValue(offline);
+    render(<CloudSpacePanel initialArea="analysis_space" />);
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      i18n.t('analysisSpace.cloudMissing')
+    );
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('analysisSpace.retryConnection') }));
+    await screen.findByText('Private space');
+    expect(listCloudSpaces).toHaveBeenCalledTimes(1);
+    expect(useAppStore.getState().desktopAuthStatus.connectionStatus).toBe('disconnected');
+  });
+
   it('ignores a pending catalog response after logout', async () => {
     let resolve!: (value: unknown) => void;
     listCloudSpaces.mockReturnValueOnce(

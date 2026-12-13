@@ -1,3 +1,4 @@
+import { ScriptSourceError } from './source-policy';
 import * as fs from 'fs';
 import { dataOperationMessage } from '../../utils/harness-messages';
 import * as path from 'path';
@@ -248,11 +249,24 @@ async function runScriptAgent(
   const stopForInput = () => denied.abort(new Error(dataOperationMessage('localScriptInput')));
   let lastCheck: ScriptCheck | undefined;
   let selfTests = 0;
-  const testTool = createScriptTestTool(input.workspace, (check) => {
-    if (isScriptInputDenied(check)) stopForInput();
-    lastCheck = check;
-    selfTests += 1;
-  });
+  const testTool = createScriptTestTool(
+    {
+      ...input.workspace,
+      async test() {
+        try {
+          return await input.workspace.test();
+        } catch (error) {
+          if (error instanceof ScriptSourceError) denied.abort(error);
+          throw error;
+        }
+      },
+    },
+    (check) => {
+      if (isScriptInputDenied(check)) stopForInput();
+      lastCheck = check;
+      selfTests += 1;
+    }
+  );
   const agent = new HeadlessToolAgent({
     config: options.config,
     systemPrompt: options.systemPrompt,
@@ -474,7 +488,7 @@ export function buildScriptConversationSystemPrompt(runtime: ScriptRuntime): str
     buildScriptAgentSystemPrompt(runtime),
     '',
     "The rule prompt comes from a conversation that already fetched this data successfully (【来自对话…已验证】): its endpoints, parameters, headers, rules and result columns were verified there, and referenceFiles may hold the conversation's last working fetch code (redacted, for reference only — never copy <redacted> / <workdir> placeholders into the package).",
-    'Start from those endpoints: confirm them with ONE quick probe (webfetch), then write the package right away and run script_package_test. Only explore further when a verified endpoint no longer works. Follow the 空数据 line for config.json on_empty.',
+    'Start from those endpoints: confirm them with ONE quick probe (webfetch), then write the package right away and run script_package_test. If a verified endpoint no longer works, stop and report it. Never replace the endpoint, field mapping or output columns. Follow the 空数据 line for config.json on_empty.',
   ].join('\n');
 }
 
@@ -488,7 +502,7 @@ function buildScriptFixSystemPrompt(runtime: ScriptRuntime): string {
     buildScriptAgentSystemPrompt(runtime),
     '',
     'This is a FIX turn on the current draft (its files are in the folder), not a regeneration.',
-    'You get the failure of the last trial run (error, call stack with package-relative paths, stderr tail, the failing file, config.json as the input) and optional user notes. Find the root cause — verify it against the live source with webfetch when the failure involves remote data (status codes, changed fields, empty JSON, an HTML shell instead of data) — and make the smallest change that fixes it. Keep the manifest output columns unless a note asks otherwise.',
+    'You get the failure of the last trial run (error, call stack with package-relative paths, stderr tail, the failing file, config.json as the input) and optional user notes. Find the root cause — verify it against the live source with webfetch when the failure involves remote data (status codes, changed fields, empty JSON, an HTML shell instead of data) — and make the smallest change that fixes it. Preserve endpoints, mappings and output columns. If changing one is necessary, stop and request a revised rule.',
     'If the run succeeded but the result is wrong (0 rows, missing columns, a column that is entirely empty), fix the logic so every expected column is filled.',
     'failure.round.previousAttempts lists the original error and what earlier rounds changed and why they still failed: keep everything they fixed and only add what the new failure needs.',
     "failure.userNote holds the user's 补充 notes, oldest first. They override the original rule wherever they conflict.",

@@ -673,6 +673,12 @@ export class DataToolService {
       capabilityProfileVersion: result.capabilityProfileVersion,
       expiresAt: receipt.expiresAt,
       confirmationRequired: !clarified,
+      nextAction:
+        result.status !== 'supported'
+          ? 'clarify_then_reanalyze'
+          : clarified
+            ? 'generate'
+            : 'await_confirmation',
     });
   }
 
@@ -705,6 +711,15 @@ export class DataToolService {
       throw new DataCommandError(
         'ANALYSIS_REQUIRED',
         'Requirement analysis belongs to another conversation.'
+      );
+    }
+    if (
+      !receipt.generatedResult &&
+      this.analysisReceipts.latestForSession(context.sessionId)?.id !== receipt.id
+    ) {
+      throw new DataCommandError(
+        'ANALYSIS_STALE',
+        'A newer plan exists. Use the latest analysis and follow its confirmation instructions.'
       );
     }
     if (receipt.analysis.status !== 'supported') {
@@ -1024,7 +1039,7 @@ function formatRequirementAnalysis(
         ? TOOL_RESULT_GUIDANCE.dataAnalysisNeedsConfirmation
         : TOOL_RESULT_GUIDANCE.dataAnalysisUnsupported;
   return [
-    `Requirement analysis: status=${result.status} analysisId=${analysisId}`,
+    `Requirement analysis: status=${result.status} analysisId=${analysisId} confirmationRequired=${!clarified}`,
     `Input table: ${result.rawTableName} (${result.rawTableId})`,
     ...items,
     nextStep,

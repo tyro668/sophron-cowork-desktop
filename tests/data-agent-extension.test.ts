@@ -60,6 +60,7 @@ describe('data agent extension', () => {
       existingMessages: [],
       isColdStart: false,
     });
+    expect(confirmed?.statePrompt).toContain('Never generate from the previous id');
     expect(confirmed?.activateTools).toEqual([...DATA_TOOL_PACKS['data.generate'].tools]);
   });
 

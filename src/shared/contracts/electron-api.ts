@@ -181,6 +181,7 @@ export interface ElectronApi {
   on: (callback: (event: ServerEvent) => void) => () => void;
   invoke: <T>(event: ClientEvent) => Promise<T>;
   platform: NodeJS.Platform;
+  setLocale: (locale: 'zh' | 'en') => Promise<void>;
   getSystemTheme: () => Promise<{ shouldUseDarkColors: boolean }>;
   getVersion: () => Promise<string>;
   update: {

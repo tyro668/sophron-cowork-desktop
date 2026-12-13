@@ -9,7 +9,10 @@ import {
   resolveModelRuntimeConfigForAutomation,
 } from '../../app/runtime-config';
 import { runPiAiOneShot } from '../../agent/pi-ai-one-shot';
-import { buildChatScriptProposal } from '../../automation/script-packages/chat-proposal';
+import {
+  buildChatScriptProposal,
+  verifiedTurnSources,
+} from '../../automation/script-packages/chat-proposal';
 import { scriptFilesGenerator as generator } from './script-generator';
 import {
   CHAT_SCRIPT_ATTACHMENTS_LIMIT,
@@ -189,6 +192,14 @@ export function registerScriptPackageIpc(): void {
           }
         : {}),
     };
+    const origin = input.origin;
+    const verifiedSources = origin
+      ? verifiedTurnSources(
+          eligibleChatTurns(requireSession(origin.sessionId).messages).find(
+            (turn) => turn.turn === origin.turn && turn.anchorId === origin.messageId
+          )
+        )
+      : undefined;
     const configSetId = input.modelConfigSetId?.trim();
     const runtimeConfig = configSetId
       ? ((await resolveModelRuntimeConfigForAutomation(configSetId)) ?? undefined)
@@ -197,6 +208,7 @@ export function registerScriptPackageIpc(): void {
     const run = startAiRun(`script:${input.progressId || `anon:${Date.now()}`}`, event.sender);
     try {
       return await requireScripts().generateDraft(input, generator, {
+        verifiedSources,
         runtimeConfig,
         signal: run.signal,
         onProgress: input.progressId

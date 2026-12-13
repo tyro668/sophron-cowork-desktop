@@ -117,7 +117,7 @@ export const DATA_TOOL_COPY = {
   data_generate_pipeline_from_requirement: {
     label: 'Generate data pipeline from requirement',
     description:
-      'Generate, compile, temporarily execute, validate, and save a reusable native-node data pipeline from a supported analysis receipt. Call only after showing the analysis to the user and receiving explicit confirmation in a new user message. Pass outputMode, resultTableName, and resultTableId as flat fields; never serialize nested JSON into a string. Never provide or generate workflow DSL.',
+      'Generate, compile, temporarily execute, validate, and save a reusable native-node data pipeline from a supported analysis receipt. Only use the latest supported analysisId. Obtain explicit confirmation on a later user message unless re-analysis explicitly reports confirmationRequired=false. For needs_confirmation, analyze the clarified requirement first. Pass outputMode, resultTableName, and resultTableId as flat fields; never serialize nested JSON into a string. Never provide or generate workflow DSL.',
   },
   data_create_pipeline: {
     label: 'Create data pipeline',
@@ -275,7 +275,8 @@ export const TOOL_SCHEMA_COPY = {
     requirementRawTableId: 'Existing raw table id returned by data_list_raw_tables.',
     processRequirement: 'The user requirement exactly as agreed so far.',
     analysisId: 'Opaque id returned by data_analyze_pipeline_requirement.',
-    analysisConfirmed: 'Pass true only after the user explicitly confirms the analysis.',
+    analysisConfirmed:
+      'Pass true only after explicit confirmation or when the supported re-analysis explicitly reports confirmationRequired=false.',
     outputMode:
       'Use create for a new result table or replace for an existing result table selected by the user.',
     resultTableName: 'New result table name. Use only when outputMode=create.',

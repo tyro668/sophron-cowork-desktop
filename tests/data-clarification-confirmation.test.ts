@@ -89,6 +89,23 @@ describe('clarification answer counts as confirmation', () => {
     expect(generatePipelineFromRequirement).toHaveBeenCalledTimes(1);
   });
 
+  it('retains a clarification on an identical retry and rejects an older plan', async () => {
+    const { create, service, generatePipelineFromRequirement } = setup();
+    const first = create('supported', 'm0');
+    create('needs_confirmation', 'm1');
+    const clarified = create('supported', 'm2');
+    const replay = create('supported', 'm2');
+    expect(replay.id).toBe(clarified.id);
+    expect(replay.answersClarification).toBe(true);
+    await expect(
+      service.generatePipelineFromAnalysis(generateInput(first.id), {
+        sessionId: 'session_1',
+        currentUserMessageId: 'm2',
+      })
+    ).rejects.toMatchObject({ code: 'ANALYSIS_STALE' });
+    expect(generatePipelineFromRequirement).not.toHaveBeenCalled();
+  });
+
   it('still requires a later message for a first-turn supported analysis', async () => {
     const { create, service } = setup();
     const first = create('supported', 'm1');

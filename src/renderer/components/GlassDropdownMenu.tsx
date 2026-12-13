@@ -53,6 +53,7 @@ interface GlassMenuItemProps {
   selected?: boolean;
   danger?: boolean;
   disabled?: boolean;
+  disabledReason?: string;
   icon?: ReactNode;
   description?: ReactNode;
   className?: string;
@@ -65,6 +66,7 @@ export function GlassMenuItem({
   selected = false,
   danger = false,
   disabled = false,
+  disabledReason,
   icon,
   description,
   className,
@@ -72,8 +74,13 @@ export function GlassMenuItem({
 }: GlassMenuItemProps) {
   return (
     <DropdownMenu.Item
-      disabled={disabled}
+      disabled={disabled && !disabledReason}
+      aria-disabled={disabled || undefined}
       onSelect={(event) => {
+        if (disabled) {
+          event.preventDefault();
+          return;
+        }
         if (!closeOnSelect) {
           event.preventDefault();
         }
@@ -90,6 +97,11 @@ export function GlassMenuItem({
       {icon}
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate">{children}</span>
+        {disabled && disabledReason && (
+          <span className="max-w-52 whitespace-normal text-xs text-text-secondary">
+            {disabledReason}
+          </span>
+        )}
         {description && (
           <span className="truncate text-[12px] font-normal text-text-muted">{description}</span>
         )}

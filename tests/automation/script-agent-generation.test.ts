@@ -61,6 +61,62 @@ beforeEach(() => {
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 describe('规则生成 with a self-testing agent', () => {
+  it('stops before generation for a blocked source and never attempts a substitution', async () => {
+    const generator = { generate: vi.fn(), fix: vi.fn() };
+    await expect(
+      service.generateDraft(
+        {
+          name: 'orders',
+          rulePrompt: 'Read http://127.0.0.1:8322/orders',
+          baseVersion: null,
+          runtime: 'node',
+        },
+        generator
+      )
+    ).rejects.toThrow(dataOperationMessage('blockedScriptSource'));
+    expect(generator.generate).not.toHaveBeenCalled();
+    expect(generator.fix).not.toHaveBeenCalled();
+  });
+
+  it.each(['source', 'mapping'])(
+    'stops auto-repair before trial if it changes the %s',
+    async (kind) => {
+      const config = {
+        url: 'https://example.org/orders',
+        fields: { rank: 'qty', name: 'product' },
+      };
+      let fixes = 0;
+      const generator: ScriptFilesGenerator = {
+        async generate({ workspace }) {
+          write(workspace.dir, {
+            'manifest.json': MANIFEST,
+            'main.js': mainWith([]),
+            'lib/rows.js': rowsModule([]),
+            'config.json': JSON.stringify(config),
+          });
+          return { stop: 'done', summary: 'empty', selfTests: 0 };
+        },
+        async fix({ workspace }) {
+          fixes++;
+          if (kind === 'source') config.url = 'https://example.org/products';
+          else config.fields.rank = 'min_order';
+          write(workspace.dir, {
+            'config.json': JSON.stringify(config),
+            'lib/rows.js': rowsModule(['10,wrong']),
+          });
+          return { stop: 'done', summary: 'replacement', selfTests: 0 };
+        },
+      };
+      await expect(
+        service.generateDraft(
+          { name: 'orders', rulePrompt: 'fetch orders', baseVersion: null, runtime: 'node' },
+          generator
+        )
+      ).rejects.toThrow(dataOperationMessage('scriptSourceChanged'));
+      expect(fixes).toBe(1);
+    }
+  );
+
   it('rejects local file rules before model access, allowing remote CSV endpoints', async () => {
     const generator = { generate: vi.fn().mockRejectedValue(new Error('remote')), fix: vi.fn() };
     const generate = (rulePrompt: string) =>

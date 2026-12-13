@@ -846,6 +846,11 @@ export function Sidebar() {
               <GlassMenuItem
                 icon={<Wand2 className="h-3.5 w-3.5" />}
                 disabled={!scriptTurnBySession[session.id]}
+                disabledReason={
+                  scriptTurnBySession[session.id] === undefined
+                    ? t('common.loading')
+                    : t('chatScript.convertHelp')
+                }
                 onSelect={() => {
                   const anchor = scriptTurnBySession[session.id];
                   if (!anchor) return;

@@ -7,7 +7,12 @@ import { formatIpcError } from '../../../../utils/ipc-error';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertCircle, ChevronDown, ChevronRight, Crosshair } from 'lucide-react';
-import type { DataPipelineRun, DataWorkflowNode, WorkflowNodeRunStat } from '../../../../types';
+import type {
+  DataPipelineRun,
+  DataWorkflowEdge,
+  DataWorkflowNode,
+  WorkflowNodeRunStat,
+} from '../../../../types';
 import type { BadgeTone } from '../../../ui/badge';
 import { Badge } from '../../../ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../ui/select';
@@ -43,10 +48,48 @@ function formatWorkflowSignature(signature: string): string {
   }
 }
 
+type RunNode = Pick<DataWorkflowNode, 'id' | 'type'>;
+type RunEdge = Pick<DataWorkflowEdge, 'sourceNodeId' | 'targetNodeId'>;
+
+export function orderedRunNodes(nodes: RunNode[], edges: RunEdge[], signature?: string | null) {
+  // Use the graph at execution time even after edits to the canvas.
+  if (signature) {
+    try {
+      const graph = JSON.parse(signature);
+      if (
+        Array.isArray(graph?.nodes) &&
+        Array.isArray(graph?.edges) &&
+        graph.nodes.every((n: RunNode) => n?.id && n.type) &&
+        graph.edges.every((e: RunEdge) => e?.sourceNodeId && e.targetNodeId)
+      ) {
+        nodes = graph.nodes;
+        edges = graph.edges;
+      }
+    } catch {
+      /* Some runs store only a signature hash. */
+    }
+  }
+  const remaining = new Map(nodes.map((node) => [node.id, node]));
+  const ordered: RunNode[] = [];
+  while (remaining.size) {
+    const blocked = new Set(
+      edges.filter((e) => remaining.has(e.sourceNodeId)).map((e) => e.targetNodeId)
+    );
+    const ready = [...remaining.values()].filter((n) => !blocked.has(n.id));
+    if (!ready.length) return [...ordered, ...remaining.values()];
+    for (const node of ready) {
+      ordered.push(node);
+      remaining.delete(node.id);
+    }
+  }
+  return ordered;
+}
+
 export function WorkflowRunLogsPanel({
   pipelineId,
   node,
   workflowNodes,
+  workflowEdges,
   runStat,
   refreshKey,
   onSelectNode,
@@ -55,6 +98,7 @@ export function WorkflowRunLogsPanel({
   node: DataWorkflowNode;
   /** Current graph nodes — resolves stat nodeIds to labels. */
   workflowNodes: DataWorkflowNode[];
+  workflowEdges: DataWorkflowEdge[];
   /** Live in-memory stat for the selected node (matched by runId). */
   runStat?: WorkflowNodeRunStat;
   /** Changes whenever a run finishes (lastRunAt / failure timestamp). */
@@ -128,11 +172,26 @@ export function WorkflowRunLogsPanel({
     };
   }, [available, pipelineId, selectedRun]);
 
-  const nodeLabelById = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const item of workflowNodes) map.set(item.id, item.label || item.id);
-    return map;
-  }, [workflowNodes]);
+  const runNodes = useMemo(
+    () => orderedRunNodes(workflowNodes, workflowEdges, selectedRun?.workflowSignature),
+    [workflowNodes, workflowEdges, selectedRun?.workflowSignature]
+  );
+  const nodeLabelById = useMemo(
+    () =>
+      new Map(
+        runNodes.map((item) => {
+          const label = workflowNodes.find((n) => n.id === item.id && n.type === item.type)?.label;
+          const operator = t('data.workflow.operators.' + item.type, { defaultValue: item.type });
+          return [
+            item.id,
+            label && !/^n\d+$/i.test(label) && label !== item.id && label !== operator
+              ? operator + ' · ' + label
+              : operator,
+          ];
+        })
+      ),
+    [workflowNodes, runNodes, t]
+  );
 
   // Live stats from the just-finished run carry its runId; they win over a
   // reread so the panel updates even before the next listPipelineRuns refresh.
@@ -140,8 +199,11 @@ export function WorkflowRunLogsPanel({
     const merged = new Map<string, WorkflowNodeRunStat>();
     for (const stat of runStats ?? []) merged.set(stat.nodeId, stat);
     if (runStat && runStat.runId === selectedRun?.id) merged.set(node.id, runStat);
-    return merged;
-  }, [runStats, runStat, selectedRun, node.id]);
+    const order = new Map(runNodes.map((item, index) => [item.id, index]));
+    return new Map(
+      [...merged].sort(([a], [b]) => (order.get(a) ?? Infinity) - (order.get(b) ?? Infinity))
+    );
+  }, [runStats, runStat, selectedRun, node.id, runNodes]);
 
   useEffect(() => {
     setVersionExpanded(false);
@@ -325,30 +387,39 @@ export function WorkflowRunLogsPanel({
                     {[...mergedStats.values()].map((stat) => {
                       const isCurrent = stat.nodeId === node.id;
                       const label = nodeLabelById.get(stat.nodeId) ?? stat.nodeId;
+                      const canLocate =
+                        onSelectNode && workflowNodes.some((n) => n.id === stat.nodeId);
                       return (
-                        <div
-                          key={stat.nodeId}
-                          onClick={onSelectNode ? () => onSelectNode(stat.nodeId) : undefined}
-                          className={`flex min-h-[34px] items-center justify-between gap-3 rounded-xl px-3 py-1.5 text-xs transition-colors ${
-                            isCurrent
-                              ? 'bg-accent-muted font-medium text-accent'
-                              : 'text-text-secondary'
-                          } ${onSelectNode ? 'cursor-pointer hover:bg-surface-hover' : ''}`}
-                        >
-                          <span
-                            className={`min-w-0 truncate ${
-                              isCurrent ? 'text-accent' : 'text-text-primary'
-                            }`}
+                        <div key={stat.nodeId}>
+                          <button
+                            type="button"
+                            disabled={!canLocate}
+                            onClick={() => onSelectNode?.(stat.nodeId)}
+                            className={`flex min-h-[34px] w-full items-center justify-between gap-3 rounded-xl px-3 py-1.5 text-xs transition-colors ${
+                              isCurrent
+                                ? 'bg-accent-muted font-medium text-accent'
+                                : 'text-text-secondary'
+                            } ${canLocate ? 'cursor-pointer hover:bg-surface-hover' : ''}`}
                           >
-                            {label}
-                          </span>
-                          <span
-                            className={`shrink-0 font-mono text-[11.5px] tabular-nums ${
-                              isCurrent ? 'text-accent' : 'text-text-secondary'
-                            }`}
-                          >
-                            {formatNodeRunStatLine(stat, t)}
-                          </span>
+                            <span
+                              className={`min-w-0 truncate ${
+                                isCurrent ? 'text-accent' : 'text-text-primary'
+                              }`}
+                            >
+                              {label}
+                            </span>
+                            <span
+                              className={`shrink-0 font-mono text-[11.5px] tabular-nums ${
+                                isCurrent ? 'text-accent' : 'text-text-secondary'
+                              }`}
+                            >
+                              {formatNodeRunStatLine(stat, t)}
+                            </span>
+                          </button>
+                          <details className="px-3 text-xs text-text-muted">
+                            <summary className="cursor-pointer">{t('data.nodeId')}</summary>
+                            <code className="select-all break-all">{stat.nodeId}</code>
+                          </details>
                         </div>
                       );
                     })}

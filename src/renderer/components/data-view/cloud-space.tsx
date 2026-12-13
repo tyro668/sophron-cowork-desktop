@@ -386,6 +386,7 @@ export function CloudSpacePanel({
             )}
             <AnalysisSpaceUnconnectedState
               serverUnavailable={analysis.serverUnavailable}
+              catalogError={analysis.catalogError}
               retryingConnection={analysis.retryingConnection}
               loadingCatalog={analysis.loadingCatalog}
               loginBusy={analysis.loginBusy}

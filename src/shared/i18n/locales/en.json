@@ -1,5 +1,8 @@
 {
   "dataOperations": {
+    "scriptOriginUnavailable": "The verified source for this turn is unavailable. Select a conversation with a successful fetch.",
+    "scriptSourceChanged": "The script source or field mapping changed. Trial stopped. Review the original endpoint, fields and rules before regenerating.",
+    "blockedScriptSource": "Scripts cannot use local services or cloud metadata endpoints. Generation stopped. Choose an accessible source or import a local file.",
     "localScriptInput": "A script package cannot read external local files. Import the file under Data → Raw tables and use a data pipeline automation.",
     "missingSheet": "Missing sheet “{{sheet}}”. Check the source workbook.",
     "refreshFailed": "Stopped the pipeline because “{{name}}” could not be refreshed. {{reason}}",
@@ -11,7 +14,7 @@
     "lmbpInvalidCode": "The pairing code is invalid or expired. Enter the current code from Avora.",
     "lmbpCodeRateLimited": "Too many pairing attempts. Wait a minute before trying again.",
     "lmbpUnavailable": "The selected Avora model is unavailable. Open Avora and check which models it shares with this connection.",
-    "lmbpPairingRequired": "Open Avora and connect a paired device.",
+    "lmbpPairingRequired": "No device is online. Open Avora, check pairing, then refresh the model list.",
     "lmbpToolsRequired": "This task requires tools. Select an Avora model that supports tool calling.",
     "lmbpVisionRequired": "This message contains an image. Select an Avora model with image support.",
     "lmbpPortInUse": "Another process is using local pairing port {{port}}. Free the port to reconnect Avora.",
@@ -131,8 +134,13 @@
     "pageDescription": "Manage prompt tasks that run automatically on a plan."
   },
   "data": {
+    "nodeId": "Node ID",
+    "aiIssue": "Complete the highlighted node before AI generation",
+    "refreshList": "Refresh list",
+    "updateFile": "Reload from file · {{count}} active triggers",
+    "updateMayTrigger": "Reload from file · May trigger automations",
     "aiPipelineGenerate": "Generate data pipeline with AI",
-    "aiPipelineGenerateSubmit": "Generate and save pipeline",
+    "aiPipelineGenerateSubmit": "Analyze requirements",
     "aiPipelineRawTable": "Select raw table",
     "aiPipelineInputSearch": "Search raw tables",
     "aiPipelineNoInputs": "No raw tables. Import data first.",
@@ -2552,6 +2560,12 @@
     "datasourceTableCount": "{{count}} table(s)"
   },
   "analysisSpace": {
+    "localServiceMismatch": "The local analysis service is unavailable on port 3000. Check the development server and port, then retry.",
+    "cloudSettings": "Check connection settings",
+    "cloudFormat": "The service returned an unexpected format. Check the service address and version.",
+    "cloudMissing": "Cloud endpoint or resource not found (404). Check the service address and access scope.",
+    "apiConnected": "API key connected",
+    "apiDisconnected": "API key disconnected",
     "title": "Analysis Space",
     "connected": "Connected",
     "notConnected": "Not connected",
@@ -3064,6 +3078,7 @@
       "running": "Diagnosing...",
       "step": {
         "dns": "DNS Resolution",
+        "device": "Avora device",
         "tcp": "TCP Connection",
         "tls": "TLS Handshake",
         "auth": "API Authentication",
@@ -3620,6 +3635,9 @@
     }
   },
   "context": {
+    "inputs": "Input attachments",
+    "deliverables": "Output files",
+    "scripts": "Scripts",
     "progress": "Progress",
     "artifacts": "Artifacts",
     "context": "Context",
@@ -3718,6 +3736,20 @@
     "scriptArchived": "v{{version}} archived"
   },
   "schedule": {
+    "chooseLinkedTable": "Select a table to configure triggers",
+    "triggerHelp": "Save this automation first, then select a table and link it.",
+    "triggerPolicy": "Run on table update",
+    "copyError": "Could not copy. Select the text to copy it manually.",
+    "copied": "Copied",
+    "goneReceipt": "Conversation deleted or unavailable",
+    "openReceipt": "Open conversation",
+    "retryRun": "Run again",
+    "technical": "Technical details",
+    "copyPath": "Copy path",
+    "restoreFile": "Restore the file at this path and run again.",
+    "missingFile": "Source file not found · {{name}}",
+    "submittingRun": "Submitting run…",
+    "viewRun": "View run log",
     "executionSummary": "{{executed}} executed, {{skipped}} skipped (trigger condition or prerequisite not met)",
     "dataPipelineLogic": "Pipeline logic",
     "summary": {
@@ -4934,6 +4966,7 @@
     "cancelled": "Cancelled — nothing was saved"
   },
   "chatScript": {
+    "convertHelp": "Requires a completed turn with a successful fetch and a result.",
     "convert": "Convert to script",
     "reconvert": "Convert to script again",
     "dialogTitle": "Convert to script",

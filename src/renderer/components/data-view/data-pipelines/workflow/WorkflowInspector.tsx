@@ -563,6 +563,7 @@ export function WorkflowInspector({
               pipelineId={pipelineId}
               node={node}
               workflowNodes={workflowNodes}
+              workflowEdges={workflowEdges}
               runStat={runStat}
               refreshKey={runRefreshKey}
               onSelectNode={onSelectNode}

@@ -5,6 +5,12 @@ import LanguageDetector from 'i18next-browser-languagedetector';
 import enTranslations from '../../shared/i18n/locales/en.json';
 import zhTranslations from '../../shared/i18n/locales/zh.json';
 
+i18n.on('languageChanged', (locale) => {
+  if (typeof window !== 'undefined') {
+    void window.electronAPI?.setLocale?.(locale.startsWith('zh') ? 'zh' : 'en').catch(console.warn);
+  }
+});
+
 i18n
   .use(LanguageDetector) // 自动检测浏览器语言
   .use(initReactI18next) // 初始化 react-i18next

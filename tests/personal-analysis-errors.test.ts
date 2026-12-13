@@ -2,7 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { getPersonalAnalysisErrorMessage } from '../src/shared/personal-analysis';
 const t = (key: string) => key;
 describe('cloud authorization error messages', () => {
-  it.each(['fetch failed', 'request timed out', 'POST /api/personal/keys/token failed: HTTP 503'])(
+  it.each([
+    ['fetch failed', 'analysisSpace.errorNetwork'],
+    ['request timed out', 'analysisSpace.errorTimeout'],
+    [
+      '[RESOURCE_NOT_FOUND] Request failed: HTTP 404 /private?apiKey=secret',
+      'analysisSpace.cloudMissing',
+    ],
+    ['Error invoking remote method with secret', 'analysisSpace.errorUnknown'],
+    ['HTTP 403', 'analysisSpace.errorPermission'],
+  ])('reports the failure class without IPC details: %s', (message, key) => {
+    expect(getPersonalAnalysisErrorMessage(new Error(message), t)).toBe(key);
+  });
+  it.each(['POST /api/personal/keys/token failed: HTTP 503'])(
     'identifies server outages: %s',
     (message) => {
       expect(getPersonalAnalysisErrorMessage(new Error(message), t)).toBe(

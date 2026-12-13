@@ -1,3 +1,4 @@
+import { getAutomationTableBindings } from '../../../shared/automation/table-bindings';
 import { useNormalizerVersions } from '../../features/data/hooks/use-normalizer-versions';
 import { useGenerationLog } from '../../hooks/use-generation-log';
 import { formatIpcError } from '../../utils/ipc-error';
@@ -221,6 +222,37 @@ export function RawTableEditorWorkbench({
   );
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
+  const updatesFile = Boolean(rawTable?.sourceId && !savedCloudSource && onRefreshSource);
+  const [triggerCount, setTriggerCount] = useState<number | null>(null);
+  useEffect(() => {
+    if (!updatesFile || activeViewTab !== 'data') return;
+    let active = true;
+    setTriggerCount(null);
+    void dataClient
+      .listAutomations({ status: 'all' })
+      .then(({ automations }) => {
+        if (active)
+          setTriggerCount(
+            automations.filter(
+              (task) =>
+                task.enabled &&
+                task.status !== 'paused' &&
+                getAutomationTableBindings(task).some(
+                  (binding) =>
+                    binding.kind === 'raw' &&
+                    binding.tableId === rawTable?.id &&
+                    binding.runOnChange
+                )
+            ).length
+          );
+      })
+      .catch(() => {
+        if (active) setTriggerCount(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [updatesFile, activeViewTab, rawTable?.id]);
   // Import / source-change failure, shown inline under the source row (B11).
   const [sourceError, setSourceError] = useState<string | null>(null);
   const [previewData, setPreviewData] = useState<DataRawTablePreview | null>(null);
@@ -1443,7 +1475,11 @@ export function RawTableEditorWorkbench({
                 <RefreshCw
                   className={`h-3.5 w-3.5 ${previewLoading || cloudSyncBusy ? 'animate-spin' : ''}`}
                 />
-                {t('data.actions.refresh')}
+                {updatesFile
+                  ? triggerCount === null
+                    ? t('data.updateMayTrigger')
+                    : t('data.updateFile', { count: triggerCount })
+                  : t('data.actions.refresh')}
               </button>
             ) : null}
             <button

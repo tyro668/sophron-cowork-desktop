@@ -115,7 +115,15 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
     });
   }, []);
 
-  const selectedAutomation = automations.find((automation) => automation.id === selectedId) ?? null;
+  // A filtered or paginated list may not contain the record being edited.
+  const [detail, setDetail] = useState<Automation | null>(null);
+  const [focusRun, setFocusRun] = useState<
+    (AutomationRunLogEntry & { automation: Automation }) | null
+  >(null);
+  const selectedAutomation =
+    viewMode === 'detail' && detail?.id === selectedId
+      ? detail
+      : (automations.find((automation) => automation.id === selectedId) ?? null);
   // Save affordance is driven by whether the draft actually differs from what
   // would be persisted — compare normalized payloads, same as save().
   const draftSignature = useMemo(
@@ -461,7 +469,7 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
         .get(id)
         .then((automation) => {
           if (!automation) throw new Error(tr('schedule.taskMissing'));
-          setAutomations((rows) => [...rows.filter((row) => row.id !== id), automation]);
+          setDetail(automation);
           setDraft(prependMissingCloudInputNode(automationToDraft(automation), outputNavigation));
         })
         .catch((error) => setBanner({ tone: 'error', text: String(error) }));
@@ -476,6 +484,8 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
 
   const createNew = () => {
     suppressSelectedAutomationSyncRef.current = false;
+    skipNextAutoSelectRef.current = true;
+    setDetail(null);
     setSelectedId(null);
     setDraft(createEmptyDraft(tr('schedule.newAutomation')));
     setViewMode('detail');
@@ -485,6 +495,7 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
   const openSelectedDetail = () => {
     if (!selectedAutomation) return;
     suppressSelectedAutomationSyncRef.current = false;
+    setDetail(selectedAutomation);
     setDraft(automationToDraft(selectedAutomation));
     setViewMode('detail');
     setBanner(null);
@@ -512,8 +523,11 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
       if (!saved) {
         throw new Error(tr('schedule.taskMissing'));
       }
-      await load();
+      selectedIdRef.current = saved.id;
       setSelectedId(saved.id);
+      setDetail(saved);
+      setDraft(automationToDraft(saved));
+      await load({ silent: true });
       suppressSelectedAutomationSyncRef.current = false;
       setViewMode('detail');
     } catch (error) {
@@ -554,12 +568,28 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
   const runNow = async () => {
     if (!selectedAutomation) return;
     try {
-      await automationClient.runNow(selectedAutomation.id);
+      showToast('info', tr('schedule.submittingRun'));
+      const run = await automationClient.runNow(selectedAutomation.id);
+      if (!run) throw new Error(tr('schedule.taskMissing'));
+      const failed = run.status === 'failed';
+      showToast(
+        failed ? 'error' : run.status === 'succeeded' ? 'success' : 'info',
+        selectedAutomation.name + ' · ' + tr(`schedule.runStatus.${run.status}`),
+        failed && !isDraftDirty
+          ? {
+              actionLabel: tr('schedule.viewRun'),
+              onAction: () => {
+                setFocusRun({ automation: selectedAutomation, run });
+                setViewMode('list');
+                setActiveListTab('runs');
+              },
+            }
+          : undefined
+      );
       await load();
       if (activeListTab === 'runs') {
         await loadRuns();
       }
-      setBanner({ tone: 'success', text: tr('schedule.runNowSuccess') });
     } catch (error) {
       setBanner({
         tone: 'error',
@@ -645,6 +675,18 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
         isSaving={isSaving}
         isDraftDirty={isDraftDirty}
         unsavedParts={unsavedParts}
+        onBindingsChange={() => {
+          if (!selectedId) return;
+          void automationClient
+            .get(selectedId)
+            .then((row) => {
+              if (!row || selectedIdRef.current !== row.id) return;
+              setDetail(row);
+              setDraft(automationToDraft(row));
+              void load({ silent: true });
+            })
+            .catch((error) => showToast('error', formatIpcError(error, tr('schedule.loadFailed'))));
+        }}
         onDraftChange={setDraft}
         onActionDraftChange={(next) => {
           suppressSelectedAutomationSyncRef.current = true;
@@ -706,7 +748,10 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
         <tabBarAction.Provider value={tabBarAction.slot}>
           <Tabs
             value={activeListTab}
-            onValueChange={(v) => setActiveListTab(v as ListTab)}
+            onValueChange={(v) => {
+              setFocusRun(null);
+              setActiveListTab(v as ListTab);
+            }}
             className="contents"
           >
             <div className={underlineTabBarClass}>
@@ -764,10 +809,31 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
             </TabsContent>
             <TabsContent value="runs" className="contents">
               <AutomationRunLogPanel
-                automations={automations}
-                entries={automationRunLogs}
+                key={focusRun?.run.id}
+                initialRunId={focusRun?.run.id}
+                automations={
+                  focusRun && !automations.some((a) => a.id === focusRun.automation.id)
+                    ? [...automations, focusRun.automation]
+                    : automations
+                }
+                entries={
+                  focusRun
+                    ? [
+                        automationRunLogs.find((entry) => entry.run.id === focusRun.run.id) ??
+                          focusRun,
+                        ...automationRunLogs.filter((entry) => entry.run.id !== focusRun.run.id),
+                      ]
+                    : automationRunLogs
+                }
                 isLoading={isRunsLoading}
-                onRefresh={() => void loadRuns()}
+                onRefresh={() => {
+                  const tasks =
+                    focusRun && !automations.some((task) => task.id === focusRun.automation.id)
+                      ? [...automations, focusRun.automation]
+                      : automations;
+                  void loadRuns(tasks);
+                  void load({ silent: true });
+                }}
                 tr={tr}
               />
             </TabsContent>

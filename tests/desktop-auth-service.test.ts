@@ -103,6 +103,46 @@ describe('desktop account session lifecycle', () => {
     expect(storage.get('session')).toBeNull();
   });
 
+  it('stops at the public health check if another app owns the local dev port', async () => {
+    vi.stubEnv('VITE_DEV_SERVER_URL', 'http://localhost:5173');
+    try {
+      fetchMock.mockResolvedValueOnce(new Response('<html>dev</html>'));
+      const service = new DesktopAuthService(() => origin);
+      expect(await service.getStatus()).toMatchObject({
+        authenticated: true,
+        connectionStatus: 'disconnected',
+        error: 'LOCAL_ANALYSIS_SERVICE_MISMATCH',
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(fetchMock.mock.calls[0][0]).toBe(origin + '/health');
+      expect(fetchMock.mock.calls[0][1].headers).toBeUndefined();
+      expect(fetchMock.mock.calls[0][1].body).toBeUndefined();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('uses the refreshed account token if a parallel local health probe finishes late', async () => {
+    vi.stubEnv('VITE_DEV_SERVER_URL', 'http://localhost:5173');
+    try {
+      const health = () => ok({ apiBaseUrl: origin + '/api/personal/analysis/v1' });
+      let finishProbe!: (response: Response) => void;
+      const lateProbe = new Promise<Response>((resolve) => (finishProbe = resolve));
+      fetchMock
+        .mockReturnValueOnce(lateProbe)
+        .mockResolvedValueOnce(health())
+        .mockResolvedValueOnce(ok(tokens()));
+      const service = new DesktopAuthService(() => origin);
+      const pending = service.getPersonalAnalysisConnection();
+      expect(await service.requireLlmAccessToken()).toBe('account-new');
+      finishProbe(health());
+      expect(await pending).toMatchObject({ accessToken: 'account-new' });
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('keeps refresh credentials after temporary network failures', async () => {
     fetchMock.mockRejectedValueOnce(new Error('offline'));
     const service = new DesktopAuthService(() => origin);

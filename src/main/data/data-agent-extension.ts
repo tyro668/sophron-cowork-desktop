@@ -53,6 +53,10 @@ export function createDataAgentRuntimeExtension(
       const hasPendingReceipts = dataToolService.hasPendingAnalysis(context.session.id);
       const needsClarification =
         hasPendingReceipts && !dataToolService.hasSupportedAnalysis(context.session.id);
+      if (needsClarification) {
+        toolContexts[0].statePrompt +=
+          '\nThe last analysis cannot be generated. Apply the user’s answer to the requirement and call data_analyze_pipeline_requirement first. Never generate from the previous id. If the new analysis reports supported and confirmationRequired=false, generate immediately using the new id.';
+      }
       const intent = detectDataIntent(context, {
         stickyActive: activations.activePacks(context.session.id).size > 0,
         hasPendingReceipts,

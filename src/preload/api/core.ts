@@ -5,7 +5,7 @@ import type { ElectronApi } from '../../shared/contracts/electron-api';
 
 type CoreApi = Pick<
   ElectronApi,
-  'send' | 'on' | 'invoke' | 'platform' | 'getSystemTheme' | 'getVersion'
+  'send' | 'on' | 'invoke' | 'platform' | 'getSystemTheme' | 'getVersion' | 'setLocale'
 >;
 
 // Per-event IPC logs are a hot path — stream events fire constantly. Opt-in
@@ -71,6 +71,7 @@ export function createCoreApi(): CoreApi {
 
     platform: process.platform,
 
+    setLocale: (locale: 'zh' | 'en') => ipcRenderer.invoke('system.setLocale', locale),
     getSystemTheme: () => ipcRenderer.invoke('system.getTheme'),
 
     getVersion: () => ipcRenderer.invoke('get-version'),

@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import type { DataPipelineAuthoringRequest } from '../../shared/data-pipeline-authoring';
 import { randomUUID } from 'crypto';
 import type {
@@ -61,16 +62,32 @@ export class RequirementAnalysisReceiptStore {
   ): RequirementAnalysisReceipt {
     this.deleteExpired();
     const createdAt = this.now();
-    const previous = [...this.receipts.values()]
-      .filter((receipt) => receipt.sessionId === input.sessionId && !receipt.generatedResult)
-      .at(-1);
-    const answersClarification = Boolean(
+    const previous = this.latestForSession(input.sessionId);
+    const sameBindings =
       previous &&
+      !previous.generatedResult &&
+      previous.rawTableId === input.rawTableId &&
+      previous.inputSchemaHash === input.inputSchemaHash &&
+      previous.capabilityProfileVersion === input.capabilityProfileVersion &&
+      previous.authoringRequest.reusePipelineId === input.authoringRequest?.reusePipelineId &&
+      previous.authoringRequest.startFromNodeId === input.authoringRequest?.startFromNodeId &&
+      isDeepStrictEqual(previous.authoringRequest.output, input.authoringRequest?.output) &&
+      isDeepStrictEqual(previous.authoringRequest.workflow, input.authoringRequest?.workflow);
+    // Replaying the identical analysis in one turn should not invalidate the user's answer.
+    if (
+      sameBindings &&
+      previous.sourceUserMessageId === input.sourceUserMessageId &&
+      previous.processRequirement === input.processRequirement &&
+      isDeepStrictEqual(previous.analysis, input.analysis)
+    )
+      return previous;
+    const answersClarification = Boolean(
+      sameBindings &&
       previous.analysis.status === 'needs_confirmation' &&
+      input.analysis.status === 'supported' &&
       previous.sourceUserMessageId &&
       input.sourceUserMessageId &&
-      previous.sourceUserMessageId !== input.sourceUserMessageId &&
-      previous.rawTableId === input.rawTableId
+      previous.sourceUserMessageId !== input.sourceUserMessageId
     );
     const receipt: RequirementAnalysisReceipt = {
       ...input,
@@ -117,19 +134,18 @@ export class RequirementAnalysisReceiptStore {
 
   /** Unconfirmed analyses keep the data domain active for follow-up turns. */
   hasPendingForSession(sessionId: string): boolean {
+    const latest = this.latestForSession(sessionId);
+    return !!latest && !latest.generatedResult;
+  }
+
+  latestForSession(sessionId: string) {
     this.deleteExpired();
-    for (const receipt of this.receipts.values()) {
-      if (receipt.sessionId === sessionId && !receipt.generatedResult) return true;
-    }
-    return false;
+    return [...this.receipts.values()].filter((receipt) => receipt.sessionId === sessionId).at(-1);
   }
 
   hasSupportedForSession(sessionId: string): boolean {
-    this.deleteExpired();
-    const latest = [...this.receipts.values()]
-      .filter((receipt) => receipt.sessionId === sessionId && !receipt.generatedResult)
-      .at(-1);
-    return latest?.analysis.status === 'supported';
+    const latest = this.latestForSession(sessionId);
+    return latest?.analysis.status === 'supported' && !latest.generatedResult;
   }
 
   deleteExpired(): void {

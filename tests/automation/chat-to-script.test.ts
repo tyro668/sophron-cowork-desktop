@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Message } from '../../src/shared/contracts/session';
 import {
   analyzeChatTurn,
@@ -140,6 +140,21 @@ describe('chat-to-script redaction', () => {
 });
 
 describe('buildChatScriptProposal', () => {
+  it('rejects successful local fetches before model extraction', async () => {
+    const extract = vi.fn();
+    const messages = fetchTurn('curl http://127.0.0.1:8100/orders');
+    expect(eligibleChatTurns(messages)).toHaveLength(1);
+    await expect(
+      buildChatScriptProposal({
+        sessionId: 'test',
+        sessionTitle: 'orders',
+        messages,
+        packages: [],
+        extract,
+      })
+    ).rejects.toMatchObject({ kind: 'invalid' });
+    expect(extract).not.toHaveBeenCalled();
+  });
   const extract = async () =>
     JSON.stringify({
       packageName: 'OSChina软件更新榜单',

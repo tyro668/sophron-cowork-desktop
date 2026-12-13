@@ -119,7 +119,8 @@ export function PipelineEditor({
   const [activeInspectorTab, setActiveInspectorTab] = useState<WorkflowInspectorTab>('config');
   const [saving, setSaving] = useState(false);
   const [renamingPipeline, setRenamingPipeline] = useState(false);
-  const [localError, setLocalError] = useState<string | null>(null);
+  const [issue, setLocalError] = useState<string | { action: 'ai'; message: string } | null>(null);
+  const localError = typeof issue === 'string' ? issue : issue?.message;
   const [configIssuesVisible, setConfigIssuesVisible] = useState(false);
   const [planErrorNodeIds, setPlanErrorNodeIds] = useState<Set<string>>(new Set());
   const [dslMode, setDslMode] = useState<'import' | 'export' | null>(null);
@@ -1522,7 +1523,10 @@ export function PipelineEditor({
             const issue = flagIncompleteNodes(nodes.filter((n) => n.config.disabled !== true));
             if (issue) {
               setActiveInspectorTab('config');
-              setLocalError(t('data.workflow.aiIncompleteDraft', { reason: t(issue) }));
+              setLocalError({
+                action: 'ai',
+                message: t('data.workflow.aiIncompleteDraft', { reason: t(issue) }),
+              });
               return;
             }
           }
@@ -1583,7 +1587,11 @@ export function PipelineEditor({
                   <InlineBanner
                     tone="error"
                     className="pointer-events-auto w-full max-w-xl bg-surface shadow-md"
-                    title={t('data.workflow.errorBannerTitle')}
+                    title={t(
+                      typeof issue === 'object' && issue?.action === 'ai'
+                        ? 'data.aiIssue'
+                        : 'data.workflow.errorBannerTitle'
+                    )}
                     description={localError}
                     onDismiss={() => setLocalError(null)}
                     actions={

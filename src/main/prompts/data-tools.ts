@@ -16,7 +16,7 @@ function buildCurrentContextSection(context: DataToolPromptContext): string {
   const lines = ['Current data context:'];
   if (context.authoringRequest) {
     lines.push(
-      '- Pipeline authoring request: input, output, existing pipeline and canvas snapshot are bound by the application. Use data_analyze_pipeline_requirement, wait for user confirmation, then data_generate_pipeline_from_requirement. These tools apply the saved bindings; do not bypass them with direct workflow authoring.'
+      '- Pipeline authoring request: input, output, existing pipeline and canvas snapshot are bound by the application. Use data_analyze_pipeline_requirement, then follow its confirmationRequired and status before data_generate_pipeline_from_requirement. These tools apply the saved bindings; do not bypass them with direct workflow authoring.'
     );
   }
   if (context.selectedDataPipelineId) {

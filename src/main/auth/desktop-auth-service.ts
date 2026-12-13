@@ -10,8 +10,27 @@ import type {
   ProviderModelInfo,
 } from '../../shared/contracts';
 import type { PersonalAnalysisConnectionInput } from '../../shared/personal-analysis-types';
+import { DESKTOP_AUTH_ORIGINS, getDesktopAuthEnvironment } from '../config/desktop-auth-config';
 import { createEncryptedStoreWithKeyRotation } from '../utils/store-encryption';
 import { log, logWarn } from '../utils/logger';
+
+// The default development port is shared with many web dev servers. Check the
+// local mock's public endpoint before handing a stored session to that port.
+function isDefaultLocalService(origin: string) {
+  return getDesktopAuthEnvironment() === 'dev' && origin === DESKTOP_AUTH_ORIGINS.dev;
+}
+
+async function checkLocalAccountService(origin: string) {
+  const response = await fetch(origin + '/health', {
+    redirect: 'error',
+    signal: AbortSignal.timeout(3000),
+  });
+  const health = response.ok ? await response.json().catch(() => null) : null;
+  const baseUrl = health?.data?.apiBaseUrl;
+  if (typeof baseUrl !== 'string' || !baseUrl.endsWith('/api/personal/analysis/v1')) {
+    throw new Error('LOCAL_ANALYSIS_SERVICE_MISMATCH');
+  }
+}
 
 const CLIENT_ID = 'sophorn-desktop';
 const CALLBACK_PATH = '/callback';
@@ -260,7 +279,20 @@ export class DesktopAuthService {
   }
 
   private async getValidSession(rejectedAccessToken?: string): Promise<DesktopAuthSession> {
-    const session = this.requireSession();
+    let session = this.requireSession();
+    const generation = this.sessionGeneration;
+    if (isDefaultLocalService(session.apiOrigin)) {
+      await checkLocalAccountService(session.apiOrigin);
+      // A concurrent refresh may have rotated this same account's token during the probe.
+      const current = this.requireSession();
+      if (
+        generation !== this.sessionGeneration ||
+        current.apiOrigin !== session.apiOrigin ||
+        current.user.userId !== session.user.userId
+      )
+        throw new Error('Login session changed');
+      session = current;
+    }
     const rejected = rejectedAccessToken === session.accessToken;
     if (!rejected && (!session.expiresAt || session.expiresAt > Date.now() + REFRESH_LEEWAY_MS))
       return session;
@@ -272,7 +304,6 @@ export class DesktopAuthService {
       return session;
     }
     if (this.refreshInFlight?.token === session.accessToken) return this.refreshInFlight.promise;
-    const generation = this.sessionGeneration;
     const promise = (async () => {
       try {
         const token = await this.requestJson<DesktopAuthTokenResponse>(
@@ -335,6 +366,8 @@ export class DesktopAuthService {
     this.store.set('session', null);
     if (session?.accessToken) {
       try {
+        if (isDefaultLocalService(session.apiOrigin))
+          await checkLocalAccountService(session.apiOrigin);
         await this.requestJson<{ loggedOut?: boolean }>(
           `${session.apiOrigin}/api/desktop/auth/logout`,
           {
@@ -417,6 +450,8 @@ export class DesktopAuthService {
   private async runLogin(loginCancelled: Promise<never>): Promise<DesktopAuthStatus> {
     const generation = ++this.sessionGeneration;
     const apiOrigin = this.resolveAuthOrigin();
+    if (isDefaultLocalService(apiOrigin))
+      await Promise.race([checkLocalAccountService(apiOrigin), loginCancelled]);
     const state = crypto.randomBytes(16).toString('hex');
     const callbackServer = await this.createCallbackServer(state);
 
@@ -656,7 +691,12 @@ export class DesktopAuthService {
     try {
       payload = text ? (JSON.parse(text) as HiResponse<T>) : {};
     } catch {
-      throw new Error(`Invalid JSON response from ${url}`);
+      if (!response.ok)
+        throw new DesktopAuthRequestError(
+          `Request failed: HTTP ${response.status}`,
+          response.status
+        );
+      throw new Error('Invalid JSON response from account service');
     }
 
     if (!response.ok || payload.success === false || !payload.data) {

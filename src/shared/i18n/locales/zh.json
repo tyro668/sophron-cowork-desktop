@@ -1,5 +1,8 @@
 {
   "dataOperations": {
+    "scriptOriginUnavailable": "找不到本轮已验证的数据源。请重新选择成功取数的对话。",
+    "scriptSourceChanged": "脚本的数据源或字段映射发生变化，已停止试运行。请核对原始接口、字段和规则后重新生成。",
+    "blockedScriptSource": "脚本不支持本机服务或云元数据地址，已停止生成。请改用可访问的原始数据源，或导入本地文件。",
     "localScriptInput": "脚本包无法读取外部本地文件。请在「数据 → 原始表」导入文件，再使用「数据加工」自动化。",
     "missingSheet": "缺少工作表「{{sheet}}」。请检查来源文件。",
     "refreshFailed": "无法刷新原始表「{{name}}」，已停止加工。{{reason}}",
@@ -11,7 +14,7 @@
     "lmbpInvalidCode": "配对码无效或已过期，请输入 Avora 当前显示的配对码。",
     "lmbpCodeRateLimited": "配对尝试过于频繁，请在一分钟后重试。",
     "lmbpUnavailable": "所选 Avora 模型当前不可用。请打开 Avora，检查此连接获准使用的模型。",
-    "lmbpPairingRequired": "请打开 Avora，让已配对的设备上线。",
+    "lmbpPairingRequired": "未检测到在线设备。请打开 Avora，确认设备已配对后刷新模型列表。",
     "lmbpToolsRequired": "此任务需要调用工具。请选择支持工具调用的 Avora 模型。",
     "lmbpVisionRequired": "此消息包含图片。请选择支持图片输入的 Avora 模型。",
     "lmbpPortInUse": "本机配对端口 {{port}} 已被占用。请释放该端口，让 Avora 重新连接。",
@@ -131,8 +134,13 @@
     "pageDescription": "管理按计划自动执行的 Prompt 任务。"
   },
   "data": {
+    "nodeId": "节点 ID",
+    "aiIssue": "请先补全节点配置，再使用 AI 生成",
+    "refreshList": "刷新列表",
+    "updateFile": "从源文件更新 · 可触发 {{count}} 个自动化",
+    "updateMayTrigger": "从源文件更新 · 可能触发自动化",
     "aiPipelineGenerate": "AI 生成数据加工",
-    "aiPipelineGenerateSubmit": "生成并保存数据加工",
+    "aiPipelineGenerateSubmit": "分析需求",
     "aiPipelineRawTable": "选择原始表",
     "aiPipelineInputSearch": "搜索原始表",
     "aiPipelineNoInputs": "暂无原始表，请先导入数据。",
@@ -2552,6 +2560,12 @@
     "datasourceTableCount": "{{count}} 张表"
   },
   "analysisSpace": {
+    "localServiceMismatch": "本机 3000 端口未提供九思分析服务。请检查开发服务和端口配置，再重试。",
+    "cloudSettings": "检查连接设置",
+    "cloudFormat": "服务返回的内容格式不正确，请核对服务地址和版本。",
+    "cloudMissing": "找不到云端接口或资源（404），请核对服务地址和访问范围。",
+    "apiConnected": "API Key 已连接",
+    "apiDisconnected": "API Key 未连接",
     "title": "分析空间",
     "connected": "已连接",
     "notConnected": "未连接",
@@ -3064,6 +3078,7 @@
       "running": "诊断中...",
       "step": {
         "dns": "DNS 解析",
+        "device": "Avora 设备",
         "tcp": "TCP 连接",
         "tls": "TLS 握手",
         "auth": "API 认证",
@@ -3620,6 +3635,9 @@
     }
   },
   "context": {
+    "inputs": "原始附件",
+    "deliverables": "输出文件",
+    "scripts": "脚本文件",
     "progress": "进度",
     "artifacts": "产物",
     "context": "上下文",
@@ -3718,6 +3736,20 @@
     "scriptArchived": "v{{version}} 已归档"
   },
   "schedule": {
+    "chooseLinkedTable": "选择表，设置触发策略",
+    "triggerHelp": "请先保存作业，再选择表并添加关联。",
+    "triggerPolicy": "表更新后执行",
+    "copyError": "复制失败，请手动复制",
+    "copied": "已复制",
+    "goneReceipt": "会话已删除或不可用",
+    "openReceipt": "打开会话",
+    "retryRun": "重新运行",
+    "technical": "技术详情",
+    "copyPath": "复制路径",
+    "restoreFile": "请将文件恢复到以下位置后重新运行。",
+    "missingFile": "找不到源文件「{{name}}」",
+    "submittingRun": "正在提交运行请求…",
+    "viewRun": "查看运行日志",
     "executionSummary": "已执行 {{executed}}，跳过 {{skipped}}（触发条件或前置依赖不满足）",
     "dataPipelineLogic": "加工逻辑",
     "summary": {
@@ -4934,6 +4966,7 @@
     "cancelled": "已取消，没有保存任何修改"
   },
   "chatScript": {
+    "convertHelp": "需要一次已完成且成功取数并产出结果的对话。",
     "convert": "转成脚本",
     "reconvert": "再次转成脚本",
     "dialogTitle": "转成脚本",

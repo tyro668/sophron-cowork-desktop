@@ -42,6 +42,7 @@ const STEP_NAME_FALLBACKS: Record<string, string> = {
 
 const STEP_ICONS: Record<DiagnosticStepName, React.FC<{ className?: string }>> = {
   dns: Globe,
+  device: Cable,
   tcp: Cable,
   tls: ShieldCheck,
   auth: KeyRound,

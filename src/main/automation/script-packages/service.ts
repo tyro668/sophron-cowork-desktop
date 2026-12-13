@@ -1,3 +1,4 @@
+import { assertScriptSourceAllowed, createScriptSourceGuard } from './source-policy';
 import { dataOperationMessage } from '../../utils/harness-messages';
 import { RepairDraftError, ScriptPackageError } from './errors';
 export { ScriptPackageError } from './errors';
@@ -74,6 +75,7 @@ export const AUTO_FIX_ROUNDS = 3;
 const DEFAULT_CHECK_TIMEOUT_MS = 120_000;
 
 export interface GenerateDraftOptions {
+  verifiedSources?: string[];
   runtimeConfig?: AgentRuntimeConfig;
   onProgress?: (event: Omit<ScriptGenerateProgressEvent, 'progressId'>) => void;
   /** 取消 in the editor. */
@@ -608,6 +610,13 @@ export class ScriptPackageService {
       const summary = await this.summary(id);
       const base = await this.versionDetail(id, input.baseVersion);
       const files = base.files.filter((file) => file.path !== '.gitignore');
+      if (base.rulePrompt) assertScriptSourceAllowed(base.rulePrompt);
+      const guard = createScriptSourceGuard([], files);
+      guard(files);
+      const test = async () => {
+        guard(await this.workingFiles(id));
+        return this.checkWorkingTree(id, options.checkTimeoutMs, options.signal);
+      };
       const name = input.name?.trim() || summary.name;
       const dir = await this.beginAgentEdit(id, files);
       started = id;
@@ -629,7 +638,7 @@ export class ScriptPackageService {
         },
         workspace: {
           dir,
-          test: () => this.checkWorkingTree(id, options.checkTimeoutMs, options.signal),
+          test,
           secrets: this.secretEnv(id),
         },
         runtimeConfig: options.runtimeConfig,
@@ -649,7 +658,7 @@ export class ScriptPackageService {
         kind: 'message',
         text: `修改 ${changedFiles.join('、')}，写入 AI 修复草稿。`,
       });
-      const check = await this.checkWorkingTree(id, options.checkTimeoutMs, options.signal);
+      const check = await test();
       // Cancelled during the final check: nothing is saved, the folder goes back as it was.
       options.signal?.throwIfAborted();
       const saved = await this.endAgentEdit(id, {
@@ -702,6 +711,8 @@ export class ScriptPackageService {
   ): Promise<ScriptGenerateDraftResult> {
     const emit = options.onProgress ?? (() => undefined);
     // Reject explicit external data paths before creating a draft or sending text to a model.
+    const requested = [input.rulePrompt, ...(input.references ?? []).map((file) => file.content)];
+    for (const text of requested) assertScriptSourceAllowed(text);
     const rule = (input.rulePrompt ?? '').replace(/https?:\/\/[^\s"'<>]+/gi, '');
     if (
       /(?:file:\/\/|(?:~|\.\.|[a-z]:)[\\/]|\/(?:Users|home|tmp|private|Volumes|var|mnt|opt|data)\/)[^\r\n"'<>]*?\.(?:csv|tsv|xlsx?|xlsm|parquet|jsonl?|txt)\b/i.test(
@@ -711,6 +722,7 @@ export class ScriptPackageService {
       throw new ScriptPackageError(dataOperationMessage('localScriptInput'), 'invalid');
     }
     if (input.fix) return this.fixDraft(input, generator, options);
+    const guard = createScriptSourceGuard(options.verifiedSources ?? requested);
     let started: string | null = null;
     try {
       const name = input.name?.trim() || '';
@@ -759,7 +771,10 @@ export class ScriptPackageService {
       started = id;
       const workspace = {
         dir,
-        test: () => this.checkWorkingTree(id, options.checkTimeoutMs, options.signal),
+        test: async () => {
+          guard(await this.workingFiles(id));
+          return this.checkWorkingTree(id, options.checkTimeoutMs, options.signal);
+        },
         secrets: this.secretEnv(id),
       };
       const onProgress = (phase: ScriptAgentPhase, text: string) =>
@@ -879,6 +894,7 @@ export class ScriptPackageService {
   publish(id: string, versionNumber: number): Promise<ScriptPackageSummary> {
     return this.withLock(id, async () => {
       const record = this.requireRecord(id, versionNumber);
+      if (record.rulePrompt) assertScriptSourceAllowed(record.rulePrompt);
       const repo = this.repo(id);
       const now = this.now();
       for (const other of this.store.list(id)) {
@@ -1131,6 +1147,7 @@ export class ScriptPackageService {
     await this.ensureRepo(id);
     const target = options.dryRun ? (options.target ?? 'published') : 'published';
     const { dir, record } = await this.checkoutForRun(id, packageDir, target);
+    if (record?.rulePrompt) assertScriptSourceAllowed(record.rulePrompt);
     const manifest = await this.readManifest(dir).catch((error: unknown) => {
       throw new ScriptPackageError(
         `manifest.json 无效：${error instanceof Error ? error.message : String(error)}`,
@@ -1142,7 +1159,7 @@ export class ScriptPackageService {
       throw new ScriptPackageError(`入口文件不存在：${manifest.entry}`, 'invalid');
     }
     // Sandboxed code shares the host network: refuse code addressing this computer's services.
-    const local = findLocalHostRefs(await readWorkingFiles(dir).catch(() => []));
+    const local = findLocalHostRefs(await readWorkingFiles(dir));
     if (local.length > 0) throw new ScriptPackageError(describeLocalHostRefs(local), 'invalid');
     options.signal?.throwIfAborted();
     const installedDeps = await this.ensureDeps(dir, manifest, options.signal);

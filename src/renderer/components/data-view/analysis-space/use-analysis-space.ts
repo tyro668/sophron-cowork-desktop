@@ -77,6 +77,8 @@ export function useAnalysisSpace({
   const [expandedSpaceIds, setExpandedSpaceIds] = useState<string[]>([]);
   const [loadingProjectsBySpace, setLoadingProjectsBySpace] = useState<Record<string, boolean>>({});
   const [loadingCatalog, setLoadingCatalog] = useState(false);
+  const [catalogReachable, setCatalogReachable] = useState(false);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
   const [serverError, setServerError] = useState(false);
   const [retryingConnection, setRetryingConnection] = useState(false);
   const [loadingTables, setLoadingTables] = useState(false);
@@ -164,21 +166,40 @@ export function useAnalysisSpace({
   );
 
   const sharesAccountServer = Boolean(
-    connectionPayload.apiOrigin && connectionPayload.apiOrigin === desktopAuthStatus.apiOrigin
+    usesDesktopAuthConnection &&
+    connectionPayload.apiOrigin &&
+    connectionPayload.apiOrigin === desktopAuthStatus.apiOrigin
   );
   const accountServerDisconnected =
     sharesAccountServer &&
     desktopAuthStatus.authenticated &&
     desktopAuthStatus.connectionStatus === 'disconnected';
-  const serverUnavailable = isConnected && (serverError || accountServerDisconnected);
+  const serverUnavailable =
+    isConnected &&
+    (serverError || !!catalogError || (accountServerDisconnected && !catalogReachable));
+  const accountFailure =
+    accountServerDisconnected && desktopAuthStatus.error
+      ? getPersonalAnalysisErrorMessage(desktopAuthStatus.error, t)
+      : null;
 
   const setNotice = useCallback(
     (next: NoticeState | null) => {
       if (!next) return;
-      if (next.type === 'error' && next.message === t('analysisSpace.serverUnavailable')) {
+      if (
+        next.type === 'error' &&
+        [
+          t('analysisSpace.serverUnavailable'),
+          t('analysisSpace.errorNetwork'),
+          t('analysisSpace.errorTimeout'),
+        ].includes(next.message)
+      ) {
         setServerError(true);
         const status = useAppStore.getState().desktopAuthStatus;
-        if (status.authenticated && status.apiOrigin === connectionPayload.apiOrigin) {
+        if (
+          connectionPayload.connectionMode === 'account' &&
+          status.authenticated &&
+          status.apiOrigin === connectionPayload.apiOrigin
+        ) {
           useAppStore
             .getState()
             .setDesktopAuthStatus({ ...status, connectionStatus: 'disconnected' });
@@ -200,7 +221,7 @@ export function useAnalysisSpace({
           : undefined
       );
     },
-    [connectionPayload.apiOrigin, navigateToDataElement, t]
+    [connectionPayload.apiOrigin, connectionPayload.connectionMode, navigateToDataElement, t]
   );
 
   useEffect(() => {
@@ -652,6 +673,8 @@ export function useAnalysisSpace({
         const nextSpaces = spaceResult.spaces;
         if (requestId !== catalogRequestSeq.current) return;
         setServerError(false);
+        setCatalogError(null);
+        setCatalogReachable(true);
         const nextSpaceIds = new Set(nextSpaces.map((space) => space.spaceId));
         const preservedSelectedProject =
           viewSnapshot?.selectedProject && nextSpaceIds.has(viewSnapshot.selectedProject.spaceId)
@@ -761,10 +784,9 @@ export function useAnalysisSpace({
         resetTableResults();
         resetFileResults();
         setSelectedProject(null);
-        setNotice({
-          type: 'error',
-          message: getPersonalAnalysisErrorMessage(error, t),
-        });
+        const message = getPersonalAnalysisErrorMessage(error, t);
+        setCatalogError(message);
+        if (isPersonalAnalysisServerError(error)) setNotice({ type: 'error', message });
       } finally {
         if (requestId === catalogRequestSeq.current) {
           setLoadingCatalog(false);
@@ -810,6 +832,8 @@ export function useAnalysisSpace({
     fileCacheRef.current.clear();
     setServerError(false);
 
+    setCatalogReachable(false);
+    if (!accountServerDisconnected) setCatalogError(null);
     if (connectionPayload.apiOrigin && !accountServerDisconnected) {
       resetConnectionState();
       void loadCatalog({ connection: connectionPayload });
@@ -824,18 +848,28 @@ export function useAnalysisSpace({
   const retryConnection = async () => {
     setRetryingConnection(true);
     try {
-      if (sharesAccountServer) {
+      if (accountServerDisconnected) {
         const before = useAppStore.getState().desktopAuthStatus;
         const status = await dataClient.authGetStatus();
-        if (useAppStore.getState().desktopAuthStatus === before) setDesktopAuthStatus(status);
-        if (!status.authenticated || status.connectionStatus === 'disconnected') return;
-        if (before.connectionStatus === 'disconnected') return;
+        if (useAppStore.getState().desktopAuthStatus !== before) return;
+        setDesktopAuthStatus(status);
+        // A failed account status check does not establish whether the analysis API is up.
+        // On reconnection the effect loads the catalog. Otherwise retry the same signed-in
+        // account's read-only catalog explicitly, without changing the authentication mode.
+        if (
+          !status.authenticated ||
+          status.connectionStatus !== 'disconnected' ||
+          status.apiOrigin !== before.apiOrigin ||
+          status.user?.userId !== before.user?.userId
+        )
+          return;
       }
       resetConnectionState();
       tableCacheRef.current.clear();
       fileCacheRef.current.clear();
       await loadCatalog();
-    } catch {
+    } catch (error) {
+      setCatalogError(getPersonalAnalysisErrorMessage(error, t));
       setServerError(true);
     } finally {
       setRetryingConnection(false);
@@ -1386,6 +1420,7 @@ export function useAnalysisSpace({
   return {
     isConnected,
     serverUnavailable,
+    catalogError: catalogError ?? accountFailure,
     usesStoredConnection,
     connectionLabel,
     loadingCatalog,

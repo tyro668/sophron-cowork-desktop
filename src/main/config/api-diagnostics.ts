@@ -617,17 +617,16 @@ export async function runDiagnostics(input: DiagnosticInput): Promise<Diagnostic
 async function diagnoseLmbp(input: DiagnosticInput): Promise<DiagnosticResult> {
   const started = Date.now();
   const verificationLevel = input.verificationLevel ?? 'deep';
-  const connection = makeStep('tcp');
+  const connection = makeStep('device');
   const pairing = makeStep('auth');
   const model = makeStep('model');
   const steps = [connection, pairing, model];
   let current = connection;
   try {
     const gateway = await getLmbpGateway();
-    connection.status = 'ok';
-    current = pairing;
     if (!gateway.getStatus().devices.some((device) => device.online))
       throw new Error(harnessMessage('lmbpPairingRequired'));
+    connection.status = 'ok';
     pairing.status = 'ok';
     current = model;
     gateway.resolveModel(input.model ?? '');

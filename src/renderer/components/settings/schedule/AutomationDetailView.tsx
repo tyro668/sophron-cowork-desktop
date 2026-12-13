@@ -1,4 +1,8 @@
-import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { pillSecondaryClass } from '../../ui/pill-styles';
+import { RawTableAutomations, ResultTableAutomations } from '../../data-view/table-automations';
+import { Dialog } from '../../ui/dialog';
+import { GlassSelect } from '../../GlassSelect';
+import { useLayoutEffect, useState, useRef, type RefObject } from 'react';
 import type {
   AppConfig,
   Automation,
@@ -36,6 +40,7 @@ interface AutomationDetailViewProps {
   onDiscardChanges: () => void;
   onSave: () => void;
   onRun: () => void;
+  onBindingsChange: () => void;
   onBack: () => void;
   onGeneratedPipelineSuccess: (workflowDslAvailable: boolean) => void;
   tr: TranslateFn;
@@ -86,10 +91,18 @@ export function AutomationDetailView({
   onDiscardChanges,
   onSave,
   onRun,
+  onBindingsChange,
   onBack,
   onGeneratedPipelineSuccess,
   tr,
 }: AutomationDetailViewProps) {
+  const [tableKey, setTableKey] = useState('');
+  const raw = rawTables.find((table) => 'raw/' + table.id === tableKey);
+  const result = resultTables.find((table) => 'result/' + table.id === tableKey);
+  const closeBindings = () => {
+    setTableKey('');
+    onBindingsChange();
+  };
   const { contextValue, cloudError } = useCloudResourceErrorChannel();
   const leftColumnRef = useRef<HTMLDivElement>(null);
   const rightColumnRef = useRef<HTMLDivElement>(null);
@@ -163,6 +176,52 @@ export function AutomationDetailView({
                   onDraftChange={onDraftChange}
                   tr={tr}
                 />
+                <div className="flex flex-col gap-2 px-3 py-3 text-sm text-text-secondary">
+                  <span>{tr('schedule.triggerPolicy')}</span>
+                  {!selectedAutomation || isDraftDirty ? (
+                    <span>{tr('schedule.triggerHelp')}</span>
+                  ) : (
+                    <GlassSelect
+                      value={tableKey}
+                      ariaLabel={tr('schedule.triggerPolicy')}
+                      placeholder={tr('schedule.chooseLinkedTable')}
+                      options={[
+                        ...rawTables.map((table) => ({
+                          value: 'raw/' + table.id,
+                          label: tr('data.tabs.rawTables') + ' · ' + table.name,
+                        })),
+                        ...resultTables.map((table) => ({
+                          value: 'result/' + table.id,
+                          label: tr('data.tabs.resultTables') + ' · ' + table.name,
+                        })),
+                      ]}
+                      onValueChange={setTableKey}
+                    />
+                  )}
+                  {(raw || result) && (
+                    <Dialog
+                      open
+                      onOpenChange={(open) => {
+                        if (!open) closeBindings();
+                      }}
+                      ariaLabel={tr('schedule.triggerPolicy')}
+                      className="w-full max-w-2xl p-6"
+                    >
+                      {raw && <RawTableAutomations rawTable={raw} onNavigateAway={closeBindings} />}
+                      {result && (
+                        <ResultTableAutomations
+                          resultTable={result}
+                          onNavigateAway={closeBindings}
+                        />
+                      )}
+                      <div className="mt-4 flex justify-end">
+                        <button className={pillSecondaryClass} onClick={closeBindings}>
+                          {tr('common.close')}
+                        </button>
+                      </div>
+                    </Dialog>
+                  )}
+                </div>
               </div>
             </div>
           </div>

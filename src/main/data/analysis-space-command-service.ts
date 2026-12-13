@@ -1,4 +1,4 @@
-import { createHash } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 import { detectDriveFileHeader } from './drive-preview-header';
 import {
   cloudInputSyncSchema,
@@ -87,7 +87,19 @@ export class AnalysisSpaceCommandService {
         spaces: await client.listSpaces(),
       };
     } catch (error) {
-      throw toCommandError(error, 'RUN_FAILED');
+      const failure = toCommandError(error, 'RUN_FAILED');
+      const status = /HTTP\s+(\d{3})/.exec(failure.message)?.[1];
+      const category =
+        status ??
+        (/timeout|timed out/i.test(failure.message)
+          ? 'timeout'
+          : /network|failed to fetch|fetch failed|ECONN|ENOTFOUND/i.test(failure.message)
+            ? 'network'
+            : /sign in|unauthorized/i.test(failure.message)
+              ? 'auth'
+              : failure.code);
+      console.warn('[AnalysisSpace] listCloudSpaces failed', { requestId: randomUUID(), category });
+      throw failure;
     }
   }
 

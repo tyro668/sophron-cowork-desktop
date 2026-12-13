@@ -1,3 +1,4 @@
+import { missingSource, SourceFailure, SessionReceipt } from './run-feedback';
 import { getAutomationTableBindings } from '../../../../shared/automation/table-bindings';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -243,6 +244,7 @@ export function AutomationListPanel({
 }
 
 export function AutomationRunLogPanel({
+  initialRunId,
   automations,
   entries,
   isLoading,
@@ -250,6 +252,7 @@ export function AutomationRunLogPanel({
   tr,
 }: {
   automations: Automation[];
+  initialRunId?: string;
   entries: AutomationRunLogEntry[];
   isLoading: boolean;
   onRefresh: () => void;
@@ -358,6 +361,8 @@ export function AutomationRunLogPanel({
       <div className="glass-table ui-table-flush flex min-h-0 flex-1 flex-col">
         <div className="min-h-0 flex-1 overflow-auto">
           <AutomationRunTable
+            initialRunId={initialRunId}
+            onRefresh={onRefresh}
             automations={automations}
             entries={visibleEntries}
             isLoading={isLoading}
@@ -371,6 +376,8 @@ export function AutomationRunLogPanel({
 }
 
 function AutomationRunTable({
+  onRefresh,
+  initialRunId,
   automations,
   entries,
   isLoading,
@@ -378,12 +385,14 @@ function AutomationRunTable({
   tr,
 }: {
   automations: Automation[];
+  initialRunId?: string;
   entries: AutomationRunLogEntry[];
   isLoading: boolean;
   hasAutomations: boolean;
+  onRefresh: () => void;
   tr: (key: string, fallback?: string) => string;
 }) {
-  const [expandedRunId, setExpandedRunId] = useState<string | null>(null);
+  const [expandedRunId, setExpandedRunId] = useState<string | null>(initialRunId ?? null);
   if (!hasAutomations) {
     return (
       <EmptyState label={tr('schedule.empty')} description={tr('workspaceEmpty.automationHint')} />
@@ -423,6 +432,7 @@ function AutomationRunTable({
               automationName={automation.name}
               graph={automations.find((item) => item.id === automation.id)?.actionGraph ?? null}
               run={run}
+              onRefresh={onRefresh}
               expanded={expandedRunId === run.id}
               onToggle={() => setExpandedRunId((current) => (current === run.id ? null : run.id))}
               tr={tr}
@@ -709,6 +719,7 @@ function runNodeLabel(
 }
 
 function RunLogRow({
+  onRefresh,
   automationName,
   graph,
   run,
@@ -720,6 +731,7 @@ function RunLogRow({
   graph: Automation['actionGraph'] | null;
   run: AutomationRun;
   expanded: boolean;
+  onRefresh: () => void;
   onToggle: () => void;
   tr: (key: string, fallback?: string) => string;
 }) {
@@ -728,6 +740,7 @@ function RunLogRow({
   const nodes = graph?.nodes ?? [];
   const failed = run.status === 'failed';
   const lastExecutedId = [...nodes].reverse().find((node) => executed.has(node.id))?.id;
+  const missing = missingSource(run.error);
   const repairs = Object.values(run.scriptRepairs ?? {});
   const stepById = new Map((run.executionSummary?.steps ?? []).map((step) => [step.nodeId, step]));
   return (
@@ -787,11 +800,12 @@ function RunLogRow({
           const step = stepById.get(node.id);
           const repair = run.scriptRepairs?.[node.id];
           const stepDetail = [
-            step?.error ?? step?.output ?? node.type,
+            missingSource(step?.error)?.summary(tr) ?? step?.error ?? step?.output ?? node.type,
             repair && formatScriptRepair(repair),
           ]
             .filter(Boolean)
             .join(' · ');
+          const sessionId = step?.output?.match(/(?:^| · )sessionId: ([\w-]+)/)?.[1];
           const state = step
             ? step.status
             : executed.has(node.id)
@@ -838,9 +852,9 @@ function RunLogRow({
               <td className="px-2 text-text-muted">—</td>
               <td
                 className={`truncate px-2 ${step?.error ? 'text-error' : 'text-text-muted'}`}
-                title={stepDetail}
+                title={sessionId ? undefined : stepDetail}
               >
-                {stepDetail}
+                {sessionId ? <SessionReceipt id={sessionId} /> : stepDetail}
               </td>
             </tr>
           );
@@ -848,7 +862,11 @@ function RunLogRow({
       {expanded && (run.error || repairs.length > 0) && (
         <tr className="[&>td]:border-b [&>td]:border-border-subtle/40 [&>td]:bg-error/[0.04]">
           <td colSpan={8} className="whitespace-pre-wrap break-words px-8 py-2 text-xs text-error">
-            {run.error}
+            {missing ? (
+              <SourceFailure run={run} path={missing.path} onRefresh={onRefresh} />
+            ) : (
+              run.error
+            )}
             {Object.entries(run.scriptRepairs ?? {}).map(([nodeId, repair]) => (
               <div key={nodeId}>
                 {formatScriptRepair(repair)}
@@ -930,9 +948,10 @@ function formatExecutionSummary(
   tr: (key: string, fallback?: string) => string
 ): string {
   if (run.error)
-    return [run.error, ...Object.values(run.scriptRepairs ?? {}).map(formatScriptRepair)].join(
-      ' · '
-    );
+    return [
+      missingSource(run.error)?.summary(tr) ?? run.error,
+      ...Object.values(run.scriptRepairs ?? {}).map(formatScriptRepair),
+    ].join(' · ');
   if (!run.executionSummary) return '—';
   if (run.executionSummary.skippedNodeIds.length === 0) {
     return tr('schedule.executionSummaryAll').replace(

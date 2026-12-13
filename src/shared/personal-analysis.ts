@@ -59,7 +59,11 @@ export function validatePersonalAnalysisConnection(
 export function getPersonalAnalysisErrorMessage(error: unknown, t: Translate): string {
   const message = error instanceof Error ? error.message : String(error);
   const normalized = message.toLowerCase();
-  if (isPersonalAnalysisServerError(error)) return t('analysisSpace.serverUnavailable');
+  if (message.includes('LOCAL_ANALYSIS_SERVICE_MISMATCH'))
+    return t('analysisSpace.localServiceMismatch');
+  if (/invalid json response|expected json/i.test(message)) return t('analysisSpace.cloudFormat');
+  if (/HTTP\s+404\b|\[RESOURCE_NOT_FOUND\]/i.test(message)) return t('analysisSpace.cloudMissing');
+  if (/HTTP\s+5\d\d/i.test(message)) return t('analysisSpace.serverUnavailable');
 
   if (normalized.includes('timeout') || normalized.includes('timed out')) {
     return t('analysisSpace.errorTimeout');
@@ -89,6 +93,7 @@ export function getPersonalAnalysisErrorMessage(error: unknown, t: Translate): s
   }
 
   if (
+    isPersonalAnalysisServerError(error) ||
     normalized.includes('network') ||
     normalized.includes('econnrefused') ||
     normalized.includes('enotfound') ||
@@ -98,7 +103,7 @@ export function getPersonalAnalysisErrorMessage(error: unknown, t: Translate): s
     return t('analysisSpace.errorNetwork');
   }
 
-  return message || t('analysisSpace.errorUnknown');
+  return t('analysisSpace.errorUnknown');
 }
 
 export function hasPersonalAnalysisConnection(

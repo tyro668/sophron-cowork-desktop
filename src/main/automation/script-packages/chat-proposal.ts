@@ -1,3 +1,4 @@
+import { assertScriptSourceAllowed, ScriptSourceError } from './source-policy';
 /**
  * 对话「转成脚本」 proposal: the qualifying turn's verified endpoints, headers, rules and result
  * columns, extracted by one model call into structured 要点 and redacted before and after. What
@@ -135,6 +136,15 @@ function references(turn: ChatScriptTurn): Array<{ name: string; content: string
   return size <= CHAT_SCRIPT_ATTACHMENTS_LIMIT ? [turn.code] : [];
 }
 
+export function verifiedTurnSources(turn: ChatScriptTurn | undefined): string[] {
+  if (!turn) throw new ScriptSourceError('scriptOriginUnavailable');
+  const sources = turn.fetches.filter((f) => f.ok).map((f) => f.url || f.detail);
+  if (!sources.length || !sources.some((source) => /https?:\/\//i.test(source)))
+    throw new ScriptSourceError('scriptOriginUnavailable');
+  for (const source of sources) assertScriptSourceAllowed(source);
+  return sources;
+}
+
 export async function buildChatScriptProposal(
   input: BuildChatScriptProposalInput
 ): Promise<ChatScriptProposal> {
@@ -158,6 +168,7 @@ export async function buildChatScriptProposal(
     // A proposal card placed after the turn: the latest qualifying turn before it.
     (wanted && latestBefore(input.messages, turns, wanted)) ||
     turns[turns.length - 1];
+  verifiedTurnSources(turn);
   const fromTurn = (number: number) =>
     input.packages.find(
       (pkg) => pkg.origin?.sessionId === input.sessionId && pkg.origin.turn === number

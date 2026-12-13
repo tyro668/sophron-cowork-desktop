@@ -322,7 +322,7 @@ export function RawTablesPanel({
               },
               {
                 key: 'refresh',
-                label: t('data.actions.refresh'),
+                label: t('data.refreshList'),
                 icon: <RefreshCw className="h-3.5 w-3.5" />,
                 disabled: bulkBusy,
                 onClick: onRefresh,

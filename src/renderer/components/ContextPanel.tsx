@@ -283,10 +283,34 @@ export function ContextPanel() {
     return () => clearInterval(interval);
   }, [contextPanelCollapsed, getMCPServers]);
 
-  if (contextPanelCollapsed) {
-    return null;
-  }
-
+  const artifactGroups = useMemo(() => {
+    const inputs = new Set(
+      messages.flatMap((message) =>
+        message.role !== 'user'
+          ? []
+          : message.content.flatMap((block) =>
+              block.type !== 'file_attachment'
+                ? []
+                : [
+                    resolveArtifactPath(block.relativePath, currentWorkingDir),
+                    resolveArtifactPath('.tmp/' + block.relativePath, currentWorkingDir),
+                  ]
+            )
+      )
+    );
+    const groups = {
+      deliverables: [] as typeof displayArtifacts,
+      inputs: [] as typeof displayArtifacts,
+      scripts: [] as typeof displayArtifacts,
+    };
+    for (const file of displayArtifacts) {
+      if (inputs.has(file.path)) groups.inputs.push(file);
+      else if (/\.(py|sh|ps1|[cm]?js|ts|sql|rb|r)$/i.test(file.path)) groups.scripts.push(file);
+      else groups.deliverables.push(file);
+    }
+    return Object.entries(groups).filter(([, items]) => items.length);
+  }, [displayArtifacts, currentWorkingDir, messages]);
+  if (contextPanelCollapsed) return null;
   const totalArtifactCount = sessionDataObjects.length + displayArtifacts.length;
 
   return (
@@ -431,64 +455,75 @@ export function ContextPanel() {
                 </div>
               ) : (
                 <div className="space-y-0.5">
-                  {displayArtifacts.map((artifact, index) => {
-                    const label = artifact.label || t('context.fileCreated');
-                    const artifactPath = artifact.path;
-                    const isReport = isHtmlReportPath(artifactPath || label);
-                    const canClick = Boolean(
-                      artifactPath &&
-                      (canOpenPath || canShowItemInFolder || (isReport && canOpenGeneratedReport))
-                    );
-                    const iconComponent = getArtifactIconComponent(label);
-                    const IconComponent =
-                      iconComponent === 'presentation'
-                        ? FilePieChart
-                        : iconComponent === 'table'
-                          ? FileSpreadsheet
-                          : iconComponent === 'document'
-                            ? FileText
-                            : iconComponent === 'code'
-                              ? FileCode2
-                              : iconComponent === 'image'
-                                ? ImageIcon
-                                : iconComponent === 'audio'
-                                  ? FileAudio2
-                                  : iconComponent === 'video'
-                                    ? FileVideo
-                                    : iconComponent === 'archive'
-                                      ? FileArchive
-                                      : iconComponent === 'text'
-                                        ? File
-                                        : File;
+                  {artifactGroups.map(([group, items]) => (
+                    <details key={group} open={group === 'deliverables'}>
+                      <summary className="cursor-pointer px-3.5 py-1.5 text-xs font-medium text-text-secondary">
+                        {t('context.' + group)} · {items.length}
+                      </summary>
+                      {items.map((artifact, index) => {
+                        const label = artifact.label || t('context.fileCreated');
+                        const artifactPath = artifact.path;
+                        const isReport = isHtmlReportPath(artifactPath || label);
+                        const canClick = Boolean(
+                          artifactPath &&
+                          (canOpenPath ||
+                            canShowItemInFolder ||
+                            (isReport && canOpenGeneratedReport))
+                        );
+                        const iconComponent = getArtifactIconComponent(label);
+                        const IconComponent =
+                          iconComponent === 'presentation'
+                            ? FilePieChart
+                            : iconComponent === 'table'
+                              ? FileSpreadsheet
+                              : iconComponent === 'document'
+                                ? FileText
+                                : iconComponent === 'code'
+                                  ? FileCode2
+                                  : iconComponent === 'image'
+                                    ? ImageIcon
+                                    : iconComponent === 'audio'
+                                      ? FileAudio2
+                                      : iconComponent === 'video'
+                                        ? FileVideo
+                                        : iconComponent === 'archive'
+                                          ? FileArchive
+                                          : iconComponent === 'text'
+                                            ? File
+                                            : File;
 
-                    return (
-                      <div
-                        key={artifact.path || artifact.label || `artifact-${index}`}
-                        className={`mx-1.5 flex items-center gap-2 rounded-md px-2 py-1.5 transition-colors ${
-                          canClick ? 'cursor-pointer hover:bg-surface-hover' : ''
-                        }`}
-                        onClick={async () => {
-                          if (!canClick) return;
-                          const handled = await desktopClient.openArtifact(
-                            artifactPath,
-                            currentWorkingDir ?? undefined,
-                            isReport
-                          );
-                          if (!handled) {
-                            setGlobalNotice({
-                              id: `artifact-reveal-failed-${Date.now()}`,
-                              type: 'warning',
-                              message: t('context.revealFailed'),
-                            });
-                          }
-                        }}
-                        title={artifactPath || undefined}
-                      >
-                        <IconComponent className="h-3.5 w-3.5 shrink-0 text-text-muted" />
-                        <span className="truncate text-[12.5px] text-text-primary">{label}</span>
-                      </div>
-                    );
-                  })}
+                        return (
+                          <div
+                            key={artifact.path || artifact.label || `artifact-${index}`}
+                            className={`mx-1.5 flex items-center gap-2 rounded-md px-2 py-1.5 transition-colors ${
+                              canClick ? 'cursor-pointer hover:bg-surface-hover' : ''
+                            }`}
+                            onClick={async () => {
+                              if (!canClick) return;
+                              const handled = await desktopClient.openArtifact(
+                                artifactPath,
+                                currentWorkingDir ?? undefined,
+                                isReport
+                              );
+                              if (!handled) {
+                                setGlobalNotice({
+                                  id: `artifact-reveal-failed-${Date.now()}`,
+                                  type: 'warning',
+                                  message: t('context.revealFailed'),
+                                });
+                              }
+                            }}
+                            title={artifactPath || undefined}
+                          >
+                            <IconComponent className="h-3.5 w-3.5 shrink-0 text-text-muted" />
+                            <span className="truncate text-[12.5px] text-text-primary">
+                              {label}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </details>
+                  ))}
                 </div>
               )}
             </div>

@@ -95,6 +95,26 @@ vi.mock('../src/main/utils/logger', () => ({
 import { discoverLocalOllama, runDiagnostics } from '../src/main/config/api-diagnostics';
 import { resetOllamaModelIndexCache } from '../src/main/config/ollama-api';
 
+vi.mock('../src/main/config/lmbp-gateway', () => ({
+  getLmbpGateway: async () => ({ getStatus: () => ({ devices: [{ online: false }], models: [] }) }),
+}));
+
+it('stops before authentication and inference when Avora is offline', async () => {
+  const { setAppLocale } = await import('../src/main/utils/harness-messages');
+  setAppLocale('zh');
+  try {
+    const result = await runDiagnostics({ provider: 'lmbp', apiKey: '', model: '' });
+    expect(result.failedAt).toBe('device');
+    expect(result.steps.map((step) => step.status)).toEqual(['fail', 'skip', 'skip']);
+    expect(result.steps[0].error).toBe(
+      (await import('../src/shared/i18n/locales/zh.json')).default.agentHarness.lmbpPairingRequired
+    );
+    expect(mocks.probeWithPiAi).not.toHaveBeenCalled();
+  } finally {
+    setAppLocale('en');
+  }
+});
+
 describe('runDiagnostics TLS step', () => {
   const originalFetch = global.fetch;
 

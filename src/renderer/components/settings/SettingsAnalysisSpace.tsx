@@ -136,7 +136,7 @@ export function SettingsAnalysisSpace() {
       title={t('settings.analysisSpace')}
       action={
         <Badge tone={isConnected ? 'success' : 'default'} data-testid="analysis-space-status">
-          {isConnected ? t('analysisSpace.connected') : t('analysisSpace.notConnected')}
+          {isConnected ? t('analysisSpace.apiConnected') : t('analysisSpace.apiDisconnected')}
         </Badge>
       }
       footer={
