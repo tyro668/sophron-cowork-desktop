@@ -85,10 +85,7 @@ function main() {
   }
 
   // Candidate locations (Homebrew default prefixes)
-  const candidates = new Set([
-    '/opt/homebrew/bin/cliclick',
-    '/usr/local/bin/cliclick',
-  ]);
+  const candidates = new Set(['/opt/homebrew/bin/cliclick', '/usr/local/bin/cliclick']);
 
   // Also try PATH
   const whichPath = tryExecFile('/usr/bin/which', ['cliclick']);
@@ -152,10 +149,9 @@ function main() {
   if (!bundledArm || !bundledX64) {
     console.warn(
       `[prepare:gui-tools] Warning: cliclick bundled for ${bundledArm ? 'arm64' : ''}${bundledArm && bundledX64 ? ' & ' : ''}${bundledX64 ? 'x64' : ''}. ` +
-      'If you build DMGs for both arch, make sure both binaries are available.'
+        'If you build DMGs for both arch, make sure both binaries are available.'
     );
   }
 }
 
 main();
-

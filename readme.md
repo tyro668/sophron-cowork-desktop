@@ -1,4 +1,4 @@
-[简体中文](README_zh.md) · [What you can do](#what-you-can-do) · [Product architecture](#product-architecture) · [Try the example](#weekly-store-sales) · [How it works](#how-it-works) · [Run from source](#run-from-source)
+[Download installers](https://github.com/tyro668/sophron-cowork-desktop/releases/latest) · [简体中文](README_zh.md) · [What you can do](#what-you-can-do) · [Product architecture](#product-architecture) · [Try the example](#weekly-store-sales) · [How it works](#how-it-works) · [Run from source](#run-from-source)
 
 # sophron cowork
 
@@ -175,6 +175,16 @@ npm run dev
 
 Installation prepares Electron and native modules. Development startup prepares the Node runtime, agent bundles and MCP tools. Use `npm run dev:with-python` if your document workflow needs the bundled Python environment.
 
-[Packaging targets](electron-builder.config.cjs) include Windows x64, macOS 13.5+ on Apple Silicon and Linux x64 AppImage. The bundled Linux Node runtime requires glibc 2.28+ and libatomic. Build targets do not guarantee that a signed installer is available. See [design notes](design.md) and the [UI guide](UI_STYLE_GUIDE.md) before changing the workspace.
+## Installation and releases
+
+Use **Download installers** at the top of this page. Updates are manual; use the same page to get a new version. Compare the SHA-256 digest of your download with `SHA256SUMS.txt` from the same release before installing.
+
+- **macOS 13.5+**: choose `mac-arm64.dmg` for Apple Silicon or `mac-x64.dmg` for Intel. Open the image and drag the app into Applications. The app is ad-hoc signed, not notarized. macOS may block the first launch.
+- **Windows x64**: run `win-x64.exe` and follow the wizard. The installer is unsigned; Windows may show an unknown publisher warning.
+- **Linux x64**: on Debian or Ubuntu, run `sudo apt install ./filename.deb`. Alternatively, make the `.AppImage` executable and run it. AppImage normally requires FUSE 2. The bundled Node runtime requires glibc 2.28+ and libatomic.
+
+**Maintainers**: use Actions → Desktop installers → Run workflow for a dry run without publishing. Commit the new version in `package.json` and `package-lock.json`, then push a matching `vX.Y.Z` tag. The [workflow](.github/workflows/desktop.yml) publishes all five files and the checksum manifest in one GitHub Release only after all four native builds and GUI launch checks pass. Never move a published tag.
+
+See [design notes](design.md) and the [UI guide](UI_STYLE_GUIDE.md) before changing the workspace.
 
 [MIT license](LICENSE). Model providers and connected services may charge separately.

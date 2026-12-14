@@ -1,4 +1,4 @@
-[English](readme.md) · [能做什么](#能做什么) · [产品架构](#产品架构) · [跟做门店周报](#门店周报) · [运行原理](#运行原理) · [从源码启动](#从源码启动)
+[下载安装包](https://github.com/tyro668/sophron-cowork-desktop/releases/latest) · [English](readme.md) · [能做什么](#能做什么) · [产品架构](#产品架构) · [跟做门店周报](#门店周报) · [运行原理](#运行原理) · [从源码启动](#从源码启动)
 
 # 九思助理
 
@@ -175,6 +175,16 @@ npm run dev
 
 安装阶段会准备 Electron 并重建原生模块。开发启动时还会准备 Node 运行时、代理程序和 MCP 工具。需要打包的 Python 环境来处理文档时，使用 `npm run dev:with-python`。
 
-[打包配置](electron-builder.config.cjs) 包含 Windows x64、macOS 13.5 及以上的 Apple Silicon 设备和 Linux x64 AppImage。Linux 内置 Node 运行时需要 glibc 2.28 及以上版本和 libatomic。构建目标不代表一定有已签名的安装包。修改界面前请阅读[工作台设计说明](design.md)和 [UI 规范](UI_STYLE_GUIDE.md)。
+## 安装与发布
+
+在页面顶部的「下载安装包」中选择对应文件。本版不自动更新，后续版本请在同一页面下载。安装前将本地文件的 SHA-256 与同一版本的 `SHA256SUMS.txt` 核对。
+
+- **macOS 13.5+**：Apple 芯片选 `mac-arm64.dmg`，Intel 选 `mac-x64.dmg`。打开磁盘映像，将九思助理拖入「应用程序」。应用使用临时签名，未经 Apple 公证，系统可能阻止首次打开。
+- **Windows x64**：运行 `win-x64.exe`，按安装向导操作。安装程序未签名，Windows 可能提示发布者未知。
+- **Linux x64**：Debian / Ubuntu 使用 `sudo apt install ./文件名.deb`。也可以给 `.AppImage` 文件添加执行权限后运行。AppImage 通常需要 FUSE 2；内置 Node 需要 glibc 2.28+ 和 libatomic。
+
+**维护者**：先在 Actions → Desktop installers → Run workflow 试构建，不发布。正式发布前提交 `package.json` 和 `package-lock.json` 的新版本号，将对应的 `vX.Y.Z` 标签推送到 GitHub。只有四个原生构建任务都通过打包和 GUI 启动检查，[工作流](.github/workflows/desktop.yml)才会把五个安装文件和校验清单写入同一条 Release。不要移动已发布的标签。
+
+修改界面前请阅读[工作台设计说明](design.md)和 [UI 规范](UI_STYLE_GUIDE.md)。
 
 项目采用 [MIT 许可证](LICENSE)。模型和外部服务可能另行收费。

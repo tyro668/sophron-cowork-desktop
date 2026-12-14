@@ -87,7 +87,10 @@ async function launch(exe) {
   }
 }
 async function main() {
-  for (const file of readdirSync('installers')) {
+  delete process.env.NODE_OPTIONS;
+  const files = readdirSync('installers');
+  assert.equal(files.length, process.platform === 'linux' ? 2 : 1);
+  for (const file of files) {
     const pkg = resolve('installers', file);
     console.log('Testing', file);
     if (file.endsWith('.dmg')) {

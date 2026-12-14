@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { app, type BrowserWindow } from 'electron';
 import { autoUpdater } from 'electron-updater';
 import type { ProgressInfo, UpdateDownloadedEvent } from 'electron-updater';
@@ -30,18 +32,27 @@ export class UpdateService {
     this.log = options.log;
     this.warn = options.warn;
     this.error = options.error;
+    // Standalone GitHub installers have no automatic update feed.
+    const supported =
+      app.isPackaged &&
+      (Boolean(process.env.SOPHRON_UPDATE_URL?.trim()) ||
+        existsSync(join(process.resourcesPath, 'app-update.yml')));
     this.state = {
-      status: app.isPackaged ? 'idle' : 'unsupported',
+      status: supported ? 'idle' : 'unsupported',
       currentVersion: app.getVersion(),
       availableVersion: null,
       percent: null,
-      error: app.isPackaged ? null : 'Online updates are only available in packaged builds.',
+      error: supported
+        ? null
+        : app.isPackaged
+          ? 'No update feed configured for this build.'
+          : 'Online updates are only available in packaged builds.',
       checkedAt: null,
     };
   }
 
   initialize(): void {
-    if (this.initialized) return;
+    if (this.initialized || this.state.status === 'unsupported') return;
     this.initialized = true;
     autoUpdater.autoDownload = false;
     autoUpdater.autoInstallOnAppQuit = false;
@@ -94,13 +105,7 @@ export class UpdateService {
   }
 
   async checkForUpdate(): Promise<AppUpdateState> {
-    if (!app.isPackaged) {
-      this.setState({
-        status: 'unsupported',
-        error: 'Online updates are only available in packaged builds.',
-      });
-      return this.getState();
-    }
+    if (this.state.status === 'unsupported') return this.getState();
     this.initialize();
     if (
       this.state.status === 'checking' ||
@@ -125,13 +130,7 @@ export class UpdateService {
   }
 
   async checkAndInstall(): Promise<AppUpdateState> {
-    if (!app.isPackaged) {
-      this.setState({
-        status: 'unsupported',
-        error: 'Online updates are only available in packaged builds.',
-      });
-      return this.getState();
-    }
+    if (this.state.status === 'unsupported') return this.getState();
     this.initialize();
     if (
       this.state.status === 'checking' ||
