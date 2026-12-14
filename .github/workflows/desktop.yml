@@ -1,0 +1,96 @@
+name: Desktop installers
+
+on:
+  push:
+    tags: ['v[0-9]*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            target: darwin-arm64
+          - os: macos-15-intel
+            target: darwin-x64
+          - os: windows-2025
+            target: win32-x64
+          - os: ubuntu-22.04
+            target: linux-x64
+    name: Build and launch ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      HUSKY: '0'
+      NODE_OPTIONS: --max-old-space-size=6144
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      SOPHRON_BUILD_VARIANT: sophron-cn
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Check version and runner
+        run: node scripts/release/check.cjs ${{ matrix.target }}
+      - if: runner.os == 'macOS'
+        run: brew install cliclick
+      - run: npm ci --no-audit --no-fund
+      - name: Package desktop application
+        run: node scripts/release/build.cjs
+      - name: Install or extract, then verify the GUI
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            xvfb-run -a node scripts/release/smoke.cjs
+          else
+            node scripts/release/smoke.cjs
+          fi
+      - uses: actions/upload-artifact@v6
+        with:
+          name: installer-${{ matrix.target }}
+          path: installers/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: installer-*
+          merge-multiple: true
+          path: installers
+      - name: Check artifacts and publish the complete set
+        working-directory: installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          base="sophron-cn-${TAG#v}"
+          files=("$base-mac-arm64.dmg" "$base-mac-x64.dmg" "$base-win-x64.exe" "$base-linux-x64.AppImage" "$base-linux-x64.deb")
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          flags=()
+          if [[ "$TAG" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$TAG" --verify-tag --title "九思助理 $TAG" "${flags[@]}" \
+            --notes 'macOS: arm64 (Apple Silicon) / x64 (Intel), ad-hoc signed, not notarized. Windows: x64 NSIS, unsigned. Linux: x64 DEB or AppImage (chmod +x before launch). Verify downloads with SHA256SUMS.txt.' \
+            "${files[@]}" SHA256SUMS.txt
