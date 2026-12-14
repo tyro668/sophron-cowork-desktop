@@ -1,3 +1,4 @@
+import { AutomationEditor } from '../../../features/automation/ui/AutomationEditor';
 import { pillSecondaryClass } from '../../ui/pill-styles';
 import { RawTableAutomations, ResultTableAutomations } from '../../data-view/table-automations';
 import { Dialog } from '../../ui/dialog';
@@ -22,7 +23,7 @@ import { CloudResourceErrorContext, useCloudResourceErrorChannel } from './cloud
 import { automationToDraft } from './model';
 import type { AutomationDraft, TranslateFn } from './types';
 
-interface AutomationDetailViewProps {
+export interface AutomationDetailViewProps {
   selectedAutomation: Automation | null;
   draft: AutomationDraft;
   projects: Project[];
@@ -73,7 +74,20 @@ function useScrollbarGutterCompensation(ref: RefObject<HTMLDivElement | null>) {
   }, [ref]);
 }
 
-export function AutomationDetailView({
+type PickerControls = {
+  isRunning: boolean;
+  picking: boolean;
+  setPicking: (picking: boolean) => void;
+};
+
+export function AutomationDetailView(
+  props: AutomationDetailViewProps & (PickerControls | { picking?: never })
+) {
+  if (props.picking !== undefined) return <AutomationEditor {...props} />;
+  return <InlineAutomationDetail {...props} />;
+}
+
+function InlineAutomationDetail({
   selectedAutomation,
   draft,
   projects,

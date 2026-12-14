@@ -46,6 +46,8 @@ export interface GlassDataGridPreviewProps {
   className?: string;
   rowHeight?: number;
   headerHeight?: number;
+  /** Display table data without header actions or column dividers. */
+  plainTable?: boolean;
   edgeToEdge?: boolean;
   footerLeading?: ReactNode;
   footerTrailing?: ReactNode;
@@ -67,6 +69,7 @@ export function GlassDataGridPreview({
   className = '',
   rowHeight = 34,
   headerHeight = 36,
+  plainTable = false,
   edgeToEdge = false,
   footerLeading,
   footerTrailing,
@@ -78,7 +81,8 @@ export function GlassDataGridPreview({
   const { t } = useTranslation();
   const theme = useGlassDataGridTheme();
   const columns = preview?.columns ?? EMPTY_COLUMNS;
-  const [sort, setSort] = useState<{ column: string; dir: 'asc' | 'desc' } | null>(null);
+  const [activeSort, setSort] = useState<{ column: string; dir: 'asc' | 'desc' } | null>(null);
+  const sort = plainTable ? null : activeSort;
   // Avoid skeleton flicker for fast loads (< 300ms).
   const [showSkeleton, setShowSkeleton] = useState(false);
   useEffect(() => {
@@ -194,21 +198,30 @@ export function GlassDataGridPreview({
             rangeSelect="multi-rect"
             columnSelect="none"
             rowSelect="none"
-            verticalBorder={true}
+            verticalBorder={!plainTable}
+            getRowThemeOverride={
+              plainTable
+                ? (row) => (row % 2 === 1 ? { bgCell: theme.bgCellMedium } : undefined)
+                : undefined
+            }
             theme={theme}
             headerIcons={DATA_FIELD_HEADER_ICONS}
             drawHeader={drawStaticHeader}
-            onHeaderClicked={(col) => {
-              const column = columns[col];
-              if (!column) return;
-              setSort((current) =>
-                current?.column !== column
-                  ? { column, dir: 'asc' }
-                  : current.dir === 'asc'
-                    ? { column, dir: 'desc' }
-                    : null
-              );
-            }}
+            onHeaderClicked={
+              plainTable
+                ? undefined
+                : (col) => {
+                    const column = columns[col];
+                    if (!column) return;
+                    setSort((current) =>
+                      current?.column !== column
+                        ? { column, dir: 'asc' }
+                        : current.dir === 'asc'
+                          ? { column, dir: 'desc' }
+                          : null
+                    );
+                  }
+            }
             onPaste={false}
             keybindings={{ paste: false, delete: false }}
           />
@@ -551,7 +564,7 @@ function estimateColumnWidth(
     (current, value) => Math.max(current, measureDisplayWidth(value)),
     0
   );
-  return clamp(Math.round(widest * 7.2 + 40), 104, 280);
+  return clamp(Math.round(widest * 8.0 + 46), 104, 280);
 }
 
 function formatColumnTitle(column: string): string {
@@ -586,7 +599,7 @@ function useGlassDataGridTheme(): Partial<Theme> {
     const observer = new MutationObserver(updateTheme);
     observer.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ['class', 'style'],
+      attributeFilter: ['class', 'style', 'data-accent-theme'],
     });
     return () => observer.disconnect();
   }, []);
@@ -640,9 +653,9 @@ function buildGlassDataGridTheme(readColor: (name: string) => string): Partial<T
     linkColor: color('--color-accent', '#2f8f63'),
     cellHorizontalPadding: 10,
     cellVerticalPadding: 0,
-    headerFontStyle: '600 12px',
-    baseFontStyle: '13px',
-    markerFontStyle: '12px',
+    headerFontStyle: '600 14px',
+    baseFontStyle: '14px',
+    markerFontStyle: '13px',
     fontFamily:
       "'PingFang SC', 'Inter', 'SF Pro Text', 'Microsoft YaHei UI', 'Noto Sans SC', sans-serif",
     editorFontSize: '13px',

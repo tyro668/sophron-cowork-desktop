@@ -22,7 +22,13 @@ export function WorkflowOperatorPalette({
 
   return (
     <aside className="flex min-h-0 flex-col overflow-hidden border-r border-border-subtle bg-surface">
-      <div className="flex h-11 flex-shrink-0 items-center border-b border-border-subtle bg-surface px-2.5">
+      <h2 className="mx-5 mt-4 flex items-center justify-between text-[17px] font-semibold">
+        {t('jade.palette')}
+        <span className="text-sm text-text-muted">
+          {OPERATOR_CATALOG_GROUPS.reduce((n, g) => n + g.operators.length, 0)}
+        </span>
+      </h2>
+      <div className="flex h-14 flex-shrink-0 items-center border-b border-border-subtle bg-surface px-2.5">
         <label className="flex h-8 w-full items-center gap-2 rounded-xl border border-border-muted bg-surface-muted/40 px-2.5 transition-colors focus-within:border-accent focus-within:bg-surface focus-within:ring-2 focus-within:ring-accent/20">
           <Search className="h-3.5 w-3.5 flex-shrink-0 text-text-muted" aria-hidden />
           <input
@@ -30,7 +36,7 @@ export function WorkflowOperatorPalette({
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t('data.workflow.searchOperators')}
             aria-label={t('data.workflow.searchOperators')}
-            className="min-w-0 flex-1 bg-transparent text-xs text-text-primary outline-none placeholder:text-text-muted"
+            className="min-w-0 flex-1 bg-transparent text-[14px] text-text-primary outline-none placeholder:text-text-muted"
           />
         </label>
       </div>
@@ -56,7 +62,7 @@ export function WorkflowOperatorPalette({
                   id={headingId}
                   variant="ghost"
                   size="sm"
-                  className="h-8 w-full justify-start gap-1.5 rounded-xl bg-transparent px-2 text-[12px] font-semibold text-text-secondary shadow-none hover:bg-surface-hover/70 hover:text-text-primary"
+                  className="h-8 w-full justify-start gap-1.5 rounded-xl bg-transparent px-2 text-[14px] font-semibold text-text-secondary shadow-none hover:bg-surface-hover/70 hover:text-text-primary"
                   aria-expanded={expanded}
                   aria-controls={contentId}
                   onClick={() => setCollapsed((current) => ({ ...current, [category]: expanded }))}
@@ -81,7 +87,7 @@ export function WorkflowOperatorPalette({
                     }}
                     title={`${t('data.workflow.addOperatorToCanvas')}\n${type} · DSL: ${OPERATOR_NAMING[type].dsl.join(' / ')}`}
                     aria-label={`${t(labelKey)} — ${t('data.workflow.addOperatorToCanvas')}`}
-                    className="h-8 w-full cursor-grab justify-start gap-2 rounded-xl border-0 bg-transparent px-2.5 text-xs text-text-primary shadow-none hover:bg-accent-muted hover:text-accent focus-visible:bg-accent-muted focus-visible:text-accent active:cursor-grabbing"
+                    className="h-9 w-full cursor-grab justify-start gap-2 rounded-xl border-0 bg-transparent px-2.5 text-[14px] text-text-primary shadow-none hover:bg-accent-muted hover:text-accent focus-visible:bg-accent-muted focus-visible:text-accent active:cursor-grabbing"
                   >
                     <span
                       className={`inline-flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-md ${colorClassName}`}

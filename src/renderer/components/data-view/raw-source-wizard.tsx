@@ -1,6 +1,13 @@
+import { useWorkspaceCopy } from './use-workspace-copy';
+import { SlidersHorizontal } from 'lucide-react';
+import { FieldPreview } from './field-preview';
+import {
+  getDefaultExcelRawTableConfig,
+  getDefaultRawTableConfig,
+} from './raw-table-normalizer-utils';
 /**
  * Raw-table source wizard (1:N): 1 choose source → 2 build mode → 3 select & configure → 4 done.
- * Config pages show no data preview; the done step opens the created table's Data tab.
+ * Single-file imports sample fields; the done step opens the created table’s Data tab.
  * In rebuild mode (changing a source's build mode) the final step asks for an explicit
  * confirmation before the existing tables are deleted and recreated.
  */
@@ -22,6 +29,7 @@ import {
 import {
   RAW_FOLDER_SORT_VALUES,
   type DataCreateRawSourceInput,
+  type DataRawTableColumnTypeOverride,
   type DataRawFolderSortBy,
   type DataRawSheetSelector,
   type DataRawSource,
@@ -97,6 +105,7 @@ export function RawSourceWizard({
   onControls,
 }: RawSourceWizardProps) {
   const { t } = useTranslation();
+  const copy = useWorkspaceCopy();
   const tr: Tr = useCallback(
     (key: string, options?: Record<string, unknown>) =>
       String(t(`data.rawSources.${key}`, options ?? {})),
@@ -110,6 +119,7 @@ export function RawSourceWizard({
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<DataRawSourceBuildMode | null>(rebuild?.buildMode ?? null);
+  const [columnTypes, setColumnTypes] = useState<DataRawTableColumnTypeOverride[]>();
   const [singleSheet, setSingleSheet] = useState<string | null>(null);
   const [checked, setChecked] = useState<string[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
@@ -175,6 +185,7 @@ export function RawSourceWizard({
           setChecked(dataSheets.map((sheet) => sheet.name));
           setMergedName(`${stemOf(next.name)}${t('data.rawSources.mergedNameSuffix')}`);
           setNames({});
+          setColumnTypes(undefined);
           setHeaderRows({});
           setMergeSheets(false);
           setUnchecked([]);
@@ -299,7 +310,14 @@ export function RawSourceWizard({
 
   const buildInput = (): DataCreateRawSourceInput | null => {
     if (!effectiveMode || !path) return null;
-    const base = { sourcePath: path, buildMode: effectiveMode, autoInclude };
+    const base = {
+      sourcePath: path,
+      buildMode: effectiveMode,
+      autoInclude,
+      ...(columnTypes && (effectiveMode === 'single' || effectiveMode === 'excel_single')
+        ? { columnTypeOverrides: columnTypes }
+        : {}),
+    };
     switch (effectiveMode) {
       case 'single':
         return { ...base, tableName: names.__single || fileStem };
@@ -429,13 +447,34 @@ export function RawSourceWizard({
     !scanning &&
     (effectiveMode !== 'folder_merge' || (scan?.merge?.fileCount ?? 0) > 0);
 
+  const sampleConfig =
+    scan?.kind === 'csv'
+      ? getDefaultRawTableConfig('csv')
+      : scan?.kind === 'excel' &&
+          effectiveMode === 'excel_single' &&
+          singleSheet &&
+          !password &&
+          !sheetByName.get(singleSheet)?.missingFormulaResults
+        ? {
+            ...getDefaultExcelRawTableConfig(),
+            sheetName: singleSheet,
+            sheetNames: scan.sheets.map((sheet) => sheet.name),
+            headerMode: headerRows[singleSheet] ? ('manual' as const) : ('auto' as const),
+            headerRow: headerRows[singleSheet] ?? 1,
+            fieldStrategy: fieldAllText ? ('all_text' as const) : ('auto' as const),
+          }
+        : null;
+
   function configBody() {
     if (!scan) return null;
     return (
       <>
         {scan.kind === 'csv' && (
           <section className={groupClass}>
-            <div className="ui-group-title">{tr('config.tableGroup')}</div>
+            <div className="ui-group-title">
+              <SlidersHorizontal size={18} className="text-accent" />
+              {copy.settings}
+            </div>
             <div className="ui-form-row">
               <div className="ui-form-label items-center">{tr('excel.tableName')}</div>
               <div className="ui-form-value">
@@ -447,6 +486,21 @@ export function RawSourceWizard({
                 />
               </div>
             </div>
+            {sampleConfig?.sourceKind === 'csv' && (
+              <dl>
+                {[
+                  [copy.encoding, sampleConfig.encoding],
+                  [copy.separator, sampleConfig.delimiter],
+                  [copy.header, sampleConfig.header],
+                  [copy.area, sampleConfig.dataRegion],
+                ].map(([label, value]) => (
+                  <div key={label} className="dw-csv-meta">
+                    <dt>{label}</dt>
+                    <dd>{value === 'auto' ? copy.detection : value}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
           </section>
         )}
         {scan.sheets.map(
@@ -466,13 +520,19 @@ export function RawSourceWizard({
             scan={scan}
             multi={effectiveMode !== 'excel_single'}
             singleSheet={singleSheet}
-            setSingleSheet={setSingleSheet}
+            setSingleSheet={(sheet) => {
+              if (sheet !== singleSheet) setColumnTypes(undefined);
+              setSingleSheet(sheet);
+            }}
             checked={checkedSheets}
             setChecked={setChecked}
             names={names}
             setNames={setNames}
             headerRows={headerRows}
-            setHeaderRows={setHeaderRows}
+            setHeaderRows={(rows) => {
+              setColumnTypes(undefined);
+              setHeaderRows(rows);
+            }}
             fileStem={fileStem}
             mergeSheets={mergeSheets}
             setMergeSheets={setMergeSheets}
@@ -496,7 +556,10 @@ export function RawSourceWizard({
             sheetAll={sheetAll}
             setSheetAll={setSheetAll}
             fieldAllText={fieldAllText}
-            setFieldAllText={setFieldAllText}
+            setFieldAllText={(value) => {
+              setColumnTypes(undefined);
+              setFieldAllText(value);
+            }}
             systemFields={systemFields}
             setSystemFields={setSystemFields}
             folderHeaderMode={folderHeaderMode}
@@ -504,7 +567,10 @@ export function RawSourceWizard({
             folderHeaderRow={folderHeaderRow}
             setFolderHeaderRow={setFolderHeaderRow}
             password={password}
-            setPassword={setPassword}
+            setPassword={(value) => {
+              setColumnTypes(undefined);
+              setPassword(value);
+            }}
           />
         )}
         {scan.kind === 'folder' && (
@@ -650,6 +716,10 @@ export function RawSourceWizard({
         <ConfigTitleBar
           tr={tr}
           name={sourceName}
+          importHeading={
+            !rebuild && sampleConfig?.sourceKind === 'excel' ? copy.importBook : undefined
+          }
+          cancel={sampleConfig && !rebuild ? { label: copy.cancel, action: onBack } : undefined}
           createLabel={createLabel}
           canCreate={canCreate}
           danger={!!rebuild}
@@ -724,7 +794,7 @@ export function RawSourceWizard({
       )}
       {step === 1 && (
         <div className="flex min-h-0 flex-1 flex-col overflow-auto bg-background">
-          <div className="mx-auto w-full max-w-[720px] px-6 pb-16 pt-[14vh]">
+          <div className="dw-choose mx-auto w-full px-6 pb-16">
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
               <SourceCard
                 icon={<FileSpreadsheet className="h-5 w-5" />}
@@ -873,10 +943,20 @@ export function RawSourceWizard({
             scannedAt={scannedAt}
             onChange={rebuild ? undefined : () => setStep(1)}
           />
-          {configBody()}
+          <div className={sampleConfig ? 'dw-import' : 'dw-plans'}>
+            {sampleConfig && (
+              <FieldPreview
+                key={JSON.stringify([scan.sourcePath, singleSheet])}
+                overrides={columnTypes}
+                onChange={setColumnTypes}
+                target={{ filePath: scan.sourcePath, config: sampleConfig }}
+              />
+            )}
+            <div className="dw-import-options">{configBody()}</div>
+          </div>
         </div>
       )}
-      {step === 3 && scan && <ConfigTabBar tr={tr} />}
+      {step === 3 && scan && !sampleConfig && <ConfigTabBar tr={tr} />}
       {step === 2 && (
         <div
           className={`${pillFooterClass} flex-shrink-0 border-t border-border-subtle bg-surface px-6 py-3`}

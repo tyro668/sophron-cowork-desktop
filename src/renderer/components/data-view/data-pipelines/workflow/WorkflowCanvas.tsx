@@ -85,7 +85,7 @@ const WORKFLOW_DEFAULT_VIEWPORT = { x: 0, y: 0, zoom: 1 };
  * tidy refit. maxZoom keeps small 3–5 node chains from looking oversized;
  * minZoom keeps large pipelines readable (they may then need panning).
  */
-export const WORKFLOW_FIT_VIEW_OPTIONS = { padding: 0.12, maxZoom: 0.9, minZoom: 0.4 } as const;
+export const WORKFLOW_FIT_VIEW_OPTIONS = { padding: 0.08, maxZoom: 0.97, minZoom: 0.4 } as const;
 export const WORKFLOW_MIN_ZOOM = 0.25;
 export interface WorkflowRevealRequest {
   nodeId: string;
@@ -262,7 +262,7 @@ function WorkflowCanvasContent({
     setViewport,
     getInternalNode,
   } = useReactFlow();
-  const [showMinimap, setShowMinimap] = useState(true);
+  const [showMinimap, setShowMinimap] = useState(false);
   const paneWidth = useStore((state) => state.width);
   const paneHeight = useStore((state) => state.height);
   const onViewportSizeChangeRef = useRef(onViewportSizeChange);
@@ -817,7 +817,7 @@ function WorkflowCanvasContent({
           colorMode={colorMode}
           className="workflow-react-flow bg-transparent"
         >
-          <Background color="var(--workflow-canvas-dot)" gap={18} size={1.3} />
+          <Background color="var(--workflow-canvas-dot)" gap={14} size={1.55} />
           {showMinimap && (
             <MiniMap
               pannable

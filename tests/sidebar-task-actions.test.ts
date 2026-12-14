@@ -74,7 +74,7 @@ describe('sidebar task rows', () => {
     expect(source).not.toContain(
       'border-b border-border-subtle py-1.5 pl-7 pr-2.5 last:border-b-0'
     );
-    expect(source).toContain('h-[34px]');
+    expect(source).toContain('flex h-9 my-1 cursor-pointer');
     expect(source).not.toContain('sidebar-task-guide');
     expect(source).toContain("? 'bg-accent-muted text-accent font-medium'");
     expect(source).toContain("hoveredSession === session.id ? 'opacity-100' : 'opacity-0'");

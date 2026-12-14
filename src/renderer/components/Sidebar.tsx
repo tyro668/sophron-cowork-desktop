@@ -34,6 +34,7 @@ import {
   PencilLine,
   Folder,
   FolderOpen,
+  ChevronRight,
   ArrowLeftToLine,
   ArrowRightFromLine,
   PanelLeftClose,
@@ -49,7 +50,7 @@ import { useConfirmDialog } from './ConfirmDialog';
 import type { AppUpdateState } from '../types';
 import { GlassDropdownMenu, GlassMenuItem } from './GlassDropdownMenu';
 import { Button } from './ui';
-import { BrandMark } from './BrandMark';
+import { useActiveWorkspaceTitle } from '../hooks/use-workspace-title';
 import {
   buildSessionProjectGroups,
   buildProjectNameLookup,
@@ -61,6 +62,7 @@ const SIDEBAR_EDGE_DRAG_THRESHOLD = 56;
 export function Sidebar() {
   const { t } = useTranslation();
   const sessions = useAppStore((s) => s.sessions);
+  const workingDir = useAppStore((s) => s.workingDir);
   const projects = useAppStore((s) => s.projects);
   const activeSessionId = useAppStore((s) => s.activeSessionId);
   const mainView = useAppStore((s) => s.mainView);
@@ -128,9 +130,10 @@ export function Sidebar() {
   const isMac = rendererPlatform === 'darwin';
   const titlebarBrandSlot = useTitlebarBrandSlot();
 
-  const isTasksPageActive = mainView === 'chat';
-  const isAutomationPageActive = mainView === 'automation';
-  const isDataPageActive = mainView === 'data' || mainView === 'cloud-space';
+  const showSettings = useAppStore((s) => s.showSettings);
+  const isTasksPageActive = !showSettings && mainView === 'chat';
+  const isAutomationPageActive = !showSettings && mainView === 'automation';
+  const isDataPageActive = !showSettings && (mainView === 'data' || mainView === 'cloud-space');
   const isTaskPanelOpen = isTasksPageActive && !sidebarCollapsed;
   const showTaskToolbarControls = isTasksPageActive && !scriptEditor;
 
@@ -745,7 +748,7 @@ export function Sidebar() {
         }}
         onMouseEnter={() => setHoveredSession(session.id)}
         onMouseLeave={() => setHoveredSession(null)}
-        className={`group relative mx-2.5 flex h-[34px] cursor-pointer items-center rounded-xl pl-[18px] pr-1.5 transition-colors ${
+        className={`group relative mx-4 flex h-9 my-1 cursor-pointer items-center rounded-xl pl-[18px] pr-1.5 transition-colors ${
           isSelectMode && isSelected
             ? 'bg-accent-muted text-accent ring-1 ring-inset ring-accent/25'
             : isActive && !isSelectMode
@@ -987,79 +990,49 @@ export function Sidebar() {
       </button>
     ) : null;
 
-  const renderBrand = (compact: boolean, showLogo = true) => (
-    <div className="min-w-0 flex items-center gap-3">
-      {showLogo && (
-        <BrandMark
-          variant={settings.logoVariant}
-          label={t('common.appLogoAlt')}
-          className={compact ? 'h-5 w-5 transition-colors' : 'h-10 w-10 transition-colors'}
-        />
-      )}
-      <div className="min-w-0">
-        <div className="flex min-w-0 items-center gap-1.5">
-          <h1
-            className={`min-w-0 truncate leading-none font-semibold tracking-normal text-text-primary ${compact ? 'text-[13px]' : 'text-[1.08rem]'}`}
-          >
-            {t('common.appName')}
-          </h1>
-          {renderUpdateBadge()}
-        </div>
-      </div>
-    </div>
-  );
-
   const searchShortcutHint = isMac ? '⌘K' : 'Ctrl+K';
-
+  const workspaceTitle = useActiveWorkspaceTitle(showSettings ? 'settings' : mainView);
+  const moduleTitle = showSettings
+    ? t('settings.title')
+    : isDataPageActive
+      ? t('mainNav.data')
+      : isAutomationPageActive
+        ? t('mainNav.automation')
+        : t('mainNav.tasks');
+  const pageTitle = isSearchDialogOpen
+    ? t('jade.searchTitle')
+    : showSettings
+      ? workspaceTitle
+      : isTasksPageActive
+        ? activeSessionId
+          ? t('mainNav.conversation')
+          : projects.length
+            ? t('sidebar.newTask')
+            : t('jade.start')
+        : workspaceTitle;
   const renderNonMacTitlebarContent = () => (
-    <div className="flex min-w-0 items-center gap-2">
-      {renderBrand(true)}
-      {showTaskToolbarControls && (
+    <div className="flex min-w-0 flex-1 items-center gap-3 pr-5">
+      <h1 className="shrink-0 text-[18px] font-semibold text-text-primary">
+        {t('common.appName')}
+      </h1>
+      {renderUpdateBadge()}
+      <ChevronRight className="size-4 shrink-0 text-text-muted" />
+      <span className="truncate text-sm text-text-secondary">{moduleTitle}</span>
+      {pageTitle && (
         <>
-          <span aria-hidden="true" className="mx-0.5 h-3.5 w-px flex-shrink-0 bg-border-subtle" />
-          <button
-            type="button"
-            data-testid="win-task-sidebar-toggle"
-            onClick={toggleSidebar}
-            aria-expanded={isTaskPanelOpen}
-            aria-label={isTaskPanelOpen ? t('context.collapsePanel') : t('context.expandPanel')}
-            title={isTaskPanelOpen ? t('context.collapsePanel') : t('context.expandPanel')}
-            className={`titlebar-no-drag flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full transition-colors ${
-              isTaskPanelOpen
-                ? 'bg-surface-active text-text-primary hover:bg-surface-hover'
-                : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
-            }`}
-          >
-            {isTaskPanelOpen ? (
-              <PanelLeftClose className="h-4 w-4" />
-            ) : (
-              <PanelLeftOpen className="h-4 w-4" />
-            )}
-          </button>
-          <button
-            type="button"
-            data-testid="win-task-search-toggle"
-            onClick={() => setIsSearchDialogOpen(true)}
-            aria-label={t('sidebar.search')}
-            title={`${t('sidebar.search')} (${searchShortcutHint})`}
-            className="titlebar-no-drag flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
-          >
-            <SearchIcon className="h-4 w-4" />
-          </button>
-          {!isTaskPanelOpen && (
-            <button
-              type="button"
-              data-testid="win-task-new-button"
-              onClick={() => void handleNewSession()}
-              aria-label={t('sidebar.newTask')}
-              title={`${t('sidebar.newTask')} (Ctrl+N)`}
-              className="titlebar-no-drag flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
-            >
-              <SquarePen className="h-4 w-4" />
-            </button>
-          )}
+          <ChevronRight className="size-4 shrink-0 text-text-muted" />
+          <span className="truncate text-[15px] font-semibold text-text-primary">{pageTitle}</span>
         </>
       )}
+      <button
+        type="button"
+        onClick={() => setIsSearchDialogOpen(true)}
+        className="titlebar-no-drag ml-auto flex shrink-0 items-center gap-2 rounded-full px-2 py-1 text-sm text-text-secondary hover:bg-surface-hover"
+      >
+        <SearchIcon size={17} />
+        {t('jade.search')}
+        <kbd className="rounded-lg bg-background-secondary px-2 py-1 font-sans text-xs">Ctrl K</kbd>
+      </button>
     </div>
   );
 
@@ -1081,26 +1054,34 @@ export function Sidebar() {
         open={isSearchDialogOpen}
         sessions={sessions}
         projectLabelBySessionId={projectLabelBySessionId}
+        projects={projects}
+        workingDir={workingDir}
+        onProject={async (cwd) => {
+          if (!(await confirmLeave())) return;
+          setShowSettings(false);
+          exitSelectMode();
+          useAppStore.getState().openNewTask();
+          await setWorkingDirPath(cwd);
+        }}
         onSearchSessions={searchSessions}
-        onSelectSession={(sessionId) => void handleSessionClick(sessionId)}
+        onSelectSession={(sessionId) => {
+          setShowSettings(false);
+          void handleSessionClick(sessionId);
+        }}
         onClose={() => setIsSearchDialogOpen(false)}
       />
 
-      {/* macOS 任务视图顶栏操作按钮通过 Portal 挂在 document.body 末尾：
-          确保在 DOM 顺序与 Chromium DraggableRegions 计算中晚于 ChatHeader / Titlebar 的 titlebar-drag，
-          避免进入对话页并收起侧栏后，ChatHeader 的 -webkit-app-region: drag 吞掉展开与搜索按钮点击。
-          红绿灯右边界 x=76，left-[90px] + gap-2 使「红绿灯 → 展开收起 → 搜索」视觉间距均等为 20px。 */}
-      {isMac &&
-        showTaskToolbarControls &&
+      {/* Portaled above the macOS draggable region, aligned with the task list on both platforms. */}
+      {showTaskToolbarControls &&
         typeof document !== 'undefined' &&
         createPortal(
           <div
-            data-testid="mac-task-toolbar-controls"
-            className="titlebar-no-drag fixed left-[90px] top-[10px] z-30 flex items-center gap-2"
+            data-testid={isMac ? 'mac-task-toolbar-controls' : 'win-task-toolbar-controls'}
+            className={`titlebar-no-drag jade-task-tools fixed left-[94px] z-30 flex gap-[9px] ${isMac ? 'top-[15px]' : 'top-[79px]'}`}
           >
             <button
               type="button"
-              data-testid="mac-task-sidebar-toggle"
+              data-testid={isMac ? 'mac-task-sidebar-toggle' : 'win-task-sidebar-toggle'}
               onClick={toggleSidebar}
               aria-expanded={isTaskPanelOpen}
               aria-label={isTaskPanelOpen ? t('context.collapsePanel') : t('context.expandPanel')}
@@ -1119,7 +1100,7 @@ export function Sidebar() {
             </button>
             <button
               type="button"
-              data-testid="mac-task-search-toggle"
+              data-testid={isMac ? 'mac-task-search-toggle' : 'win-task-search-toggle'}
               onClick={() => setIsSearchDialogOpen(true)}
               aria-label={t('sidebar.search')}
               title={`${t('sidebar.search')} (${searchShortcutHint})`}
@@ -1130,10 +1111,10 @@ export function Sidebar() {
             {!isTaskPanelOpen && (
               <button
                 type="button"
-                data-testid="mac-task-new-button"
+                data-testid={isMac ? 'mac-task-new-button' : 'win-task-new-button'}
                 onClick={() => void handleNewSession()}
                 aria-label={t('sidebar.newTask')}
-                title={`${t('sidebar.newTask')} (⌘N)`}
+                title={`${t('sidebar.newTask')} (${isMac ? '⌘N' : 'Ctrl+N'})`}
                 className="titlebar-no-drag flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
               >
                 <SquarePen className="h-4 w-4" />
@@ -1145,6 +1126,8 @@ export function Sidebar() {
 
       <SidebarActivityRail
         isMac={isMac}
+        settingsActive={showSettings}
+        onSettingsClick={() => setShowSettings(!showSettings)}
         isTasksActive={isTasksPageActive}
         isAutomationActive={isAutomationPageActive}
         isDataActive={isDataPageActive}
@@ -1155,45 +1138,50 @@ export function Sidebar() {
         personalMenuOpen={authMenuOpen}
         personalMenu={personalMenu}
         renderAuthAvatar={renderAuthAvatar}
-        onTasksClick={() => void handleTasksPage()}
-        onAutomationClick={() => void handleAutomationPage()}
-        onDataClick={() => void handleDataPage()}
+        onTasksClick={() => {
+          setShowSettings(false);
+          void handleTasksPage();
+        }}
+        onAutomationClick={() => {
+          setShowSettings(false);
+          void handleAutomationPage();
+        }}
+        onDataClick={() => {
+          setShowSettings(false);
+          void handleDataPage();
+        }}
         onPersonalMenuOpenChange={handleAuthMenuOpenChange}
       />
 
       {isTaskPanelOpen && (
         <div
           data-testid="sidebar-task-panel"
-          className="flex h-full w-[15.5rem] shrink-0 flex-col border-r border-border-muted bg-background-secondary"
+          className="flex h-full w-[18rem] shrink-0 flex-col border-r border-border-muted bg-background-secondary"
         >
-          {/* macOS 任务列表顶部 48px 拖拽条，独立于左侧窄栏以保留贯通到顶的分割竖线 */}
-          {isMac && (
-            <div
-              data-testid="mac-sidebar-titlebar-row"
-              className="titlebar-drag flex h-12 shrink-0 select-none items-center justify-end bg-background-secondary pr-2.5"
-            >
-              {showTaskToolbarControls && hasAvailableUpdate && (
-                <div className="flex-shrink-0">{renderUpdateBadge()}</div>
-              )}
-            </div>
-          )}
-
+          <div
+            data-testid={isMac ? 'mac-sidebar-titlebar-row' : 'win-sidebar-toolbar-row'}
+            className="titlebar-drag flex h-16 shrink-0 select-none items-center justify-end pr-2.5"
+          >
+            {isMac && showTaskToolbarControls && hasAvailableUpdate && (
+              <div className="flex-shrink-0">{renderUpdateBadge()}</div>
+            )}
+          </div>
           <div data-testid="sidebar-top">
-            <div className="mx-2.5 mt-2.5 flex h-9 items-center">
+            <div className="mx-3.5 mt-1.5 flex h-11 items-center">
               <Button
                 variant="primary"
                 onClick={handleNewSession}
-                className="h-9 w-full justify-between rounded-full px-3.5"
+                className="h-11 w-full justify-between rounded-full px-4"
                 title={`${t('sidebar.newTask')} (${isMac ? '⌘N' : 'Ctrl+N'})`}
               >
                 <span className="flex min-w-0 items-center gap-2">
                   <Plus className="h-4 w-4 flex-shrink-0" />
-                  <span className="truncate text-[13px]">{t('sidebar.newTask')}</span>
+                  <span className="truncate text-[16px] font-semibold">{t('sidebar.newTask')}</span>
                 </span>
                 <span
                   aria-hidden="true"
                   data-testid="new-task-shortcut-cell"
-                  className="flex-shrink-0 rounded-full bg-white/15 px-2 py-0.5 text-[10.5px] font-medium leading-none dark:bg-black/15"
+                  className="flex-shrink-0 rounded-lg bg-white/15 px-2 py-1 text-[13px] font-medium leading-none dark:bg-black/15"
                 >
                   {isMac ? '⌘N' : 'Ctrl+N'}
                 </span>
@@ -1205,7 +1193,7 @@ export function Sidebar() {
             {pinnedSessions.length > 0 && !isSelectMode && (
               <div className={''}>
                 <div
-                  className={`flex items-center gap-1.5 text-[11.5px] font-semibold leading-5 text-text-muted h-7 mt-2 px-3.5`}
+                  className={`flex items-center gap-1.5 text-sm font-semibold leading-5 text-text-muted h-7 mt-2 px-3.5`}
                 >
                   <Pin className="h-3 w-3" />
                   {t('sidebar.pinnedTitle')}
@@ -1216,7 +1204,7 @@ export function Sidebar() {
               </div>
             )}
             <div className="flex h-7 mt-2 items-center justify-between pl-3.5 pr-2.5">
-              <span className="text-[11.5px] font-semibold leading-5 text-text-muted">
+              <span className="text-sm font-semibold leading-5 text-text-muted">
                 {t('sidebar.projectsTitle')}
               </span>
               {sessions.length > 0 && (
@@ -1246,9 +1234,21 @@ export function Sidebar() {
               )}
             </div>
             {groupedSessions.length === 0 ? (
-              <div className="px-3 py-6">
-                <p className="text-[13px] text-text-secondary">{t('sidebar.noTasks')}</p>
-                <p className="mt-1 text-xs leading-5 text-text-muted">{t('sidebar.noTasksHint')}</p>
+              <div className="mx-3 mt-3 rounded-xl bg-surface-active/70 p-4">
+                <p className="flex items-center gap-2 text-[15px] font-medium">
+                  <Folder size={18} />
+                  {t('jade.none')}
+                </p>
+                <p className="mt-2 text-sm text-text-secondary">{t('jade.organize')}</p>
+                <button
+                  className="mt-2 flex items-center gap-1 text-sm font-semibold text-accent"
+                  onClick={() => {
+                    window.dispatchEvent(new Event('jiusi:create-project'));
+                  }}
+                >
+                  {t('welcome.newProject')}
+                  <ChevronRight size={14} />
+                </button>
               </div>
             ) : (
               <div className={''}>
@@ -1300,7 +1300,7 @@ export function Sidebar() {
                           </form>
                         ) : (
                           <div
-                            className={`mx-2 flex h-7 items-center gap-1 rounded-xl px-1.5 transition-colors hover:bg-surface-hover`}
+                            className={`mx-2 flex h-9 items-center gap-1 rounded-xl px-1.5 transition-colors hover:bg-surface-hover`}
                           >
                             <button
                               type="button"
@@ -1310,11 +1310,11 @@ export function Sidebar() {
                               title={group.label}
                             >
                               {isProjectExpanded ? (
-                                <FolderOpen className="h-3.5 w-3.5 flex-shrink-0 text-text-secondary" />
+                                <FolderOpen className="size-[18px] flex-shrink-0 text-text-secondary" />
                               ) : (
-                                <Folder className="h-3.5 w-3.5 flex-shrink-0 text-text-secondary" />
+                                <Folder className="size-[18px] flex-shrink-0 text-text-secondary" />
                               )}
-                              <span className="min-w-0 flex-1 truncate text-[12px] font-medium leading-4 text-text-secondary">
+                              <span className="min-w-0 flex-1 truncate text-[15px] font-medium leading-5 text-text-secondary">
                                 {group.label}
                               </span>
                             </button>

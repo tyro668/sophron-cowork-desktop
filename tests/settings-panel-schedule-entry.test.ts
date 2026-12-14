@@ -19,15 +19,16 @@ function readSourceTree(directory: string): string[] {
 const settingsPanelSource = readFileSync(settingsPanelPath, 'utf8');
 const automationSource = [
   readFileSync(automationViewPath, 'utf8'),
+  ...readSourceTree(path.resolve(process.cwd(), 'src/renderer/features/automation/ui')),
   ...readSourceTree(settingsDir),
 ].join('\n');
 
 describe('Automation workspace', () => {
   it('renders automation as an independent workspace', () => {
     expect(automationSource).toContain(
-      "import { SettingsSchedule } from './settings/SettingsSchedule';"
+      "import { AutomationWorkspace } from '../features/automation/ui/AutomationWorkspace';"
     );
-    expect(automationSource).toContain('<SettingsSchedule isActive={isActive} />');
+    expect(automationSource).toContain('<AutomationWorkspace isActive={isActive} />');
     expect(settingsPanelSource).not.toContain("id: 'schedule' as TabId");
   });
 

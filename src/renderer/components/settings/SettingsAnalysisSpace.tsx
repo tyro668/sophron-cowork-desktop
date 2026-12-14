@@ -2,7 +2,7 @@
  * 设置 → 云空间 → 分析空间：配置服务地址与 API Key、测试连接、查看分析空间与断开连接。
  */
 import { useEffect, useMemo, useState } from 'react';
-import { Cloud, KeyRound, Loader2, PlugZap, Unplug } from 'lucide-react';
+import { Eye, EyeOff, Link, Cloud, KeyRound, Loader2, PlugZap, Unplug } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { configClient } from '../../features/config/api/config-client';
 import { useAppStore } from '../../store';
@@ -38,6 +38,7 @@ export function SettingsAnalysisSpace() {
   const [form, setForm] = useState<PersonalAnalysisConfig>(EMPTY_PERSONAL_ANALYSIS_CONFIG);
   const [isSaving, setIsSaving] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
+  const [showKey, setShowKey] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
 
   const storedConnection = useMemo(
@@ -48,6 +49,7 @@ export function SettingsAnalysisSpace() {
   const isBusy = isSaving || isTesting;
 
   useEffect(() => {
+    setShowKey(false);
     setForm(storedConnection);
     setIsEditing(!hasPersonalAnalysisConnection(storedConnection));
   }, [storedConnection]);
@@ -126,6 +128,7 @@ export function SettingsAnalysisSpace() {
   };
 
   const handleCancelEdit = () => {
+    setShowKey(false);
     setForm(storedConnection);
     setIsEditing(false);
   };
@@ -133,6 +136,7 @@ export function SettingsAnalysisSpace() {
   return (
     <SettingsSection
       data-testid="settings-analysis-space"
+      icon={<Cloud />}
       title={t('settings.analysisSpace')}
       action={
         <Badge tone={isConnected ? 'success' : 'default'} data-testid="analysis-space-status">
@@ -148,11 +152,7 @@ export function SettingsAnalysisSpace() {
                   {t('common.cancel')}
                 </SettingsFlushButton>
               )}
-              <SettingsFlushButton
-                variant="accent"
-                disabled={isBusy}
-                onClick={() => void handleTest()}
-              >
+              <SettingsFlushButton disabled={isBusy} onClick={() => void handleTest()}>
                 {isTesting ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
@@ -209,9 +209,11 @@ export function SettingsAnalysisSpace() {
       }
     >
       <SettingsItemRow
+        valueClassName="ps-suffix"
         label={t('personalAnalysis.apiOrigin')}
         htmlFor={isEditing ? 'analysis-space-api-origin' : undefined}
       >
+        {isEditing && <Link size={16} />}
         {isEditing ? (
           <input
             id="analysis-space-api-origin"
@@ -229,13 +231,14 @@ export function SettingsAnalysisSpace() {
       </SettingsItemRow>
 
       <SettingsItemRow
+        valueClassName="ps-suffix"
         label={t('personalAnalysis.apiKey')}
         htmlFor={isEditing ? 'analysis-space-api-key' : undefined}
       >
         {isEditing ? (
           <input
             id="analysis-space-api-key"
-            type="password"
+            type={showKey ? 'text' : 'password'}
             value={form.apiKey}
             onChange={(event) => updateField('apiKey', event.target.value)}
             placeholder={t('personalAnalysis.apiKeyPlaceholder')}
@@ -245,6 +248,16 @@ export function SettingsAnalysisSpace() {
           <span className="ui-flush-text font-mono text-text-primary">
             {maskKey(storedConnection.apiKey)}
           </span>
+        )}
+        {isEditing && (
+          <button
+            className="grid h-9 w-9 place-items-center"
+            type="button"
+            onClick={() => setShowKey(!showKey)}
+            aria-label={showKey ? t('api.hideApiKey') : t('api.showApiKey')}
+          >
+            {showKey ? <Eye size={16} /> : <EyeOff size={16} />}
+          </button>
         )}
       </SettingsItemRow>
     </SettingsSection>

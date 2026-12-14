@@ -24,7 +24,9 @@ describe('Skills page plugin browse entry', () => {
   it('includes skills in the settings modal tab list', () => {
     expect(settingsPanelSource).toContain("id: 'skills' as TabId");
     expect(settingsPanelSource).toContain("t('settings.skills')");
-    expect(settingsPanelSource).toContain("import { SettingsSkills } from './settings/SettingsSkills';");
+    expect(settingsPanelSource).toContain(
+      "import { SettingsSkills } from './settings/SettingsSkills';"
+    );
     expect(settingsPanelSource).toContain("<SettingsSkills isActive={activeTab === 'skills'} />");
   });
 
@@ -32,8 +34,9 @@ describe('Skills page plugin browse entry', () => {
     expect(settingsPanelContent).toContain('function SkillTableRow');
     expect(settingsSkillsSource).toContain('activeWorkspaceTab');
     expect(settingsSkillsSource).toContain('SKILL_TABLE_PAGE_SIZE');
-    expect(settingsSkillsSource).toContain('xl:grid-cols-[minmax(0,1fr)_320px]');
-    expect(settingsSkillsSource).toContain("t('skills.workspace.table.skill')");
+    expect(settingsSkillsSource).toContain('ps-skill-grid');
+    expect(settingsSkillsSource).toContain('<SkillTableRow');
+    expect(settingsSkillsSource).toContain('ps-skill-filters');
   });
 
   it('switches to the online market through the workspace tab', () => {

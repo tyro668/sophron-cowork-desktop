@@ -123,10 +123,11 @@ export function CreateProjectDialog({
       onOpenChange={onOpenChange}
       busy={submitting}
       ariaLabelledBy={titleId}
-      className="max-w-[500px] gap-4 rounded-[20px] p-6"
+      className="max-w-[552px] gap-6 rounded-[20px] p-8"
     >
       <DialogHeader className="items-center">
-        <DialogTitle id={titleId} className="text-[17px]">
+        <DialogTitle id={titleId} className="flex items-center gap-3 text-[21px]">
+          <FolderPlus className="size-10 rounded-xl bg-accent-muted p-2 text-accent" />
           {t('welcome.createProjectTitle')}
         </DialogTitle>
         <Button
@@ -144,6 +145,7 @@ export function CreateProjectDialog({
 
       <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-4">
         <DialogBody className="space-y-4 overflow-visible">
+          <p className="mb-2 text-[15px] font-medium">{t('welcome.projectNameLabel')}</p>
           <div className="flex h-11 items-center overflow-hidden rounded-xl border border-border-muted bg-surface transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20">
             <div className="flex h-full shrink-0 items-center justify-center pl-3.5 text-text-secondary">
               <Folder className="h-4 w-4" />
@@ -160,13 +162,13 @@ export function CreateProjectDialog({
               placeholder={t('welcome.projectNamePlaceholder')}
               aria-label={t('welcome.projectNameLabel')}
               disabled={submitting}
-              className="h-full min-w-0 flex-1 bg-transparent px-2.5 text-[14px] text-text-primary outline-none placeholder:text-text-muted disabled:cursor-not-allowed disabled:opacity-50"
+              className="h-full min-w-0 flex-1 bg-transparent px-2.5 text-[16px] text-text-primary outline-none placeholder:text-text-muted disabled:cursor-not-allowed disabled:opacity-50"
             />
           </div>
 
           <div>
             <div className="mb-2 flex items-center justify-between gap-2">
-              <span className="text-[13px] font-medium text-text-primary">
+              <span className="text-[15px] font-medium text-text-primary">
                 {t('welcome.sourceFoldersLabel')}
               </span>
               <span className="inline-flex items-center gap-1.5 text-[12px] text-text-muted">

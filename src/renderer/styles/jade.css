@@ -1,0 +1,302 @@
+/* Shell dimensions are shared by the native window and the workspace header. */
+body {
+  font-family: Inter, Arial, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.jade-rail {
+  background: linear-gradient(178.7deg, #124638, #0c332d);
+  color: #c6ded5;
+  --color-brand-mark: #147852;
+}
+.jade-rail nav {
+  padding-top: 27px;
+}
+.jade-rail:has([data-testid='mac-sidebar-rail-drag-row']) nav {
+  padding-top: 36px;
+}
+.jade-rail nav button,
+.jade-rail-foot > button:first-child {
+  color: inherit;
+  height: 64px;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 15px;
+  justify-content: center;
+}
+.jade-rail nav button span:first-child,
+.jade-rail-foot > button:first-child span:first-child {
+  width: 34px;
+  height: 34px;
+}
+.jade-rail nav button span:last-child {
+  font-size: 12px;
+}
+.jade-rail nav button svg {
+  width: 17px;
+  height: 17px;
+}
+.jade-rail button[aria-current='page'],
+.jade-rail nav button:hover,
+.jade-rail-foot > button:first-child:hover {
+  color: white;
+}
+.jade-rail button:hover span:first-child {
+  background-color: #ffffff20;
+}
+.jade-rail button[aria-current='page'] span:first-child {
+  background-color: #258961;
+}
+.jade-rail-foot {
+  padding-bottom: 25px;
+}
+.jade-rail-foot button[aria-haspopup] {
+  background: #dbe9d8;
+  color: #123f35;
+  width: 38px;
+  height: 38px;
+}
+.jade-task-tools button {
+  width: 34px;
+  height: 34px;
+}
+.jade-task-tools svg {
+  width: 19px;
+  height: 19px;
+}
+:root.light [data-testid='sidebar-task-panel'] {
+  background: #f6f8f7;
+}
+[data-testid='sidebar-top'] button {
+  height: 44px;
+  font-size: 16px;
+  border-radius: 22px;
+}
+[data-testid='sidebar-top'] + div {
+  padding: 10px 6px 6px;
+}
+[data-testid='sidebar-project'] > div:first-child {
+  min-height: 36px;
+}
+[data-testid='sidebar-project'] .group .truncate {
+  font-size: 15px;
+}
+.jade-welcome {
+  padding-top: 126px;
+}
+.jade-welcome .chat-composer-panel {
+  min-height: 206px;
+  padding: 20px 20px 16px;
+  border-radius: 23px;
+  justify-content: space-between;
+  border-color: var(--color-border);
+  box-shadow:
+    0 3px 12px #103f3414,
+    0 1px 3px #103f3412;
+}
+.jade-welcome .chat-composer-panel button {
+  font-size: 15px;
+}
+.jade-welcome .composer-flat-button {
+  width: 40px;
+  height: 40px;
+}
+.jade-welcome .composer-flat-button svg,
+.jade-welcome .composer-flat-pill svg:first-child {
+  width: 19px;
+  height: 19px;
+}
+.jade-welcome .chat-composer-panel button[type='submit'] {
+  width: 104px;
+  height: 40px;
+  justify-content: space-around;
+}
+:root.light .jade-welcome button[type='submit']:disabled {
+  background: #dceee5;
+  color: #599a7c;
+}
+.jade-chat-header button[aria-expanded] {
+  width: 36px;
+  height: 36px;
+  background: var(--color-accent-muted);
+  color: var(--color-accent-text);
+  border-radius: 10px;
+}
+@media (max-height: 720px) {
+  .jade-welcome {
+    padding-top: 4vh;
+  }
+  .jade-rail nav {
+    gap: 6px;
+    padding-top: 12px;
+  }
+  .jade-rail-foot {
+    padding-bottom: 10px;
+  }
+}
+@media (max-height: 590px) {
+  .jade-rail nav button,
+  .jade-rail-foot > button:first-child {
+    height: 49px;
+  }
+  .jade-rail-foot > div {
+    margin-block: 8px;
+  }
+}
+.jade-rail nav {
+  padding-top: 8px;
+}
+.jade-rail-foot {
+  padding-bottom: 25px;
+  margin-bottom: 0;
+}
+.jade-rail-foot > div:first-of-type {
+  margin-block: 16px 19px;
+}
+.jade-rail-foot > button:first-child {
+  margin-bottom: 3px;
+}
+.jade-rail-foot > button:last-child {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  background: #dbe9d8;
+  color: #123f35;
+  border-radius: 50%;
+}
+[data-testid='sidebar-project'] button[aria-expanded='true'] {
+  font-weight: 600;
+  color: var(--color-accent);
+}
+[data-testid='sidebar-project'] button[aria-expanded='true'] > * {
+  color: inherit;
+}
+.jade-welcome.jade-intro {
+  padding-top: 4px;
+}
+.jade-intro .chat-composer-panel {
+  margin-top: 20px;
+  min-height: 186px;
+}
+.jade-intro .chat-composer-panel textarea {
+  min-height: 94px !important;
+}
+.jade-landscape {
+  height: 172px;
+  color: #123f35;
+  background: #faf9f3 url('../components/settings/connectors/landscape.svg') no-repeat center/100%
+    100%;
+}
+:root.light .jade-first-project {
+  background: #fbf8f0;
+  border-color: #eee5cf;
+}
+.jade-context > div {
+  padding: 22px 18px;
+}
+.jade-context section {
+  border-radius: 14px;
+  min-height: 122px;
+  padding-block: 19px;
+  box-shadow: none;
+}
+.jade-context section > div,
+.jade-context section > button {
+  padding-inline: 18px;
+}
+.jade-context section[class*='px-'] > div,
+.jade-context section[class*='px-'] > button {
+  padding-inline: 4px;
+}
+.jade-context section :is(.text-\[12px\], .text-\[13px\]) {
+  font-size: 15px;
+}
+.jade-context section:not(:first-child) > div:first-child,
+.jade-context section button[aria-expanded] {
+  margin-bottom: 14px;
+}
+:root.light .jade-context {
+  background: #f7f9f8;
+}
+:root.light .chat-message-row .message-user {
+  background: #e8f3ed;
+  border-radius: 16px;
+}
+.chat-message-row .prose-chat {
+  font-size: 17px;
+  line-height: 1.8;
+}
+.glass-panel-header .chat-composer-panel button {
+  font-size: 14px;
+}
+.glass-panel-header .chat-composer-panel button[type='submit'] {
+  width: 40px;
+  height: 40px;
+}
+@media (max-height: 750px) {
+  .jade-welcome.jade-intro {
+    padding-top: 0;
+  }
+  .jade-landscape {
+    height: 130px;
+  }
+  .jade-context section {
+    min-height: 102px;
+    padding-block: 14px;
+  }
+}
+.jade-editor .opg-frame {
+  margin: 18px 24px;
+  padding: 18px 20px;
+  border-radius: 14px;
+  box-shadow: none;
+}
+.jade-editor .opg {
+  row-gap: 14px;
+  column-gap: 12px;
+}
+.jade-editor .opg-c,
+.jade-editor .opg-c.ctl :is(button, input) {
+  font-size: 14px;
+}
+.jade-editor .opg-c.ctl > button,
+.jade-editor .opg-c.ctl > input,
+.jade-editor .opg-c.ctl > div > button,
+.jade-editor .opg-c.ctl > div > input {
+  min-height: 36px;
+  border-radius: 9px;
+}
+.jade-editor .opg-c.hdr {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+.jade-editor .opg-c.ctl > div:has(> input) {
+  min-height: 36px;
+}
+.jade-editor .workflow-react-flow {
+  background: var(--color-background-secondary);
+}
+.jade-editor .react-flow__edge path.react-flow__edge-path {
+  stroke: #71aa92;
+  stroke-width: 2px;
+}
+.jade-editor .react-flow__edge.selected path.react-flow__edge-path {
+  stroke: var(--color-accent);
+  stroke-width: 3px;
+}
+.jade-editor .workflow-node-handle {
+  color: var(--color-accent);
+}
+.jade-editor [data-testid='operator-palette-list'] {
+  padding-inline: 16px;
+}
+@media (max-height: 700px) {
+  .jade-editor .opg-frame {
+    margin: 10px;
+    padding: 10px;
+  }
+  .jade-editor [data-testid='operator-palette-list'] {
+    padding-inline: 8px;
+  }
+}

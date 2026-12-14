@@ -33,6 +33,8 @@ import type {
 import { DataStoreContext } from '../data-store-context';
 import { tableNameFromId } from '../data-store-records';
 import {
+  defaultCsvConfig,
+  normalizeColumnTypeOverrides,
   defaultExcelConfig,
   defaultFolderConfig,
   getWorkbookSheetNames,
@@ -320,12 +322,16 @@ export class RawSourceService {
     }>
   > {
     const fileStem = stem(sourcePath);
+    const columnTypeOverrides = normalizeColumnTypeOverrides(input.columnTypeOverrides);
     if (buildMode === 'single') {
       return [
         {
           filePath: sourcePath,
           name: input.tableName?.trim() || input.members?.[0]?.name?.trim() || fileStem,
           sourceKind: 'csv',
+          ...(columnTypeOverrides
+            ? { config: { ...defaultCsvConfig(), columnTypeOverrides } }
+            : {}),
           memberKey: null,
         },
       ];
@@ -355,6 +361,7 @@ export class RawSourceService {
           config: {
             ...defaultExcelConfig(sourcePath),
             sheetName: member.key,
+            ...(buildMode === 'excel_single' && columnTypeOverrides ? { columnTypeOverrides } : {}),
             ...(member.headerRow
               ? { headerMode: 'manual' as const, headerRow: member.headerRow }
               : {}),

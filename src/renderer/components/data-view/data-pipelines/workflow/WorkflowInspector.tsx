@@ -487,7 +487,7 @@ export function WorkflowInspector({
         onValueChange={(v) => onActiveTabChange(v as WorkflowInspectorTab)}
         className="contents"
       >
-        <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border-subtle bg-surface px-3">
+        <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border-subtle bg-surface px-3">
           <div className="flex min-w-0 flex-1 items-center gap-2 pr-2">
             <span
               className={`flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg ${catalog.colorClassName}`}
@@ -508,12 +508,12 @@ export function WorkflowInspector({
                         event.currentTarget.blur();
                       }
                     }}
-                    className="min-w-0 flex-1 bg-transparent text-[13.5px] font-semibold text-text-primary outline-none"
+                    className="min-w-0 flex-1 bg-transparent text-[16px] font-semibold text-text-primary outline-none"
                   />
                   <span className="ml-2 text-[11px] text-text-muted">{node.label.length}/50</span>
                 </span>
               ) : (
-                <div className="min-w-0 truncate text-[13.5px] font-semibold text-text-primary">
+                <div className="min-w-0 truncate text-[16px] font-semibold text-text-primary">
                   {node.label || t(catalog.labelKey)}
                 </div>
               )}
@@ -538,7 +538,7 @@ export function WorkflowInspector({
                   value={tab.id}
                   title={tab.label}
                   data-fixed-tab
-                  className={`${fixedTabWidthClass} h-7 rounded-full border-0 text-[12px] font-medium text-text-secondary shadow-none transition-colors hover:bg-surface-hover hover:text-text-primary data-[state=active]:bg-surface data-[state=active]:text-text-primary data-[state=active]:shadow-soft`}
+                  className={`${fixedTabWidthClass} h-9 rounded-full border-0 text-[14px] font-medium text-text-secondary shadow-none transition-colors hover:bg-surface-hover hover:text-text-primary data-[state=active]:bg-surface data-[state=active]:text-text-primary data-[state=active]:shadow-soft`}
                 >
                   <span className="truncate">{tab.label}</span>
                 </TabsTrigger>

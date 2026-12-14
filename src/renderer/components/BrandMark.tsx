@@ -1,6 +1,6 @@
 import type { AppLogoVariant } from '../../shared/contracts';
 import { cn } from './ui/cn';
-import markSrc from '../assets/logo.png';
+import markSrc from '../assets/jade-mark.svg';
 import foldSrc from '../assets/logo-fold.png';
 
 const masks: Record<AppLogoVariant, string> = {

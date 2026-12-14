@@ -36,11 +36,14 @@ describe('fixed equal tab width', () => {
 });
 
 describe('automation page tabs', () => {
-  it('use the fixed tab width and the shared tab-bar action slot', () => {
+  it('places equally sized configuration and log tabs below the workspace', () => {
     const src = readFileSync('src/renderer/components/settings/SettingsSchedule.tsx', 'utf8');
-    expect(src).toContain('className={fixedUnderlineTabTriggerClass}');
-    expect(src).not.toContain('className={underlineTabTriggerClass}');
-    expect(src).toContain('<TabBarActionSlot');
+    const css = readFileSync('src/renderer/features/automation/ui/automation.css', 'utf8');
+    expect(src).toContain('<footer className="au-footer">');
+    expect(src.indexOf('className="au-footer"')).toBeGreaterThan(src.indexOf('</main>'));
+    expect(src).toContain("['automations', 'runs']");
+    expect(src).toContain('aria-pressed={activeListTab === tab}');
+    expect(css).toMatch(/\.au-segments button\s*\{\s*flex: 1;/);
   });
 });
 

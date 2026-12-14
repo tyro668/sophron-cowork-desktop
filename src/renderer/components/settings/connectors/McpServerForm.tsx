@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import { Loader2, Plus, Save, Trash2 } from 'lucide-react';
+import { Link, Plug, Loader2, Plus, Save, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { showToast } from '../../../utils/toast';
 import {
   Switch,
   cn,
-  configCardClass,
   pillAccentClass,
   pillGhostClass,
   pillPrimaryClass,
@@ -57,7 +56,7 @@ function KeyValueSecretSection({
   const entryList = Object.entries(entries);
 
   return (
-    <div className="ui-form-row">
+    <div className="ui-form-row ps-secrets">
       <span className="ui-form-label items-start pt-2.5">{label}</span>
       <div className="ui-form-value space-y-2">
         {entryList.map(([key, value]) => (
@@ -167,7 +166,8 @@ export function McpServerForm({
   onCancel: () => void;
   isLoading: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const zh = i18n?.language?.startsWith('zh');
   const [serverId] = useState(() => server?.id || `mcp-${crypto.randomUUID()}`);
   const [name, setName] = useState(server?.name || '');
   const [type, setType] = useState<'stdio' | 'sse' | 'streamable-http'>(
@@ -238,216 +238,208 @@ export function McpServerForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface"
+      className="ps-mcp ps-scroll scrollbar-hover ui-form-flush h-full overflow-y-auto"
+      aria-label={server ? t('mcp.editConnector') : t('mcp.addConnectorTitle')}
     >
-      <div className="flex h-12 shrink-0 items-center justify-between border-b border-border-muted bg-surface px-5">
-        <h2 className="text-[14px] font-semibold text-text-primary">
-          {server ? t('mcp.editConnector') : t('mcp.addConnectorTitle')}
-        </h2>
-      </div>
-
-      <div className="scrollbar-hover ui-form-flush min-h-0 flex-1 overflow-y-auto bg-background-secondary p-5">
-        <div className={cn(configCardClass, 'overflow-hidden py-2')}>
-          <div className="ui-form-row">
-            <label htmlFor="mcp-name-input" className="ui-form-label items-center">
-              {t('mcp.name')}
-            </label>
-            <div className="ui-form-value">
-              <input
-                id="mcp-name-input"
-                type="text"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                placeholder={t('mcp.namePlaceholder')}
-                className="text-text-primary placeholder:text-text-muted focus:bg-surface-hover/40 focus:outline-none"
-                required
-              />
-            </div>
+      <div className="ps-card">
+        <h3 className="ps-title">
+          <Plug size={19} />
+          {server ? t('mcp.editConnector') : zh ? '连接器信息' : t('mcp.connectionSection')}
+        </h3>
+        <div className="ui-form-row">
+          <label htmlFor="mcp-name-input" className="ui-form-label items-center">
+            {t('mcp.name')}
+          </label>
+          <div className="ui-form-value">
+            <input
+              id="mcp-name-input"
+              type="text"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder={t('mcp.namePlaceholder')}
+              className="text-text-primary placeholder:text-text-muted focus:bg-surface-hover/40 focus:outline-none"
+              required
+            />
           </div>
+        </div>
 
-          <div className="ui-form-row">
-            <span id="mcp-type-label" className="ui-form-label items-center">
-              {t('mcp.type')}
-            </span>
-            <div className="ui-form-value">
-              <div
-                role="radiogroup"
-                aria-labelledby="mcp-type-label"
-                className="inline-flex w-full gap-1 rounded-full border border-border-muted bg-surface-muted p-1"
-              >
-                {(
-                  [
-                    ['streamable-http', 'mcp.typeStreamableHttp'],
-                    ['sse', 'mcp.typeSseRemote'],
-                    ['stdio', 'mcp.typeStdioLocal'],
-                  ] as const
-                ).map(([value, labelKey]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    role="radio"
-                    aria-checked={type === value}
-                    onClick={() => setType(value)}
-                    className={`flex h-7 flex-1 items-center justify-center rounded-full px-2 text-[12px] font-medium transition-colors ${
-                      type === value
-                        ? 'bg-accent-muted text-accent shadow-soft'
-                        : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
-                    }`}
-                  >
-                    {t(labelKey)}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {type === 'stdio' ? (
-            <>
-              <div className="ui-form-row">
-                <label htmlFor="mcp-command-input" className="ui-form-label items-center">
-                  {t('mcp.command')}
-                </label>
-                <div className="ui-form-value">
-                  <input
-                    id="mcp-command-input"
-                    type="text"
-                    value={command}
-                    onChange={(event) => setCommand(event.target.value)}
-                    placeholder={t('mcp.commandPlaceholder')}
-                    className="font-mono text-text-primary placeholder:font-sans placeholder:text-text-muted focus:bg-surface-hover/40 focus:outline-none"
-                    required
-                  />
-                </div>
-              </div>
-              <div className="ui-form-row">
-                <label htmlFor="mcp-args-input" className="ui-form-label items-center">
-                  {t('mcp.arguments')}
-                </label>
-                <div className="ui-form-value">
-                  <input
-                    id="mcp-args-input"
-                    type="text"
-                    value={args}
-                    onChange={(event) => setArgs(event.target.value)}
-                    placeholder={t('mcp.argumentsPlaceholder')}
-                    className="font-mono text-text-primary placeholder:font-sans placeholder:text-text-muted focus:bg-surface-hover/40 focus:outline-none"
-                  />
-                </div>
-              </div>
-              <KeyValueSecretSection
-                label={t('credentials.envVars')}
-                entries={envVars}
-                isAdding={isAddingEnvVar}
-                draftKey={newEnvKey}
-                draftValue={newEnvValue}
-                emptyLabel={t('credentials.noEnvVars')}
-                keyPlaceholder="API_TOKEN"
-                valuePlaceholder={t('mcp.envValuePlaceholder')}
-                existingValuePlaceholder={(key) => `${t('mcp.envValuePlaceholder')}: ${key}`}
-                addButtonLabel={t('credentials.envVars')}
-                onEntryChange={(key, value) => setEnvVars((prev) => ({ ...prev, [key]: value }))}
-                onEntryRemove={(key) =>
-                  setEnvVars((prev) => {
-                    const next = { ...prev };
-                    delete next[key];
-                    return next;
-                  })
-                }
-                onStartAdd={() => setIsAddingEnvVar(true)}
-                onDraftKeyChange={setNewEnvKey}
-                onDraftValueChange={setNewEnvValue}
-                onSaveDraft={() => {
-                  if (!newEnvKey.trim()) return;
-                  setEnvVars((prev) => ({ ...prev, [newEnvKey.trim()]: newEnvValue.trim() }));
-                  setNewEnvKey('');
-                  setNewEnvValue('');
-                  setIsAddingEnvVar(false);
-                }}
-                onCancelDraft={() => {
-                  setNewEnvKey('');
-                  setNewEnvValue('');
-                  setIsAddingEnvVar(false);
-                }}
-              />
-            </>
-          ) : (
-            <>
-              <div className="ui-form-row">
-                <label htmlFor="mcp-url-input" className="ui-form-label items-center">
-                  {t('mcp.url')}
-                </label>
-                <div className="ui-form-value">
-                  <input
-                    id="mcp-url-input"
-                    type="url"
-                    value={url}
-                    onChange={(event) => setUrl(event.target.value)}
-                    placeholder="https://example.com/mcp"
-                    className="font-mono text-text-primary placeholder:font-sans placeholder:text-text-muted focus:bg-surface-hover/40 focus:outline-none"
-                    required
-                  />
-                </div>
-              </div>
-              <KeyValueSecretSection
-                label={t('mcp.headers')}
-                entries={headers}
-                isAdding={isAddingHeader}
-                draftKey={newHeaderKey}
-                draftValue={newHeaderValue}
-                emptyLabel={t('mcp.noHeaders')}
-                keyPlaceholder={t('mcp.headerNamePlaceholder')}
-                valuePlaceholder={t('mcp.headerValuePlaceholder')}
-                existingValuePlaceholder={() => t('mcp.headerValuePlaceholder')}
-                addButtonLabel={t('mcp.headers')}
-                onEntryChange={(key, value) => setHeaders((prev) => ({ ...prev, [key]: value }))}
-                onEntryRemove={(key) =>
-                  setHeaders((prev) => {
-                    const next = { ...prev };
-                    delete next[key];
-                    return next;
-                  })
-                }
-                onStartAdd={() => setIsAddingHeader(true)}
-                onDraftKeyChange={setNewHeaderKey}
-                onDraftValueChange={setNewHeaderValue}
-                onSaveDraft={() => {
-                  if (!newHeaderKey.trim()) return;
-                  setHeaders((prev) => ({ ...prev, [newHeaderKey.trim()]: newHeaderValue.trim() }));
-                  setNewHeaderKey('');
-                  setNewHeaderValue('');
-                  setIsAddingHeader(false);
-                }}
-                onCancelDraft={() => {
-                  setNewHeaderKey('');
-                  setNewHeaderValue('');
-                  setIsAddingHeader(false);
-                }}
-              />
-            </>
-          )}
-
-          <div className="ui-form-row">
-            <span className="ui-form-label items-center">{t('mcp.status')}</span>
-            <div className="ui-form-value !flex-row items-center gap-2.5 px-[10px]">
-              <Switch
-                id="mcp-enabled-switch"
-                size="sm"
-                checked={enabled}
-                onCheckedChange={setEnabled}
-              />
-              <label
-                htmlFor="mcp-enabled-switch"
-                className="cursor-pointer text-[12.5px] text-text-primary"
-              >
-                {t('mcp.enableConnector')}
-              </label>
+        <div className="ui-form-row">
+          <span id="mcp-type-label" className="ui-form-label items-center">
+            {t('mcp.type')}
+          </span>
+          <div className="ui-form-value">
+            <div
+              role="radiogroup"
+              aria-labelledby="mcp-type-label"
+              className="inline-flex w-full gap-1 rounded-full border border-border-muted bg-surface-muted p-1"
+            >
+              {(
+                [
+                  ['streamable-http', 'mcp.typeStreamableHttp'],
+                  ['sse', 'mcp.typeSseRemote'],
+                  ['stdio', 'mcp.typeStdioLocal'],
+                ] as const
+              ).map(([value, labelKey]) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={type === value}
+                  onClick={() => setType(value)}
+                  className={`flex h-7 flex-1 items-center justify-center rounded-full px-2 text-[12px] font-medium transition-colors ${
+                    type === value
+                      ? 'bg-accent-muted text-accent shadow-soft'
+                      : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
+                  }`}
+                >
+                  {t(labelKey)}
+                </button>
+              ))}
             </div>
           </div>
         </div>
-      </div>
 
-      {/* Right-aligned pill bottom action bar */}
-      <div className="flex min-h-14 shrink-0 items-center justify-end gap-2.5 border-t border-border-muted bg-surface px-5 py-2.5">
+        {type === 'stdio' ? (
+          <>
+            <div className="ui-form-row">
+              <label htmlFor="mcp-command-input" className="ui-form-label items-center">
+                {t('mcp.command')}
+              </label>
+              <div className="ui-form-value">
+                <input
+                  id="mcp-command-input"
+                  type="text"
+                  value={command}
+                  onChange={(event) => setCommand(event.target.value)}
+                  placeholder={t('mcp.commandPlaceholder')}
+                  className="font-mono text-text-primary placeholder:font-sans placeholder:text-text-muted focus:bg-surface-hover/40 focus:outline-none"
+                  required
+                />
+              </div>
+            </div>
+            <div className="ui-form-row">
+              <label htmlFor="mcp-args-input" className="ui-form-label items-center">
+                {t('mcp.arguments')}
+              </label>
+              <div className="ui-form-value">
+                <input
+                  id="mcp-args-input"
+                  type="text"
+                  value={args}
+                  onChange={(event) => setArgs(event.target.value)}
+                  placeholder={t('mcp.argumentsPlaceholder')}
+                  className="font-mono text-text-primary placeholder:font-sans placeholder:text-text-muted focus:bg-surface-hover/40 focus:outline-none"
+                />
+              </div>
+            </div>
+            <KeyValueSecretSection
+              label={t('credentials.envVars')}
+              entries={envVars}
+              isAdding={isAddingEnvVar}
+              draftKey={newEnvKey}
+              draftValue={newEnvValue}
+              emptyLabel={t('credentials.noEnvVars')}
+              keyPlaceholder="API_TOKEN"
+              valuePlaceholder={t('mcp.envValuePlaceholder')}
+              existingValuePlaceholder={(key) => `${t('mcp.envValuePlaceholder')}: ${key}`}
+              addButtonLabel={t('credentials.envVars')}
+              onEntryChange={(key, value) => setEnvVars((prev) => ({ ...prev, [key]: value }))}
+              onEntryRemove={(key) =>
+                setEnvVars((prev) => {
+                  const next = { ...prev };
+                  delete next[key];
+                  return next;
+                })
+              }
+              onStartAdd={() => setIsAddingEnvVar(true)}
+              onDraftKeyChange={setNewEnvKey}
+              onDraftValueChange={setNewEnvValue}
+              onSaveDraft={() => {
+                if (!newEnvKey.trim()) return;
+                setEnvVars((prev) => ({ ...prev, [newEnvKey.trim()]: newEnvValue.trim() }));
+                setNewEnvKey('');
+                setNewEnvValue('');
+                setIsAddingEnvVar(false);
+              }}
+              onCancelDraft={() => {
+                setNewEnvKey('');
+                setNewEnvValue('');
+                setIsAddingEnvVar(false);
+              }}
+            />
+          </>
+        ) : (
+          <>
+            <div className="ui-form-row">
+              <label htmlFor="mcp-url-input" className="ui-form-label items-center">
+                {t('mcp.url')}
+              </label>
+              <div className="ui-form-value ps-suffix">
+                <Link size={16} />
+                <input
+                  id="mcp-url-input"
+                  type="url"
+                  value={url}
+                  onChange={(event) => setUrl(event.target.value)}
+                  placeholder="https://example.com/mcp"
+                  className="font-mono text-text-primary placeholder:font-sans placeholder:text-text-muted focus:bg-surface-hover/40 focus:outline-none"
+                  required
+                />
+              </div>
+            </div>
+            <KeyValueSecretSection
+              label={t('mcp.headers')}
+              entries={headers}
+              isAdding={isAddingHeader}
+              draftKey={newHeaderKey}
+              draftValue={newHeaderValue}
+              emptyLabel={t('mcp.noHeaders')}
+              keyPlaceholder={t('mcp.headerNamePlaceholder')}
+              valuePlaceholder={t('mcp.headerValuePlaceholder')}
+              existingValuePlaceholder={() => t('mcp.headerValuePlaceholder')}
+              addButtonLabel={zh ? '添加请求头' : 'Add header'}
+              onEntryChange={(key, value) => setHeaders((prev) => ({ ...prev, [key]: value }))}
+              onEntryRemove={(key) =>
+                setHeaders((prev) => {
+                  const next = { ...prev };
+                  delete next[key];
+                  return next;
+                })
+              }
+              onStartAdd={() => setIsAddingHeader(true)}
+              onDraftKeyChange={setNewHeaderKey}
+              onDraftValueChange={setNewHeaderValue}
+              onSaveDraft={() => {
+                if (!newHeaderKey.trim()) return;
+                setHeaders((prev) => ({ ...prev, [newHeaderKey.trim()]: newHeaderValue.trim() }));
+                setNewHeaderKey('');
+                setNewHeaderValue('');
+                setIsAddingHeader(false);
+              }}
+              onCancelDraft={() => {
+                setNewHeaderKey('');
+                setNewHeaderValue('');
+                setIsAddingHeader(false);
+              }}
+            />
+          </>
+        )}
+
+        <div className="ui-form-row">
+          <label className="ui-form-label" htmlFor="mcp-enabled-switch">
+            {t('mcp.enableConnector')}
+          </label>
+          <div className="ui-form-value items-end">
+            <Switch
+              id="mcp-enabled-switch"
+              size="sm"
+              checked={enabled}
+              onCheckedChange={setEnabled}
+            />
+          </div>
+        </div>
+      </div>
+      <div className="ps-actions justify-end">
         <button
           type="button"
           onClick={onCancel}
@@ -466,7 +458,7 @@ export function McpServerForm({
           ) : (
             <Save className="h-3.5 w-3.5" />
           )}
-          {isLoading ? t('common.saving') : t('common.save')}
+          {isLoading ? t('common.saving') : t('api.saveSettings')}
         </button>
       </div>
     </form>

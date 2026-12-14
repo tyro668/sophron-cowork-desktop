@@ -1,4 +1,4 @@
-import { AtSign, CheckCircle2, Plus, Power, PowerOff, Trash2 } from 'lucide-react';
+import { MessageSquare, ListChecks, Check, Plus, Power, PowerOff, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAppStore } from '../../../store';
 import type { PluginCatalogItemV2, Skill } from '../../../types';
@@ -9,7 +9,7 @@ import {
   skillUsageCount,
   type SkillTableItem,
 } from './skill-helpers';
-import { SkillStatusBadge, SkillTypeBadge } from './SkillTablePrimitives';
+import { SkillTypeBadge } from './SkillTablePrimitives';
 
 interface SkillDetailSidebarProps {
   selectedItem: SkillTableItem;
@@ -38,50 +38,51 @@ export function SkillDetailSidebar({
   const SelectedIcon = getSkillVisualIcon(selectedItem.name, selectedItem.type);
 
   return (
-    <aside className="hidden min-h-0 min-w-0 flex-col overflow-hidden border-l border-border-muted bg-background-secondary xl:flex">
-      <div className="ui-config-flush scrollbar-hover min-h-0 flex-1 overflow-y-auto p-3.5">
-        <section className="ui-group ui-form-flush bg-surface">
-          <div className="flex h-10 items-center gap-2 px-4 pt-1">
-            <SelectedIcon className="h-3.5 w-3.5 flex-shrink-0 text-text-secondary" />
-            <h3 className="min-w-0 flex-1 truncate text-[13px] font-semibold text-text-primary">
-              {selectedItem.name}
-            </h3>
-            <SkillTypeBadge item={selectedItem} />
-            <SkillStatusBadge item={selectedItem} />
-          </div>
-          <div className="ui-form-row !pr-0">
-            <span className="ui-form-label items-start pt-2">
-              {t('skills.workspace.descriptionLabel')}
-            </span>
-            <div className="ui-form-value">
-              <p className="line-clamp-4 break-words px-[10px] py-2 text-[12.5px] leading-5 text-text-secondary">
-                {selectedItem.description || t('skills.installSkillsDesc')}
-              </p>
-            </div>
-          </div>
-        </section>
-
+    <aside className="ps-card ps-skill-detail">
+      <div className="scrollbar-hover min-h-0 flex-1 overflow-y-auto">
+        <div className="flex items-center gap-4">
+          <SelectedIcon className="ps-icon" data-skill={selectedItem.name.toLowerCase()} />
+          <h3
+            className="min-w-0 flex-1 truncate text-[22px] font-semibold"
+            title={selectedItem.name}
+          >
+            {selectedItem.name}
+          </h3>
+          <SkillTypeBadge item={selectedItem} />
+        </div>
         {selectedItem.tags.length > 0 && (
-          <section className="ui-group ui-form-flush bg-surface">
-            <h4 className="ui-group-title">{t('skills.workspace.supportedCapabilities')}</h4>
-            <div className="space-y-1.5 px-3 pb-3">
-              {selectedItem.tags.map((tag) => (
-                <div
-                  key={`${selectedItem.id}:${tag}`}
-                  className="flex min-h-8 min-w-0 items-center gap-2 rounded-xl bg-surface-muted/70 px-3 py-1.5 text-[12.5px] text-text-secondary"
-                >
-                  <CheckCircle2 className="h-3.5 w-3.5 flex-shrink-0 text-accent" />
-                  <span className="min-w-0 flex-1 truncate" title={tag}>
-                    {tag}
-                  </span>
-                </div>
-              ))}
-            </div>
+          <section className="ps-capabilities">
+            <h4 className="ps-title">
+              <ListChecks size={18} />
+              {t('skills.workspace.supportedCapabilities')}
+            </h4>
+            {selectedItem.tags.map((tag) => (
+              <div key={`${selectedItem.id}:${tag}`} className="flex min-h-11 items-center gap-3">
+                <Check size={17} className="shrink-0 text-accent" />
+                <span className="min-w-0 flex-1 break-words">{tag}</span>
+              </div>
+            ))}
           </section>
         )}
-
-        <section className="ui-group ui-form-flush bg-surface">
-          <h4 className="ui-group-title">{t('skills.workspace.detailsTitle')}</h4>
+        <dl className="ps-skill-stats">
+          <dt>{t('skills.workspace.recentCallsLabel')}</dt>
+          <dd>
+            {selectedSkill
+              ? t('skills.workspace.recentCallsCount', {
+                  count: skillUsageCount(usageCounts, selectedSkill),
+                })
+              : '—'}
+          </dd>
+          <dt>{t('skills.workspace.table.updatedAt')}</dt>
+          <dd>{formatSkillDate(selectedItem.updatedAt)}</dd>
+        </dl>
+        <details key={selectedItem.id} open={!selectedItem.tags.length}>
+          <summary className="cursor-pointer text-sm text-text-muted">
+            {t('skills.workspace.detailsTitle')}
+          </summary>
+          <p className="my-3 break-words text-sm text-text-secondary">
+            {selectedItem.description || t('skills.installSkillsDesc')}
+          </p>
           {selectedSkill && (
             <div className="ui-form-row !pr-0">
               <span className="ui-form-label items-center">
@@ -107,16 +108,6 @@ export function SkillDetailSidebar({
               </span>
             </div>
           </div>
-          <div className="ui-form-row !pr-0">
-            <span className="ui-form-label items-center">
-              {t('skills.workspace.table.updatedAt')}
-            </span>
-            <div className="ui-form-value">
-              <span className="ui-flush-text font-mono tabular-nums text-text-secondary">
-                {formatSkillDate(selectedItem.updatedAt)}
-              </span>
-            </div>
-          </div>
           {selectedSkill?.path && (
             <div className="ui-form-row !pr-0">
               <span className="ui-form-label items-center">{t('skills.workspace.directory')}</span>
@@ -127,29 +118,10 @@ export function SkillDetailSidebar({
               </div>
             </div>
           )}
-        </section>
-
-        <section className="ui-group ui-form-flush bg-surface">
-          <h4 className="ui-group-title">{t('skills.workspace.recentCallsTitle')}</h4>
-          <div className="ui-form-row !pr-0">
-            <span className="ui-form-label items-center">
-              {t('skills.workspace.recentCallsLabel')}
-            </span>
-            <div className="ui-form-value">
-              <span className="ui-flush-text tabular-nums text-text-primary">
-                {selectedSkill
-                  ? t('skills.workspace.recentCallsCount', {
-                      count: skillUsageCount(usageCounts, selectedSkill),
-                    })
-                  : '—'}
-              </span>
-            </div>
-          </div>
-        </section>
+        </details>
       </div>
-
       {selectedSkill && (
-        <div className="flex flex-shrink-0 items-center justify-end gap-2 border-t border-border-muted bg-surface px-3.5 py-2.5">
+        <div className="ps-skill-buttons flex shrink-0 flex-wrap items-center gap-3">
           <Button
             variant="secondary"
             size="md"
@@ -175,7 +147,7 @@ export function SkillDetailSidebar({
               store.setShowSettings(false);
             }}
           >
-            <AtSign className="h-3.5 w-3.5" />
+            <MessageSquare className="h-3.5 w-3.5" />
             {t('skills.workspace.useInChat')}
           </Button>
         </div>

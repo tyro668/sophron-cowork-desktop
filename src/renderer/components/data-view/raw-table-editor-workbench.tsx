@@ -1,3 +1,5 @@
+import { FieldPreview } from './field-preview';
+import { SourcePath } from './source-path';
 import { getAutomationTableBindings } from '../../../shared/automation/table-bindings';
 import { useNormalizerVersions } from '../../features/data/hooks/use-normalizer-versions';
 import { useGenerationLog } from '../../hooks/use-generation-log';
@@ -78,7 +80,6 @@ import {
   formatCloudMirrorLocation,
   formatDateTime,
   DataMoreMenu,
-  formatDisplayPath,
   getCloudMirror,
   getRawTableSourceMeta,
   bottomTabBarClass,
@@ -214,6 +215,7 @@ export function RawTableEditorWorkbench({
   const [localSourceKind, setLocalSourceKind] = useState<DataRawTableSourceKind>(initialSourceKind);
   const [localConfig, setLocalConfig] = useState<DataRawTableConfig>(initialConfig);
 
+  const [previewOnly, setPreviewOnly] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const modeChange = useInlineModeChange(rawSource, (result) => onBuildModeRebuilt?.(result));
   const changingMode = modeChange.pending !== null;
@@ -225,7 +227,7 @@ export function RawTableEditorWorkbench({
   const updatesFile = Boolean(rawTable?.sourceId && !savedCloudSource && onRefreshSource);
   const [triggerCount, setTriggerCount] = useState<number | null>(null);
   useEffect(() => {
-    if (!updatesFile || activeViewTab !== 'data') return;
+    if (!updatesFile || previewOnly || activeViewTab !== 'data') return;
     let active = true;
     setTriggerCount(null);
     void dataClient
@@ -252,7 +254,7 @@ export function RawTableEditorWorkbench({
     return () => {
       active = false;
     };
-  }, [updatesFile, activeViewTab, rawTable?.id]);
+  }, [previewOnly, updatesFile, activeViewTab, rawTable?.id]);
   // Import / source-change failure, shown inline under the source row (B11).
   const [sourceError, setSourceError] = useState<string | null>(null);
   const [previewData, setPreviewData] = useState<DataRawTablePreview | null>(null);
@@ -442,6 +444,7 @@ export function RawTableEditorWorkbench({
 
   const initialViewTabRef = useRef(initialViewTab);
   useEffect(() => {
+    setPreviewOnly(false);
     if (initialViewTabRef.current === 'data' && rawTable) {
       // Opened from the source wizard's "打开数据页": show the data tab with page 1 loaded.
       void previewRawTableRef.current();
@@ -899,9 +902,11 @@ export function RawTableEditorWorkbench({
   // the config tab.
   const handlePreviewToggle = async () => {
     if (activeViewTab === 'data') {
+      setPreviewOnly(false);
       setActiveViewTab('config');
       return;
     }
+    setPreviewOnly(true);
     await previewRawTable();
   };
 
@@ -1382,13 +1387,111 @@ export function RawTableEditorWorkbench({
     },
   ];
 
+  const splitConfig =
+    !!rawTable &&
+    !changingMode &&
+    dataProcessing.strategy !== 'customize' &&
+    !!localFileSource &&
+    (localConfig.sourceKind === 'csv' || localConfig.sourceKind === 'excel');
+  const fileRow = (
+    <RawTableConfigRow
+      label={
+        localSourceKind === 'cloud'
+          ? t('data.rawTables.sources.cloud')
+          : localSourceKind === 'folder'
+            ? t('data.rawTables.editor.folderPath')
+            : t('data.rawTables.editor.file')
+      }
+    >
+      <div className="flex min-h-[36px] min-w-0 flex-1 items-center gap-2">
+        <div
+          className={`flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1 ${sourceError ? 'bg-error/6 ring-1 ring-inset ring-error/40' : ''}`}
+        >
+          <span
+            className={`flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md ${sourceMeta.className}`}
+          >
+            <SourceIcon className="h-3.5 w-3.5" />
+          </span>
+          {localFileSource && !cloudMirror ? (
+            <SourcePath key={localFileSource} path={localFileSource} />
+          ) : (
+            <span className="truncate text-sm">
+              {cloudMirror
+                ? formatCloudMirrorLocation(cloudMirror)
+                : t('data.rawTables.editor.noSource')}
+            </span>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() =>
+            localSourceKind === 'cloud'
+              ? setCloudSourceDialogOpen(true)
+              : chooseSource(localSourceKind)
+          }
+          disabled={isBusy || !trimmedName}
+          data-testid="raw-source-change"
+          className={`${pillAccentClass} h-8 flex-shrink-0 px-3 text-xs`}
+        >
+          <RefreshCw className="h-3.5 w-3.5" />
+          {localSourceKind === 'cloud'
+            ? t(
+                cloudMirror
+                  ? 'data.rawTables.editor.cloudSource.change'
+                  : 'data.rawTables.editor.cloudSource.choose'
+              )
+            : localFileSource
+              ? localSourceKind === 'folder'
+                ? t('data.rawTables.editor.changeFolder')
+                : t('data.rawTables.editor.changeFile')
+              : localSourceKind === 'folder'
+                ? t('data.rawTables.editor.chooseFolder')
+                : t('data.rawTables.editor.chooseFile')}
+        </button>
+      </div>
+      {sourceError && (
+        <div
+          role="alert"
+          className="mt-2 flex items-start gap-2 rounded-lg border border-error/25 bg-error/6 px-2.5 py-2 text-[12.5px] leading-[18px] text-text-primary"
+        >
+          <XCircle className="mt-px h-3.5 w-3.5 flex-shrink-0 text-error" />
+          <div className="min-w-0 flex-1">
+            <span className="font-semibold text-error">
+              {t('data.rawTables.editor.importFailedInline')}
+            </span>
+            {sourceError}
+          </div>
+          <button
+            type="button"
+            aria-label={t('common.close')}
+            onClick={() => setSourceError(null)}
+            className="flex-shrink-0 text-text-muted hover:text-text-secondary"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+    </RawTableConfigRow>
+  );
+  const parsingDetail = (
+    <ParsingDetailSection
+      localSourceKind={localSourceKind}
+      localConfig={localConfig}
+      excelConfig={excelConfig}
+      folderConfig={folderConfig}
+      disabled={isBusy || !rawTable}
+      onUpdateConfig={updateConfig}
+      loadSourceColumns={loadSourceColumns}
+    />
+  );
+  const readOnly = activeViewTab === 'data' && previewOnly;
   return (
     <>
-      <section className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <section className="dw-editor flex min-h-0 flex-1 flex-col overflow-hidden">
         <div className="flex h-12 flex-shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-surface px-3">
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <button
-              onClick={() => void handleBack()}
+              onClick={() => (readOnly ? void handlePreviewToggle() : void handleBack())}
               className={`${pillGhostClass} h-8 px-3 text-xs`}
             >
               <ArrowLeft className="h-3.5 w-3.5" />
@@ -1452,6 +1555,7 @@ export function RawTableEditorWorkbench({
               )}
               <button
                 type="button"
+                hidden={readOnly}
                 onClick={() => setIsNameEditing(true)}
                 disabled={isBusy || isNameEditing}
                 className={`${roundIconButtonClass} h-7 w-7`}
@@ -1462,70 +1566,80 @@ export function RawTableEditorWorkbench({
               </button>
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            {modeChange.actions}
-            {changingMode ? null : activeViewTab === 'data' ? (
+          {readOnly ? (
+            <span className="text-sm text-text-secondary">
+              {previewData &&
+                t('data.rawSources.excel.sheetMeta', {
+                  rows: previewData.totalRows,
+                  cols: previewData.columns.length,
+                })}
+            </span>
+          ) : (
+            <div className="flex shrink-0 items-center gap-1.5">
+              {modeChange.actions}
+              {changingMode ? null : activeViewTab === 'data' ? (
+                <button
+                  type="button"
+                  onClick={() => void refreshData()}
+                  disabled={!canPreview || previewLoading || cloudSyncBusy}
+                  data-testid="raw-editor-refresh"
+                  className={`${pillSecondaryClass} h-8 px-3.5 text-xs`}
+                >
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 ${previewLoading || cloudSyncBusy ? 'animate-spin' : ''}`}
+                  />
+                  {updatesFile
+                    ? triggerCount === null
+                      ? t('data.updateMayTrigger')
+                      : t('data.updateFile', { count: triggerCount })
+                    : t('data.actions.refresh')}
+                </button>
+              ) : null}
               <button
                 type="button"
-                onClick={() => void refreshData()}
-                disabled={!canPreview || previewLoading || cloudSyncBusy}
-                data-testid="raw-editor-refresh"
-                className={`${pillSecondaryClass} h-8 px-3.5 text-xs`}
+                hidden={activeViewTab === 'data' || changingMode}
+                onClick={() => void handlePreviewToggle()}
+                disabled={!canPreview && activeViewTab !== 'data'}
+                aria-pressed={activeViewTab === 'data'}
+                className={`${activeViewTab === 'data' ? pillAccentClass : pillSecondaryClass} h-8 px-3.5 text-xs`}
               >
-                <RefreshCw
-                  className={`h-3.5 w-3.5 ${previewLoading || cloudSyncBusy ? 'animate-spin' : ''}`}
-                />
-                {updatesFile
-                  ? triggerCount === null
-                    ? t('data.updateMayTrigger')
-                    : t('data.updateFile', { count: triggerCount })
-                  : t('data.actions.refresh')}
+                {activeViewTab === 'data' ? (
+                  <EyeOff className="h-3.5 w-3.5" />
+                ) : (
+                  <Eye className="h-3.5 w-3.5" />
+                )}
+                {activeViewTab === 'data'
+                  ? t('data.rawTables.actions.exitPreview')
+                  : t('data.rawTables.actions.preview')}
               </button>
-            ) : null}
-            <button
-              type="button"
-              hidden={activeViewTab === 'data' || changingMode}
-              onClick={() => void handlePreviewToggle()}
-              disabled={!canPreview && activeViewTab !== 'data'}
-              aria-pressed={activeViewTab === 'data'}
-              className={`${activeViewTab === 'data' ? pillAccentClass : pillSecondaryClass} h-8 px-3.5 text-xs`}
-            >
-              {activeViewTab === 'data' ? (
-                <EyeOff className="h-3.5 w-3.5" />
-              ) : (
-                <Eye className="h-3.5 w-3.5" />
-              )}
-              {activeViewTab === 'data'
-                ? t('data.rawTables.actions.exitPreview')
-                : t('data.rawTables.actions.preview')}
-            </button>
-            <button
-              type="button"
-              onClick={saveRawTable}
-              hidden={activeViewTab === 'data' || changingMode}
-              disabled={!canSave}
-              data-testid="raw-editor-save"
-              className={`${pillPrimaryClass} h-8 px-4 text-xs`}
-            >
-              <Check className="h-3.5 w-3.5" />
-              {isBusy ? t('common.saving') : t('common.save')}
-            </button>
-            {rawTable && onDelete ? (
-              <DataMoreMenu
-                items={[
-                  {
-                    key: 'delete',
-                    label: t('data.rawTables.actions.deleteEllipsis'),
-                    icon: <Trash2 className="h-3.5 w-3.5" />,
-                    danger: true,
-                    onClick: () => void onDelete(rawTable),
-                  },
-                ]}
-              />
-            ) : null}
-          </div>
+              <button
+                type="button"
+                onClick={saveRawTable}
+                hidden={activeViewTab === 'data' || changingMode}
+                disabled={!canSave}
+                data-testid="raw-editor-save"
+                className={`${pillPrimaryClass} h-8 px-4 text-xs`}
+              >
+                <Check className="h-3.5 w-3.5" />
+                {isBusy ? t('common.saving') : t('common.save')}
+              </button>
+              {rawTable && onDelete ? (
+                <DataMoreMenu
+                  items={[
+                    {
+                      key: 'delete',
+                      label: t('data.rawTables.actions.deleteEllipsis'),
+                      icon: <Trash2 className="h-3.5 w-3.5" />,
+                      danger: true,
+                      onClick: () => void onDelete(rawTable),
+                    },
+                  ]}
+                />
+              ) : null}
+            </div>
+          )}
         </div>
-        {rawTable?.health ? (
+        {rawTable?.health && !readOnly ? (
           <div
             className="flex flex-shrink-0 items-center gap-2 border-b border-border-subtle bg-error/10 px-3 py-1.5 text-[12.5px] text-error"
             data-testid="raw-table-abnormal"
@@ -1563,6 +1677,7 @@ export function RawTableEditorWorkbench({
           value={activeViewTab}
           onValueChange={(value) => {
             const next = value as 'config' | 'data' | 'automation';
+            if (next !== 'data') setPreviewOnly(false);
             setActiveViewTab(next);
             // previewData may currently hold a customize-draft preview — always
             // reload the raw source preview when entering the data tab.
@@ -1574,93 +1689,14 @@ export function RawTableEditorWorkbench({
         >
           <TabsContent
             value="config"
-            className="ui-config-flush flex min-h-0 flex-1 flex-col overflow-hidden bg-surface"
+            className={`ui-config-flush flex min-h-0 flex-1 flex-col overflow-hidden bg-surface ${splitConfig ? 'dw-config' : ''}`}
           >
-            <div className="flex-shrink-0 bg-surface">
+            {splitConfig && <div className="dw-card dw-file">{fileRow}</div>}
+            <div className={splitConfig ? 'dw-card dw-options' : 'flex-shrink-0 bg-surface'}>
               <div className="grid">
                 <section className="ui-group ui-form-flush bg-surface">
                   <div className="ui-group-title">{t('data.rawTables.editor.sectionSource')}</div>
-                  <RawTableConfigRow
-                    label={
-                      localSourceKind === 'cloud'
-                        ? t('data.rawTables.sources.cloud')
-                        : localSourceKind === 'folder'
-                          ? t('data.rawTables.editor.folderPath')
-                          : t('data.rawTables.editor.file')
-                    }
-                  >
-                    <div className="flex min-h-[36px] min-w-0 flex-1 items-center gap-2">
-                      <div
-                        className={`flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1 ${sourceError ? 'bg-error/6 ring-1 ring-inset ring-error/40' : ''}`}
-                      >
-                        <span
-                          className={`flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md ${sourceMeta.className}`}
-                        >
-                          <SourceIcon className="h-3.5 w-3.5" />
-                        </span>
-                        <div
-                          className="min-w-0 truncate font-mono text-[12px] text-text-primary"
-                          title={
-                            cloudMirror ? formatCloudMirrorLocation(cloudMirror) : localFileSource
-                          }
-                        >
-                          {cloudMirror
-                            ? formatCloudMirrorLocation(cloudMirror)
-                            : localFileSource
-                              ? formatDisplayPath(localFileSource)
-                              : t('data.rawTables.editor.noSource')}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          localSourceKind === 'cloud'
-                            ? setCloudSourceDialogOpen(true)
-                            : chooseSource(localSourceKind)
-                        }
-                        disabled={isBusy || !trimmedName}
-                        data-testid="raw-source-change"
-                        className={`${pillAccentClass} h-8 flex-shrink-0 px-3 text-xs`}
-                      >
-                        <RefreshCw className="h-3.5 w-3.5" />
-                        {localSourceKind === 'cloud'
-                          ? t(
-                              cloudMirror
-                                ? 'data.rawTables.editor.cloudSource.change'
-                                : 'data.rawTables.editor.cloudSource.choose'
-                            )
-                          : localFileSource
-                            ? localSourceKind === 'folder'
-                              ? t('data.rawTables.editor.changeFolder')
-                              : t('data.rawTables.editor.changeFile')
-                            : localSourceKind === 'folder'
-                              ? t('data.rawTables.editor.chooseFolder')
-                              : t('data.rawTables.editor.chooseFile')}
-                      </button>
-                    </div>
-                    {sourceError && (
-                      <div
-                        role="alert"
-                        className="mt-2 flex items-start gap-2 rounded-lg border border-error/25 bg-error/6 px-2.5 py-2 text-[12.5px] leading-[18px] text-text-primary"
-                      >
-                        <XCircle className="mt-px h-3.5 w-3.5 flex-shrink-0 text-error" />
-                        <div className="min-w-0 flex-1">
-                          <span className="font-semibold text-error">
-                            {t('data.rawTables.editor.importFailedInline')}
-                          </span>
-                          {sourceError}
-                        </div>
-                        <button
-                          type="button"
-                          aria-label={t('common.close')}
-                          onClick={() => setSourceError(null)}
-                          className="flex-shrink-0 text-text-muted hover:text-text-secondary"
-                        >
-                          <X className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    )}
-                  </RawTableConfigRow>
+                  {!splitConfig && fileRow}
 
                   {rawSource && onBuildModeRebuilt && modesForSource(rawSource).length > 1 && (
                     <RawTableConfigRow label={t('data.rawSources.detail.buildMode')}>
@@ -1745,6 +1781,7 @@ export function RawTableEditorWorkbench({
                   </section>
                 </div>
               </div>
+              {splitConfig && parsingDetail}
             </div>
 
             {changingMode ? (
@@ -2103,15 +2140,34 @@ export function RawTableEditorWorkbench({
                 })()}
               </div>
             ) : (
-              <ParsingDetailSection
-                localSourceKind={localSourceKind}
-                localConfig={localConfig}
-                excelConfig={excelConfig}
-                folderConfig={folderConfig}
-                disabled={isBusy || !rawTable}
-                onUpdateConfig={updateConfig}
-                loadSourceColumns={loadSourceColumns}
-              />
+              <>
+                {rawTable &&
+                  localFileSource &&
+                  (localConfig.sourceKind === 'csv' || localConfig.sourceKind === 'excel') && (
+                    <FieldPreview
+                      key={rawTable.id}
+                      disabled={isBusy}
+                      target={
+                        canSaveConfig &&
+                        !(localConfig.sourceKind === 'excel' && localConfig.hasPassword)
+                          ? {
+                              filePath: localFileSource,
+                              config: {
+                                ...localConfig,
+                                columnTypeOverrides: undefined,
+                                dataProcessing: { strategy: 'auto' },
+                              },
+                            }
+                          : { id: rawTable.id, updatedAt: rawTable.updatedAt }
+                      }
+                      overrides={localConfig.columnTypeOverrides}
+                      onChange={(columnTypeOverrides) =>
+                        updateConfig({ ...localConfig, columnTypeOverrides })
+                      }
+                    />
+                  )}
+                {!splitConfig && parsingDetail}
+              </>
             )}
           </TabsContent>
           <TabsContent value="data" className="flex min-h-0 flex-1 flex-col">
@@ -2131,8 +2187,9 @@ export function RawTableEditorWorkbench({
                 pageSize: (count) => t('data.rawTables.editor.previewPageSize', { count }),
               }}
               edgeToEdge
-              rowHeight={32}
-              headerHeight={34}
+              plainTable
+              rowHeight={42}
+              headerHeight={46}
             />
           </TabsContent>
           {rawTable ? (

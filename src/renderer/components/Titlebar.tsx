@@ -29,25 +29,25 @@ export function Titlebar() {
   }
 
   return (
-    <div className="titlebar-drag flex h-10 shrink-0 items-center justify-between border-b border-border-muted bg-background-secondary">
+    <div className="titlebar-drag ml-20 flex h-16 shrink-0 items-center justify-between border-b border-border-muted bg-background">
       {/* Windows / Linux: the sidebar portals the brand (logo + name + update badge) here */}
       <div
         ref={registerTitlebarBrandSlot}
         id="titlebar-brand-slot"
-        className="flex min-w-0 items-center pl-3.5"
+        className="flex min-w-0 flex-1 items-center pl-7"
       />
       {/* Window Controls (macOS uses native traffic lights over the sidebar) */}
       <div className="flex items-center titlebar-no-drag h-full">
         <button
           onClick={handleMinimize}
-          className="w-12 h-full flex items-center justify-center hover:bg-surface-hover transition-colors"
+          className="w-10 h-full flex items-center justify-center hover:bg-surface-hover transition-colors"
           title={t('window.minimize')}
         >
           <Minus className="w-4 h-4 text-text-secondary" />
         </button>
         <button
           onClick={handleMaximize}
-          className="w-12 h-full flex items-center justify-center hover:bg-surface-hover transition-colors"
+          className="w-10 h-full flex items-center justify-center hover:bg-surface-hover transition-colors"
           title={isMaximized ? t('window.restore') : t('window.maximize')}
         >
           {isMaximized ? (
@@ -58,7 +58,7 @@ export function Titlebar() {
         </button>
         <button
           onClick={handleClose}
-          className="w-12 h-full flex items-center justify-center hover:bg-red-500 transition-colors group"
+          className="w-10 h-full flex items-center justify-center hover:bg-red-500 transition-colors group"
           title={t('window.close')}
         >
           <X className="w-4 h-4 text-text-secondary group-hover:text-white" />

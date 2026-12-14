@@ -95,12 +95,12 @@ export function ChatHeader({ title, isElectron }: ChatHeaderProps) {
   return (
     <div
       ref={headerRef}
-      className="glass-panel-header titlebar-drag relative grid h-12 grid-cols-[1fr_auto_1fr] items-center px-4 lg:px-6"
+      className="glass-panel-header titlebar-drag jade-chat-header relative grid h-16 shrink-0 grid-cols-[1fr_auto_1fr] items-center px-4 lg:px-6"
     >
       <div aria-hidden="true" />
       <h2
         ref={titleRef}
-        className="text-[15px] font-medium text-text-primary text-center truncate max-w-[40vw] lg:max-w-[32rem]"
+        className="text-[19px] font-semibold text-text-primary text-center truncate max-w-[40vw] lg:max-w-[32rem]"
       >
         {title}
       </h2>
@@ -143,16 +143,16 @@ export function ChatHeader({ title, isElectron }: ChatHeaderProps) {
           aria-expanded={!contextPanelCollapsed}
           aria-label={contextToggleLabel}
           aria-pressed={!contextPanelCollapsed}
-          className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors ${
+          className={`inline-flex size-9 shrink-0 items-center justify-center rounded-[10px] transition-colors ${
             contextPanelCollapsed
               ? 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
               : 'bg-surface-active text-text-primary hover:bg-surface-hover'
           }`}
         >
           {contextPanelCollapsed ? (
-            <PanelRightOpen className="h-4 w-4" />
+            <PanelRightOpen className="size-5" />
           ) : (
-            <PanelRightClose className="h-4 w-4" />
+            <PanelRightClose className="size-5" />
           )}
         </button>
       </div>

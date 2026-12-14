@@ -3,7 +3,15 @@ import { sandboxClient } from '../../features/sandbox/api/sandbox-client';
 import { formatIpcError } from '../../utils/ipc-error';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, CheckCircle, Settings, Loader2 } from 'lucide-react';
+import {
+  AlertCircle,
+  Box,
+  Terminal,
+  ShieldAlert,
+  CheckCircle,
+  Settings,
+  Loader2,
+} from 'lucide-react';
 import { renderLocalizedBannerMessage } from './shared';
 import type { LocalizedBanner } from './shared';
 import { showToast } from '../../utils/toast';
@@ -47,7 +55,8 @@ interface SandboxStatus {
 }
 
 export function SettingsSandbox() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const zh = i18n?.language?.startsWith('zh');
   const [sandboxEnabled, setSandboxEnabled] = useState(true);
   const [status, setStatus] = useState<SandboxStatus | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -334,43 +343,56 @@ export function SettingsSandbox() {
       ? status?.lima?.available && status?.lima?.instanceRunning && status?.lima?.nodeAvailable
       : false;
   const effectiveSandboxReady = sandboxEnabled && sandboxReady;
-  const sandboxStatusText = !sandboxEnabled
-    ? t('sandbox.disabledStatus')
-    : effectiveSandboxReady
-      ? t('sandbox.readyStatus')
-      : t('sandbox.notReadyStatus');
+  const sandboxStatusText = effectiveSandboxReady
+    ? t('sandbox.readyStatus')
+    : t('sandbox.notReadyStatus');
 
   return (
     <div>
-      {/* Sandbox overview */}
-      <SettingsSection>
-        <SettingsItemRow label={t('sandbox.enableSandbox')}>
-          <div className="flex min-h-[35px] flex-1 items-center px-3">
-            <Switch
-              size="sm"
-              checked={sandboxEnabled}
-              onCheckedChange={handleToggleSandbox}
-              disabled={isSavingSandbox || isInstalling !== null}
-              aria-label={t('sandbox.enableSandbox')}
-            />
+      <header className="ps-card ps-feature">
+        <Box className="ps-icon" />
+        <div className="min-w-0 flex-1">
+          <h3>{zh ? '在沙盒中执行命令' : t('sandbox.enableSandbox')}</h3>
+          <p>
+            {zh ? '关闭后，命令直接在宿主机执行。' : 'When off, commands run directly on the host.'}
+          </p>
+        </div>
+        <Switch
+          size="sm"
+          checked={sandboxEnabled}
+          onCheckedChange={handleToggleSandbox}
+          disabled={isSavingSandbox || isInstalling !== null}
+          aria-label={t('sandbox.enableSandbox')}
+        />
+      </header>
+      <SettingsSection
+        className="ps-sandbox-status"
+        icon={<ShieldAlert />}
+        title={zh ? '当前状态' : t('sandbox.status')}
+      >
+        {sandboxEnabled ? (
+          <Badge tone={effectiveSandboxReady ? 'success' : 'warning'}>
+            {effectiveSandboxReady ? (
+              <CheckCircle className="h-3.5 w-3.5" />
+            ) : (
+              <AlertCircle className="h-3.5 w-3.5" />
+            )}
+            <span>{sandboxStatusText}</span>
+          </Badge>
+        ) : (
+          <div className="ps-warning">
+            <Terminal className="ps-icon" />
+            <div>
+              <h4>{t('sandbox.sandboxDisabledMessage')}</h4>
+              <p>
+                {zh
+                  ? '命令直接在系统上运行。执行前请核对工作目录与命令内容。'
+                  : 'Commands run directly on the host. Verify the working directory and command before running.'}
+              </p>
+            </div>
           </div>
-        </SettingsItemRow>
-        <SettingsItemRow label={t('sandbox.status')}>
-          <div className="flex min-h-[35px] flex-1 items-center px-3">
-            <Badge
-              tone={effectiveSandboxReady ? 'success' : sandboxEnabled ? 'warning' : 'default'}
-            >
-              {effectiveSandboxReady ? (
-                <CheckCircle className="h-3.5 w-3.5" />
-              ) : (
-                <AlertCircle className="h-3.5 w-3.5" />
-              )}
-              <span>{sandboxStatusText}</span>
-            </Badge>
-          </div>
-        </SettingsItemRow>
+        )}
       </SettingsSection>
-
       {/* Status Details */}
       {sandboxEnabled && (
         <>

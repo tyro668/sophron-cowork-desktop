@@ -2,7 +2,16 @@ import { logsClient } from '../../features/logs/api/logs-client';
 import { formatIpcError } from '../../utils/ipc-error';
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2, Save, FolderOpen, Trash2, Copy } from 'lucide-react';
+import {
+  Loader2,
+  Settings2,
+  Files,
+  FileText,
+  Download,
+  FolderOpen,
+  Trash2,
+  Copy,
+} from 'lucide-react';
 import { formatAppDateTime } from '../../utils/i18n-format';
 import { showToast } from '../../utils/toast';
 import { Switch } from '../ui';
@@ -12,7 +21,7 @@ import { SettingsFlushButton, SettingsItemRow, SettingsSection } from './Setting
 const isElectron = typeof window !== 'undefined' && window.electronAPI !== undefined;
 
 export function SettingsLogs({ isActive }: { isActive: boolean }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { confirmDelete } = useConfirmDialog();
   const [logFiles, setLogFiles] = useState<
     Array<{ name: string; path: string; size: number; mtime: Date }>
@@ -136,9 +145,13 @@ export function SettingsLogs({ isActive }: { isActive: boolean }) {
 
   return (
     <div>
-      <SettingsSection>
+      <SettingsSection
+        icon={<Settings2 />}
+        className="ps-log-settings"
+        title={i18n?.language?.startsWith('zh') ? '日志设置' : 'Log settings'}
+      >
         <SettingsItemRow label={t('logs.enableDevLogs')}>
-          <div className="flex min-h-[35px] flex-1 items-center px-3">
+          <div className="flex min-h-[35px] flex-1 items-center justify-end px-2">
             <Switch
               size="sm"
               checked={devLogsEnabled}
@@ -148,45 +161,14 @@ export function SettingsLogs({ isActive }: { isActive: boolean }) {
             />
           </div>
         </SettingsItemRow>
-        <SettingsItemRow label={t('logs.logFiles')}>
-          <span className="ui-flush-text font-mono tabular-nums text-text-primary">
-            {logFiles.length} · {formatFileSize(totalSize)}
-          </span>
-        </SettingsItemRow>
-        {logsDirectory && (
-          <SettingsItemRow label={t('logs.logsDirectory')}>
-            <button
-              type="button"
-              className="ui-flush-text min-w-0 flex-1 cursor-pointer truncate text-left font-mono text-text-secondary hover:bg-surface-hover hover:text-accent"
-              onClick={() => logsClient.open()}
-              title={t('logs.openFolder')}
-            >
-              {logsDirectory}
-            </button>
-            <SettingsFlushButton
-              className="w-9 px-0"
-              onClick={() => navigator.clipboard.writeText(logsDirectory)}
-              aria-label={t('common.copy')}
-              title={t('common.copy')}
-            >
-              <Copy className="h-3.5 w-3.5" />
-            </SettingsFlushButton>
-          </SettingsItemRow>
-        )}
       </SettingsSection>
 
       <SettingsSection
         title={t('logs.logFiles')}
+        icon={<Files />}
+        className="ps-log-files"
         action={
           <>
-            <SettingsFlushButton
-              variant="danger"
-              onClick={handleClear}
-              disabled={isLoading || logFiles.length === 0}
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              {t('logs.clearAll')}
-            </SettingsFlushButton>
             <SettingsFlushButton onClick={handleOpen} disabled={isLoading}>
               <FolderOpen className="h-3.5 w-3.5" />
               {t('logs.openFolder')}
@@ -195,7 +177,7 @@ export function SettingsLogs({ isActive }: { isActive: boolean }) {
               {isLoading ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
-                <Save className="h-3.5 w-3.5" />
+                <Download className="h-3.5 w-3.5" />
               )}
               {t('logs.exportZip')}
             </SettingsFlushButton>
@@ -207,22 +189,55 @@ export function SettingsLogs({ isActive }: { isActive: boolean }) {
             {t('logs.noLogFiles')}
           </div>
         ) : (
-          <div className="space-y-1 px-2.5 pb-2.5">
+          <div className="ps-log-list">
             {logFiles.map((file) => (
-              <div
-                key={file.path}
-                className="flex h-9 items-center justify-between gap-3 rounded-xl px-3 transition-colors hover:bg-surface-hover"
-              >
-                <span className="min-w-0 truncate font-mono text-[12.5px] text-text-primary">
+              <div key={file.path} className="flex items-center gap-5">
+                <FileText className="ps-icon" />
+                <span className="min-w-0 flex-1 truncate" title={file.name}>
                   {file.name}
                 </span>
-                <span className="shrink-0 font-mono text-[12px] tabular-nums text-text-muted">
+                <span className="shrink-0 text-sm tabular-nums text-text-muted">
                   {formatFileSize(file.size)} · {formatDate(file.mtime)}
                 </span>
               </div>
             ))}
           </div>
         )}
+        <div className="ps-log-actions">
+          <SettingsFlushButton
+            variant="danger"
+            onClick={handleClear}
+            disabled={isLoading || logFiles.length === 0}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            {t('logs.clearAll')}
+          </SettingsFlushButton>
+          <details>
+            <summary className="cursor-pointer text-sm text-text-muted">
+              {logFiles.length} · {formatFileSize(totalSize)}
+            </summary>
+            {logsDirectory && (
+              <SettingsItemRow label={t('logs.logsDirectory')}>
+                <button
+                  type="button"
+                  className="ui-flush-text min-w-0 flex-1 cursor-pointer truncate text-left font-mono text-text-secondary hover:bg-surface-hover hover:text-accent"
+                  onClick={() => logsClient.open()}
+                  title={t('logs.openFolder')}
+                >
+                  {logsDirectory}
+                </button>
+                <SettingsFlushButton
+                  className="w-9 px-0"
+                  onClick={() => navigator.clipboard.writeText(logsDirectory)}
+                  aria-label={t('common.copy')}
+                  title={t('common.copy')}
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                </SettingsFlushButton>
+              </SettingsItemRow>
+            )}
+          </details>
+        </div>
       </SettingsSection>
     </div>
   );

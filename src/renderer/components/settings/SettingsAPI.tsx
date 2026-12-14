@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { LmbpPairing } from './LmbpPairing';
 import { useTranslation } from 'react-i18next';
 import {
@@ -9,13 +9,12 @@ import {
   Eye,
   EyeOff,
   Loader2,
-  Play,
+  Cable,
   Plug,
   RefreshCw,
   Save,
-  Server,
   SlidersHorizontal,
-  Wifi,
+  KeyRound,
 } from 'lucide-react';
 import { VISIBLE_API_PROVIDER_OPTIONS } from '../../../shared/api-model-presets';
 import { useApiConfigState } from '../../hooks/useApiConfigState';
@@ -83,10 +82,7 @@ export function SettingsAPI() {
     presets,
     currentPreset,
     modelOptions,
-    currentConfigSet,
-    activeConfigSetId,
     selectedConfigSetId,
-    hasUnsavedChanges,
     isSaving,
     isLoadingConfig,
     isRefreshingModels,
@@ -124,6 +120,8 @@ export function SettingsAPI() {
     discardAndContinuePendingConfigSetAction,
   } = apiConfigState;
 
+  useEffect(() => setShowApiKey(false), [selectedConfigSetId, provider, customProtocol]);
+
   if (isLoadingConfig) {
     return (
       <div className="flex h-full items-center justify-center py-12">
@@ -141,7 +139,7 @@ export function SettingsAPI() {
   const supportsMaxTokens =
     !modelCapabilities?.includes('params') || modelCapabilities.includes('max_tokens');
   const isCodexMode = provider === 'openai-codex';
-  const isSelectedDefault = selectedConfigSetId === activeConfigSetId;
+
   const selectedProviderValue = providerUnset
     ? ''
     : provider === 'custom'
@@ -172,377 +170,343 @@ export function SettingsAPI() {
   const connectionFailed = Boolean(diagnosticResult && !diagnosticResult.overallOk);
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-background-secondary md:flex-row">
+    <div className="ps-api ps-scroll scrollbar-hover h-full overflow-y-auto">
       <ApiConfigSetManager
-        variant="sidebar"
+        variant="toolbar"
         showPendingBanner={false}
         {...pickApiConfigSetManagerProps(apiConfigState)}
       />
+      {pendingConfigSetAction && (
+        <PendingConfigSetBanner
+          pendingConfigSet={pendingConfigSet}
+          isMutatingConfigSet={isMutatingConfigSet}
+          isSaving={isSaving}
+          onSaveAndContinue={saveAndContinuePendingConfigSetAction}
+          onDiscardAndContinue={discardAndContinuePendingConfigSetAction}
+          onCancel={cancelPendingConfigSetAction}
+        />
+      )}
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background-secondary">
-        {/* Active scheme header */}
-        <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border-muted bg-surface px-5">
-          <div className="flex min-w-0 items-center gap-2">
-            <h2 className="truncate text-[14px] font-semibold text-text-primary">
-              {currentConfigSet?.name || t('api.configSet')}
-            </h2>
-            {isSelectedDefault && (
-              <span className="shrink-0 rounded-full bg-accent-muted px-2 py-0.5 text-[11px] font-medium leading-none text-accent">
-                {t('api.defaultSetTag')}
-              </span>
-            )}
-            {hasUnsavedChanges && (
-              <span className="shrink-0 rounded-full bg-warning/15 px-2 py-0.5 text-[11px] font-medium leading-none text-warning">
-                {t('api.unsavedBadge')}
-              </span>
-            )}
-          </div>
-        </div>
+      {/* Rounded config cards on neutral canvas */}
+      <div className="ui-form-flush ps-api-cards">
+        <section className="ps-card ps-auth">
+          <ApiSectionHeader icon={<KeyRound />} title={t('api.serviceAuth')} />
 
-        {pendingConfigSetAction && (
-          <PendingConfigSetBanner
-            pendingConfigSet={pendingConfigSet}
-            isMutatingConfigSet={isMutatingConfigSet}
-            isSaving={isSaving}
-            onSaveAndContinue={saveAndContinuePendingConfigSetAction}
-            onDiscardAndContinue={discardAndContinuePendingConfigSetAction}
-            onCancel={cancelPendingConfigSetAction}
-          />
-        )}
+          <ApiFieldRow label={t('api.provider')}>
+            <GlassSelect
+              value={selectedProviderValue}
+              onValueChange={(value) => {
+                if (value === '') {
+                  clearProviderSelection();
+                } else if (value === 'custom:openai') {
+                  changeProtocol('openai');
+                } else if (value === 'custom:anthropic') {
+                  changeProtocol('anthropic');
+                } else if (value === 'custom:gemini') {
+                  changeProtocol('gemini');
+                } else {
+                  changeProvider(value as ProviderType);
+                }
+              }}
+              options={providerSelectOptions}
+              triggerClassName="w-full justify-between text-[12.5px] text-text-primary focus-visible:ring-0"
+              contentClassName="w-[var(--radix-select-trigger-width)]"
+            />
+          </ApiFieldRow>
 
-        {/* Rounded config cards on neutral canvas */}
-        <div className="scrollbar-hover ui-form-flush min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
-          <section className="overflow-hidden rounded-2xl border border-border-muted bg-surface pb-2 shadow-soft">
-            <ApiSectionHeader icon={<Wifi />} title={t('api.serviceAuth')} />
-
-            <ApiFieldRow label={t('api.provider')}>
-              <GlassSelect
-                value={selectedProviderValue}
-                onValueChange={(value) => {
-                  if (value === '') {
-                    clearProviderSelection();
-                  } else if (value === 'custom:openai') {
-                    changeProtocol('openai');
-                  } else if (value === 'custom:anthropic') {
-                    changeProtocol('anthropic');
-                  } else if (value === 'custom:gemini') {
-                    changeProtocol('gemini');
-                  } else {
-                    changeProvider(value as ProviderType);
-                  }
-                }}
-                options={providerSelectOptions}
-                triggerClassName="w-full justify-between text-[12.5px] text-text-primary focus-visible:ring-0"
-                contentClassName="w-[var(--radix-select-trigger-width)]"
-              />
+          {!providerUnset && provider === 'custom' && customProtocol === 'gemini' && (
+            <ApiFieldRow label={t('api.protocol')}>
+              <div className="inline-flex w-full gap-1 rounded-full border border-border-muted bg-surface-muted p-1">
+                {(['anthropic', 'openai', 'gemini'] as const).map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    aria-pressed={customProtocol === item}
+                    onClick={() => changeProtocol(item)}
+                    className={`flex h-7 flex-1 items-center justify-center rounded-full text-[12px] font-medium transition-colors ${
+                      customProtocol === item
+                        ? 'bg-accent-muted text-accent shadow-soft'
+                        : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
+                    }`}
+                  >
+                    {item === 'openai' ? 'OpenAI' : item === 'gemini' ? 'Gemini' : 'Anthropic'}
+                  </button>
+                ))}
+              </div>
             </ApiFieldRow>
+          )}
 
-            {!providerUnset && provider === 'custom' && customProtocol === 'gemini' && (
-              <ApiFieldRow label={t('api.protocol')}>
-                <div className="inline-flex w-full gap-1 rounded-full border border-border-muted bg-surface-muted p-1">
-                  {(['anthropic', 'openai', 'gemini'] as const).map((item) => (
-                    <button
-                      key={item}
-                      type="button"
-                      aria-pressed={customProtocol === item}
-                      onClick={() => changeProtocol(item)}
-                      className={`flex h-7 flex-1 items-center justify-center rounded-full text-[12px] font-medium transition-colors ${
-                        customProtocol === item
-                          ? 'bg-accent-muted text-accent shadow-soft'
-                          : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
-                      }`}
-                    >
-                      {item === 'openai' ? 'OpenAI' : item === 'gemini' ? 'Gemini' : 'Anthropic'}
-                    </button>
-                  ))}
-                </div>
-              </ApiFieldRow>
-            )}
+          {!providerUnset && !isSophronMode && !isCodexMode && !isLmbpMode && (
+            <ApiFieldRow label={t('api.apiKey')} valueClassName="!flex-row items-center gap-2">
+              <input
+                id="api-key-input"
+                type={showApiKey ? 'text' : 'password'}
+                value={apiKey}
+                onChange={(event) => setApiKey(event.target.value)}
+                placeholder={currentPreset?.keyPlaceholder || t('api.enterApiKey')}
+                className="min-w-0 flex-1 font-mono text-text-primary placeholder:font-sans placeholder:text-text-muted focus:border-accent focus:outline-none"
+                aria-label={t('api.apiKey')}
+              />
+              <button
+                type="button"
+                onClick={() => setShowApiKey((visible) => !visible)}
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
+                aria-label={showApiKey ? t('api.hideApiKey') : t('api.showApiKey')}
+              >
+                {showApiKey ? <Eye size={16} /> : <EyeOff size={16} />}
+              </button>
+            </ApiFieldRow>
+          )}
 
-            {!providerUnset && !isSophronMode && !isCodexMode && !isLmbpMode && (
-              <ApiFieldRow label={t('api.apiKey')} valueClassName="!flex-row items-center gap-2">
-                <input
-                  id="api-key-input"
-                  type={showApiKey ? 'text' : 'password'}
-                  value={apiKey}
-                  onChange={(event) => setApiKey(event.target.value)}
-                  placeholder={currentPreset?.keyPlaceholder || t('api.enterApiKey')}
-                  className="min-w-0 flex-1 font-mono text-text-primary placeholder:font-sans placeholder:text-text-muted focus:border-accent focus:outline-none"
-                  aria-label={t('api.apiKey')}
-                />
+          {!providerUnset && isCodexMode && <CodexAuthCard />}
+          {!providerUnset && isLmbpMode && (
+            <LmbpPairing
+              key={selectedConfigSetId}
+              selectedModel={model}
+              onModels={apiConfigState.applyLmbpModels}
+            />
+          )}
+
+          {!providerUnset && (provider === 'custom' || isOllamaMode) && (
+            <ApiFieldRow label={t('api.baseUrl')} valueClassName="!flex-row items-center gap-2">
+              <input
+                id="api-base-url-input"
+                type="url"
+                value={baseUrl}
+                onChange={(event) => setBaseUrl(event.target.value)}
+                placeholder={currentPreset?.baseUrl || 'https://api.example.com'}
+                className="min-w-0 flex-1 font-mono text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none"
+                aria-label={t('api.baseUrl')}
+              />
+              {isOllamaMode && (
                 <button
                   type="button"
-                  onClick={() => setShowApiKey((visible) => !visible)}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
-                  aria-label={showApiKey ? t('api.hideApiKey') : t('api.showApiKey')}
+                  onClick={() => void discoverLocalOllama()}
+                  disabled={isDiscoveringLocalOllama}
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-muted text-accent transition-colors hover:bg-accent/15 disabled:opacity-45"
+                  title={t('api.discoverLocalOllama')}
                 >
-                  {showApiKey ? (
-                    <EyeOff className="h-3.5 w-3.5" />
+                  {isDiscoveringLocalOllama ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   ) : (
-                    <Eye className="h-3.5 w-3.5" />
+                    <Plug className="h-3.5 w-3.5" />
                   )}
                 </button>
-              </ApiFieldRow>
-            )}
+              )}
+            </ApiFieldRow>
+          )}
 
-            {!providerUnset && isCodexMode && <CodexAuthCard />}
-            {!providerUnset && isLmbpMode && (
-              <LmbpPairing
-                key={selectedConfigSetId}
-                selectedModel={model}
-                onModels={apiConfigState.applyLmbpModels}
-              />
-            )}
+          {!providerUnset && provider === 'custom' && (
+            <CommonProviderSetupsCard
+              flush
+              setups={commonProviderSetups}
+              onApplySetup={applyCommonProviderSetup}
+            />
+          )}
+        </section>
 
-            {!providerUnset && (provider === 'custom' || isOllamaMode) && (
-              <ApiFieldRow label={t('api.baseUrl')} valueClassName="!flex-row items-center gap-2">
-                <input
-                  id="api-base-url-input"
-                  type="url"
-                  value={baseUrl}
-                  onChange={(event) => setBaseUrl(event.target.value)}
-                  placeholder={currentPreset?.baseUrl || 'https://api.example.com'}
-                  className="min-w-0 flex-1 font-mono text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none"
-                  aria-label={t('api.baseUrl')}
-                />
-                {isOllamaMode && (
+        <section className="ps-card ps-inference">
+          <ApiSectionHeader icon={<SlidersHorizontal />} title={t('api.modelInference')} />
+
+          {providerUnset ? (
+            <p className="px-3 py-3 text-[12px] text-text-muted">{t('api.selectProviderFirst')}</p>
+          ) : (
+            <>
+              <ApiFieldRow label={t('api.model')} valueClassName="!flex-row items-center gap-2">
+                <div className="ui-flush-split ps-model flex min-w-0 flex-1 items-center">
+                  <ApiModelSelectorField
+                    flush
+                    inputId="api-model-input"
+                    useCustomModel={useCustomModel}
+                    model={model}
+                    customModel={customModel}
+                    modelOptions={modelOptions as ModelOptionItem[]}
+                    modelInputPlaceholder={modelInputPlaceholder}
+                    onModelChange={setModel}
+                    onCustomModelChange={setCustomModel}
+                  />
+                </div>
+                {!isSophronMode && !isCodexMode && !isLmbpMode && (
                   <button
                     type="button"
-                    onClick={() => void discoverLocalOllama()}
-                    disabled={isDiscoveringLocalOllama}
-                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-muted text-accent transition-colors hover:bg-accent/15 disabled:opacity-45"
-                    title={t('api.discoverLocalOllama')}
+                    onClick={toggleCustomModel}
+                    className={`ps-custom inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-[12px] font-medium transition-colors ${
+                      useCustomModel
+                        ? 'bg-accent-muted text-accent'
+                        : 'border border-border bg-surface text-text-secondary hover:bg-surface-hover hover:text-text-primary'
+                    }`}
+                    title={useCustomModel ? t('api.usePreset') : t('api.customModel')}
                   >
-                    {isDiscoveringLocalOllama ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Plug className="h-3.5 w-3.5" />
-                    )}
+                    <Edit3 className="h-3.5 w-3.5" />
+                    <span className="ps-custom-label">
+                      {useCustomModel ? t('api.usePreset') : t('api.customModel')}
+                    </span>
                   </button>
                 )}
-              </ApiFieldRow>
-            )}
-
-            {!providerUnset && provider === 'custom' && (
-              <CommonProviderSetupsCard
-                flush
-                setups={commonProviderSetups}
-                onApplySetup={applyCommonProviderSetup}
-              />
-            )}
-          </section>
-
-          <section className="overflow-hidden rounded-2xl border border-border-muted bg-surface pb-2 shadow-soft">
-            <ApiSectionHeader icon={<SlidersHorizontal />} title={t('api.modelInference')} />
-
-            {providerUnset ? (
-              <p className="px-3 py-3 text-[12px] text-text-muted">
-                {t('api.selectProviderFirst')}
-              </p>
-            ) : (
-              <>
-                <ApiFieldRow label={t('api.model')} valueClassName="!flex-row items-center gap-2">
-                  <div className="ui-flush-split flex min-w-0 flex-1 items-center">
-                    <ApiModelSelectorField
-                      flush
-                      inputId="api-model-input"
-                      useCustomModel={useCustomModel}
-                      model={model}
-                      customModel={customModel}
-                      modelOptions={modelOptions as ModelOptionItem[]}
-                      modelInputPlaceholder={modelInputPlaceholder}
-                      onModelChange={setModel}
-                      onCustomModelChange={setCustomModel}
-                    />
-                  </div>
-                  {!isSophronMode && !isCodexMode && !isLmbpMode && (
+                {(isOllamaMode || isSophronMode || isCodexMode || isLmbpMode) &&
+                  !useCustomModel && (
                     <button
                       type="button"
-                      onClick={toggleCustomModel}
-                      className={`inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-[12px] font-medium transition-colors ${
-                        useCustomModel
-                          ? 'bg-accent-muted text-accent'
-                          : 'border border-border bg-surface text-text-secondary hover:bg-surface-hover hover:text-text-primary'
-                      }`}
-                      title={useCustomModel ? t('api.usePreset') : t('api.customModel')}
+                      onClick={() => void refreshModelOptions()}
+                      disabled={isRefreshingModels}
+                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
+                      title={t('api.refreshModels')}
                     >
-                      <Edit3 className="h-3.5 w-3.5" />
-                      <span className="hidden xl:inline">
-                        {useCustomModel ? t('api.usePreset') : t('api.customModel')}
-                      </span>
+                      <RefreshCw
+                        className={`h-3.5 w-3.5 ${isRefreshingModels ? 'animate-spin' : ''}`}
+                      />
                     </button>
                   )}
-                  {(isOllamaMode || isSophronMode || isCodexMode || isLmbpMode) &&
-                    !useCustomModel && (
-                      <button
-                        type="button"
-                        onClick={() => void refreshModelOptions()}
-                        disabled={isRefreshingModels}
-                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
-                        title={t('api.refreshModels')}
-                      >
-                        <RefreshCw
-                          className={`h-3.5 w-3.5 ${isRefreshingModels ? 'animate-spin' : ''}`}
-                        />
-                      </button>
-                    )}
-                </ApiFieldRow>
+              </ApiFieldRow>
 
-                {/* Context window & max output tokens */}
-                <div className="grid grid-cols-1 lg:grid-cols-2">
-                  <ApiFieldRow label={t('api.contextWindow')}>
+              {/* Context window & max output tokens */}
+              <div className="ps-tokens">
+                <ApiFieldRow label={t('api.contextWindow')}>
+                  <input
+                    id="api-context-window-input"
+                    type="number"
+                    value={contextWindow}
+                    onChange={(event) => setContextWindow(event.target.value)}
+                    placeholder={t('api.contextWindowPlaceholder')}
+                    min={1024}
+                    step={1024}
+                    className="tabular-nums text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none"
+                  />
+                </ApiFieldRow>
+                {supportsMaxTokens && (
+                  <ApiFieldRow label={t('api.maxOutputTokens')}>
                     <input
-                      id="api-context-window-input"
+                      id="api-max-tokens-input"
                       type="number"
-                      value={contextWindow}
-                      onChange={(event) => setContextWindow(event.target.value)}
-                      placeholder={t('api.contextWindowPlaceholder')}
-                      min={1024}
-                      step={1024}
+                      value={maxTokens}
+                      onChange={(event) => setMaxTokens(event.target.value)}
+                      placeholder={t('api.maxOutputTokensPlaceholder')}
+                      min={256}
+                      step={256}
                       className="tabular-nums text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none"
                     />
                   </ApiFieldRow>
-                  {supportsMaxTokens && (
-                    <ApiFieldRow label={t('api.maxOutputTokens')}>
-                      <input
-                        id="api-max-tokens-input"
-                        type="number"
-                        value={maxTokens}
-                        onChange={(event) => setMaxTokens(event.target.value)}
-                        placeholder={t('api.maxOutputTokensPlaceholder')}
-                        min={256}
-                        step={256}
-                        className="tabular-nums text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none"
-                      />
-                    </ApiFieldRow>
-                  )}
-                </div>
-
-                {!isLmbpMode && (
-                  <ApiFieldRow label={t('api.thinkingLevel')}>
-                    <div
-                      role="radiogroup"
-                      aria-label={t('api.thinkingLevel')}
-                      className="grid w-full grid-cols-6 gap-1 rounded-full border border-border-muted bg-surface-muted p-1"
-                    >
-                      {(['off', 'low', 'medium', 'high', 'xhigh', 'max'] as const).map((level) => {
-                        const active =
-                          level === 'off'
-                            ? !enableThinking
-                            : enableThinking && thinkingLevel === level;
-                        return (
-                          <button
-                            key={level}
-                            type="button"
-                            role="radio"
-                            aria-checked={active}
-                            onClick={() => {
-                              if (level === 'off') {
-                                setEnableThinking(false);
-                              } else {
-                                setEnableThinking(true);
-                                setThinkingLevel(level);
-                              }
-                            }}
-                            className={`flex h-7 items-center justify-center whitespace-nowrap rounded-full px-1 text-[12px] font-medium transition-colors ${
-                              active
-                                ? 'bg-accent-muted text-accent shadow-soft'
-                                : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
-                            }`}
-                          >
-                            {t(`api.thinkingLevels.${level}`)}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </ApiFieldRow>
                 )}
-              </>
-            )}
-          </section>
+              </div>
 
-          {(diagnosticResult || isDiagnosing) && (
-            <section className="overflow-hidden rounded-2xl border border-border-muted bg-surface p-4 shadow-soft">
-              <ApiDiagnosticsPanel
-                result={diagnosticResult}
-                isRunning={isDiagnosing}
-                onRunDiagnostics={handleDiagnose}
-                onRunDeepDiagnostics={isOllamaMode || isLmbpMode ? handleDeepDiagnose : undefined}
-                disabled={requiresApiKey && !apiKey.trim()}
-                showActions={false}
-              />
-            </section>
+              {!isLmbpMode && (
+                <ApiFieldRow label={t('api.thinkingLevel')}>
+                  <div
+                    role="radiogroup"
+                    aria-label={t('api.thinkingLevel')}
+                    className="grid w-full grid-cols-6 gap-1 rounded-full border border-border-muted bg-surface-muted p-1"
+                  >
+                    {(['off', 'low', 'medium', 'high', 'xhigh', 'max'] as const).map((level) => {
+                      const active =
+                        level === 'off'
+                          ? !enableThinking
+                          : enableThinking && thinkingLevel === level;
+                      return (
+                        <button
+                          key={level}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          onClick={() => {
+                            if (level === 'off') {
+                              setEnableThinking(false);
+                            } else {
+                              setEnableThinking(true);
+                              setThinkingLevel(level);
+                            }
+                          }}
+                          className={`flex h-7 items-center justify-center whitespace-nowrap rounded-full px-1 text-[12px] font-medium transition-colors ${
+                            active
+                              ? 'bg-accent-muted text-accent shadow-soft'
+                              : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
+                          }`}
+                        >
+                          {t(`api.thinkingLevels.${level}`)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </ApiFieldRow>
+              )}
+            </>
           )}
+        </section>
+
+        {(diagnosticResult || isDiagnosing) && (
+          <section className="ps-card mt-5 overflow-hidden p-4">
+            <ApiDiagnosticsPanel
+              result={diagnosticResult}
+              isRunning={isDiagnosing}
+              onRunDiagnostics={handleDiagnose}
+              onRunDeepDiagnostics={isOllamaMode || isLmbpMode ? handleDeepDiagnose : undefined}
+              disabled={requiresApiKey && !apiKey.trim()}
+              showActions={false}
+            />
+          </section>
+        )}
+      </div>
+
+      {/* Connection status and actions */}
+      <div className="ps-actions">
+        <div
+          className={`flex min-w-0 flex-1 items-center gap-1.5 text-[12.5px] font-medium ${
+            connectionOk ? 'text-success' : connectionFailed ? 'text-error' : 'text-text-secondary'
+          }`}
+        >
+          {connectionOk ? (
+            <CheckCircle className="h-3.5 w-3.5 shrink-0" />
+          ) : connectionFailed ? (
+            <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+          ) : null}
+          <span className="truncate">
+            {connectionOk
+              ? t('api.connectionSuccess', { ms: diagnosticResult?.totalLatencyMs || 0 })
+              : connectionFailed
+                ? t('api.connectionFailed')
+                : t('api.connectionNotTested')}
+          </span>
         </div>
 
-        {/* Right-aligned pill bottom action bar */}
-        <div className="flex min-h-14 shrink-0 items-center justify-between gap-3 border-t border-border-muted bg-surface px-5 py-2.5">
-          <div
-            className={`flex min-w-0 flex-1 items-center gap-1.5 text-[12.5px] font-medium ${
-              connectionOk
-                ? 'text-success'
-                : connectionFailed
-                  ? 'text-error'
-                  : 'text-text-secondary'
-            }`}
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void handleDiagnose()}
+            disabled={isDiagnosing || providerUnset || (requiresApiKey && !apiKey.trim())}
+            className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-border bg-surface px-4 text-[13px] font-medium text-text-primary shadow-soft transition-colors hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-45"
           >
-            {connectionOk ? (
-              <CheckCircle className="h-3.5 w-3.5 shrink-0" />
-            ) : connectionFailed ? (
-              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+            {isDiagnosing ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <Server className="h-3.5 w-3.5 shrink-0" />
+              <Cable className="h-3.5 w-3.5" />
             )}
-            <span className="truncate">
-              {connectionOk
-                ? t('api.connectionSuccess', { ms: diagnosticResult?.totalLatencyMs || 0 })
-                : connectionFailed
-                  ? t('api.connectionFailed')
-                  : t('api.connectionNotTested')}
-            </span>
-          </div>
+            {isDiagnosing ? t('api.diagnostic.running') : t('api.testConnection')}
+          </button>
 
-          <div className="flex shrink-0 items-center gap-2">
+          {(isOllamaMode || isLmbpMode) && (
             <button
               type="button"
-              onClick={() => void handleDiagnose()}
-              disabled={isDiagnosing || providerUnset || (requiresApiKey && !apiKey.trim())}
-              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-border bg-surface px-4 text-[13px] font-medium text-text-primary shadow-soft transition-colors hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-45"
+              onClick={() => void handleDeepDiagnose()}
+              disabled={isDiagnosing || (requiresApiKey && !apiKey.trim())}
+              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-accent-muted px-4 text-[13px] font-medium text-accent transition-colors hover:bg-accent/15 disabled:cursor-not-allowed disabled:opacity-45"
             >
-              {isDiagnosing ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Play className="h-3.5 w-3.5" />
-              )}
-              {isDiagnosing ? t('api.diagnostic.running') : t('api.testConnection')}
+              <Cpu className="h-3.5 w-3.5" />
+              {t('api.diagnostic.runDeepDiagnostics')}
             </button>
+          )}
 
-            {(isOllamaMode || isLmbpMode) && (
-              <button
-                type="button"
-                onClick={() => void handleDeepDiagnose()}
-                disabled={isDiagnosing || (requiresApiKey && !apiKey.trim())}
-                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-accent-muted px-4 text-[13px] font-medium text-accent transition-colors hover:bg-accent/15 disabled:cursor-not-allowed disabled:opacity-45"
-              >
-                <Cpu className="h-3.5 w-3.5" />
-                {t('api.diagnostic.runDeepDiagnostics')}
-              </button>
+          <button
+            type="button"
+            onClick={() => void handleSave()}
+            disabled={!canSave}
+            className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-cta px-5 text-[13px] font-medium text-cta-foreground shadow-soft transition-colors hover:bg-cta-hover disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            {isSaving ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Save className="h-3.5 w-3.5" />
             )}
-
-            <button
-              type="button"
-              onClick={() => void handleSave()}
-              disabled={!canSave}
-              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-cta px-5 text-[13px] font-medium text-cta-foreground shadow-soft transition-colors hover:bg-cta-hover disabled:cursor-not-allowed disabled:opacity-45"
-            >
-              {isSaving ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Save className="h-3.5 w-3.5" />
-              )}
-              {isSaving ? t('common.saving') : t('api.saveSettings')}
-            </button>
-          </div>
+            {isSaving ? t('common.saving') : t('api.saveSettings')}
+          </button>
         </div>
       </div>
     </div>

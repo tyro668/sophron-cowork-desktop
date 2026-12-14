@@ -1,3 +1,4 @@
+import { useWorkspaceTitle } from '../../hooks/use-workspace-title';
 import { formatIpcError } from '../../utils/ipc-error';
 import { loadDataPipelineResources } from '../../features/data/api/data-pipeline-resources';
 import { automationClient } from '../../features/automation/api/automation-client';
@@ -20,12 +21,10 @@ import type {
   AutomationGroup,
   DataDashboard,
 } from '../../types';
-import { buildGroupSections } from '../data-view/group-ui';
 import type { AssignGroupTarget, DataListGroup } from '../data-view/group-ui';
 import { useAppStore } from '../../store';
 import type { DataResourceTarget } from '../../../shared/data-resource-link';
 import {
-  AUTOMATION_TABLE_PAGE_SIZE,
   type AutomationDraft,
   type AutomationRunLogEntry,
   type Banner,
@@ -40,16 +39,10 @@ import {
   draftToUpdate,
   parsePendingCloudAutomationTemplate,
 } from './schedule/model';
-import { AutomationListPanel, AutomationRunLogPanel, getRunSortTime } from './schedule/listPanels';
-import {
-  TabBarActionSlot,
-  underlineTabBarClass,
-  useTabBarActionSlot,
-  underlineTabListClass,
-  fixedUnderlineTabTriggerClass,
-} from '../data-view/shared';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { AutomationDetailView } from './schedule/AutomationDetailView';
+import { AutomationLogs as AutomationRunLogPanel } from '../../features/automation/ui/AutomationLogs';
+import '../../features/automation/ui/automation.css';
+import { AutomationListPanel, getRunSortTime } from './schedule/listPanels';
 import {
   buildTableNavigationDraft,
   computeUnsavedDraftParts,
@@ -77,8 +70,6 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
     [t]
   );
   const [automations, setAutomations] = useState<Automation[]>([]);
-  const [automationGroupCounts, setAutomationGroupCounts] = useState<Record<string, number>>({});
-  const [automationGroupPages, setAutomationGroupPages] = useState<Record<string, number>>({});
   const [automationGroups, setAutomationGroups] = useState<AutomationGroup[]>([]);
   const [actionDefinitions, setActionDefinitions] = useState<AutomationActionDefinitionSummary[]>(
     []
@@ -88,13 +79,13 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
   const [viewMode, setViewMode] = useState<'list' | 'detail'>('list');
   const [tableReturnTarget, setTableReturnTarget] = useState<DataResourceTarget | null>(null);
   const [activeListTab, setActiveListTab] = useState<ListTab>('automations');
-  const tabBarAction = useTabBarActionSlot();
   const [automationRunLogs, setAutomationRunLogs] = useState<AutomationRunLogEntry[]>([]);
+  const [picking, setPicking] = useState(false);
   const [draft, setDraft] = useState<AutomationDraft>(() =>
     createEmptyDraft(tr('schedule.newAutomation'))
   );
   const [search, setSearch] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(isElectron);
   const [isRunsLoading, setIsRunsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [banner, setBanner] = useState<Banner | null>(null);
@@ -120,10 +111,12 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
   const [focusRun, setFocusRun] = useState<
     (AutomationRunLogEntry & { automation: Automation }) | null
   >(null);
+  const listedAutomation = automations.find((row) => row.id === selectedId) ?? null;
   const selectedAutomation =
-    viewMode === 'detail' && detail?.id === selectedId
-      ? detail
-      : (automations.find((automation) => automation.id === selectedId) ?? null);
+    viewMode === 'detail' && detail?.id === selectedId ? detail : listedAutomation;
+  // Poll the run lock independently of the saved baseline used to compare drafts.
+  const liveAutomation = listedAutomation ?? selectedAutomation;
+  const isRunning = liveAutomation?.status === 'running' || !!liveAutomation?.lockedRunId;
   // Save affordance is driven by whether the draft actually differs from what
   // would be persisted — compare normalized payloads, same as save().
   const draftSignature = useMemo(
@@ -143,6 +136,17 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
     return null;
   }, [viewMode, selectedId, selectedAutomation, appConfig, tr]);
   const isDraftDirty = draftSignature !== null && draftSignature !== baselineSignature;
+  const confirmDiscard = () =>
+    confirm({
+      title: tr('schedule.unsavedChanges'),
+      message: tr('schedule.discardOnLeave'),
+      confirmLabel: tr('schedule.discardChanges'),
+    });
+  // A failed-run toast can outlive the editor that submitted it.
+  const leaveGuard = useRef<() => Promise<boolean> | boolean>(() => false);
+  useLayoutEffect(() => {
+    leaveGuard.current = () => !isSaving && (!isDraftDirty || confirmDiscard());
+  });
   const unsavedParts = useMemo(
     () => (isDraftDirty ? computeUnsavedDraftParts(selectedAutomation, draft, appConfig, tr) : []),
     [isDraftDirty, selectedAutomation, draft, appConfig, tr]
@@ -206,13 +210,12 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
         setBanner(null);
       }
       try {
-        const [{ automations: automationRows, groupCounts }, groups, actions, dashboard] =
-          await Promise.all([
-            automationClient.list({ query, perGroupLimit: AUTOMATION_TABLE_PAGE_SIZE }),
-            automationClient.groups.list(),
-            automationClient.listActionDefinitions(),
-            loadDataPipelineResources(),
-          ]);
+        const [{ automations: automationRows }, groups, actions, dashboard] = await Promise.all([
+          automationClient.list({ query }),
+          automationClient.groups.list(),
+          automationClient.listActionDefinitions(),
+          loadDataPipelineResources(),
+        ]);
         if (!isMountedRef.current || requestId !== loadRequestSeq.current) return;
         setAutomationGroups(groups);
         setActionDefinitions(actions);
@@ -220,7 +223,6 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
         if (query !== searchRef.current) return;
         automationsRef.current = automationRows;
         setAutomations(automationRows);
-        setAutomationGroupCounts(groupCounts);
         if (
           !skipNextAutoSelectRef.current &&
           !suppressSelectedAutomationSyncRef.current &&
@@ -240,7 +242,7 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
           });
         }
       } finally {
-        if (!silent && isMountedRef.current && requestId === loadRequestSeq.current) {
+        if (isMountedRef.current && requestId === loadRequestSeq.current) {
           setIsLoading(false);
         }
       }
@@ -255,14 +257,12 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
         setIsLoading(true);
       }
       try {
-        const { automations: automationRows, groupCounts } = await automationClient.list({
+        const { automations: automationRows } = await automationClient.list({
           query: search,
-          perGroupLimit: AUTOMATION_TABLE_PAGE_SIZE,
         });
         if (!isMountedRef.current || search !== searchRef.current) return;
         automationsRef.current = automationRows;
         setAutomations(automationRows);
-        setAutomationGroupCounts(groupCounts);
       } catch (error) {
         if (!isMountedRef.current) return;
         if (!silent) {
@@ -278,37 +278,6 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
       }
     },
     [search, tr]
-  );
-
-  const setAutomationGroupPage = useCallback(
-    async (groupKey: string, page: number) => {
-      if (!isElectron) return;
-      const groupId =
-        groupKey === 'ungrouped' ? null : groupKey.startsWith('g:') ? groupKey.slice(2) : groupKey;
-      setAutomationGroupPages((current) => ({ ...current, [groupKey]: page }));
-      try {
-        const { automations: loadedRows, groupCounts } = await automationClient.list({
-          query: search,
-          groupId,
-          offset: (page - 1) * AUTOMATION_TABLE_PAGE_SIZE,
-          limit: AUTOMATION_TABLE_PAGE_SIZE,
-        });
-        if (search !== searchRef.current) return;
-        setAutomations((current) => {
-          const combined = [...current.filter((item) => item.groupId !== groupId), ...loadedRows];
-          return buildGroupSections(combined, automationGroups, (item) => item.groupId).flatMap(
-            (section) => section.rows
-          );
-        });
-        setAutomationGroupCounts((current) => ({ ...current, ...groupCounts }));
-      } catch (error) {
-        setBanner({
-          tone: 'error',
-          text: formatIpcError(error, tr('schedule.loadFailed')),
-        });
-      }
-    },
-    [search, automationGroups, tr]
   );
 
   useEffect(() => {
@@ -328,6 +297,7 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
       const requestId = ++loadRunsRequestSeq.current;
       if (sourceAutomations.length === 0) {
         setAutomationRunLogs([]);
+        setIsRunsLoading(false);
         return;
       }
       setIsRunsLoading(true);
@@ -380,6 +350,8 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
       skipNextAutoSelectRef.current = true;
       suppressSelectedAutomationSyncRef.current = true;
       setSelectedId(null);
+      setPicking(false);
+      setTableReturnTarget(null);
       setDraft(createCloudTableAutomationDraft(template, tr));
       setViewMode('detail');
       setActiveListTab('automations');
@@ -404,20 +376,22 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
 
   useEffect(() => {
     if (!isActive || activeListTab !== 'runs') return;
-    void loadRuns();
-  }, [activeListTab, isActive, loadRuns]);
+    if (search || isLoading) return;
+    const tasks =
+      focusRun && !automations.some((task) => task.id === focusRun.automation.id)
+        ? [...automations, focusRun.automation]
+        : automations;
+    void loadRuns(tasks);
+  }, [activeListTab, isActive, loadRuns, automations, search, isLoading, focusRun]);
 
   useEffect(() => {
     if (!isActive || !hasRunningAutomation) return;
-    if (isDraftDirty) return;
+    if (isDraftDirty && !isRunning) return;
     const timer = window.setInterval(() => {
       void load({ silent: true });
-      if (activeListTab === 'runs') {
-        void loadRuns();
-      }
     }, 2000);
     return () => window.clearInterval(timer);
-  }, [activeListTab, hasRunningAutomation, isActive, isDraftDirty, load, loadRuns]);
+  }, [hasRunningAutomation, isActive, isDraftDirty, isRunning, load]);
 
   // Short jobs can start and finish between renders without ever appearing as
   // running. Refresh the visible list just after the next scheduled firing.
@@ -432,20 +406,11 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
     const timer = window.setTimeout(
       () => {
         void loadAutomations({ silent: true });
-        if (activeListTab === 'runs') void loadRuns();
       },
       Math.min(2_147_483_647, Math.max(2000, next - Date.now() + 1000))
     );
     return () => window.clearTimeout(timer);
-  }, [
-    activeListTab,
-    automations,
-    hasRunningAutomation,
-    isActive,
-    loadAutomations,
-    loadRuns,
-    viewMode,
-  ]);
+  }, [automations, hasRunningAutomation, isActive, loadAutomations, viewMode]);
 
   useEffect(() => {
     if (!selectedAutomation) return;
@@ -456,6 +421,7 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
   useEffect(() => {
     if (!outputNavigation) return;
     clearOutputNavigation();
+    setPicking(false);
     skipNextAutoSelectRef.current = true;
     suppressSelectedAutomationSyncRef.current = true;
     setTableReturnTarget(outputNavigation.returnTarget ?? null);
@@ -483,7 +449,8 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
   }, [outputNavigation, clearOutputNavigation, tr]);
 
   const createNew = () => {
-    suppressSelectedAutomationSyncRef.current = false;
+    setPicking(false);
+    suppressSelectedAutomationSyncRef.current = true;
     skipNextAutoSelectRef.current = true;
     setDetail(null);
     setSelectedId(null);
@@ -492,8 +459,9 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
     setBanner(null);
   };
 
-  const openSelectedDetail = () => {
-    if (!selectedAutomation) return;
+  const openSelectedDetail = (selectedAutomation: Automation) => {
+    setPicking(false);
+    setSelectedId(selectedAutomation.id);
     suppressSelectedAutomationSyncRef.current = false;
     setDetail(selectedAutomation);
     setDraft(automationToDraft(selectedAutomation));
@@ -565,8 +533,7 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
     }
   };
 
-  const runNow = async () => {
-    if (!selectedAutomation) return;
+  const runNow = async (selectedAutomation: Automation) => {
     try {
       showToast('info', tr('schedule.submittingRun'));
       const run = await automationClient.runNow(selectedAutomation.id);
@@ -578,7 +545,13 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
         failed && !isDraftDirty
           ? {
               actionLabel: tr('schedule.viewRun'),
-              onAction: () => {
+              onAction: async () => {
+                if (!isMountedRef.current || !(await leaveGuard.current())) return;
+                if (!isMountedRef.current) return;
+                setTableReturnTarget(null);
+                suppressSelectedAutomationSyncRef.current = false;
+                searchRef.current = '';
+                setSearch('');
                 setFocusRun({ automation: selectedAutomation, run });
                 setViewMode('list');
                 setActiveListTab('runs');
@@ -587,9 +560,6 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
           : undefined
       );
       await load();
-      if (activeListTab === 'runs') {
-        await loadRuns();
-      }
     } catch (error) {
       setBanner({
         tone: 'error',
@@ -598,15 +568,19 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
     }
   };
 
-  const remove = async () => {
-    if (!selectedAutomation) return;
+  const remove = async (selectedAutomation: Automation) => {
     const confirmed = await confirmDelete({
       message: t('schedule.deleteConfirm', {
         title: selectedAutomation.name,
       }),
     });
     if (!confirmed) return;
-    await automationClient.delete(selectedAutomation.id);
+    try {
+      await automationClient.delete(selectedAutomation.id);
+    } catch (error) {
+      showToast('error', formatIpcError(error, String(error)));
+      return;
+    }
     setSelectedId(null);
     setAutomationRunLogs([]);
     setDraft(createEmptyDraft(tr('schedule.newAutomation')));
@@ -661,185 +635,186 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
     }
   };
 
-  if (viewMode === 'detail') {
-    return (
-      <AutomationDetailView
-        selectedAutomation={selectedAutomation}
-        draft={draft}
-        projects={projects}
-        actionDefinitions={actionDefinitions}
-        dataPipelines={dataPipelines}
-        rawTables={rawTables}
-        resultTables={resultTables}
-        appConfig={appConfig}
-        isSaving={isSaving}
-        isDraftDirty={isDraftDirty}
-        unsavedParts={unsavedParts}
-        onBindingsChange={() => {
-          if (!selectedId) return;
-          void automationClient
-            .get(selectedId)
-            .then((row) => {
-              if (!row || selectedIdRef.current !== row.id) return;
-              setDetail(row);
-              setDraft(automationToDraft(row));
-              void load({ silent: true });
-            })
-            .catch((error) => showToast('error', formatIpcError(error, tr('schedule.loadFailed'))));
-        }}
-        onDraftChange={setDraft}
-        onActionDraftChange={(next) => {
-          suppressSelectedAutomationSyncRef.current = true;
-          setDraft(next);
-        }}
-        onEnabledChange={updateDraftEnabled}
-        onDiscardChanges={() => {
-          if (selectedAutomation) setDraft(automationToDraft(selectedAutomation));
-        }}
-        onSave={() => void save()}
-        onRun={() => void runNow()}
-        onBack={async () => {
-          if (isSaving) return;
-          if (
-            isDraftDirty &&
-            !(await confirm({
-              title: tr('schedule.unsavedChanges'),
-              message: tr('schedule.discardOnLeave'),
-              confirmLabel: tr('schedule.discardChanges'),
-            }))
-          )
-            return;
-          suppressSelectedAutomationSyncRef.current = false;
-          if (tableReturnTarget) {
-            setTableReturnTarget(null);
-            setBanner(null);
-            navigateToDataElement(tableReturnTarget);
-            return;
-          }
-          setViewMode('list');
-          setBanner(null);
-        }}
-        onGeneratedPipelineSuccess={(workflowDslAvailable) => {
-          void loadDataPipelineResources()
-            .then((resources) => {
-              if (isMountedRef.current) setDataDashboard(resources);
-            })
-            .catch((error) => {
-              showTransientBanner({
-                tone: 'error',
-                text: formatIpcError(error, String(error)),
-              });
-            });
-          showTransientBanner({
-            tone: workflowDslAvailable ? 'success' : 'warning',
-            text: workflowDslAvailable
-              ? tr('schedule.generatedPipelineReady')
-              : tr('schedule.generatedPipelineReadyWithoutDsl'),
-          });
-        }}
-        tr={tr}
-      />
-    );
-  }
-
+  const titleKey =
+    viewMode === 'detail'
+      ? picking
+        ? 'pickerTitle'
+        : selectedId
+          ? 'configTitle'
+          : 'newTitle'
+      : activeListTab === 'runs'
+        ? 'logsTitle'
+        : automations.length || automationGroups.length || search.trim() || isLoading
+          ? 'listTitle'
+          : 'guideTitle';
+  useWorkspaceTitle(tr(`automationUI.${titleKey}`));
   return (
-    <div className="flex h-full min-h-0 flex-col text-sm text-text-primary">
-      <section className="flex min-h-0 flex-1 flex-col">
-        <tabBarAction.Provider value={tabBarAction.slot}>
-          <Tabs
-            value={activeListTab}
-            onValueChange={(v) => {
-              setFocusRun(null);
-              setActiveListTab(v as ListTab);
-            }}
-            className="contents"
-          >
-            <div className={underlineTabBarClass}>
-              <TabsList className={underlineTabListClass}>
-                <TabsTrigger
-                  value="automations"
-                  className={fixedUnderlineTabTriggerClass}
-                  title={tr('schedule.tabs.automations')}
-                  data-fixed-tab
-                >
-                  <span className="truncate">{tr('schedule.tabs.automations')}</span>
-                </TabsTrigger>
-                <TabsTrigger
-                  value="runs"
-                  className={fixedUnderlineTabTriggerClass}
-                  title={tr('schedule.tabs.runs')}
-                  data-fixed-tab
-                >
-                  <span className="truncate">{tr('schedule.tabs.runs')}</span>
-                </TabsTrigger>
-              </TabsList>
-              <TabBarActionSlot slotRef={tabBarAction.slotRef} />
-            </div>
-            <TabsContent value="automations" className="contents">
-              <AutomationListPanel
-                automations={automations}
-                groups={automationGroups}
-                groupCounts={automationGroupCounts}
-                groupPages={automationGroupPages}
-                selectedId={selectedId}
-                selectedAutomation={selectedAutomation}
-                searchQuery={search}
-                isLoading={isLoading}
-                onCreate={createNew}
-                onSearchChange={(query) => {
-                  searchRef.current = query;
-                  setSearch(query);
-                }}
-                onRefresh={() => void load()}
-                onGroupPageChange={setAutomationGroupPage}
-                onRun={() => void runNow()}
-                onEdit={openSelectedDetail}
-                onDelete={() => void remove()}
-                onToggleEnabled={(automation, enabled) => void toggleEnabled(automation, enabled)}
-                onAssignToGroup={(target) => void assignToGroup(target)}
-                onRenameGroup={(group, name) => void renameGroup(group, name)}
-                onDeleteGroup={(group) => void deleteGroup(group)}
-                onSelect={(automation) => {
-                  suppressSelectedAutomationSyncRef.current = false;
-                  setSelectedId(automation.id);
-                  setDraft(automationToDraft(automation));
-                }}
-                tr={tr}
-              />
-            </TabsContent>
-            <TabsContent value="runs" className="contents">
-              <AutomationRunLogPanel
-                key={focusRun?.run.id}
-                initialRunId={focusRun?.run.id}
-                automations={
-                  focusRun && !automations.some((a) => a.id === focusRun.automation.id)
-                    ? [...automations, focusRun.automation]
-                    : automations
-                }
-                entries={
-                  focusRun
-                    ? [
-                        automationRunLogs.find((entry) => entry.run.id === focusRun.run.id) ??
-                          focusRun,
-                        ...automationRunLogs.filter((entry) => entry.run.id !== focusRun.run.id),
-                      ]
-                    : automationRunLogs
-                }
-                isLoading={isRunsLoading}
-                onRefresh={() => {
-                  const tasks =
-                    focusRun && !automations.some((task) => task.id === focusRun.automation.id)
-                      ? [...automations, focusRun.automation]
-                      : automations;
-                  void loadRuns(tasks);
+    <div className={`au-root ${window.electronAPI?.platform === 'darwin' ? 'au-mac' : ''}`}>
+      <main className="au-main">
+        {viewMode === 'detail' ? (
+          <AutomationDetailView
+            isRunning={isRunning}
+            picking={picking}
+            setPicking={setPicking}
+            selectedAutomation={selectedAutomation}
+            draft={draft}
+            projects={projects}
+            actionDefinitions={actionDefinitions}
+            dataPipelines={dataPipelines}
+            rawTables={rawTables}
+            resultTables={resultTables}
+            appConfig={appConfig}
+            isSaving={isSaving}
+            isDraftDirty={isDraftDirty}
+            unsavedParts={unsavedParts}
+            onBindingsChange={() => {
+              if (!selectedId) return;
+              void automationClient
+                .get(selectedId)
+                .then((row) => {
+                  if (!row || selectedIdRef.current !== row.id) return;
+                  setDetail(row);
+                  setDraft(automationToDraft(row));
                   void load({ silent: true });
-                }}
-                tr={tr}
-              />
-            </TabsContent>
-          </Tabs>
-        </tabBarAction.Provider>
-      </section>
+                })
+                .catch((error) =>
+                  showToast('error', formatIpcError(error, tr('schedule.loadFailed')))
+                );
+            }}
+            onDraftChange={setDraft}
+            onActionDraftChange={(next) => {
+              suppressSelectedAutomationSyncRef.current = true;
+              setDraft(next);
+            }}
+            onEnabledChange={updateDraftEnabled}
+            onDiscardChanges={() => {
+              if (selectedAutomation) setDraft(automationToDraft(selectedAutomation));
+            }}
+            onSave={() => void save()}
+            onRun={() => {
+              if (selectedAutomation) void runNow(selectedAutomation);
+            }}
+            onBack={async () => {
+              if (isSaving) return;
+              if (isDraftDirty && !(await confirmDiscard())) return;
+              suppressSelectedAutomationSyncRef.current = false;
+              setViewMode('list');
+              if (tableReturnTarget) {
+                setTableReturnTarget(null);
+                setBanner(null);
+                navigateToDataElement(tableReturnTarget);
+                return;
+              }
+              setBanner(null);
+            }}
+            onGeneratedPipelineSuccess={(workflowDslAvailable) => {
+              void loadDataPipelineResources()
+                .then((resources) => {
+                  if (isMountedRef.current) setDataDashboard(resources);
+                })
+                .catch((error) => {
+                  showTransientBanner({
+                    tone: 'error',
+                    text: formatIpcError(error, String(error)),
+                  });
+                });
+              showTransientBanner({
+                tone: workflowDslAvailable ? 'success' : 'warning',
+                text: workflowDslAvailable
+                  ? tr('schedule.generatedPipelineReady')
+                  : tr('schedule.generatedPipelineReadyWithoutDsl'),
+              });
+            }}
+            tr={tr}
+          />
+        ) : activeListTab === 'automations' ? (
+          <AutomationListPanel
+            automations={automations}
+            groups={automationGroups}
+            selectedId={selectedId}
+            searchQuery={search}
+            isLoading={isLoading}
+            onCreate={createNew}
+            onSearchChange={(query) => {
+              searchRef.current = query;
+              setSearch(query);
+            }}
+            onRefresh={() => void load()}
+            onRun={(task) => void runNow(task)}
+            onEdit={openSelectedDetail}
+            onDelete={(task) => void remove(task)}
+            onNewGroup={async (name) => {
+              try {
+                await automationClient.groups.create({ name });
+                await load();
+                return true;
+              } catch (e) {
+                setBanner({ tone: 'error', text: formatIpcError(e, tr('schedule.saveFailed')) });
+                return false;
+              }
+            }}
+            onToggleEnabled={(automation, enabled) => void toggleEnabled(automation, enabled)}
+            onAssignToGroup={(target) => void assignToGroup(target)}
+            onRenameGroup={(group, name) => void renameGroup(group, name)}
+            onDeleteGroup={(group) => void deleteGroup(group)}
+            onSelect={(automation) => {
+              suppressSelectedAutomationSyncRef.current = false;
+              setSelectedId(automation.id);
+              setDraft(automationToDraft(automation));
+            }}
+            tr={tr}
+          />
+        ) : (
+          <AutomationRunLogPanel
+            key={focusRun?.run.id}
+            initialRunId={focusRun?.run.id}
+            automations={
+              focusRun && !automations.some((a) => a.id === focusRun.automation.id)
+                ? [...automations, focusRun.automation]
+                : automations
+            }
+            entries={
+              focusRun
+                ? [
+                    automationRunLogs.find((entry) => entry.run.id === focusRun.run.id) ?? focusRun,
+                    ...automationRunLogs.filter((entry) => entry.run.id !== focusRun.run.id),
+                  ]
+                : automationRunLogs
+            }
+            isLoading={isRunsLoading}
+            onRefresh={() => {
+              void load();
+            }}
+            tr={tr}
+          />
+        )}
+      </main>
+      <footer className="au-footer">
+        <div className="au-segments">
+          {(['automations', 'runs'] as const).map((tab) => (
+            <button
+              key={tab}
+              aria-pressed={activeListTab === tab}
+              disabled={isSaving}
+              onClick={async () => {
+                if (tab === activeListTab) return;
+                if (viewMode === 'detail' && isDraftDirty && !(await confirmDiscard())) return;
+                suppressSelectedAutomationSyncRef.current = false;
+                setViewMode('list');
+                setTableReturnTarget(null);
+                setBanner(null);
+                setActiveListTab(tab);
+                if (tab === 'runs') {
+                  searchRef.current = '';
+                  setSearch('');
+                } else setFocusRun(null);
+              }}
+            >
+              {tr(tab === 'automations' ? 'schedule.configure' : 'automationUI.logs')}
+            </button>
+          ))}
+        </div>
+      </footer>
     </div>
   );
 }

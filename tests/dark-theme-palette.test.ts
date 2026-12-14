@@ -12,13 +12,13 @@ describe('dark theme palette', () => {
     expect(source).toContain('--color-text-primary: #f3f5f8;');
   });
 
-  it('uses the high-contrast neutral light palette with pure white elevated surfaces', () => {
+  it('uses the jade light palette with pure white elevated surfaces', () => {
     const source = fs.readFileSync(stylesPath, 'utf8');
-    expect(source).toContain('--app-backdrop: #f4f5f7;');
+    expect(source).toContain('--app-backdrop: #f4f7f6;');
     expect(source).toContain('--color-background: #ffffff;');
     expect(source).toContain('--color-surface: #ffffff;');
-    expect(source).toContain('--color-text-primary: #111318;');
-    expect(source).toContain('--color-text-secondary: #4b5059;');
+    expect(source).toContain('--color-text-primary: #18221f;');
+    expect(source).toContain('--color-text-secondary: #515e5c;');
   });
 
   it('keeps the accent replaceable through semantic palettes', () => {

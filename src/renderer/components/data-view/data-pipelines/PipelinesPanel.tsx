@@ -1,3 +1,5 @@
+import { TableListFoot } from '../table-inspector';
+import type { WorkflowNodeRunStat } from '../../../../shared/contracts/data';
 import { useEffect, useState } from 'react';
 import { Clock3 } from 'lucide-react';
 import { dataClient } from '../../../features/data/api/data-client';
@@ -42,6 +44,7 @@ import { Button } from '../../ui/button';
 type TFn = (key: string, o?: Record<string, unknown>) => string;
 
 interface PipelineListMeta {
+  names: Record<string, string>;
   inputs: string[];
   outputs: string[];
   lastRun: DataPipelineRun | null;
@@ -91,6 +94,7 @@ function usePipelineListMeta(pipelines: DataPipeline[]) {
         setMeta((current) => ({
           ...current,
           [pipeline.id]: {
+            names: Object.fromEntries(nodes.map((n) => [n.id, n.label])),
             inputs: nodes.filter((n) => n.type === 'input').map(inputLabel),
             outputs: nodes.filter((n) => n.type === 'output').map(outputLabel),
             lastRun: runs[0] ?? null,
@@ -199,7 +203,31 @@ export function PipelinesPanel({
   const [selectedPipelineId, setSelectedPipelineId] = useState<string | null>(null);
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
   const [renameTarget, setRenameTarget] = useState<DataListGroup | null>(null);
-  const selectedPipeline = pipelines.find((pipeline) => pipeline.id === selectedPipelineId) ?? null;
+  const { meta, automationNames } = usePipelineListMeta(pipelines);
+  const [status, setStatus] = useState('');
+  const visible = status
+    ? pipelines.filter((p) => meta[p.id]?.lastRun?.status === status)
+    : pipelines;
+  const selectedPipeline =
+    visible.find((pipeline) => pipeline.id === selectedPipelineId) ?? visible[0];
+  const info = selectedPipeline ? meta[selectedPipeline.id] : undefined;
+  const run = info?.lastRun;
+  const [stats, setStats] = useState<WorkflowNodeRunStat[]>([]);
+  useEffect(() => {
+    let disposed = false;
+    setStats([]);
+    if (run && dataClient.has('getPipelineRunNodeStats')) {
+      void dataClient
+        .getPipelineRunNodeStats(run.pipelineId, run.id)
+        .then((result) => {
+          if (!disposed) setStats(result);
+        })
+        .catch(() => undefined);
+    }
+    return () => {
+      disposed = true;
+    };
+  }, [run]);
   const selectedPipelineBusy = selectedPipeline ? actionId === selectedPipeline.id : false;
   const bulkBusy = actionId === 'delete-all-pipelines';
 
@@ -213,131 +241,230 @@ export function PipelinesPanel({
   }, [isLoading, selectedPipelineId, pipelines]);
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-transparent">
-      <div className={`${flatToolbarRowClass} justify-between`}>
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-          {(isLoading || pipelines.length > 0 || searchQuery.trim()) && (
-            <TabBarAction>
-              <button
-                onClick={onCreate}
-                disabled={isCreateDisabled || bulkBusy}
-                className={tabBarNewCellClass}
-              >
-                <Plus className="h-3.5 w-3.5" />
-                {t('data.newPipeline')}
-              </button>
-            </TabBarAction>
-          )}
-          <DataTableSearch
-            value={searchQuery}
-            onChange={onSearchChange}
-            placeholder={t('data.searchPlaceholder')}
-          />
+    <div className="dw-library jade-pipelines">
+      <section className="dw-card dw-list">
+        <div className={`dw-tools ${flatToolbarRowClass} justify-between`}>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+            {(isLoading || pipelines.length > 0 || searchQuery.trim()) && (
+              <TabBarAction>
+                <button
+                  onClick={onCreate}
+                  disabled={isCreateDisabled || bulkBusy}
+                  className={tabBarNewCellClass}
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  {t('data.newPipeline')}
+                </button>
+              </TabBarAction>
+            )}
+            <DataTableSearch
+              value={searchQuery}
+              onChange={onSearchChange}
+              placeholder={t('data.searchPlaceholder')}
+            />
+            <select
+              aria-label={t('jade.statuses')}
+              value={status}
+              onChange={(e) => setStatus(e.target.value)}
+              className="h-9 rounded-lg border border-border-muted bg-surface px-3 text-sm"
+            >
+              <option value="">{t('jade.statuses')}</option>
+              {['completed', 'failed', 'running'].map((v) => (
+                <option key={v} value={v}>
+                  {t(`data.pipelineList.run_${v}`)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <DataToolbarButton
+              icon={<Play className="h-3.5 w-3.5" />}
+              label={t('data.actions.run')}
+              disabled={!selectedPipeline || selectedPipelineBusy || bulkBusy}
+              onClick={() => {
+                if (selectedPipeline) {
+                  onRun(selectedPipeline);
+                }
+              }}
+            />
+            <DataToolbarButton
+              icon={<PencilLine className="h-3.5 w-3.5" />}
+              label={t('data.actions.edit')}
+              disabled={!selectedPipeline || selectedPipelineBusy || bulkBusy}
+              onClick={() => {
+                if (selectedPipeline) {
+                  onEdit(selectedPipeline);
+                }
+              }}
+            />
+            <DataToolbarButton
+              icon={<FolderInput className="h-3.5 w-3.5" />}
+              label={t('data.groups.moveToGroup')}
+              disabled={!selectedPipeline || selectedPipelineBusy || bulkBusy}
+              onClick={() => {
+                if (selectedPipeline) {
+                  setAssignDialogOpen(true);
+                }
+              }}
+            />
+            <DataToolbarButton
+              icon={<Trash2 className="h-3.5 w-3.5" />}
+              label={t('data.actions.delete')}
+              disabled={!selectedPipeline || selectedPipelineBusy || bulkBusy}
+              danger
+              onClick={() => {
+                if (selectedPipeline) {
+                  onDelete(selectedPipeline);
+                }
+              }}
+            />
+            <DataMoreMenu
+              items={[
+                {
+                  key: 'refresh',
+                  label: t('data.actions.refresh'),
+                  icon: <RefreshCw className="h-3.5 w-3.5" />,
+                  disabled: bulkBusy,
+                  onClick: onRefresh,
+                },
+                {
+                  key: 'delete-all',
+                  label: t('data.actions.deleteAll'),
+                  icon: <Trash2 className="h-3.5 w-3.5" />,
+                  danger: true,
+                  disabled: totalPipelines <= 0 || bulkBusy,
+                  onClick: onDeleteAll,
+                },
+              ]}
+            />
+          </div>
         </div>
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <DataToolbarButton
-            icon={<Play className="h-3.5 w-3.5" />}
-            label={t('data.actions.run')}
-            disabled={!selectedPipeline || selectedPipelineBusy || bulkBusy}
-            onClick={() => {
-              if (selectedPipeline) {
-                onRun(selectedPipeline);
-              }
-            }}
-          />
-          <DataToolbarButton
-            icon={<PencilLine className="h-3.5 w-3.5" />}
-            label={t('data.actions.edit')}
-            disabled={!selectedPipeline || selectedPipelineBusy || bulkBusy}
-            onClick={() => {
-              if (selectedPipeline) {
-                onEdit(selectedPipeline);
-              }
-            }}
-          />
-          <DataToolbarButton
-            icon={<FolderInput className="h-3.5 w-3.5" />}
-            label={t('data.groups.moveToGroup')}
-            disabled={!selectedPipeline || selectedPipelineBusy || bulkBusy}
-            onClick={() => {
-              if (selectedPipeline) {
-                setAssignDialogOpen(true);
-              }
-            }}
-          />
-          <DataToolbarButton
-            icon={<Trash2 className="h-3.5 w-3.5" />}
-            label={t('data.actions.delete')}
-            disabled={!selectedPipeline || selectedPipelineBusy || bulkBusy}
-            danger
-            onClick={() => {
-              if (selectedPipeline) {
-                onDelete(selectedPipeline);
-              }
-            }}
-          />
-          <DataMoreMenu
-            items={[
-              {
-                key: 'refresh',
-                label: t('data.actions.refresh'),
-                icon: <RefreshCw className="h-3.5 w-3.5" />,
-                disabled: bulkBusy,
-                onClick: onRefresh,
-              },
-              {
-                key: 'delete-all',
-                label: t('data.actions.deleteAll'),
-                icon: <Trash2 className="h-3.5 w-3.5" />,
-                danger: true,
-                disabled: totalPipelines <= 0 || bulkBusy,
-                onClick: onDeleteAll,
-              },
-            ]}
-          />
-        </div>
-      </div>
-      <div className="glass-table ui-table-flush flex min-h-0 flex-1 flex-col">
-        <div className="min-h-0 flex-1 overflow-auto">
-          {!isLoading && pipelines.length === 0 ? (
-            <EmptyState
-              label={t('data.emptyPipelines')}
-              icon={<Workflow className="h-6 w-6" />}
-              description={t(
-                searchQuery.trim() ? 'workspaceEmpty.searchHint' : 'workspaceEmpty.dataHint'
-              )}
-              action={
-                searchQuery.trim() ? (
-                  <Button variant="secondary" onClick={() => onSearchChange('')}>
-                    {t('workspaceEmpty.clearSearch')}
-                  </Button>
-                ) : (
-                  !isCreateDisabled && (
-                    <Button variant="primary" onClick={onCreate} className="shadow-soft">
-                      <Plus className="h-4 w-4" />
-                      {t('data.newPipeline')}
+        <div className="glass-table ui-table-flush flex min-h-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1 overflow-auto">
+            {!isLoading && pipelines.length === 0 ? (
+              <EmptyState
+                label={t('data.emptyPipelines')}
+                icon={<Workflow className="h-6 w-6" />}
+                description={t(
+                  searchQuery.trim() ? 'workspaceEmpty.searchHint' : 'workspaceEmpty.dataHint'
+                )}
+                action={
+                  searchQuery.trim() ? (
+                    <Button variant="secondary" onClick={() => onSearchChange('')}>
+                      {t('workspaceEmpty.clearSearch')}
                     </Button>
+                  ) : (
+                    !isCreateDisabled && (
+                      <Button variant="primary" onClick={onCreate} className="shadow-soft">
+                        <Plus className="h-4 w-4" />
+                        {t('data.newPipeline')}
+                      </Button>
+                    )
                   )
-                )
-              }
-            />
-          ) : (
-            <PipelinesTable
-              pipelines={pipelines}
-              groups={groups}
-              groupCounts={groupCounts}
-              groupPages={groupPages}
-              isLoading={isLoading}
-              selectedPipelineId={selectedPipelineId}
-              onSelectPipeline={setSelectedPipelineId}
-              onEdit={onEdit}
-              onRenameGroup={setRenameTarget}
-              onDeleteGroup={onDeleteGroup}
-              onGroupPageChange={onGroupPageChange}
-            />
-          )}
+                }
+              />
+            ) : (
+              <PipelinesTable
+                pipelines={visible}
+                meta={meta}
+                automationNames={automationNames}
+                groups={groups}
+                groupCounts={groupCounts}
+                groupPages={groupPages}
+                isLoading={isLoading}
+                selectedPipelineId={selectedPipeline?.id ?? null}
+                onSelectPipeline={setSelectedPipelineId}
+                onEdit={onEdit}
+                onRenameGroup={setRenameTarget}
+                onDeleteGroup={onDeleteGroup}
+                onGroupPageChange={onGroupPageChange}
+              />
+            )}
+          </div>
         </div>
-      </div>
+        <TableListFoot
+          count={status ? visible.length : totalPipelines}
+          groups={groups.length}
+          ungrouped={groupCounts.ungrouped ?? totalPipelines}
+          page={groupPages.ungrouped ?? 1}
+          onPage={onGroupPageChange}
+        />
+      </section>
+      {selectedPipeline && (
+        <aside className="dw-card dw-inspector">
+          <header>
+            <span className="dw-symbol">
+              <Workflow size={22} />
+            </span>
+            <h3 className="truncate" title={selectedPipeline.name}>
+              {selectedPipeline.name}
+            </h3>
+          </header>
+          <div className="min-h-0 flex-1 overflow-auto">
+            <dl>
+              <div>
+                <dt>{t('data.pipelineList.lastRun')}</dt>
+                <dd>{run ? formatTimestamp(run.startedAt, t) : '—'}</dd>
+              </div>
+              <div>
+                <dt>{t('data.pipelineList.automation')}</dt>
+                <dd>{automationNames[selectedPipeline.id] || '—'}</dd>
+              </div>
+              <div>
+                <dt>{t('data.workflow.runDuration')}</dt>
+                <dd>{run ? formatRunDuration(run, t) : '—'}</dd>
+              </div>
+              <div>
+                <dt>{t('jade.io')}</dt>
+                <dd>
+                  {run?.inputRows ?? '—'} → {run?.outputRows ?? '—'}
+                </dd>
+              </div>
+            </dl>
+            <h4>
+              <Workflow size={18} className="text-accent" />
+              {t('jade.details')}
+            </h4>
+            {run?.error && <p className="break-words text-sm text-error">{run.error}</p>}
+            <dl>
+              {stats.length
+                ? stats.map((stat) => (
+                    <div key={stat.nodeId}>
+                      <dt className="min-w-0">
+                        <span className="truncate" title={info?.names[stat.nodeId]}>
+                          {info?.names[stat.nodeId] ?? stat.nodeType}
+                        </span>
+                      </dt>
+                      <dd>
+                        {stat.inputRows ?? '—'} → {stat.outputRows}
+                      </dd>
+                    </div>
+                  ))
+                : Object.entries(info?.names ?? {}).map(([id, name]) => (
+                    <div key={id}>
+                      <dt>{name}</dt>
+                    </div>
+                  ))}
+            </dl>
+          </div>
+          <footer>
+            <button
+              disabled={selectedPipelineBusy || bulkBusy}
+              onClick={() => onRun(selectedPipeline)}
+            >
+              <Play size={16} />
+              {t('data.actions.run')}
+            </button>
+            <button
+              disabled={selectedPipelineBusy || bulkBusy}
+              onClick={() => onEdit(selectedPipeline)}
+            >
+              <PencilLine size={16} />
+              {t('jade.edit')}
+            </button>
+          </footer>
+        </aside>
+      )}
       <AssignGroupDialog
         open={assignDialogOpen}
         onOpenChange={setAssignDialogOpen}
@@ -369,6 +496,8 @@ export function PipelinesPanel({
 }
 
 function PipelinesTable({
+  meta,
+  automationNames,
   pipelines,
   groups,
   groupCounts,
@@ -387,6 +516,8 @@ function PipelinesTable({
   groupPages: Record<string, number>;
   isLoading: boolean;
   selectedPipelineId: string | null;
+  meta: Record<string, PipelineListMeta>;
+  automationNames: Record<string, string>;
   onSelectPipeline: (pipelineId: string) => void;
   onEdit: (pipeline: DataPipeline) => void;
   onRenameGroup: (group: DataListGroup) => void;
@@ -397,7 +528,6 @@ function PipelinesTable({
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const sections = buildGroupSections(pipelines, groups, (pipeline) => pipeline.groupId);
   const grouped = hasNamedSections(sections);
-  const { meta, automationNames } = usePipelineListMeta(pipelines);
 
   if (isLoading) {
     return <LoadingState label={t('data.loadingPipelines')} />;
@@ -501,7 +631,7 @@ function PipelineRow({
           )}
           <div className="flex min-w-0 items-center gap-2">
             <span
-              className={`truncate text-[13px] font-medium ${
+              className={`truncate text-[15px] font-medium ${
                 selected ? 'text-accent' : 'text-text-primary'
               }`}
             >

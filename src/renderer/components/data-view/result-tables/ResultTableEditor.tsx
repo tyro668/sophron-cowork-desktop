@@ -1,6 +1,10 @@
+import { useWorkspaceCopy } from '../use-workspace-copy';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  Clock,
+  GitFork,
+  SlidersHorizontal,
   ArrowLeft,
   ArrowRight,
   Check,
@@ -92,6 +96,7 @@ export function ResultTableEditor({
   onOpenPipeline?: (pipeline: DataPipeline) => void;
 }) {
   const { t } = useTranslation();
+  const copy = useWorkspaceCopy();
   const [readers, setReaders] = useState<string[]>([]);
   useEffect(() => {
     let active = true;
@@ -121,6 +126,7 @@ export function ResultTableEditor({
     resultTable.sourceRawTableId ? 'copy' : 'pipeline'
   );
   const [sourceRawTableId, setSourceRawTableId] = useState(resultTable.sourceRawTableId ?? '');
+  const [previewOnly, setPreviewOnly] = useState(false);
   const [activeTab, setActiveTab] = useState<'data' | 'config' | 'automation'>('config');
   const [preview, setPreview] = useState<DataRawTablePreview | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
@@ -205,9 +211,11 @@ export function ResultTableEditor({
   // the config tab.
   const handlePreviewToggle = async () => {
     if (activeTab === 'data') {
+      setPreviewOnly(false);
       setActiveTab('config');
       return;
     }
+    setPreviewOnly(true);
     setActiveTab('data');
     await loadPreview(1);
   };
@@ -215,6 +223,7 @@ export function ResultTableEditor({
   useEffect(() => {
     setPreview(null);
     setPreviewPage(1);
+    setPreviewOnly(false);
     setActiveTab('config');
     void loadPreview(1);
   }, [loadPreview]);
@@ -245,13 +254,17 @@ export function ResultTableEditor({
 
   const handleExport = (format: DataTableExportFormat) => exportResultTable(resultTable.id, format);
 
+  const readOnly = previewOnly && activeTab === 'data';
   const exportDisabled = busy || exportBusy !== null || !canExport;
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col">
+    <section className="dw-editor flex min-h-0 flex-1 flex-col">
       <div className="flex h-12 flex-shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-surface px-3">
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          <button onClick={onBack} className={`${pillGhostClass} h-8 px-3 text-xs`}>
+          <button
+            onClick={readOnly ? () => void handlePreviewToggle() : onBack}
+            className={`${pillGhostClass} h-8 px-3 text-xs`}
+          >
             <ArrowLeft className="h-3.5 w-3.5" />
             {t('data.resultTables.editor.back')}
           </button>
@@ -288,6 +301,7 @@ export function ResultTableEditor({
             )}
             <button
               type="button"
+              hidden={readOnly}
               onClick={() => setIsNameEditing(true)}
               disabled={busy || isNameEditing}
               className={`${roundIconButtonClass} h-7 w-7`}
@@ -298,98 +312,116 @@ export function ResultTableEditor({
             </button>
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-1.5">
-          {relatedPipeline && (
+        {readOnly ? (
+          <span className="text-sm text-text-secondary">
+            {preview &&
+              t('data.rawSources.excel.sheetMeta', {
+                rows: preview.totalRows,
+                cols: preview.columns.length,
+              })}
+          </span>
+        ) : (
+          <div className="flex shrink-0 items-center gap-1.5">
+            {relatedPipeline && (
+              <button
+                type="button"
+                onClick={() => void handleRunRelatedPipeline()}
+                disabled={busy || runBusy}
+                title={t('data.resultTables.editor.runPipelineTitle', {
+                  name: relatedPipeline.name,
+                })}
+                className={`${pillSecondaryClass} h-8 px-3.5 text-xs`}
+              >
+                <Play className="h-3.5 w-3.5" />
+                {runBusy
+                  ? t('data.resultTables.editor.running')
+                  : t('data.resultTables.editor.runPipeline')}
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => void handleRunRelatedPipeline()}
-              disabled={busy || runBusy}
-              title={t('data.resultTables.editor.runPipelineTitle', { name: relatedPipeline.name })}
-              className={`${pillSecondaryClass} h-8 px-3.5 text-xs`}
+              onClick={() => void handlePreviewToggle()}
+              disabled={busy && activeTab !== 'data'}
+              aria-pressed={activeTab === 'data'}
+              className={`${activeTab === 'data' ? pillAccentClass : pillSecondaryClass} h-8 px-3.5 text-xs`}
             >
-              <Play className="h-3.5 w-3.5" />
-              {runBusy
-                ? t('data.resultTables.editor.running')
-                : t('data.resultTables.editor.runPipeline')}
+              {activeTab === 'data' ? (
+                <EyeOff className="h-3.5 w-3.5" />
+              ) : (
+                <Eye className="h-3.5 w-3.5" />
+              )}
+              {activeTab === 'data'
+                ? t('data.rawTables.actions.exitPreview')
+                : t('data.rawTables.actions.preview')}
             </button>
-          )}
-          <button
-            type="button"
-            onClick={() => void handlePreviewToggle()}
-            disabled={busy && activeTab !== 'data'}
-            aria-pressed={activeTab === 'data'}
-            className={`${activeTab === 'data' ? pillAccentClass : pillSecondaryClass} h-8 px-3.5 text-xs`}
-          >
-            {activeTab === 'data' ? (
-              <EyeOff className="h-3.5 w-3.5" />
-            ) : (
-              <Eye className="h-3.5 w-3.5" />
-            )}
-            {activeTab === 'data'
-              ? t('data.rawTables.actions.exitPreview')
-              : t('data.rawTables.actions.preview')}
-          </button>
-          <button
-            type="button"
-            onClick={() => void handleSave()}
-            disabled={!canSave}
-            data-testid="result-editor-save"
-            className={`${pillPrimaryClass} h-8 px-4 text-xs`}
-          >
-            <Check className="h-3.5 w-3.5" />
-            {busy ? t('common.saving') : t('common.save')}
-          </button>
-          <DataMoreMenu
-            items={[
-              {
-                key: 'export',
-                label: t('data.resultTables.editor.export'),
-                icon: <Download className="h-3.5 w-3.5" />,
-                disabled: exportDisabled,
-                children: [
-                  {
-                    key: 'export-csv',
-                    label: t('data.resultTables.editor.exportCsv'),
-                    icon: <FileText className="h-3.5 w-3.5" />,
-                    disabled: exportDisabled,
-                    onClick: () => void handleExport('csv'),
-                  },
-                  {
-                    key: 'export-xlsx',
-                    label: t('data.resultTables.editor.exportExcel'),
-                    icon: <Download className="h-3.5 w-3.5" />,
-                    disabled: exportDisabled,
-                    onClick: () => void handleExport('xlsx'),
-                  },
-                ],
-              },
-              ...(onDelete
-                ? [
+            <button
+              type="button"
+              onClick={() => void handleSave()}
+              disabled={!canSave}
+              data-testid="result-editor-save"
+              className={`${pillPrimaryClass} h-8 px-4 text-xs`}
+            >
+              <Check className="h-3.5 w-3.5" />
+              {busy ? t('common.saving') : t('common.save')}
+            </button>
+            <DataMoreMenu
+              items={[
+                {
+                  key: 'export',
+                  label: t('data.resultTables.editor.export'),
+                  icon: <Download className="h-3.5 w-3.5" />,
+                  disabled: exportDisabled,
+                  children: [
                     {
-                      key: 'delete',
-                      label: t('data.resultTables.danger.deleteAction'),
-                      icon: <Trash2 className="h-3.5 w-3.5" />,
-                      danger: true,
-                      disabled: busy,
-                      separatorBefore: true,
-                      onClick: () => void onDelete(resultTable),
+                      key: 'export-csv',
+                      label: t('data.resultTables.editor.exportCsv'),
+                      icon: <FileText className="h-3.5 w-3.5" />,
+                      disabled: exportDisabled,
+                      onClick: () => void handleExport('csv'),
                     },
-                  ]
-                : []),
-            ]}
-          />
-        </div>
+                    {
+                      key: 'export-xlsx',
+                      label: t('data.resultTables.editor.exportExcel'),
+                      icon: <Download className="h-3.5 w-3.5" />,
+                      disabled: exportDisabled,
+                      onClick: () => void handleExport('xlsx'),
+                    },
+                  ],
+                },
+                ...(onDelete
+                  ? [
+                      {
+                        key: 'delete',
+                        label: t('data.resultTables.danger.deleteAction'),
+                        icon: <Trash2 className="h-3.5 w-3.5" />,
+                        danger: true,
+                        disabled: busy,
+                        separatorBefore: true,
+                        onClick: () => void onDelete(resultTable),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+          </div>
+        )}
       </div>
 
       <Tabs
         value={activeTab}
-        onValueChange={(value) => setActiveTab(value as 'data' | 'config' | 'automation')}
+        onValueChange={(value) => {
+          if (value !== 'data') setPreviewOnly(false);
+          setActiveTab(value as 'data' | 'config' | 'automation');
+        }}
         className="flex min-h-0 flex-1 flex-col"
       >
-        <TabsContent value="config" className={configFlushBodyClass}>
+        <TabsContent value="config" className={`${configFlushBodyClass} dw-result-config`}>
           <div className="grid">
             <section className="ui-group ui-form-flush bg-surface">
-              <div className="ui-group-title">{t('data.resultTables.sections.basic')}</div>
+              <div className="ui-group-title">
+                <SlidersHorizontal size={17} />
+                {t('data.resultTables.sections.basic')}
+              </div>
               <div className="ui-form-row">
                 <div className="ui-form-label items-center">
                   {t('data.resultTables.basic.nameLabel')}
@@ -448,49 +480,72 @@ export function ResultTableEditor({
                 </div>
               )}
             </section>
-            <section className="ui-group ui-form-flush bg-surface">
-              <div className="ui-group-title">{t('data.resultTables.lineage.title')}</div>
-              <div className="ui-form-row">
-                <div className="ui-form-label items-center">
-                  {t('data.resultTables.lineage.flowLabel')}
+            <section
+              className="ui-group ui-form-flush bg-surface"
+              aria-label={t('data.resultTables.lineage.title')}
+            >
+              <div className="ui-group-title">
+                <GitFork size={17} />
+                {copy.lineage}{' '}
+                {relatedPipeline && onOpenPipeline ? (
+                  <button
+                    type="button"
+                    onClick={() => onOpenPipeline(relatedPipeline)}
+                    className={`${pillAccentClass} h-8 flex-shrink-0 px-3 text-xs`}
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    {t('data.resultTables.lineage.openPipeline')}
+                  </button>
+                ) : null}
+              </div>
+              <div className="dw-lineage" aria-label={t('data.resultTables.lineage.flowLabel')}>
+                <div>
+                  {' '}
+                  {upstreamRawNames(resultTable, relatedPipeline, rawTables).map((name) => (
+                    <LineageChip key={name} kind={t('data.resultTables.lineage.raw')} name={name} />
+                  ))}
                 </div>
-                <div className="ui-form-value !flex-row items-center gap-2">
-                  <div className="flex min-h-[36px] min-w-0 flex-1 flex-wrap items-center gap-1.5 py-1 text-[12.5px]">
-                    {upstreamRawNames(resultTable, relatedPipeline, rawTables).map((name) => (
+                <ArrowRight size={22} className="text-text-muted" />
+                {!resultTable.sourceRawTableId && (
+                  <>
+                    <div>
                       <LineageChip
-                        key={name}
-                        kind={t('data.resultTables.lineage.raw')}
-                        name={name}
+                        kind={t('data.resultTables.lineage.pipeline')}
+                        name={relatedPipeline?.name ?? '—'}
                       />
-                    ))}
-                    <ArrowRight className="h-3 w-3 text-text-muted" />
-                    <LineageChip
-                      kind={t('data.resultTables.lineage.pipeline')}
-                      name={relatedPipeline?.name ?? '—'}
-                    />
-                    <ArrowRight className="h-3 w-3 text-text-muted" />
-                    <LineageChip
-                      kind={t('data.resultTables.lineage.result')}
-                      name={resultTable.name}
-                      active
-                    />
-                  </div>
-                  {relatedPipeline && onOpenPipeline ? (
-                    <button
-                      type="button"
-                      onClick={() => onOpenPipeline(relatedPipeline)}
-                      className={`${pillAccentClass} h-8 flex-shrink-0 px-3 text-xs`}
-                    >
-                      <ExternalLink className="h-3.5 w-3.5" />
-                      {t('data.resultTables.lineage.openPipeline')}
-                    </button>
-                  ) : null}
+                    </div>
+                    <ArrowRight size={22} className="text-text-muted" />
+                  </>
+                )}
+                <div>
+                  <LineageChip
+                    kind={t('data.resultTables.lineage.result')}
+                    name={resultTable.name}
+                    active
+                  />
+                  <span className="text-sm text-text-secondary">
+                    {t('data.rawSources.excel.sheetMeta', {
+                      rows: resultTable.rowCount,
+                      cols: resultTable.columnCount,
+                    })}
+                  </span>
                 </div>
               </div>
+            </section>
+            <section className="ui-group ui-form-flush bg-surface">
+              <div className="ui-group-title">
+                <Clock size={17} />
+                {copy.readers}
+                <button
+                  type="button"
+                  className={`${pillAccentClass} h-8 px-3 text-xs`}
+                  onClick={() => setActiveTab('automation')}
+                >
+                  {copy.viewReaders}
+                  <ArrowRight size={15} />
+                </button>
+              </div>
               <div className="ui-form-row">
-                <div className="ui-form-label items-center">
-                  {t('data.resultTables.lineage.downstreamLabel')}
-                </div>
                 <div className="ui-form-value">
                   <span className="ui-flush-text">
                     {readers.length > 0
@@ -522,8 +577,9 @@ export function ResultTableEditor({
               pageSize: (count) => t('data.workflow.nodeDataPageSize', { count }),
             }}
             edgeToEdge
-            rowHeight={32}
-            headerHeight={34}
+            plainTable
+            rowHeight={42}
+            headerHeight={46}
           />
         </TabsContent>
         <TabsContent value="automation" className={configFlushBodyClass}>
@@ -550,7 +606,7 @@ export function ResultTableEditor({
                 })}
               </span>
             )}
-            {activeTab === 'data' && (
+            {activeTab === 'data' && !readOnly && (
               <button
                 type="button"
                 onClick={() => void loadPreview(previewPage)}

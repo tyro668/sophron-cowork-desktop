@@ -1,3 +1,4 @@
+import { useWorkspaceCopy } from './use-workspace-copy';
 /**
  * Reusable grouped result-table list (user folders).
  * Used by the 结果表 page (`variant="page"`) and the 云数据源 table-picker dialog
@@ -5,12 +6,12 @@
  */
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowUpDown, Folder, UploadCloud } from 'lucide-react';
+import { ArrowUpDown, Folder, Table2, UploadCloud } from 'lucide-react';
 import type { DataResultTable } from '../../types';
 import {
   RawTableStatusBadge,
   TABLE_PAGE_SIZE,
-  formatDateTime,
+  formatTimestamp,
   formatResultTableRelatedPipelineNames,
 } from './shared';
 import {
@@ -71,14 +72,34 @@ export function ResultTableTree({
   onSelect,
 }: ResultTableTreeProps) {
   const { t } = useTranslation();
+  const copy = useWorkspaceCopy();
+  const [order, setOrder] = useState(0);
+  const sortButton = (
+    <button
+      type="button"
+      title={copy.sort}
+      className="inline-flex items-center gap-1"
+      onClick={() => setOrder(order === 0 ? -1 : order === -1 ? 1 : 0)}
+    >
+      {t('data.columns.updatedAt')}
+      {order === 0 ? <ArrowUpDown size={13} /> : order === 1 ? '↑' : '↓'}
+    </button>
+  );
   const isPicker = variant === 'picker';
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
   const selected = new Set(selectedIds);
   const disabled = new Set(disabledIds);
 
   const sections = useMemo(
-    () => buildGroupSections(resultTables, groups, (table) => table.groupId),
-    [resultTables, groups]
+    () =>
+      buildGroupSections(
+        !isPicker && order
+          ? [...resultTables].sort((a, b) => (a.updatedAt - b.updatedAt) * order)
+          : resultTables,
+        groups,
+        (table) => table.groupId
+      ),
+    [resultTables, groups, order, isPicker]
   );
   const grouped = hasNamedSections(sections);
   const colSpan = isPicker ? 2 : 4;
@@ -154,6 +175,7 @@ export function ResultTableTree({
     return (
       <tr
         key={resultTable.id}
+        aria-selected={isActive}
         onClick={() => onActiveIdChange?.(resultTable.id)}
         onDoubleClick={() => onOpenTable?.(resultTable)}
         className={cn(
@@ -163,28 +185,25 @@ export function ResultTableTree({
       >
         <td className={indented ? 'pl-9 pr-2' : 'px-2'}>
           <div className="flex min-w-0 items-center gap-3">
-            {indented ? (
-              <UploadCloud className="h-3.5 w-3.5 flex-shrink-0 text-accent" />
-            ) : (
-              <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-accent-muted text-accent">
-                <UploadCloud className="h-4 w-4" />
-              </div>
-            )}
+            <span className="dw-result-icon">
+              <Table2 size={16} />
+            </span>
             <div className="min-w-0 truncate text-[13px] font-medium text-text-primary">
               {resultTable.name}
             </div>
           </div>
         </td>
-        <td className="px-2">
-          <div className="truncate text-[13px] font-medium text-text-secondary">
-            {formatResultTableRelatedPipelineNames(resultTable, t)}
+        <td className="truncate px-2 text-sm text-text-secondary">
+          {resultTable.rowCount.toLocaleString()}
+        </td>
+        <td className="truncate px-2 text-sm text-text-secondary">
+          {formatResultTableRelatedPipelineNames(resultTable, t)}
+        </td>
+        <td className="px-2 text-sm text-text-secondary">
+          <div className="dw-result-state">
+            <span className="truncate">{formatTimestamp(resultTable.updatedAt, t)}</span>
+            <RawTableStatusBadge label={t('data.resultTables.status.available')} tone="success" />
           </div>
-        </td>
-        <td className="whitespace-nowrap px-2 text-[13px] font-medium text-text-secondary">
-          {formatDateTime(resultTable.updatedAt)}
-        </td>
-        <td className="px-2">
-          <RawTableStatusBadge label={t('data.resultTables.status.available')} tone="success" />
         </td>
       </tr>
     );
@@ -213,15 +232,15 @@ export function ResultTableTree({
       colSpan={colSpan}
       header={
         <tr className={DATA_LIST_HEADER_ROW_CLASS}>
-          <th className="w-[36%] whitespace-nowrap px-2">{t('data.columns.resultTableName')}</th>
-          <th className="w-[32%] whitespace-nowrap px-2">{t('data.columns.relatedPipelines')}</th>
-          <th className="w-[18%] whitespace-nowrap px-2">
-            <span className="inline-flex items-center gap-1">
-              {t('data.columns.updatedAt')}
-              <ArrowUpDown className="h-3 w-3" />
-            </span>
+          <th className="w-[28%] whitespace-nowrap px-2">{t('data.columns.resultTableName')}</th>
+          <th className="w-[14%] whitespace-nowrap px-2">{t('data.columns.rows')}</th>
+          <th className="w-[22%] whitespace-nowrap px-2">{copy.pipeline}</th>
+          <th className="w-[36%] whitespace-nowrap px-2">
+            <div className="dw-result-state">
+              {sortButton}
+              <span>{t('data.columns.status')}</span>
+            </div>
           </th>
-          <th className="w-[14%] whitespace-nowrap px-2">{t('data.columns.status')}</th>
         </tr>
       }
     >

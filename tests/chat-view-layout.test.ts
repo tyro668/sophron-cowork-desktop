@@ -40,7 +40,9 @@ describe('ChatView layout', () => {
   it('uses a quieter header treatment without a left app-name label', () => {
     const source = readChatHeader();
     expect(source).toContain('<div aria-hidden="true" />');
-    expect(source).toContain('glass-panel-header titlebar-drag relative grid h-12');
+    expect(source).toContain(
+      'glass-panel-header titlebar-drag jade-chat-header relative grid h-16'
+    );
     expect(source).not.toContain('tracking-[0.08em] uppercase text-text-muted');
   });
 
@@ -76,7 +78,7 @@ describe('ChatView layout', () => {
     const viewSource = readChatView();
     const composerSource = readChatComposer();
     expect(composerSource).toContain('chat-composer-panel flex min-h-[128px]');
-    expect(composerSource).toContain('sm:min-h-[140px]');
+    expect(composerSource).toContain('sm:min-h-[148px]');
     expect(composerSource).toContain('min-h-[58px]');
     expect(composerSource).toContain('sm:min-h-[68px]');
     expect(composerSource).not.toContain('min-h-[150px]');

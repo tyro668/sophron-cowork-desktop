@@ -1,19 +1,19 @@
+import './settings/personal-settings.css';
+import { useWorkspaceTitle } from '../hooks/use-workspace-title';
 import { useState, useEffect } from 'react';
 import {
-  X,
-  Settings,
+  Cpu,
   Plug,
-  Package,
-  Shield,
-  Wifi,
-  AlertCircle,
-  Globe,
+  Blocks,
+  Box,
+  Radio,
+  Stethoscope,
+  SlidersHorizontal,
   Keyboard,
-  BrainCircuit,
+  Brain,
   Cloud,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useWindowSize } from '../hooks/useWindowSize';
 import { RemoteControlPanel } from './RemoteControlPanel';
 import { useAppStore } from '../store';
 import { SettingsAPI } from './settings/SettingsAPI';
@@ -39,7 +39,8 @@ export type SettingsTabId =
   | 'shortcuts';
 
 interface SettingsPanelProps {
-  onClose: () => void;
+  // App owns dismissal via the global rail and Escape.
+  onClose?: () => void;
   initialTab?: SettingsTabId;
 }
 
@@ -58,10 +59,8 @@ const VALID_TABS = new Set<TabId>([
   'shortcuts',
 ]);
 
-export function SettingsPanel({ onClose, initialTab = 'api' }: SettingsPanelProps) {
-  const { t } = useTranslation();
-  const { width } = useWindowSize();
-  const compactSidebar = width < 760;
+export function SettingsPanel({ initialTab = 'api' }: SettingsPanelProps) {
+  const { t, i18n } = useTranslation();
   // Read settingsTab from store at mount time so external navigation (nav-server)
   // takes effect even before this component mounts.
   const storeTab = useAppStore((s) => s.settingsTab);
@@ -87,14 +86,14 @@ export function SettingsPanel({ onClose, initialTab = 'api' }: SettingsPanelProp
   const tabs: Array<{
     id: TabId;
     label: string;
-    icon: typeof Settings;
+    icon: typeof Cpu;
     group: string;
   }> = [
     {
       id: 'api' as TabId,
       group: 'models',
       label: t('settings.apiSettings'),
-      icon: Settings,
+      icon: Cpu,
     },
     {
       id: 'connectors' as TabId,
@@ -106,13 +105,13 @@ export function SettingsPanel({ onClose, initialTab = 'api' }: SettingsPanelProp
       id: 'skills' as TabId,
       group: 'models',
       label: t('settings.skills'),
-      icon: Package,
+      icon: Blocks,
     },
     {
       id: 'memory' as TabId,
       group: 'data',
       label: t('settings.memory'),
-      icon: BrainCircuit,
+      icon: Brain,
     },
     {
       id: 'cloud-space' as TabId,
@@ -124,25 +123,25 @@ export function SettingsPanel({ onClose, initialTab = 'api' }: SettingsPanelProp
       id: 'remote' as TabId,
       group: 'collab',
       label: t('settings.remote'),
-      icon: Wifi,
+      icon: Radio,
     },
     {
       id: 'sandbox' as TabId,
       group: 'app',
       label: t('settings.sandbox'),
-      icon: Shield,
+      icon: Box,
     },
     {
       id: 'logs' as TabId,
       group: 'app',
       label: t('settings.logs'),
-      icon: AlertCircle,
+      icon: Stethoscope,
     },
     {
       id: 'general' as TabId,
       group: 'app',
       label: t('settings.general'),
-      icon: Globe,
+      icon: SlidersHorizontal,
     },
     {
       id: 'shortcuts' as TabId,
@@ -151,6 +150,7 @@ export function SettingsPanel({ onClose, initialTab = 'api' }: SettingsPanelProp
       icon: Keyboard,
     },
   ];
+  useWorkspaceTitle(tabs.find((item) => item.id === activeTab)?.label ?? '');
   const tabGroups = [
     { id: 'models', label: t('settings.groups.models') },
     { id: 'data', label: t('settings.groups.data') },
@@ -158,7 +158,6 @@ export function SettingsPanel({ onClose, initialTab = 'api' }: SettingsPanelProp
     { id: 'app', label: t('settings.groups.app') },
   ];
 
-  const activeTabMeta = tabs.find((tab) => tab.id === activeTab) ?? tabs[0];
   const isWorkspaceTab =
     activeTab === 'api' ||
     activeTab === 'connectors' ||
@@ -169,83 +168,40 @@ export function SettingsPanel({ onClose, initialTab = 'api' }: SettingsPanelProp
   return (
     <div
       data-testid="settings-modal-panel"
-      className="flex h-full w-full overflow-hidden bg-background-secondary"
+      className="personal-settings flex h-full w-full min-h-0 min-w-0 overflow-hidden bg-background-secondary"
     >
-      {/* 左侧分组导航栏：圆角导航项 + 浅色画布，无左侧强调竖条 */}
-      <aside
-        className={`${compactSidebar ? 'w-14' : 'w-52 lg:w-56'} flex flex-shrink-0 flex-col border-r border-border-muted bg-surface`}
-      >
-        <div className="flex h-14 shrink-0 items-center px-5">
-          {!compactSidebar && (
-            <span className="truncate text-[16px] font-semibold text-text-primary">
-              {t('settings.title')}
-            </span>
-          )}
-        </div>
-
+      <aside className="ps-nav">
+        <h1 className="ps-nav-title">
+          {i18n?.language?.startsWith('zh') ? '个人设置' : t('settings.title')}
+        </h1>
         <nav
           aria-label={t('settings.title')}
-          className="scrollbar-hover min-h-0 flex-1 overflow-y-auto px-2.5 pb-4"
+          className="scrollbar-hover min-h-0 flex-1 overflow-y-auto"
         >
-          {tabGroups.map((group, groupIndex) => (
-            <div
-              key={group.id}
-              className={groupIndex > 0 ? 'mt-3 pt-3 border-t border-border-subtle' : ''}
-            >
-              {!compactSidebar && (
-                <div className="mb-1 flex h-6 items-center px-2.5 text-[11.5px] font-semibold text-text-muted">
-                  {group.label}
-                </div>
-              )}
-              <div className="space-y-0.5">
-                {tabs
-                  .filter((tab) => tab.group === group.id)
-                  .map((tab) => {
-                    const active = activeTab === tab.id;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => setActiveTab(tab.id)}
-                        aria-current={active ? 'page' : undefined}
-                        title={compactSidebar ? tab.label : undefined}
-                        className={`flex h-9 w-full items-center rounded-xl text-left transition-colors ${
-                          compactSidebar ? 'justify-center px-0' : 'gap-2.5 px-3'
-                        } ${
-                          active
-                            ? 'bg-accent-muted font-medium text-accent'
-                            : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
-                        }`}
-                      >
-                        <tab.icon className="h-4 w-4 flex-shrink-0" />
-                        {!compactSidebar && (
-                          <span className="min-w-0 flex-1 truncate text-[13px]">{tab.label}</span>
-                        )}
-                      </button>
-                    );
-                  })}
-              </div>
+          {tabGroups.map((group) => (
+            <div key={group.id} className="ps-nav-group">
+              <h2>{group.label}</h2>
+              {tabs
+                .filter((tab) => tab.group === group.id)
+                .map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    aria-current={activeTab === tab.id ? 'page' : undefined}
+                    aria-label={tab.label}
+                    title={tab.label}
+                  >
+                    <tab.icon size={18} strokeWidth={1.7} />
+                    <span className="truncate">{tab.label}</span>
+                  </button>
+                ))}
             </div>
           ))}
         </nav>
       </aside>
-
-      {/* 右侧内容区：清爽标题栏 + 画布底色承载纯白圆角配置卡片 */}
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background-secondary">
-        <header className="flex h-14 shrink-0 items-center justify-between border-b border-border-muted bg-surface px-6">
-          <h2 className="min-w-0 flex-1 truncate text-[16px] font-semibold text-text-primary">
-            {activeTabMeta.label}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t('common.close')}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </header>
-
+      <div className="ps-main flex min-w-0 flex-1 flex-col overflow-hidden" data-page={activeTab}>
+        <h2 className="sr-only">{tabs.find((tab) => tab.id === activeTab)?.label}</h2>
         {/* 全高工作台型设置页：模型配置、MCP 连接器、技能、记忆、远程控制 */}
         <div
           className={isWorkspaceTab ? 'flex min-h-0 flex-1 flex-col overflow-hidden' : 'hidden'}
@@ -283,7 +239,7 @@ export function SettingsPanel({ onClose, initialTab = 'api' }: SettingsPanelProp
           className={
             isWorkspaceTab
               ? 'hidden'
-              : 'ui-config-flush scrollbar-hover min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-background-secondary p-5'
+              : 'ps-scroll scrollbar-hover min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-background-secondary'
           }
           hidden={isWorkspaceTab}
         >

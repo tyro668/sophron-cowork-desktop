@@ -1,5 +1,13 @@
 import { useCallback, useState, useEffect } from 'react';
-import { AlertTriangle, CheckCircle2, Monitor, Moon, Sun } from 'lucide-react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Palette,
+  Languages,
+  UserRound,
+  Cable,
+  Check,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { authClient } from '../../features/auth/api/auth-client';
 import { pad2 } from '../../utils/i18n-format';
@@ -58,9 +66,9 @@ export function SettingsGeneral() {
   }).format(1857304.85);
 
   const themeOptions = [
-    { value: 'light' as const, label: t('general.themeLight'), icon: Sun },
-    { value: 'dark' as const, label: t('general.themeDark'), icon: Moon },
-    { value: 'system' as const, label: t('general.themeSystem', 'System'), icon: Monitor },
+    { value: 'light' as const, label: t('general.themeLight') },
+    { value: 'dark' as const, label: t('general.themeDark') },
+    { value: 'system' as const, label: t('general.themeSystem', 'System') },
   ];
 
   // Swatch hexes mirror each accent family's --color-accent in globals.css.
@@ -77,7 +85,7 @@ export function SettingsGeneral() {
   ];
 
   const activeTheme = themeOptions.find((opt) => opt.value === settings.theme) ?? themeOptions[0];
-  const ActiveThemeIcon = activeTheme.icon;
+
   const activeAccent =
     accentOptions.find((opt) => opt.value === settings.accentTheme) ?? accentOptions[0];
   const activeLogo =
@@ -86,68 +94,22 @@ export function SettingsGeneral() {
 
   return (
     <div>
-      <SettingsSection title={t('general.appearance')}>
+      <SettingsSection className="ps-appearance" icon={<Palette />} title={t('general.appearance')}>
         <SettingsItemRow label={t('general.theme')}>
-          <Select
-            value={settings.theme}
-            onValueChange={(value) =>
-              updateSettings({ theme: value as (typeof themeOptions)[number]['value'] })
-            }
-          >
-            <SelectTrigger aria-label={t('general.theme')} className="focus-visible:ring-0">
-              <span className="inline-flex min-w-0 items-center gap-2">
-                <ActiveThemeIcon className="h-3.5 w-3.5 shrink-0 text-text-muted" />
-                <span className="truncate">{activeTheme.label}</span>
-              </span>
-            </SelectTrigger>
-            <SelectContent sideOffset={2}>
-              {themeOptions.map((opt) => {
-                const Icon = opt.icon;
-                return (
-                  <SelectItem key={opt.value} value={opt.value}>
-                    <span className="inline-flex items-center gap-2">
-                      <Icon className="h-3.5 w-3.5 shrink-0 text-text-muted" />
-                      <span>{opt.label}</span>
-                    </span>
-                  </SelectItem>
-                );
-              })}
-            </SelectContent>
-          </Select>
+          <div role="radiogroup" aria-label={t('general.theme')}>
+            {themeOptions.map((opt) => (
+              <button
+                key={opt.value}
+                role="radio"
+                aria-checked={opt.value === activeTheme.value}
+                type="button"
+                onClick={() => updateSettings({ theme: opt.value })}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
         </SettingsItemRow>
-
-        <SettingsItemRow label={t('general.accentTheme')}>
-          <Select
-            value={settings.accentTheme}
-            onValueChange={(value) =>
-              updateSettings({ accentTheme: value as (typeof accentOptions)[number]['value'] })
-            }
-          >
-            <SelectTrigger aria-label={t('general.accentTheme')} className="focus-visible:ring-0">
-              <span className="inline-flex min-w-0 items-center gap-2">
-                <span
-                  className="h-2.5 w-2.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: activeAccent.swatch }}
-                />
-                <span className="truncate">{activeAccent.label}</span>
-              </span>
-            </SelectTrigger>
-            <SelectContent sideOffset={2}>
-              {accentOptions.map((opt) => (
-                <SelectItem key={opt.value} value={opt.value}>
-                  <span className="inline-flex items-center gap-2">
-                    <span
-                      className="h-2.5 w-2.5 shrink-0 rounded-full"
-                      style={{ backgroundColor: opt.swatch }}
-                    />
-                    <span>{opt.label}</span>
-                  </span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </SettingsItemRow>
-
         <SettingsItemRow label={t('general.logo')}>
           <Select
             value={settings.logoVariant}
@@ -173,9 +135,32 @@ export function SettingsGeneral() {
             </SelectContent>
           </Select>
         </SettingsItemRow>
+        <SettingsItemRow label={t('general.accentTheme')} className="ps-accent">
+          <div className="flex flex-wrap items-center gap-4">
+            {accentOptions.map((opt) => (
+              <button
+                type="button"
+                key={opt.value}
+                title={opt.label}
+                aria-label={opt.label}
+                aria-pressed={activeAccent.value === opt.value}
+                onClick={() => updateSettings({ accentTheme: opt.value })}
+                className="grid h-[30px] w-[30px] place-items-center rounded-full text-white"
+                style={{ backgroundColor: opt.swatch }}
+              >
+                {activeAccent.value === opt.value && <Check size={16} />}
+              </button>
+            ))}
+            <span>{activeAccent.label}</span>
+          </div>
+        </SettingsItemRow>
       </SettingsSection>
 
-      <SettingsSection title={t('general.languageAndFormat')}>
+      <SettingsSection
+        icon={<Languages />}
+        className="ps-format"
+        title={t('general.languageAndFormat')}
+      >
         <SettingsItemRow label={t('general.language')}>
           <Select value={currentLang} onValueChange={(code) => void i18n.changeLanguage(code)}>
             <SelectTrigger aria-label={t('general.language')} className="focus-visible:ring-0">
@@ -191,12 +176,12 @@ export function SettingsGeneral() {
           </Select>
         </SettingsItemRow>
 
+        <SettingsItemRow label={currentLang === 'zh' ? '时间' : 'Time'}>
+          <span className="ps-readonly">{t('general.hour24')}</span>
+        </SettingsItemRow>
         <SettingsItemRow label={t('general.dateTime')}>
           <span className="ui-flush-text font-mono tabular-nums text-text-primary">
             {absoluteSample}
-          </span>
-          <span className="flex shrink-0 items-center px-3 text-[11.5px] text-text-muted">
-            {t('general.hour24')}
           </span>
         </SettingsItemRow>
 
@@ -207,11 +192,13 @@ export function SettingsGeneral() {
         </SettingsItemRow>
       </SettingsSection>
 
-      <SettingsSection title={t('general.accountAndLogin')}>
+      <SettingsSection
+        className="ps-account"
+        icon={<UserRound />}
+        title={t('general.accountAndLogin')}
+      >
         <SettingsItemRow label={t('general.loginService')}>
-          <span className="ui-flush-text min-w-0 flex-1 truncate font-mono text-text-secondary">
-            {auth.origin || '—'}
-          </span>
+          <span className="ps-readonly min-w-0 flex-1 truncate">{auth.origin || '—'}</span>
           {auth.status && !auth.testing && (
             <span
               className={`flex shrink-0 items-center gap-1 px-2.5 text-[11.5px] font-medium ${
@@ -228,24 +215,16 @@ export function SettingsGeneral() {
                 : t('general.loginServiceUnreachable')}
             </span>
           )}
-          <SettingsFlushButton
-            variant="accent"
-            disabled={auth.testing}
-            onClick={() => void testConnection()}
-          >
-            {t('general.testConnection')}
+          <SettingsFlushButton disabled={auth.testing} onClick={() => void testConnection()}>
+            <Cable size={16} /> {t('general.testConnection')}
           </SettingsFlushButton>
         </SettingsItemRow>
       </SettingsSection>
 
       {appVer && (
-        <SettingsSection title={t('general.about')}>
-          <SettingsItemRow label={t('general.version')}>
-            <span className="ui-flush-text font-mono tabular-nums text-text-primary">
-              {t('common.appName')} v{appVer}
-            </span>
-          </SettingsItemRow>
-        </SettingsSection>
+        <p className="ps-about">
+          {t('general.about')} / {t('common.appName')} v{appVer}
+        </p>
       )}
     </div>
   );

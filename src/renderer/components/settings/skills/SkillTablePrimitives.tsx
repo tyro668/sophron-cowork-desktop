@@ -59,31 +59,23 @@ export function SkillTableRow({
           onSelect();
         }
       }}
-      className={`grid h-10 w-full cursor-pointer grid-cols-[minmax(0,1fr)_76px_86px_132px] items-center gap-2 border-b border-border-subtle px-3.5 text-left transition-colors ${
-        selected ? 'bg-accent-muted text-accent' : 'hover:bg-surface-hover'
-      }`}
+      aria-pressed={selected}
+      className={`ps-skill-row ${selected ? 'bg-accent-muted' : 'hover:bg-surface-hover'}`}
     >
-      <span className="flex min-w-0 items-center gap-2.5">
-        <Icon className="h-3.5 w-3.5 flex-shrink-0 text-text-muted" />
-        <span className="flex min-w-0 items-baseline gap-2">
-          <span className="flex-shrink-0 truncate text-[13px] font-medium text-text-primary">
-            {item.name}
+      <Icon className="ps-icon" data-skill={item.name.toLowerCase()} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-semibold text-text-primary">{item.name}</span>
+        {item.description && (
+          <span
+            className="mt-1 block truncate text-sm text-text-secondary"
+            title={item.description}
+          >
+            {item.description}
           </span>
-          {item.description && (
-            <span className="min-w-0 truncate text-[12px] text-text-muted" title={item.description}>
-              {item.description}
-            </span>
-          )}
-        </span>
+        )}
       </span>
-      <span className="min-w-0">
-        <SkillTypeBadge item={item} />
-      </span>
-      <span className="min-w-0">
+      <span title={`${item.typeLabel} · ${formatSkillDate(item.updatedAt)}`}>
         <SkillStatusBadge item={item} />
-      </span>
-      <span className="truncate font-mono text-[12px] text-text-secondary">
-        {formatSkillDate(item.updatedAt)}
       </span>
     </div>
   );

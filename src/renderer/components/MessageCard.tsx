@@ -1,3 +1,5 @@
+import { BrandMark } from './BrandMark';
+import { useAppStore } from '../store';
 // MessageCard — top-level chat message renderer.
 // Delegates block rendering to ContentBlockView and its sub-components.
 import { useState, memo, useMemo } from 'react';
@@ -63,6 +65,7 @@ export const MessageCard = memo(function MessageCard({
   onConvertToScript,
 }: MessageCardProps) {
   const { t } = useTranslation();
+  const logoVariant = useAppStore((s) => s.settings.logoVariant);
   const isUser = message.role === 'user';
   const isQueued = message.localStatus === 'queued';
   const isCancelled = message.localStatus === 'cancelled';
@@ -174,7 +177,7 @@ export const MessageCard = memo(function MessageCard({
         // User message - right-aligned flat tinted bubble in the conversation flow.
         <div className="group flex flex-col items-end">
           <div
-            className={`message-user max-w-[min(44rem,88%)] min-w-0 space-y-2 break-words px-4 py-2.5 text-[14px] leading-6 ${
+            className={`message-user max-w-[min(44rem,88%)] min-w-0 space-y-2 break-words px-6 py-5 text-[17px] leading-6 ${
               isQueued ? 'opacity-70 border-dashed' : ''
             } ${isCancelled ? 'opacity-60' : ''}`}
           >
@@ -230,6 +233,11 @@ export const MessageCard = memo(function MessageCard({
       ) : (
         // Assistant message — flat Codex-style flow: quiet grouped activity rows, airy prose.
         <div className="min-w-0">
+          <div className="mb-6 flex items-center gap-2 text-[17px] font-semibold">
+            <BrandMark variant={logoVariant} className="size-8" />
+            {t('common.appName')}
+            <span className="ml-2 text-sm font-normal text-text-muted">{formattedTimestamp}</span>
+          </div>
           {assistantItems.map((item, visibleIndex) => {
             const prevItem = visibleIndex > 0 ? assistantItems[visibleIndex - 1] : null;
             const spacingClass =
@@ -300,11 +308,6 @@ export const MessageCard = memo(function MessageCard({
                     ? t('chatScript.reconvert')
                     : t('chatScript.convert')}
                 </button>
-              )}
-              {formattedTimestamp && (
-                <span className="ml-1 text-[12px] tabular-nums text-text-muted/75">
-                  {formattedTimestamp}
-                </span>
               )}
             </div>
           )}

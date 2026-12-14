@@ -1,3 +1,4 @@
+import { AutomationList, type ListProps } from '../../../features/automation/ui/AutomationList';
 import { missingSource, SourceFailure, SessionReceipt } from './run-feedback';
 import { getAutomationTableBindings } from '../../../../shared/automation/table-bindings';
 import { useEffect, useState } from 'react';
@@ -59,29 +60,7 @@ import type { ScriptRepair } from '../../../../shared/automation/script-package'
 import i18n from '../../../i18n/config';
 import { automationClient } from '../../../features/automation/api/automation-client';
 
-export function AutomationListPanel({
-  automations,
-  groups,
-  groupCounts,
-  groupPages,
-  selectedId,
-  selectedAutomation,
-  searchQuery,
-  isLoading,
-  onCreate,
-  onSearchChange,
-  onRefresh,
-  onGroupPageChange,
-  onRun,
-  onEdit,
-  onDelete,
-  onToggleEnabled,
-  onAssignToGroup,
-  onRenameGroup,
-  onDeleteGroup,
-  onSelect,
-  tr,
-}: {
+export type GroupPagedListProps = {
   automations: Automation[];
   groups: DataListGroup[];
   groupCounts: Record<string, number>;
@@ -103,7 +82,35 @@ export function AutomationListPanel({
   onDeleteGroup: (group: DataListGroup) => void;
   onSelect: (automation: Automation) => void;
   tr: (key: string, fallback?: string) => string;
-}) {
+};
+
+export function AutomationListPanel(props: GroupPagedListProps | ListProps) {
+  return 'groupPages' in props ? <GroupPagedList {...props} /> : <AutomationList {...props} />;
+}
+
+function GroupPagedList({
+  automations,
+  groups,
+  groupCounts,
+  groupPages,
+  selectedId,
+  selectedAutomation,
+  searchQuery,
+  isLoading,
+  onCreate,
+  onSearchChange,
+  onRefresh,
+  onGroupPageChange,
+  onRun,
+  onEdit,
+  onDelete,
+  onToggleEnabled,
+  onAssignToGroup,
+  onRenameGroup,
+  onDeleteGroup,
+  onSelect,
+  tr,
+}: GroupPagedListProps) {
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
   const [renameTarget, setRenameTarget] = useState<DataListGroup | null>(null);
   return (

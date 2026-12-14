@@ -11,8 +11,8 @@ import {
 
 export function getNextWorkflowNodePosition(index: number): { x: number; y: number } {
   return {
-    x: 64 + (index % 4) * 200,
-    y: 72 + Math.floor(index / 4) * 64,
+    x: 64 + (index % 5) * 218,
+    y: 72 + Math.floor(index / 5) * 114,
   };
 }
 

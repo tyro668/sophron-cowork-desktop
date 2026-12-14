@@ -1,4 +1,5 @@
-import { Table2 } from 'lucide-react';
+import { useWorkspaceCopy } from '../use-workspace-copy';
+import { SlidersHorizontal, Table2 } from 'lucide-react';
 import type { DataRawSourceScan } from '../../../types';
 import { GlassSelect } from '../../GlassSelect';
 import { cellInputClass, groupClass, InfoTip, Toggle, type Tr } from './shared';
@@ -39,6 +40,76 @@ export function SheetConfigurator(props: {
         ? tr('excel.mergeDisabled')
         : '';
   const showName = !merged;
+  const copy = useWorkspaceCopy();
+  const selected = scan.sheets.find((sheet) => sheet.name === props.singleSheet);
+  if (!multi && selected && !selected.empty && !selected.missingFormulaResults) {
+    const key = selected.name;
+    return (
+      <section className={groupClass} data-testid="raw-source-single-sheet">
+        <div className="ui-group-title">
+          <SlidersHorizontal size={18} className="text-accent" />
+          {copy.settings}
+        </div>
+        <div className="ui-form-row">
+          <div className="ui-form-label">{tr('excel.tableName')}</div>
+          <div className="ui-form-value">
+            <input
+              value={props.names[key] ?? props.fileStem}
+              onChange={(event) => props.setNames({ ...props.names, [key]: event.target.value })}
+              aria-label={tr('excel.tableName')}
+              className={cellInputClass}
+              data-testid="raw-source-table-name"
+            />
+          </div>
+        </div>
+        <div className="ui-form-row">
+          <div className="ui-form-label">{copy.sheetName}</div>
+          <div className="ui-form-value">
+            <GlassSelect
+              value={key}
+              ariaLabel={copy.sheetName}
+              onValueChange={props.setSingleSheet}
+              options={scan.sheets
+                .filter((s) => !s.empty)
+                .map((s) => ({ value: s.name, label: s.name }))}
+              triggerClassName="w-full justify-between"
+              contentClassName="w-[var(--radix-select-trigger-width)]"
+            />
+          </div>
+        </div>
+        <div className="ui-form-row">
+          <div className="ui-form-label">{tr('excel.headerRow')}</div>
+          <div className="ui-form-value">
+            <GlassSelect
+              value={String(props.headerRows[key] ?? '')}
+              ariaLabel={tr('excel.headerRow')}
+              onValueChange={(v) =>
+                props.setHeaderRows({ ...props.headerRows, [key]: v ? Number(v) : undefined })
+              }
+              options={[
+                { value: '', label: tr('excel.headerAuto') },
+                ...[1, 2, 3, 4, 5].map((row) => ({
+                  value: String(row),
+                  label: tr('excel.headerManual', { row }),
+                })),
+              ]}
+              triggerClassName="w-full justify-between"
+              contentClassName="w-[var(--radix-select-trigger-width)]"
+            />
+          </div>
+        </div>
+        <div className="ui-form-row">
+          <div className="ui-form-label">{copy.area}</div>
+          <div className="ui-form-value">
+            <div className="dw-sheet-size">
+              {copy.detection} · {selected.rowCount} {copy.sampleSize} {selected.columnCount}{' '}
+              {copy.cols}
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
   return (
     <>
       {multi && (
@@ -173,7 +244,7 @@ export function SheetConfigurator(props: {
                     </span>
                   </td>
                   {showName && (
-                    <td className="px-2 py-1">
+                    <td className="px-2 py-1" data-field-label={tr('excel.tableName')}>
                       {active ? (
                         <input
                           value={props.names[sheet.name] ?? defaultName}
@@ -189,7 +260,7 @@ export function SheetConfigurator(props: {
                       )}
                     </td>
                   )}
-                  <td className="px-2 py-1">
+                  <td className="px-2 py-1" data-field-label={tr('excel.headerRow')}>
                     <GlassSelect
                       value={String(props.headerRows[sheet.name] ?? '')}
                       disabled={!active}

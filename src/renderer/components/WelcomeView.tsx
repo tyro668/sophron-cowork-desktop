@@ -55,6 +55,11 @@ export function WelcomeView() {
   const [showPermissionMenu, setShowPermissionMenu] = useState(false);
   const [showProjectMenu, setShowProjectMenu] = useState(false);
   const [showCreateProjectDialog, setShowCreateProjectDialog] = useState(false);
+  useEffect(() => {
+    const open = () => setShowCreateProjectDialog(true);
+    window.addEventListener('jiusi:create-project', open);
+    return () => window.removeEventListener('jiusi:create-project', open);
+  }, []);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const {
     startSession,
@@ -330,14 +335,43 @@ export function WelcomeView() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto bg-transparent px-4 py-6 md:px-8">
-      <div className="my-auto w-full max-w-[860px] animate-fade-in">
-        <div className="mx-auto max-w-[36rem] text-center">
-          <h1 className="text-[26px] font-semibold tracking-tight text-text-primary">
-            {t('welcome.title')}
-          </h1>
-          <p className="mt-2 text-[13.5px] text-text-secondary">{t('welcome.subtitle')}</p>
-        </div>
-
+      <div
+        className={`jade-welcome my-auto w-full animate-fade-in ${!hasWorkingDir && !projectOptions.length ? 'jade-intro max-w-[900px]' : 'max-w-[984px]'}`}
+      >
+        {!hasWorkingDir && !projectOptions.length ? (
+          <>
+            <header className="jade-landscape flex flex-col justify-center gap-3 rounded-[20px] px-10">
+              <h1 className="text-[30px] font-semibold">{t('welcome.title')}</h1>
+              <p className="text-[17px]">{t('jade.intro')}</p>
+            </header>
+            <div className="jade-first-project mt-5 flex min-h-[70px] items-center gap-4 rounded-[13px] border border-border-muted px-4 py-2">
+              <FolderPlus
+                size={40}
+                className="shrink-0 rounded-xl bg-warning/10 p-2 text-warning"
+              />
+              <div className="flex-1">
+                <h2 className="font-semibold">{t('jade.first')}</h2>
+                <span className="sr-only">{t('welcome.workingFolderRequired')}</span>
+                <p className="text-sm text-text-secondary">{t('jade.link')}</p>
+              </div>
+              <button
+                type="button"
+                className="flex items-center gap-2 rounded-[10px] border border-border-muted bg-surface px-4 py-2 text-[15px] font-medium hover:bg-surface-hover"
+                onClick={() => setShowCreateProjectDialog(true)}
+              >
+                <Plus size={17} />
+                {t('welcome.newProject')}
+              </button>
+            </div>
+          </>
+        ) : (
+          <div className="mx-auto max-w-[36rem] text-center">
+            <h1 className="text-[30px] leading-10 font-semibold text-text-primary">
+              {t('welcome.title')}
+            </h1>
+            <p className="mt-4 text-[16px] text-text-secondary">{t('welcome.subtitle')}</p>
+          </div>
+        )}
         {/* API Not Configured Hint */}
         {!isConfigured && (
           <p className="mx-auto mt-5 max-w-[44rem] rounded-xl border border-warning/20 bg-warning/10 px-3 py-2 text-center text-[13px] text-text-secondary shadow-soft">
@@ -357,7 +391,7 @@ export function WelcomeView() {
         )}
 
         {/* Working Directory Required Hint */}
-        {!hasWorkingDir && (
+        {!hasWorkingDir && projectOptions.length > 0 && (
           <p
             className={`mx-auto ${isConfigured ? 'mt-5' : 'mt-2.5'} max-w-[44rem] rounded-xl border border-warning/20 bg-warning/10 px-3 py-2 text-center text-[13px] text-text-secondary shadow-soft`}
           >
@@ -379,7 +413,7 @@ export function WelcomeView() {
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
-          className={`chat-composer-panel relative mx-auto mt-6 flex w-full max-w-[860px] flex-col rounded-[20px] border border-border bg-surface px-4 pb-3 pt-3.5 shadow-card transition-colors focus-within:!border-accent/55 focus-within:!shadow-card ${
+          className={`chat-composer-panel relative mx-auto mt-[34px] flex w-full max-w-[984px] flex-col rounded-[20px] border border-border bg-surface px-4 pb-3 pt-3.5 shadow-card transition-colors focus-within:border-border ${
             isDragging ? 'ring-2 ring-accent bg-accent-muted' : ''
           }`}
         >
@@ -421,8 +455,8 @@ export function WelcomeView() {
             onPaste={handlePaste}
             placeholder={t('welcome.placeholder')}
             rows={4}
-            style={{ minHeight: '96px', maxHeight: '220px' }}
-            className="w-full resize-none overflow-hidden border-none bg-transparent text-[14px] leading-6 text-text-primary outline-none placeholder:text-text-muted"
+            style={{ minHeight: '112px', maxHeight: '220px' }}
+            className="w-full resize-none overflow-hidden border-none bg-transparent text-[17px] leading-6 text-text-primary outline-none placeholder:text-text-muted"
             onKeyDown={(e) => {
               if (skillMentions.handlePromptKeyDown(e)) {
                 return;
@@ -589,6 +623,9 @@ export function WelcomeView() {
             </div>
           </div>
         </form>
+        {!hasWorkingDir && !projectOptions.length && (
+          <p className="mt-8 text-center text-sm text-text-muted">{t('jade.scope')}</p>
+        )}
       </div>
       <CreateProjectDialog
         open={showCreateProjectDialog}

@@ -1,8 +1,9 @@
+import { GlassSelect } from '../GlassSelect';
 import { memoryClient } from '../../features/memory/api/memory-client';
 import { formatIpcError } from '../../utils/ipc-error';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BrainCircuit, RefreshCw, Search } from 'lucide-react';
+import { Brain, NotebookText, NotebookPen, ListChecks, Search } from 'lucide-react';
 import type { CoreMemoryEntry, MemoryOverview, ProjectMemoryEntry } from '../../types';
 import { useAppStore } from '../../store';
 import type { GlobalNoticeType } from '../../store';
@@ -20,7 +21,8 @@ import {
 import { MemoryDetailPanel, MemoryListItem } from './memory/MemoryDetailAndList';
 
 export function SettingsMemory() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const zh = i18n?.language?.startsWith('zh');
   const { confirm, confirmDelete } = useConfirmDialog();
   const activeSessionId = useAppStore((state) => state.activeSessionId);
   const sessions = useAppStore((state) => state.sessions);
@@ -36,6 +38,7 @@ export function SettingsMemory() {
   const [projectEntries, setProjectEntries] = useState<ProjectMemoryEntry[]>([]);
   const [isBusy, setIsBusy] = useState(false);
   const [status, setStatus] = useState<{ text: string; tone: GlobalNoticeType } | null>(null);
+  const [oldestFirst, setOldestFirst] = useState(false);
   const [activeTab, setActiveTab] = useState<MemoryTab>('all');
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -102,9 +105,9 @@ export function SettingsMemory() {
     return [...coreRecords, ...projectRecords].sort((a, b) => {
       const aTime = getEntryTime(a.raw);
       const bTime = getEntryTime(b.raw);
-      return bTime - aTime;
+      return oldestFirst ? aTime - bTime : bTime - aTime;
     });
-  }, [coreEntries, projectEntries, t]);
+  }, [coreEntries, projectEntries, t, oldestFirst]);
 
   const filteredRecords = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
@@ -232,119 +235,139 @@ export function SettingsMemory() {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-background-secondary">
-      {/* Top control bar */}
-      <header className="flex min-h-12 shrink-0 items-center justify-between gap-3 border-b border-border-muted bg-surface px-5 py-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <BrainCircuit className="h-4 w-4 shrink-0 text-text-secondary" />
-          <span className="truncate text-[13.5px] font-semibold text-text-primary">
-            {t('memory.policyTitle')}
-          </span>
-          {enabled && (
-            <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[11.5px] font-medium tabular-nums text-text-secondary">
-              {t('memory.totalMemories', { count: memoryRecords.length })}
-            </span>
-          )}
-          {enabled && Boolean(overview?.failedSessionCount) && (
-            <Badge tone="error">
-              {t('memory.risky')} · {overview?.failedSessionCount}
-            </Badge>
-          )}
+    <div className="ps-scroll scrollbar-hover h-full overflow-y-auto">
+      <header className="ps-card ps-feature">
+        <Brain className="ps-icon" />
+        <div className="min-w-0 flex-1">
+          <h3>{zh ? '使用记忆' : t('memory.policyTitle')}</h3>
+          <p>{zh ? '在新对话中使用已保存的记忆。' : 'Use saved memories in new conversations.'}</p>
         </div>
-
-        <div className="flex shrink-0 items-center gap-3">
-          {enabled && (
+        {enabled && Boolean(overview?.failedSessionCount) && (
+          <Badge tone="error">
+            {t('memory.risky')} · {overview?.failedSessionCount}
+          </Badge>
+        )}
+        <Switch
+          size="sm"
+          checked={enabled}
+          onCheckedChange={handleToggle}
+          disabled={isBusy}
+          aria-label={t('memory.policyToggleLabel')}
+        />
+      </header>
+      {enabled ? (
+        <section className="ps-card ps-memory">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="ps-title">
+              <NotebookText size={19} />
+              {zh ? '记忆条目' : 'Memories'}
+            </h3>
             <SettingsFlushButton
-              variant="accent"
               onClick={handleRebuildWorkspace}
               disabled={!hasWorkspace || isBusy}
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${isBusy ? 'animate-spin' : ''}`} />
+              <ListChecks size={17} />
               {t('memory.organizeAction')}
             </SettingsFlushButton>
-          )}
-          <Switch
-            size="sm"
-            checked={enabled}
-            onCheckedChange={handleToggle}
-            disabled={isBusy}
-            aria-label={t('memory.policyToggleLabel')}
-          />
-        </div>
-      </header>
+          </div>
+          <Tabs
+            value={activeTab}
+            onValueChange={(value) => setActiveTab(value as MemoryTab)}
+            className="contents"
+          >
+            <div className="ps-memory-filters">
+              <TabsList>
+                <TabsTrigger value="all" className="flex-1 text-[12px]">
+                  {t('memory.allTab')}
+                </TabsTrigger>
+                <TabsTrigger value="core" className="flex-1 text-[12px]">
+                  {t('memory.coreCapabilityTab')}
+                </TabsTrigger>
+                <TabsTrigger value="project" className="flex-1 text-[12px]">
+                  {t('memory.projectContextTab')}
+                </TabsTrigger>
+              </TabsList>
+              <GlassSelect
+                ariaLabel={zh ? '更新时间' : 'Updated'}
+                value={oldestFirst ? 'oldest' : 'newest'}
+                onValueChange={(value) => setOldestFirst(value === 'oldest')}
+                triggerClassName="h-[42px] w-[265px] max-w-full rounded-[10px] text-[15px]"
+                options={[
+                  {
+                    value: 'newest',
+                    label: zh ? '更新时间（最新优先）' : 'Updated (newest first)',
+                  },
+                  {
+                    value: 'oldest',
+                    label: zh ? '更新时间（最早优先）' : 'Updated (oldest first)',
+                  },
+                ]}
+              />
+            </div>
 
-      {enabled ? (
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
-          {/* Left rail: filter tabs, search, rounded list */}
-          <aside className="flex w-full shrink-0 flex-col border-b border-border-muted bg-surface md:w-[276px] md:border-b-0 md:border-r lg:w-[300px]">
-            <Tabs
-              value={activeTab}
-              onValueChange={(value) => setActiveTab(value as MemoryTab)}
-              className="contents"
-            >
-              <div className="px-3 pt-3 pb-2">
-                <TabsList className="w-full">
-                  <TabsTrigger value="all" className="flex-1 text-[12px]">
-                    {t('memory.allTab')}
-                  </TabsTrigger>
-                  <TabsTrigger value="core" className="flex-1 text-[12px]">
-                    {t('memory.coreCapabilityTab')}
-                  </TabsTrigger>
-                  <TabsTrigger value="project" className="flex-1 text-[12px]">
-                    {t('memory.projectContextTab')}
-                  </TabsTrigger>
-                </TabsList>
-              </div>
-
-              <TabsContent value={activeTab} forceMount className="contents">
-                <div className="px-3 pb-2">
-                  <label className="relative flex h-9 shrink-0 items-center rounded-xl border border-border bg-surface-muted/70">
-                    <Search className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-text-secondary" />
-                    <input
-                      value={query}
-                      onChange={(event) => setQuery(event.target.value)}
-                      placeholder={t('memory.searchListPlaceholder')}
-                      className="h-full w-full bg-transparent pl-8 pr-3 text-[12.5px] text-text-primary outline-none placeholder:text-text-muted"
-                    />
-                  </label>
-                </div>
-
-                <div className="scrollbar-hover max-h-56 flex-1 space-y-1 overflow-y-auto px-2.5 pb-3 md:max-h-none">
-                  {filteredRecords.length ? (
-                    filteredRecords.map((record) => (
-                      <MemoryListItem
-                        key={record.id}
-                        record={record}
-                        selected={selectedRecord?.id === record.id}
-                        onSelect={() => setSelectedId(record.id)}
-                      />
-                    ))
-                  ) : (
-                    <div className="px-3 py-8 text-center text-[12.5px] text-text-muted">
-                      {t('memory.noResults')}
+            <TabsContent value={activeTab} forceMount className="contents">
+              {memoryRecords.length ? (
+                <div className="ps-memory-records">
+                  <aside className="flex min-h-0 flex-col">
+                    <div className="px-3 pb-2">
+                      <label className="relative flex h-9 shrink-0 items-center rounded-xl border border-border bg-surface-muted/70">
+                        <Search className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-text-secondary" />
+                        <input
+                          value={query}
+                          onChange={(event) => setQuery(event.target.value)}
+                          placeholder={t('memory.searchListPlaceholder')}
+                          className="h-full w-full bg-transparent pl-8 pr-3 text-[12.5px] text-text-primary outline-none placeholder:text-text-muted"
+                        />
+                      </label>
                     </div>
-                  )}
-                </div>
 
-                <div className="flex h-10 shrink-0 items-center border-t border-border-subtle px-4 text-[12px] tabular-nums text-text-secondary">
-                  {t('memory.totalMemories', { count: filteredRecords.length })}
-                </div>
-              </TabsContent>
-            </Tabs>
-          </aside>
+                    <div className="scrollbar-hover max-h-56 flex-1 space-y-1 overflow-y-auto px-2.5 pb-3 md:max-h-none">
+                      {filteredRecords.length ? (
+                        filteredRecords.map((record) => (
+                          <MemoryListItem
+                            key={record.id}
+                            record={record}
+                            selected={selectedRecord?.id === record.id}
+                            onSelect={() => setSelectedId(record.id)}
+                          />
+                        ))
+                      ) : (
+                        <div className="px-3 py-8 text-center text-[12.5px] text-text-muted">
+                          {t('memory.noResults')}
+                        </div>
+                      )}
+                    </div>
 
-          {/* Right pane: selected memory detail */}
-          <MemoryDetailPanel
-            record={selectedRecord}
-            isBusy={isBusy}
-            onConfirm={() => selectedRecord && handleConfirm(selectedRecord)}
-            onDelete={() => selectedRecord && handleDelete(selectedRecord)}
-          />
-        </div>
+                    <div className="flex h-10 shrink-0 items-center border-t border-border-subtle px-4 text-[12px] tabular-nums text-text-secondary">
+                      {t('memory.totalMemories', { count: filteredRecords.length })}
+                    </div>
+                  </aside>
+                  {/* Right pane: selected memory detail */}
+                  <MemoryDetailPanel
+                    record={selectedRecord}
+                    isBusy={isBusy}
+                    onConfirm={() => selectedRecord && handleConfirm(selectedRecord)}
+                    onDelete={() => selectedRecord && handleDelete(selectedRecord)}
+                  />
+                </div>
+              ) : (
+                <div className="ps-memory-empty">
+                  <NotebookPen className="ps-icon" />
+                  <h4>{zh ? '暂无记忆' : 'No memories yet'}</h4>
+                  <p>
+                    {zh
+                      ? '保存记忆后，可以在这里按类别查找。'
+                      : 'Saved memories will appear here by category.'}
+                  </p>
+                </div>
+              )}
+            </TabsContent>
+          </Tabs>
+        </section>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center p-8 text-center">
           <div className="mb-3 flex h-10 w-10 items-center justify-center border border-border-subtle bg-surface-muted text-text-muted">
-            <BrainCircuit className="h-5 w-5" />
+            <Brain className="h-5 w-5" />
           </div>
           <p className="text-[13px] font-medium text-text-primary">{t('memory.disabledStatus')}</p>
         </div>

@@ -678,6 +678,11 @@ export function PipelineEditor({
     setWorkflow((current) => {
       if (!current || current.nodes.length > 0) return current;
       const graph = buildWorkflowStarterGraph({
+        summaryLabels: {
+          derive: t(getOperatorCatalog('derive').labelKey),
+          aggregate: t(getOperatorCatalog('aggregate').labelKey),
+          sort: t(getOperatorCatalog('sort').labelKey),
+        },
         pipelineId: pipeline.id,
         sourceRawTableId: boundRawTable?.id ?? null,
         sourceName: boundRawTable?.name ?? null,
@@ -690,7 +695,15 @@ export function PipelineEditor({
       });
       selectSingleNode(graph.nodes[1]?.id ?? null);
       setActiveInspectorTab('config');
-      return { ...current, nodes: graph.nodes, edges: graph.edges };
+      return {
+        ...current,
+        nodes: layoutWorkflowNodes(
+          graph.nodes,
+          graph.edges,
+          canvasViewportSizeRef.current.width || Infinity
+        ),
+        edges: graph.edges,
+      };
     });
   }, [boundRawTable, selectSingleNode, t, pipeline.id, pipeline.name]);
 
@@ -1496,7 +1509,7 @@ export function PipelineEditor({
   ]);
 
   return (
-    <section className="relative flex flex-1 min-h-0 flex-col">
+    <section className="jade-editor relative flex flex-1 min-h-0 flex-col">
       <PipelineHeader
         pipelineTitle={pipelineTitle}
         isEditingPipelineTitle={isEditingPipelineTitle}
@@ -1576,9 +1589,16 @@ export function PipelineEditor({
           {t('common.loading')}
         </div>
       ) : (
-        <div className="grid flex-1 min-h-0 grid-cols-[232px_minmax(0,1fr)] items-stretch">
+        <div className="grid flex-1 min-h-0 grid-cols-[min(18vw,232px)_minmax(0,1fr)] items-stretch">
           <WorkflowOperatorPalette onAddOperator={addOperatorAfterSelected} />
-          <div className="grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_400px]">
+          <div
+            style={
+              {
+                '--inspector-h': nodes.length ? 'clamp(46%, calc(100% - 302px), 60%)' : '29%',
+              } as React.CSSProperties
+            }
+            className="grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_var(--inspector-h)]"
+          >
             {/* grid + stretch keeps WorkflowCanvas at the full row height so the
                 empty-state overlay can anchor absolute to this wrapper */}
             <div className="relative grid min-h-0 grid-rows-[minmax(0,1fr)]">
@@ -1640,6 +1660,8 @@ export function PipelineEditor({
                 <PipelineStarterOverlay
                   isBusy={isBusy}
                   onApplyStarterTemplate={applyStarterTemplate}
+                  onInput={() => addOperatorAfterSelected('input')}
+                  onImport={openImportDsl}
                 />
               )}
             </div>

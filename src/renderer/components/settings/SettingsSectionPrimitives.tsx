@@ -3,6 +3,7 @@ import { cn } from '../ui/cn';
 
 interface SettingsSectionProps extends Omit<HTMLAttributes<HTMLElement>, 'title'> {
   title?: string;
+  icon?: ReactNode;
   action?: ReactNode;
   footer?: ReactNode;
   children: ReactNode;
@@ -13,6 +14,7 @@ interface SettingsSectionProps extends Omit<HTMLAttributes<HTMLElement>, 'title'
  */
 export function SettingsSection({
   title,
+  icon,
   action,
   footer,
   children,
@@ -22,15 +24,16 @@ export function SettingsSection({
   return (
     <section
       className={cn(
-        'ui-group ui-form-flush mb-4 overflow-hidden rounded-2xl border border-border-muted bg-surface shadow-soft last:mb-0',
+        'ps-card ui-group ui-form-flush mb-4 overflow-hidden rounded-2xl border border-border-muted bg-surface shadow-soft last:mb-0',
         className
       )}
       {...rest}
     >
       {(title || action) && (
-        <div className="flex min-h-11 items-center justify-between gap-3 px-4 pt-3 pb-1">
+        <div className="ps-heading flex min-h-11 items-center justify-between gap-3 px-4 pt-3 pb-1">
           {title ? (
             <h3 className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-text-primary">
+              {icon}
               {title}
             </h3>
           ) : (
@@ -39,7 +42,7 @@ export function SettingsSection({
           {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
         </div>
       )}
-      <div className="py-1">{children}</div>
+      <div className="ps-body py-1">{children}</div>
       {footer}
     </section>
   );
@@ -108,7 +111,7 @@ interface SettingsCardFooterProps {
 /** 设置卡片底栏：左侧状态提示，右侧右对齐胶囊按钮组。 */
 export function SettingsCardFooter({ hint, children }: SettingsCardFooterProps) {
   return (
-    <div className="flex min-h-12 items-center justify-between gap-3 border-t border-border-subtle bg-surface-muted/40 px-4 py-2.5">
+    <div className="ps-footer flex min-h-12 items-center justify-between gap-3 border-t border-border-subtle bg-surface-muted/40 px-4 py-2.5">
       <div className="flex min-w-0 flex-1 items-center truncate text-[12px] text-text-secondary">
         {hint}
       </div>
@@ -143,6 +146,7 @@ export function SettingsFlushButton({
       type={type}
       className={cn(
         'inline-flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[12.5px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45',
+        'ps-button',
         PILL_BUTTON_VARIANTS[variant],
         className
       )}

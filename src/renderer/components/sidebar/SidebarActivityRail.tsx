@@ -1,11 +1,15 @@
+import { BrandMark } from '../BrandMark';
+import { useAppStore } from '../../store';
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Clock3, Layers, ListTodo } from 'lucide-react';
+import { Clock3, Layers, ListTodo, Settings2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { GlassDropdownMenu } from '../GlassDropdownMenu';
 import { darkPillTooltipClass } from '../ui';
 
 export interface SidebarActivityRailProps {
+  settingsActive: boolean;
+  onSettingsClick: () => void;
   isMac: boolean;
   isTasksActive: boolean;
   isAutomationActive: boolean;
@@ -30,6 +34,8 @@ interface RailTooltipState {
 }
 
 export function SidebarActivityRail({
+  settingsActive,
+  onSettingsClick,
   isMac,
   isTasksActive,
   isAutomationActive,
@@ -93,26 +99,28 @@ export function SidebarActivityRail({
     },
   ];
 
-  // 左侧导航轨使用画布底色，与右侧纯白主舞台形成清晰层次。
-  const surfaceClass = 'bg-background-secondary';
+  const logo = useAppStore((s) => s.settings.logoVariant);
 
   return (
     <div
       data-testid="sidebar-activity-rail"
-      className={`flex h-full shrink-0 flex-col border-r border-border-muted ${surfaceClass} ${isMac ? 'w-[5rem]' : 'w-14'}`}
+      className={`jade-rail flex w-20 shrink-0 flex-col ${isMac ? 'h-full' : '-mt-16'}`}
     >
-      {isMac && (
+      {isMac ? (
         <div
           data-testid="mac-sidebar-rail-drag-row"
-          className={`titlebar-drag h-12 shrink-0 select-none ${surfaceClass}`}
+          className="titlebar-drag h-12 shrink-0 select-none"
         />
+      ) : (
+        <div className="titlebar-drag flex h-[78px] shrink-0 items-center justify-center">
+          <div className="grid size-11 place-items-center rounded-[13px] bg-[#eaf6ed]">
+            <BrandMark variant={logo} label={t('common.appLogoAlt')} className="size-[33px]" />
+          </div>
+        </div>
       )}
-
-      <div
-        className={`flex min-h-0 flex-1 flex-col items-center justify-between pb-3 pt-2 ${surfaceClass}`}
-      >
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-between">
         <nav
-          className="flex w-full flex-col items-center gap-1.5 px-1.5"
+          className="flex w-full flex-col items-center gap-[21px] px-1.5"
           aria-label={t('mainNav.label')}
         >
           {navItems.map((item) => {
@@ -153,7 +161,22 @@ export function SidebarActivityRail({
           })}
         </nav>
 
-        <div className="flex flex-col items-center px-2">
+        <div className="jade-rail-foot flex flex-col items-center px-2">
+          <button
+            data-testid="rail-settings"
+            className="flex flex-col items-center"
+            type="button"
+            aria-label={t('settings.title')}
+            aria-current={settingsActive ? 'page' : undefined}
+            onClick={onSettingsClick}
+          >
+            <span className="grid place-items-center rounded-full">
+              <Settings2 size={17} />
+            </span>
+            <span>{t('settings.title')}</span>
+          </button>
+          <div className="my-[21px] h-px w-11 bg-white/15" />
+
           <GlassDropdownMenu
             open={personalMenuOpen}
             onOpenChange={onPersonalMenuOpenChange}

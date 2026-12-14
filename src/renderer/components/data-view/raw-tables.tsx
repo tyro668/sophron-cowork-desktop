@@ -1,3 +1,7 @@
+import { dataClient } from '../../features/data/api/data-client';
+import { useWorkspaceCopy } from './use-workspace-copy';
+import { TableInspector, TableListFoot } from './table-inspector';
+import { FolderPlus } from 'lucide-react';
 import { useAppStore } from '../../store';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -175,6 +179,7 @@ export function RawTablesPanel({
   const { t } = useTranslation();
   const navigateToAutomation = useAppStore((state) => state.navigateToTableAutomation);
   const [selectedRawTableId, setSelectedRawTableId] = useState<string | null>(null);
+  const [newGroup, setNewGroup] = useState(false);
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
   const [automationsOpen, setAutomationsOpen] = useState(false);
   const [normalizersOpen, setNormalizersOpen] = useState(false);
@@ -186,14 +191,27 @@ export function RawTablesPanel({
   const draftCount = filteredDrafts.length;
   const totalRows = totalRawTables + draftCount;
   const emptyLabel = t('data.rawTables.empty');
-  const selectedRawTable = rawTables.find((table) => table.id === selectedRawTableId) ?? null;
+
   const selectedDraft = drafts.find((draft) => draft.id === selectedRawTableId) ?? null;
   const selectedSource = selectedRawTableId?.startsWith('source:')
     ? (sources.find((source) => `source:${source.id}` === selectedRawTableId) ?? null)
     : null;
-  const selectedRowBusy = selectedRawTableId ? actionId === selectedRawTableId : false;
+
   const bulkBusy = actionId === 'delete-all-raw-tables';
-  const hasRows = rawTables.length > 0 || draftCount > 0;
+  const copy = useWorkspaceCopy();
+  const [pending, setPending] = useState(false);
+  const attention = rawTables.filter((table) => table.health || isRawTableUnavailable(table));
+  const visibleTables = pending ? attention : rawTables;
+  const hasRows = visibleTables.length > 0 || draftCount > 0;
+  const selectedRawTable =
+    visibleTables.find((table) => table.id === selectedRawTableId) ??
+    (selectedDraft ||
+    selectedSource ||
+    sources.some((s) => s.memberIds.length > 1 && s.id === visibleTables[0]?.sourceId)
+      ? null
+      : (visibleTables[0] ?? null));
+  const selectedRowBusy =
+    actionId === (selectedRawTable?.id ?? selectedRawTableId) && actionId !== null;
   const hasSelection = Boolean(selectedRawTable || selectedDraft || selectedSource);
   const lastChildBySource = useRef(new Map<string, string>());
 
@@ -208,208 +226,251 @@ export function RawTablesPanel({
   }, [isLoading, selectedRawTableId, rawTables, drafts, sources]);
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-transparent">
-      <div className={`${flatToolbarRowClass} justify-between`}>
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-          <TabBarAction>
-            <RawTableAddSplitButton
-              onCreate={onCreate}
-              onAddFromCloud={() => navigateToAutomation({ newRawTableName: '' })}
-              createDisabled={isCreateDisabled}
-              disabled={bulkBusy}
+    <div className="dw-library">
+      <section className="dw-card dw-list">
+        <div className={`dw-tools ${flatToolbarRowClass} justify-between`}>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+            <TabBarAction>
+              <RawTableAddSplitButton
+                onCreate={onCreate}
+                onAddFromCloud={() => navigateToAutomation({ newRawTableName: '' })}
+                createDisabled={isCreateDisabled}
+                disabled={bulkBusy}
+              />
+            </TabBarAction>
+            <DataTableSearch
+              value={searchQuery}
+              onChange={onSearchChange}
+              placeholder={t('data.rawTables.searchPlaceholder')}
             />
-          </TabBarAction>
-          <DataTableSearch
-            value={searchQuery}
-            onChange={onSearchChange}
-            placeholder={t('data.rawTables.searchPlaceholder')}
-          />
-        </div>
+            <div className="dw-filter">
+              <button aria-pressed={!pending} onClick={() => setPending(false)}>
+                {copy.all} {totalRows}
+              </button>
+              <button aria-pressed={pending} onClick={() => setPending(true)}>
+                {copy.pending} {rawTables.length < totalRawTables ? `(${copy.onPage}) ` : ''}
+                {attention.length + draftCount}
+              </button>
+            </div>
+          </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          {hasSelection && (
-            <>
-              <DataToolbarButton
-                icon={<Eye className="h-3.5 w-3.5" />}
-                label={t('data.rawTables.actions.preview')}
-                disabled={!selectedRawTable || bulkBusy}
-                onClick={() => {
-                  if (selectedRawTable) {
-                    onPreviewRawTable(selectedRawTable);
-                  }
-                }}
-              />
-              <DataToolbarButton
-                icon={<PencilLine className="h-3.5 w-3.5" />}
-                label={t('data.rawTables.actions.edit')}
-                disabled={!hasSelection || bulkBusy}
-                onClick={() => {
-                  if (selectedDraft) {
-                    onEditDraft(selectedDraft.id);
-                  } else if (selectedSource) {
-                    onOpenSource?.(
-                      selectedSource,
-                      lastChildBySource.current.get(selectedSource.id)
-                    );
-                  } else if (selectedRawTable) {
-                    onEditRawTable(selectedRawTable.id);
-                  }
-                }}
-              />
-              <DataToolbarButton
-                icon={<FolderInput className="h-3.5 w-3.5" />}
-                label={t('data.groups.moveToGroup')}
-                disabled={!selectedRawTable || selectedRowBusy || bulkBusy}
-                onClick={() => {
-                  if (selectedRawTable) {
-                    setAssignDialogOpen(true);
-                  }
-                }}
-              />
-            </>
-          )}
-          <DataMoreMenu
-            items={[
-              {
-                key: 'create-pipeline',
-                label: t('data.rawTables.actions.createPipelineMenu'),
-                icon: <Workflow className="h-3.5 w-3.5" />,
-                disabled:
-                  !selectedRawTable ||
-                  isRawTableUnavailable(selectedRawTable) ||
-                  bulkBusy ||
-                  actionId === 'create',
-                children: [
-                  {
-                    key: 'create-pipeline-manual',
-                    label: t('data.rawTables.actions.createPipelineManual'),
-                    icon: <Workflow className="h-3.5 w-3.5" />,
-                    onClick: () => {
-                      if (selectedRawTable && !isRawTableUnavailable(selectedRawTable)) {
-                        onCreatePipelineFromTable(selectedRawTable);
-                      }
-                    },
-                  },
-                  ...(onAiGeneratePipelineFromTable
-                    ? [
-                        {
-                          key: 'create-pipeline-ai',
-                          label: t('data.rawTables.actions.createPipelineAi'),
-                          icon: <Sparkles className="h-3.5 w-3.5" />,
-                          onClick: () => {
-                            if (selectedRawTable && !isRawTableUnavailable(selectedRawTable)) {
-                              onAiGeneratePipelineFromTable(selectedRawTable);
-                            }
-                          },
-                        },
-                      ]
-                    : []),
-                ],
-              },
-              {
-                key: 'automations',
-                label: t('data.resultTables.automation.title'),
-                icon: <CalendarClock className="h-3.5 w-3.5" />,
-                disabled: !selectedRawTable || bulkBusy,
-                onClick: () => setAutomationsOpen(true),
-              },
-              {
-                key: 'normalizers',
-                label: t('data.rawTables.normalizers.menu'),
-                icon: <FileCode2 className="h-3.5 w-3.5" />,
-                disabled: bulkBusy,
-                onClick: () => setNormalizersOpen(true),
-              },
-              {
-                key: 'refresh',
-                label: t('data.refreshList'),
-                icon: <RefreshCw className="h-3.5 w-3.5" />,
-                disabled: bulkBusy,
-                onClick: onRefresh,
-              },
-              {
-                key: 'delete-selected',
-                label: t('data.rawTables.actions.delete'),
-                icon: <Trash2 className="h-3.5 w-3.5" />,
-                danger: true,
-                disabled: !hasSelection || !!selectedSource || selectedRowBusy || bulkBusy,
-                onClick: () => {
-                  if (selectedDraft) {
-                    onDeleteDraft(selectedDraft.id);
-                  } else if (selectedRawTable) {
-                    onDelete(selectedRawTable);
-                  }
-                },
-              },
-              {
-                key: 'delete-all',
-                label: t('data.actions.deleteAll'),
-                icon: <Trash2 className="h-3.5 w-3.5" />,
-                danger: true,
-                disabled: totalRows <= 0 || bulkBusy,
-                onClick: onDeleteAll,
-              },
-            ]}
-          />
-        </div>
-      </div>
-
-      <div className="glass-table ui-table-flush flex min-h-0 flex-1 flex-col">
-        <div className="min-h-0 flex-1 overflow-auto">
-          {isLoading ? (
-            <LoadingState label={t('data.rawTables.loading')} />
-          ) : !hasRows ? (
-            <EmptyState
-              label={emptyLabel}
-              icon={<Table2 className="h-6 w-6" />}
-              description={t(
-                searchQuery.trim() ? 'workspaceEmpty.searchHint' : 'workspaceEmpty.rawTablesHint'
-              )}
-              action={
-                searchQuery.trim() ? (
-                  <Button variant="secondary" onClick={() => onSearchChange('')}>
-                    {t('workspaceEmpty.clearSearch')}
-                  </Button>
-                ) : (
-                  !isCreateDisabled && (
-                    <Button variant="primary" onClick={onCreate} className="shadow-soft">
-                      <Plus className="h-4 w-4" />
-                      {t('data.rawTables.add')}
-                    </Button>
-                  )
-                )
-              }
-            />
-          ) : (
-            <RawTableTree
-              variant="page"
-              rawTables={rawTables}
-              sources={sources}
-              groups={groups}
-              groupCounts={groupCounts}
-              groupPages={groupPages}
-              onGroupPageChange={onGroupPageChange}
-              drafts={isLoading ? [] : filteredDrafts}
-              isLoading={isLoading}
-              activeId={selectedRawTableId}
-              onActiveIdChange={(id) => {
-                setSelectedRawTableId(id);
-                const table = rawTables.find((item) => item.id === id);
-                if (table?.sourceId) lastChildBySource.current.set(table.sourceId, table.id);
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {hasSelection && (
+              <>
+                <DataToolbarButton
+                  icon={<Eye className="h-3.5 w-3.5" />}
+                  label={t('data.rawTables.actions.preview')}
+                  disabled={!selectedRawTable || bulkBusy}
+                  onClick={() => {
+                    if (selectedRawTable) {
+                      onPreviewRawTable(selectedRawTable);
+                    }
+                  }}
+                />
+                <DataToolbarButton
+                  icon={<PencilLine className="h-3.5 w-3.5" />}
+                  label={t('data.rawTables.actions.edit')}
+                  disabled={!hasSelection || bulkBusy}
+                  onClick={() => {
+                    if (selectedDraft) {
+                      onEditDraft(selectedDraft.id);
+                    } else if (selectedSource) {
+                      onOpenSource?.(
+                        selectedSource,
+                        lastChildBySource.current.get(selectedSource.id)
+                      );
+                    } else if (selectedRawTable) {
+                      onEditRawTable(selectedRawTable.id);
+                    }
+                  }}
+                />
+                <DataToolbarButton
+                  icon={<FolderInput className="h-3.5 w-3.5" />}
+                  label={t('data.groups.moveToGroup')}
+                  disabled={!selectedRawTable || selectedRowBusy || bulkBusy}
+                  onClick={() => {
+                    if (selectedRawTable) {
+                      setNewGroup(false);
+                      setAssignDialogOpen(true);
+                    }
+                  }}
+                />
+              </>
+            )}
+            <DataToolbarButton
+              icon={<FolderPlus size={16} />}
+              label={t('data.groups.newGroup')}
+              disabled={!selectedRawTable || bulkBusy || selectedRowBusy}
+              onClick={() => {
+                setNewGroup(true);
+                setAssignDialogOpen(true);
               }}
-              onOpenTable={(table) => onEditRawTable(table.id)}
-              onOpenDraft={onEditDraft}
-              onOpenSource={onOpenSource}
-              onRefreshSource={onRefreshSource}
-              onRenameGroup={setRenameTarget}
-              onDeleteGroup={onDeleteGroup}
-              actionId={actionId}
             />
-          )}
+            <DataMoreMenu
+              items={[
+                {
+                  key: 'create-pipeline',
+                  label: t('data.rawTables.actions.createPipelineMenu'),
+                  icon: <Workflow className="h-3.5 w-3.5" />,
+                  disabled:
+                    !selectedRawTable ||
+                    isRawTableUnavailable(selectedRawTable) ||
+                    bulkBusy ||
+                    actionId === 'create',
+                  children: [
+                    {
+                      key: 'create-pipeline-manual',
+                      label: t('data.rawTables.actions.createPipelineManual'),
+                      icon: <Workflow className="h-3.5 w-3.5" />,
+                      onClick: () => {
+                        if (selectedRawTable && !isRawTableUnavailable(selectedRawTable)) {
+                          onCreatePipelineFromTable(selectedRawTable);
+                        }
+                      },
+                    },
+                    ...(onAiGeneratePipelineFromTable
+                      ? [
+                          {
+                            key: 'create-pipeline-ai',
+                            label: t('data.rawTables.actions.createPipelineAi'),
+                            icon: <Sparkles className="h-3.5 w-3.5" />,
+                            onClick: () => {
+                              if (selectedRawTable && !isRawTableUnavailable(selectedRawTable)) {
+                                onAiGeneratePipelineFromTable(selectedRawTable);
+                              }
+                            },
+                          },
+                        ]
+                      : []),
+                  ],
+                },
+                {
+                  key: 'automations',
+                  label: t('data.resultTables.automation.title'),
+                  icon: <CalendarClock className="h-3.5 w-3.5" />,
+                  disabled: !selectedRawTable || bulkBusy,
+                  onClick: () => setAutomationsOpen(true),
+                },
+                {
+                  key: 'normalizers',
+                  label: t('data.rawTables.normalizers.menu'),
+                  icon: <FileCode2 className="h-3.5 w-3.5" />,
+                  disabled: bulkBusy,
+                  onClick: () => setNormalizersOpen(true),
+                },
+                {
+                  key: 'refresh',
+                  label: t('data.refreshList'),
+                  icon: <RefreshCw className="h-3.5 w-3.5" />,
+                  disabled: bulkBusy,
+                  onClick: onRefresh,
+                },
+                {
+                  key: 'delete-selected',
+                  label: t('data.rawTables.actions.delete'),
+                  icon: <Trash2 className="h-3.5 w-3.5" />,
+                  danger: true,
+                  disabled: !hasSelection || !!selectedSource || selectedRowBusy || bulkBusy,
+                  onClick: () => {
+                    if (selectedDraft) {
+                      onDeleteDraft(selectedDraft.id);
+                    } else if (selectedRawTable) {
+                      onDelete(selectedRawTable);
+                    }
+                  },
+                },
+                {
+                  key: 'delete-all',
+                  label: t('data.actions.deleteAll'),
+                  icon: <Trash2 className="h-3.5 w-3.5" />,
+                  danger: true,
+                  disabled: totalRows <= 0 || bulkBusy,
+                  onClick: onDeleteAll,
+                },
+              ]}
+            />
+          </div>
         </div>
-      </div>
+
+        <div className="glass-table ui-table-flush flex min-h-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1 overflow-auto">
+            {isLoading ? (
+              <LoadingState label={t('data.rawTables.loading')} />
+            ) : !hasRows && pending ? (
+              <EmptyState
+                label={emptyLabel}
+                action={<Button onClick={() => setPending(false)}>{copy.all}</Button>}
+              />
+            ) : !hasRows ? (
+              <EmptyState
+                label={emptyLabel}
+                icon={<Table2 className="h-6 w-6" />}
+                description={t(
+                  searchQuery.trim() ? 'workspaceEmpty.searchHint' : 'workspaceEmpty.rawTablesHint'
+                )}
+                action={
+                  searchQuery.trim() ? (
+                    <Button variant="secondary" onClick={() => onSearchChange('')}>
+                      {t('workspaceEmpty.clearSearch')}
+                    </Button>
+                  ) : (
+                    !isCreateDisabled && (
+                      <Button variant="primary" onClick={onCreate} className="shadow-soft">
+                        <Plus className="h-4 w-4" />
+                        {t('data.rawTables.add')}
+                      </Button>
+                    )
+                  )
+                }
+              />
+            ) : (
+              <RawTableTree
+                variant="page"
+                rawTables={visibleTables}
+                sources={sources}
+                groups={groups}
+                groupCounts={pending ? {} : groupCounts}
+                groupPages={groupPages}
+                onGroupPageChange={onGroupPageChange}
+                drafts={isLoading ? [] : filteredDrafts}
+                isLoading={isLoading}
+                activeId={selectedRawTable?.id ?? selectedRawTableId}
+                onActiveIdChange={(id) => {
+                  setSelectedRawTableId(id);
+                  const table = rawTables.find((item) => item.id === id);
+                  if (table?.sourceId) lastChildBySource.current.set(table.sourceId, table.id);
+                }}
+                onOpenTable={(table) => onEditRawTable(table.id)}
+                onOpenDraft={onEditDraft}
+                onOpenSource={onOpenSource}
+                onRefreshSource={onRefreshSource}
+                onRenameGroup={setRenameTarget}
+                onDeleteGroup={onDeleteGroup}
+                actionId={actionId}
+              />
+            )}
+          </div>
+        </div>
+        <TableListFoot
+          count={pending ? attention.length + draftCount : totalRows}
+          groups={groups.length}
+          ungrouped={groupCounts.ungrouped ?? totalRawTables}
+          page={groupPages.ungrouped ?? 1}
+          onPage={onGroupPageChange}
+        />
+      </section>
+      {selectedRawTable && !isLoading && dataClient.has('previewRawTable') && (
+        <TableInspector
+          table={selectedRawTable}
+          group={groups.find((g) => g.id === selectedRawTable.groupId)?.name}
+          onEdit={() => onEditRawTable(selectedRawTable.id)}
+          onPreview={() => onPreviewRawTable(selectedRawTable)}
+          busy={bulkBusy || selectedRowBusy}
+        />
+      )}
       <NormalizerManagerDialog open={normalizersOpen} onClose={() => setNormalizersOpen(false)} />
       <AssignGroupDialog
+        startNew={newGroup}
         open={assignDialogOpen}
         onOpenChange={setAssignDialogOpen}
         groups={groups}

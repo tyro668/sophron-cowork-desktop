@@ -1,6 +1,7 @@
 import type { RefObject } from 'react';
 import {
   ArrowLeft,
+  CloudCheck,
   FileText,
   LoaderCircle,
   MoreVertical,
@@ -74,12 +75,12 @@ export function PipelineHeader({
   const { t } = useTranslation();
 
   return (
-    <div className="flex h-12 flex-shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-surface px-3">
+    <div className="flex h-16 flex-shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-surface px-3">
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <button
           type="button"
           onClick={onBack}
-          className={`${pillGhostClass} h-8 px-3 text-xs`}
+          className={`${pillGhostClass} h-8 px-3 text-sm`}
           data-testid="pipeline-back-cell"
         >
           <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
@@ -101,10 +102,10 @@ export function PipelineHeader({
                   onTitleCancel();
                 }
               }}
-              className="h-8 min-w-0 max-w-[22rem] flex-1 rounded-xl border border-accent bg-surface px-2.5 text-[14px] font-semibold text-text-primary outline-none ring-2 ring-accent/15"
+              className="h-8 min-w-0 max-w-[22rem] flex-1 rounded-xl border border-accent bg-surface px-2.5 text-[18px] font-semibold text-text-primary outline-none ring-2 ring-accent/15"
             />
           ) : (
-            <h1 className="truncate text-[14px] font-semibold text-text-primary">
+            <h1 className="truncate text-[18px] font-semibold text-text-primary">
               {pipelineTitle}
             </h1>
           )}
@@ -120,6 +121,12 @@ export function PipelineHeader({
               <span className="sr-only">{t('common.edit')}</span>
             </button>
           )}
+          {!isWorkflowDirty && hasWorkflow && (
+            <span className="ml-1 hidden shrink-0 items-center gap-1.5 text-sm text-text-muted xl:flex">
+              <CloudCheck size={16} />
+              {t('jade.saved')}
+            </span>
+          )}
         </div>
       </div>
 
@@ -128,7 +135,7 @@ export function PipelineHeader({
           type="button"
           onClick={onOpenAiDialog}
           disabled={isBusy || !hasWorkflow}
-          className={`${pillAccentClass} h-8 px-3.5 text-xs`}
+          className={`${pillAccentClass} h-8 px-3.5 text-sm`}
         >
           <Sparkles className="h-3.5 w-3.5" />
           {t('data.workflow.aiGenerate')}
@@ -138,7 +145,7 @@ export function PipelineHeader({
           type="button"
           onClick={onSaveWorkflow}
           disabled={isBusy || !hasWorkflow || !isWorkflowDirty}
-          className={`${pillSecondaryClass} h-8 px-3.5 text-xs`}
+          className={`${pillSecondaryClass} h-8 px-3.5 text-sm`}
         >
           {saving ? t('common.saving') : t('common.save')}
         </button>
@@ -150,7 +157,7 @@ export function PipelineHeader({
           data-testid="pipeline-trial-run"
           className={`${
             runningKind === 'trial' ? `${pillAccentClass} disabled:opacity-100` : pillSecondaryClass
-          } h-8 px-3.5 text-xs`}
+          } h-8 px-3.5 text-sm`}
         >
           {runningKind === 'trial' && <LoaderCircle className="h-3.5 w-3.5 animate-spin" />}
           {runningKind === 'trial' ? t('data.workflow.runningShort') : t('data.editor.trialRun')}
@@ -161,7 +168,7 @@ export function PipelineHeader({
           onClick={onSaveAndRun}
           disabled={isBusy || !hasWorkflow}
           data-testid="pipeline-save-and-run"
-          className={`${pillPrimaryClass} h-8 px-4 text-xs ${
+          className={`${pillPrimaryClass} h-8 px-4 text-sm ${
             runningKind === 'run' ? 'disabled:opacity-100' : ''
           }`}
         >

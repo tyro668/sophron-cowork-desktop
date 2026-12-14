@@ -603,6 +603,8 @@ export interface DataRawSourceMemberPlan {
 }
 
 export interface DataCreateRawSourceInput {
+  /** Type selections in the single CSV / single worksheet import preview. */
+  columnTypeOverrides?: DataRawTableColumnTypeOverride[];
   sourcePath: string;
   name?: string;
   buildMode: DataRawSourceBuildMode;

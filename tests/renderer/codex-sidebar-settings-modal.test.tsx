@@ -120,12 +120,12 @@ describe('Codex activity rail, search modal & Settings modal layout', () => {
       chatHeader.compareDocumentPosition(toolbarControls) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
 
-    // Expanded: rail, top bar, and task panel sit on the neutral canvas separated from the white stage
+    // The jade rail is distinct from the neutral task panel on both layouts.
     const expandedRail = screen.getByTestId('sidebar-activity-rail');
     const taskPanel = screen.getByTestId('sidebar-task-panel');
     const macTitlebarRow = screen.getByTestId('mac-sidebar-titlebar-row');
-    expect(expandedRail.className).toContain('bg-background-secondary');
-    expect(expandedRail.className).toContain('border-r border-border-muted');
+    expect(expandedRail.className).toContain('jade-rail');
+    expect(expandedRail.className).toContain('w-20');
     expect(taskPanel.className).toContain('bg-background-secondary');
     expect(taskPanel.className).toContain('border-r border-border-muted');
     expect(taskPanel.contains(macTitlebarRow)).toBe(true);
@@ -163,10 +163,8 @@ describe('Codex activity rail, search modal & Settings modal layout', () => {
     });
     const rail = sidebarEl.querySelector('[data-testid="sidebar-activity-rail"]') as HTMLElement;
     expect(rail).toBeTruthy();
-    expect(rail.className).toContain('bg-background-secondary');
-    expect(screen.getByTestId('mac-sidebar-rail-drag-row').className).toContain(
-      'bg-background-secondary'
-    );
+    expect(rail.className).toContain('jade-rail');
+    expect(screen.getByTestId('mac-sidebar-rail-drag-row').className).toContain('titlebar-drag');
     expect(screen.getByTestId('rail-personal-settings-trigger').textContent).toContain('RJ');
 
     // Clicking toggle again while in ChatView re-expands the task panel
@@ -197,7 +195,7 @@ describe('Codex activity rail, search modal & Settings modal layout', () => {
     });
   });
 
-  it('Windows/Linux: integrates task pane toggle and search modal trigger into the system Titlebar', async () => {
+  it('Windows/Linux: positions task controls above the task list below the system titlebar', async () => {
     vi.spyOn(desktopClient, 'platform').mockReturnValue('win32');
 
     render(
@@ -209,13 +207,15 @@ describe('Codex activity rail, search modal & Settings modal layout', () => {
 
     const winToggle = screen.getByTestId('win-task-sidebar-toggle');
     const winSearch = screen.getByTestId('win-task-search-toggle');
-    expect(winToggle.closest('#titlebar-brand-slot')).toBeTruthy();
-    expect(winSearch.closest('#titlebar-brand-slot')).toBeTruthy();
+    const toolbar = screen.getByTestId('win-task-toolbar-controls');
+    expect(toolbar.className).toContain('titlebar-no-drag');
+    expect(toolbar.contains(winToggle)).toBe(true);
+    expect(toolbar.contains(winSearch)).toBe(true);
     expect(screen.queryByTestId('win-task-new-button')).toBeNull();
 
     fireEvent.click(winToggle);
     const winNewBtn = screen.getByTestId('win-task-new-button');
-    expect(winNewBtn.closest('#titlebar-brand-slot')).toBeTruthy();
+    expect(toolbar.contains(winNewBtn)).toBe(true);
     fireEvent.click(winNewBtn);
     await waitFor(() => {
       expect(useAppStore.getState().activeSessionId).toBeNull();
@@ -246,7 +246,8 @@ describe('Codex activity rail, search modal & Settings modal layout', () => {
 
     expect(useAppStore.getState().showSettings).toBe(true);
     expect(useAppStore.getState().mainView).toBe('chat');
-    expect(screen.getByTestId('sidebar-task-panel')).toBeTruthy();
+    expect(screen.queryByTestId('sidebar-task-panel')).toBeNull();
+    expect(screen.getByTestId('sidebar-activity-rail')).toBeTruthy();
   });
 
   it('supports Cmd+, / Ctrl+, for settings and Cmd+K / Ctrl+K for search', () => {

@@ -1,3 +1,4 @@
+import { useWorkspaceCopy } from './use-workspace-copy';
 /**
  * Reusable grouped raw-table list (user folders + multi-member sources).
  * Used by the 原始表 page (`variant="page"`) and the 云数据源 table-picker dialog
@@ -22,7 +23,7 @@ import { ExcelMultiSheetIcon } from './excel-multi-sheet-icon';
 import {
   RawTableStatusBadge,
   TABLE_PAGE_SIZE,
-  formatDateTime,
+  formatTimestamp,
   formatRelatedPipelineNames,
   formatCloudMirrorLocation,
   getCloudMirror,
@@ -256,6 +257,19 @@ export function RawTableTree({
   onSelect,
 }: RawTableTreeProps) {
   const { t } = useTranslation();
+  const copy = useWorkspaceCopy();
+  const [order, setOrder] = useState(0);
+  const sortButton = (
+    <button
+      type="button"
+      title={copy.sort}
+      className="inline-flex items-center gap-1"
+      onClick={() => setOrder(order === 0 ? -1 : order === -1 ? 1 : 0)}
+    >
+      {t('data.columns.updatedAt')}
+      {order === 0 ? <ArrowUpDown size={13} /> : order === 1 ? '↑' : '↓'}
+    </button>
+  );
   const isPicker = variant === 'picker';
   const lastChildBySource = useRef(new Map<string, string>());
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
@@ -285,7 +299,9 @@ export function RawTableTree({
   const visibleRows = useMemo(() => {
     if (isLoading) return [] as RawTableTreeRow[];
     const sourceRows = groupBySource(
-      rawTables,
+      !isPicker && order
+        ? [...rawTables].sort((a, b) => (a.updatedAt - b.updatedAt) * order)
+        : rawTables,
       sources,
       isPicker ? new Set() : expandedMerges,
       collapsedSources
@@ -295,7 +311,7 @@ export function RawTableTree({
       ...drafts.map((draft) => ({ kind: 'draft' as const, id: draft.id, draft })),
       ...sourceRows,
     ];
-  }, [rawTables, isLoading, drafts, sources, expandedMerges, collapsedSources, isPicker]);
+  }, [rawTables, isLoading, drafts, sources, expandedMerges, collapsedSources, isPicker, order]);
 
   const pageSections = useMemo(
     () =>
@@ -398,16 +414,11 @@ export function RawTableTree({
       colSpan={colSpan}
       header={
         <tr className={DATA_LIST_HEADER_ROW_CLASS}>
-          <th className="w-[34%] whitespace-nowrap px-2">{t('data.columns.rawTableName')}</th>
+          <th className="w-[30%] whitespace-nowrap px-2">{copy.table}</th>
           <th className="w-[12%] whitespace-nowrap px-2">{t('data.columns.sourceType')}</th>
-          <th className="w-[26%] whitespace-nowrap px-2">{t('data.columns.relatedPipelines')}</th>
-          <th className="w-[16%] whitespace-nowrap px-2">
-            <span className="inline-flex items-center gap-1">
-              {t('data.columns.updatedAt')}
-              <ArrowUpDown className="h-3 w-3" />
-            </span>
-          </th>
-          <th className="w-[12%] whitespace-nowrap px-2">{t('data.columns.status')}</th>
+          <th className="w-[22%] whitespace-nowrap px-2">{copy.pipeline}</th>
+          <th className="w-[21%] whitespace-nowrap px-2">{sortButton}</th>
+          <th className="w-[15%] whitespace-nowrap px-2">{t('data.columns.status')}</th>
         </tr>
       }
     >
@@ -589,6 +600,7 @@ function renderPageTableRow(
   return (
     <tr
       key={row.id}
+      aria-selected={selected}
       aria-expanded={parts ? ctx.expandedMerges.has(row.id) : undefined}
       data-merge-row={parts ? 'true' : undefined}
       onClick={() => {
@@ -658,7 +670,7 @@ function renderPageTableRow(
         </div>
       </td>
       <td className="whitespace-nowrap px-2 text-[13px] font-medium text-text-secondary">
-        {formatDateTime(rowUpdatedAt)}
+        {formatTimestamp(rowUpdatedAt, ctx.t)}
       </td>
       <td className="px-2">
         <RawTableStatusBadge
@@ -800,7 +812,7 @@ function renderSourceRow(
         </div>
       </td>
       <td className="whitespace-nowrap px-2 text-[13px] font-medium text-text-secondary">
-        {formatDateTime(Number.isFinite(updatedAt) ? updatedAt : null)}
+        {formatTimestamp(Number.isFinite(updatedAt) ? updatedAt : null, ctx.t)}
       </td>
       <td className="px-2">
         <div className="flex items-center gap-1">

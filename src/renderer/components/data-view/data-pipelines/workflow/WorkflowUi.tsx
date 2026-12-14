@@ -1,3 +1,4 @@
+import { Layers } from 'lucide-react';
 import { memo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -13,7 +14,6 @@ import {
   ChevronsLeftRight,
   ChevronsRightLeft,
   Copy,
-  Layers,
   Upload,
   Workflow,
   X,
@@ -70,14 +70,14 @@ export function WorkflowDslDialog({
       onOpenChange={onClose}
       ariaLabel={isImport ? t('data.workflow.importDsl') : t('data.workflow.viewExportDsl')}
       overlayClassName="bg-black/35 px-4 py-6"
-      className="h-[34rem] w-[54rem] max-w-[calc(100vw-2rem)] gap-0 overflow-hidden rounded-[20px] border border-border bg-surface p-0 shadow-elevated"
+      className="h-[min(580px,90vh)] w-[972px] max-w-[calc(100vw-2rem)] gap-0 overflow-hidden rounded-[20px] border border-border bg-surface p-0 shadow-elevated"
     >
-      <div className="flex h-14 flex-shrink-0 items-center justify-between border-b border-border-subtle bg-surface px-5">
+      <div className="flex h-[72px] flex-shrink-0 items-center justify-between border-b border-border-subtle bg-surface px-5">
         <div className="flex min-w-0 items-center gap-2.5">
           <span className="inline-flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg bg-accent-muted text-accent">
             {isImport ? <Upload className="h-3.5 w-3.5" /> : <Workflow className="h-3.5 w-3.5" />}
           </span>
-          <div className="truncate text-[15px] font-semibold text-text-primary">
+          <div className="truncate text-[19px] font-semibold text-text-primary">
             {isImport ? t('data.workflow.importDsl') : t('data.workflow.viewExportDsl')}
           </div>
         </div>
@@ -93,7 +93,8 @@ export function WorkflowDslDialog({
         </Button>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-3 bg-background-secondary p-4">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 bg-surface px-6 py-4">
+        {isImport && <p className="text-[15px] text-text-secondary">{t('jade.dslIntro')}</p>}
         <div className="min-h-0 flex-1 overflow-hidden rounded-2xl border border-border-muted bg-surface shadow-soft">
           <JflowEditor
             value={value}
@@ -145,19 +146,19 @@ export const WorkflowOperatorNode = memo(function WorkflowOperatorNode({
   const composite = data.composite;
   // A collapsed composite shows one input per distinct upstream and a single output.
   const ports = composite ? { inputs: composite.inputs, outputs: ['output'] } : operatorPorts;
-  const Icon = composite ? Layers : catalog.Icon;
+
   const disabled = node.config.disabled === true;
   const invalid = data.invalid === true;
   return (
     <div
       data-node-id={node.id}
       style={{ width: WORKFLOW_NODE_WIDTH, height: WORKFLOW_NODE_HEIGHT }}
-      className={`workflow-node-drag-handle relative flex items-center gap-2 rounded-xl border bg-surface px-2.5 text-left shadow-soft transition-colors ${
+      className={`workflow-node-drag-handle relative flex items-center justify-center rounded-xl border bg-surface px-2.5 text-center transition-colors ${
         invalid
           ? 'border-error/60 text-error ring-2 ring-error/15'
           : selected
-            ? 'border-accent text-accent ring-2 ring-accent/15'
-            : catalog.nodeClassName
+            ? 'border-accent text-accent ring-2 ring-accent/15 !bg-accent-muted'
+            : 'border-border text-text-secondary'
       } ${disabled ? 'opacity-45 grayscale' : ''} ${
         composite ? 'workflow-node-composite border-2 border-double' : ''
       }`}
@@ -209,12 +210,9 @@ export const WorkflowOperatorNode = memo(function WorkflowOperatorNode({
                 className="workflow-node-handle !h-2.5 !w-2.5 !rounded-full !border-2 !border-current !bg-background !opacity-100"
               />
             ))}
-      <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md bg-current/10">
-        <Icon className="h-3.5 w-3.5 flex-shrink-0" />
-      </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5 leading-tight">
         <span
-          className={`truncate text-xs font-medium ${invalid ? 'text-error' : 'text-text-primary'}`}
+          className={`truncate text-[16px] font-semibold ${invalid ? 'text-error' : 'text-text-primary'}`}
         >
           {composite ? composite.label : node.label}
         </span>
@@ -223,9 +221,9 @@ export const WorkflowOperatorNode = memo(function WorkflowOperatorNode({
             {t('data.workflow.compositeSteps', { count: composite.size })}
           </span>
         ) : (
-          t(catalog.labelKey) !== node.label && (
-            <span className="truncate text-[11px] text-text-muted">{t(catalog.labelKey)}</span>
-          )
+          <span className={`truncate text-[14px] ${selected ? 'text-accent' : 'text-text-muted'}`}>
+            {t(catalog.labelKey)}
+          </span>
         )}
       </span>
       {composite && data.onToggleComposite && (

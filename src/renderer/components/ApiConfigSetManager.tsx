@@ -5,6 +5,7 @@ import type { ApiConfigSet, ProviderPresets } from '../types';
 import { useLmbpCatalog } from '../features/config/lmbp-catalog';
 import { getModelDisplayId } from '../../shared/model-display';
 import { GlassDropdownMenu, GlassMenuItem } from './GlassDropdownMenu';
+import { GlassSelect } from './GlassSelect';
 import { useConfirmDialog } from './ConfirmDialog';
 
 type PendingConfigSetAction = { type: 'select' | 'switch'; targetSetId: string };
@@ -20,7 +21,7 @@ export interface ApiConfigSetManagerProps {
   isMutatingConfigSet: boolean;
   isSaving: boolean;
   presets?: ProviderPresets;
-  variant?: 'inline' | 'sidebar';
+  variant?: 'inline' | 'sidebar' | 'toolbar';
   showPendingBanner?: boolean;
   onSelectSet: (setId: string) => Promise<void> | void;
   onSwitchSet: (setId: string) => Promise<void> | void;
@@ -263,6 +264,60 @@ export function ApiConfigSetManager({
       </GlassMenuItem>
     </GlassDropdownMenu>
   );
+
+  if (variant === 'toolbar') {
+    return (
+      <div className="ps-schemes">
+        {renameTargetId ? (
+          <input
+            autoFocus
+            aria-label={t('api.currentSetName')}
+            value={renameName}
+            onChange={(event) => setRenameName(event.target.value)}
+            onBlur={() => void commitRename()}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') event.currentTarget.blur();
+              if (event.key === 'Escape') {
+                event.stopPropagation();
+                cancelRename();
+              }
+            }}
+          />
+        ) : (
+          <GlassSelect
+            ariaLabel={t('api.configSet')}
+            value={selectedConfigSetId}
+            disabled={isMutatingConfigSet}
+            placeholder={t('api.configSet')}
+            onValueChange={(id) => void onSelectSet(id)}
+            options={configSets.map((set) => ({
+              value: set.id,
+              label: [set.id === activeConfigSetId ? t('api.defaultSetTag') : '', set.name]
+                .filter(Boolean)
+                .join(' · '),
+              hint: getSetSubtitle(set),
+            }))}
+          />
+        )}
+        <button
+          type="button"
+          className="ps-action"
+          onClick={() => void onRequestCreateBlankSet()}
+          disabled={isMutatingConfigSet || Boolean(renameTargetId)}
+        >
+          <Plus size={17} />
+          {t('api.newSet')}
+        </button>
+        {currentConfigSet &&
+          !renameTargetId &&
+          renderSetActionsMenu(currentConfigSet, currentConfigSet.id === activeConfigSetId, true)}
+        {currentConfigSet?.provider === 'lmbp' && (
+          <span className="text-sm text-text-secondary">{getSetSubtitle(currentConfigSet)}</span>
+        )}
+        {hasUnsavedChanges && <span className="text-sm text-warning">{t('api.unsavedBadge')}</span>}
+      </div>
+    );
+  }
 
   if (variant === 'sidebar') {
     return (

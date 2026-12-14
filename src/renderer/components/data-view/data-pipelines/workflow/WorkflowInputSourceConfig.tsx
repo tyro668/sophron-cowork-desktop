@@ -1,3 +1,6 @@
+import { useFieldSample, FieldIcon } from '../../field-preview';
+import { useWorkspaceCopy } from '../../use-workspace-copy';
+import { useDataFieldTypeLabel } from '../../../../hooks/useDataFieldTypeLabel';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Cloud, Database, FileSpreadsheet, FileText, Folder, type LucideIcon } from 'lucide-react';
@@ -156,6 +159,14 @@ export function WorkflowInputSourceConfig({
     [rawTables, onNodeChange]
   );
 
+  const sample = useFieldSample(
+    selectedRawTable && !isRawTableUnavailable(selectedRawTable)
+      ? { id: selectedRawTable.id, updatedAt: selectedRawTable.updatedAt }
+      : null
+  );
+  const copy = useWorkspaceCopy();
+  const typeLabel = useDataFieldTypeLabel();
+  const types = new Map(sample?.data?.columnTypes?.map((c) => [c.name, c.type]));
   const alias = stringValue(node.config.alias);
   const pad2 = (value: number) => String(value).padStart(2, '0');
   const formatUpdated = (ms: number) => {
@@ -251,6 +262,42 @@ export function WorkflowInputSourceConfig({
           </span>
         </Cell>
       </FormGrid>
+      {sample?.data && (
+        <div className="mx-6 mb-6 overflow-hidden rounded-xl border border-border-subtle">
+          <table className="w-full table-fixed text-left text-sm text-text-secondary">
+            <thead className="bg-surface-muted">
+              <tr>
+                {[copy.column, copy.type, `${copy.sample} 1`, `${copy.sample} 2`].map((h) => (
+                  <th className="h-9 px-4 font-medium" key={h}>
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {sample.data.columns.map((name) => (
+                <tr key={name} className="border-t border-border-subtle">
+                  <td className="h-9 truncate px-4 font-medium text-text-primary" title={name}>
+                    <span className="flex items-center gap-2">
+                      <FieldIcon type={types.get(name)} />
+                      <span className="truncate">{name}</span>
+                    </span>
+                  </td>
+                  <td className="truncate px-4">{typeLabel(types.get(name))}</td>
+                  {[0, 1].map((i) => {
+                    const value = String(sample.data?.rows[i]?.[name] ?? '—');
+                    return (
+                      <td className="truncate px-4" key={i} title={value}>
+                        {value}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </FormScroll>
   );
 }

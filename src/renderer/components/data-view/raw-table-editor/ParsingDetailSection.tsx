@@ -1,3 +1,4 @@
+import { useWorkspaceCopy } from '../use-workspace-copy';
 import { Minus, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -37,6 +38,7 @@ export function ParsingDetailSection({
   loadSourceColumns,
 }: ParsingDetailSectionProps) {
   const { t } = useTranslation();
+  const copy = useWorkspaceCopy();
 
   // Legacy merges with a global manual header still use one setting for all sheets.
   const mergedSheets = excelConfig.headerMode === 'auto' ? excelConfig.mergeSheets : undefined;
@@ -61,9 +63,9 @@ export function ParsingDetailSection({
   };
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto bg-surface">
+    <div className="dw-reading min-h-0 flex-1 overflow-y-auto bg-surface">
       <div className="ui-group ui-form-flush bg-surface">
-        <div className="ui-group-title">{t('data.rawTables.editor.sectionParsingDetail')}</div>
+        <div className="ui-group-title">{copy.settings}</div>
         {localSourceKind === 'excel' ? (
           <>
             <RawTableConfigRow label={t('data.rawTables.editor.sheetName')}>

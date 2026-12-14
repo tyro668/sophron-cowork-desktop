@@ -287,6 +287,7 @@ export function AssignGroupDialog({
   onOpenChange,
   groups,
   currentGroupId,
+  startNew = false,
   busy,
   onSubmit,
 }: {
@@ -294,6 +295,7 @@ export function AssignGroupDialog({
   onOpenChange: (open: boolean) => void;
   groups: DataListGroup[];
   currentGroupId: string | null;
+  startNew?: boolean;
   busy?: boolean;
   onSubmit: (target: AssignGroupTarget) => void;
 }) {
@@ -303,10 +305,10 @@ export function AssignGroupDialog({
 
   useEffect(() => {
     if (open) {
-      setSelected(currentGroupId ?? '');
+      setSelected(startNew ? NEW_GROUP_VALUE : (currentGroupId ?? ''));
       setNewName('');
     }
-  }, [open, currentGroupId]);
+  }, [open, currentGroupId, startNew]);
 
   const isNew = selected === NEW_GROUP_VALUE;
   const canSubmit = !isNew || newName.trim().length > 0;

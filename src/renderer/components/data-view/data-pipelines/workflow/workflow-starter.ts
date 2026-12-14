@@ -51,6 +51,7 @@ export function buildWorkflowStarterGraph({
   sourceName,
   resultTableName,
   labels,
+  summaryLabels,
 }: {
   pipelineId: string;
   /** Bound input table when the pipeline carries one (created "from this table"). */
@@ -63,6 +64,7 @@ export function buildWorkflowStarterGraph({
    */
   resultTableName?: string;
   /** Localized operator labels (t(catalog.labelKey)). */
+  summaryLabels?: Record<'derive' | 'aggregate' | 'sort', string>;
   labels: Record<'input' | 'filter' | 'output', string>;
 }): WorkflowStarterGraph {
   const createdAt = Date.now();
@@ -111,6 +113,20 @@ export function buildWorkflowStarterGraph({
     targetHandle: 'input',
     createdAt,
   });
+  if (summaryLabels) {
+    const stages = (['derive', 'aggregate', 'sort'] as const).map((type, i) =>
+      starterNode({
+        pipelineId,
+        type,
+        label: summaryLabels[type],
+        index: i + 1,
+        config: {},
+        createdAt,
+      })
+    );
+    const nodes = [source, ...stages, { ...output, ...getNextWorkflowNodePosition(4) }];
+    return { nodes, edges: nodes.slice(1).map((node, i) => link(nodes[i], node)) };
+  }
   return {
     nodes: [source, filter, output],
     edges: [link(source, filter), link(filter, output)],

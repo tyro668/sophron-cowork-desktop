@@ -3,7 +3,7 @@
  * 这里只管理连接本身；分组和表的数据源管理在「数据 → 云空间 → 云数据源」。
  */
 import { useTranslation } from 'react-i18next';
-import { FileUp, Loader2, PlugZap, Unplug } from 'lucide-react';
+import { Database, FileCode2, FileUp, Loader2, PlugZap, Unplug } from 'lucide-react';
 
 import { cloudDatasourceClient } from '../../features/cloud-datasource/api/cloud-datasource-client';
 import {
@@ -40,6 +40,7 @@ export function SettingsCloudDatasource() {
   return (
     <SettingsSection
       data-testid="settings-cloud-datasource"
+      icon={<Database />}
       title={t('settings.cloudDatasource')}
       action={
         <Badge
@@ -137,12 +138,13 @@ export function SettingsCloudDatasource() {
           )}
         </>
       ) : (
-        <SettingsItemRow label={t('cloudDatasource.fields.configFile')}>
-          <span className="ui-flush-text min-w-0 flex-1 text-text-muted">
-            {t('cloudDatasource.notConfigured')}
-          </span>
+        <div className="ps-config-file">
+          <FileCode2 className="ps-icon" />
+          <div className="min-w-0 flex-1">
+            <h4>config.yaml</h4>
+            <p>{t('cloudDatasource.notConfigured')}</p>
+          </div>
           <SettingsFlushButton
-            variant="accent"
             disabled={busy !== null}
             data-testid="cloud-datasource-import"
             onClick={() => void run('import', cloudDatasourceClient.importConfig)}
@@ -150,7 +152,7 @@ export function SettingsCloudDatasource() {
             <FileUp className="h-3.5 w-3.5" />
             {t('cloudDatasource.actions.importConfig')}
           </SettingsFlushButton>
-        </SettingsItemRow>
+        </div>
       )}
     </SettingsSection>
   );

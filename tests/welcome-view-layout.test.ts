@@ -5,9 +5,9 @@ import path from 'node:path';
 const welcomeViewPath = path.resolve(process.cwd(), 'src/renderer/components/WelcomeView.tsx');
 
 describe('WelcomeView layout', () => {
-  it('uses a narrower landing column without the app brand or logo in the composer view', () => {
+  it('uses a 984px landing column without the app brand or logo in the composer view', () => {
     const source = fs.readFileSync(welcomeViewPath, 'utf8');
-    expect(source).toContain('max-w-[860px]');
+    expect(source).toContain('max-w-[984px]');
     expect(source).toContain('max-w-[36rem] text-center');
     expect(source).toContain("t('welcome.title')");
     expect(source).toContain("t('welcome.subtitle')");
@@ -21,7 +21,7 @@ describe('WelcomeView layout', () => {
   it('uses the shared rounded composer shell treatment with file, directory, model, and start controls', () => {
     const source = fs.readFileSync(welcomeViewPath, 'utf8');
     expect(source).toContain('chat-composer-panel relative mx-auto');
-    expect(source).toContain('max-w-[860px]');
+    expect(source).toContain('max-w-[984px]');
     expect(source).toContain('onClick={handleFileSelect}');
     expect(source).toContain("t('welcome.attachFiles')");
     expect(source).toContain('PermissionPolicySelector');

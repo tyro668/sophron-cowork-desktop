@@ -1,3 +1,4 @@
+import { SourcePath } from '../source-path';
 import { useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -98,6 +99,8 @@ export const titleCellClass = `${pillSecondaryClass} h-8 px-3.5 text-xs`;
 
 export function ConfigTitleBar(props: {
   tr: Tr;
+  importHeading?: string;
+  cancel?: { label: string; action: () => void };
   name: string;
   createLabel: string;
   canCreate: boolean;
@@ -116,20 +119,27 @@ export function ConfigTitleBar(props: {
           className={`${pillGhostClass} h-8 px-3 text-xs`}
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          {tr('back')}
+          <span className={props.importHeading ? 'sr-only' : undefined}>{tr('back')}</span>
         </button>
         <div className="flex min-w-0 items-center gap-2">
-          <RawTableStatusBadge label={tr('config.pending')} tone="warning" />
+          {!props.importHeading && (
+            <RawTableStatusBadge label={tr('config.pending')} tone="warning" />
+          )}
           <span
             className="truncate text-[14px] font-semibold text-text-primary"
             title={props.name}
             data-testid="raw-source-config-name"
           >
-            {props.name}
+            {props.importHeading ?? props.name}
           </span>
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
+        {props.cancel && (
+          <button type="button" className={pillSecondaryClass} onClick={props.cancel.action}>
+            {props.cancel.label}
+          </button>
+        )}
         <button
           type="button"
           disabled={!props.canCreate}
@@ -140,20 +150,22 @@ export function ConfigTitleBar(props: {
           <Check className="h-3.5 w-3.5" />
           {props.createLabel}
         </button>
-        <DataMoreMenu
-          items={
-            props.onRechooseMode
-              ? [
-                  {
-                    key: 'mode',
-                    label: tr('config.rechooseMode'),
-                    icon: <Layers className="h-3.5 w-3.5" />,
-                    onClick: props.onRechooseMode,
-                  },
-                ]
-              : []
-          }
-        />
+        {props.onRechooseMode && (
+          <DataMoreMenu
+            items={
+              props.onRechooseMode
+                ? [
+                    {
+                      key: 'mode',
+                      label: tr('config.rechooseMode'),
+                      icon: <Layers className="h-3.5 w-3.5" />,
+                      onClick: props.onRechooseMode,
+                    },
+                  ]
+                : []
+            }
+          />
+        )}
       </div>
     </div>
   );
@@ -221,12 +233,7 @@ export function SourceGroup({
             ) : (
               <FileSpreadsheet className="h-3.5 w-3.5 flex-shrink-0 text-accent" />
             )}
-            <span
-              className="truncate font-mono text-[12px] text-text-primary"
-              title={scan.sourcePath}
-            >
-              {scan.sourcePath}
-            </span>
+            <SourcePath key={scan.sourcePath} path={scan.sourcePath} />
           </div>
           {onChange && (
             <button
@@ -373,7 +380,7 @@ export function SourceSummary({
       )}
       <div className="min-w-0">
         <div className="truncate text-[13px] font-medium text-text-primary">{scan.name}</div>
-        <div className="truncate text-[11.5px] text-text-muted">{scan.sourcePath}</div>
+        <SourcePath key={scan.sourcePath} path={scan.sourcePath} />
       </div>
       <span className="ml-auto text-[12px] text-success">
         {scan.kind === 'folder'

@@ -27,7 +27,7 @@ import { SandboxSyncToast } from './components/SandboxSyncToast';
 import { GlobalNoticeToast } from './components/GlobalNoticeToast';
 import { PanelErrorBoundary } from './components/PanelErrorBoundary';
 import { ConfirmDialogProvider } from './components/ConfirmDialog';
-import { Dialog } from './components/ui';
+import { WorkspaceRoute } from './hooks/use-workspace-title';
 import type { AppConfig } from './types';
 import type { GlobalNoticeAction } from './store';
 
@@ -121,6 +121,21 @@ function App() {
   const newTaskNonce = useAppStore((s) => s.newTaskNonce);
   const setSandboxSetupComplete = useAppStore((s) => s.setSandboxSetupComplete);
   const setShowSettings = useAppStore((s) => s.setShowSettings);
+  useEffect(() => {
+    if (!showSettings) return;
+    const close = (event: KeyboardEvent) => {
+      if (
+        event.key === 'Escape' &&
+        !event.defaultPrevented &&
+        !document.querySelector(
+          '[role="alertdialog"], [role="dialog"], [role="menu"], [role="listbox"]'
+        )
+      )
+        setShowSettings(false);
+    };
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, [showSettings, setShowSettings]);
   const setContextPanelCollapsed = useAppStore((s) => s.setContextPanelCollapsed);
   const scriptEditor = useAppStore((s) => s.scriptEditor);
   const closeScriptEditor = useAppStore((s) => s.closeScriptEditor);
@@ -293,7 +308,7 @@ function App() {
         {/* Windows / Linux: the titlebar (drag region + window controls) reserves a full-width
             row above both the sidebar and the main column. macOS keeps its overlay strip. */}
         {!isMacPlatform && <Titlebar />}
-        <div className="flex-1 w-full min-h-0 flex overflow-hidden">
+        <div className="flex-1 w-full min-h-0 flex">
           {/* Sidebar - flush to the window edge; its top row is the macOS drag zone */}
           <PanelErrorBoundary name="Sidebar" fallback={<div className="w-0" />}>
             <Sidebar />
@@ -306,63 +321,65 @@ function App() {
             <div className="flex-1 min-h-0 flex overflow-hidden">
               {/* Main Content Area */}
               <main className="app-main-panel relative flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden">
-                {mainPanelRoutes
-                  .filter((route) => route.mounted)
-                  .map((route) => (
-                    <div
-                      key={route.id}
-                      className={
-                        activeMainRouteId === route.id ? 'flex h-full min-h-0 w-full' : 'hidden'
-                      }
-                    >
-                      <PanelErrorBoundary
-                        name={route.name}
-                        resetKey={route.resetKey}
-                        fallback={<MainPanelFallback />}
-                      >
-                        <Suspense fallback={<MainPanelFallback />}>{route.element}</Suspense>
-                      </PanelErrorBoundary>
-                    </div>
-                  ))}
-
-                {activeMainRouteId === 'welcome' && <WelcomeView key={newTaskNonce} />}
-                {scriptEditor && (
-                  <div className="app-main-panel absolute inset-0 z-20 flex min-h-0">
-                    <PanelErrorBoundary
-                      name="ScriptPackageWorkbench"
-                      resetKey={String(scriptEditor.nonce)}
-                      fallback={<MainPanelFallback />}
-                    >
+                {showSettings && (
+                  <div className="absolute inset-0 z-30 flex bg-background">
+                    <PanelErrorBoundary name="SettingsPanel" fallback={<MainPanelFallback />}>
                       <Suspense fallback={<MainPanelFallback />}>
-                        <ScriptPackageWorkbench
-                          key={scriptEditor.nonce}
-                          target={scriptEditor}
-                          onClose={closeScriptEditor}
-                        />
+                        <WorkspaceRoute.Provider value="settings">
+                          <SettingsPanel onClose={() => setShowSettings(false)} />
+                        </WorkspaceRoute.Provider>
                       </Suspense>
                     </PanelErrorBoundary>
                   </div>
                 )}
-                <ChatToScriptDialog />
+                <div hidden={showSettings} className={showSettings ? 'hidden' : 'contents'}>
+                  {mainPanelRoutes
+                    .filter((route) => route.mounted)
+                    .map((route) => (
+                      <div
+                        key={route.id}
+                        className={
+                          activeMainRouteId === route.id ? 'flex h-full min-h-0 w-full' : 'hidden'
+                        }
+                      >
+                        <PanelErrorBoundary
+                          name={route.name}
+                          resetKey={route.resetKey}
+                          fallback={<MainPanelFallback />}
+                        >
+                          <Suspense fallback={<MainPanelFallback />}>
+                            <WorkspaceRoute.Provider value={route.id}>
+                              {route.element}
+                            </WorkspaceRoute.Provider>
+                          </Suspense>
+                        </PanelErrorBoundary>
+                      </div>
+                    ))}
+
+                  {activeMainRouteId === 'welcome' && <WelcomeView key={newTaskNonce} />}
+                  {scriptEditor && (
+                    <div className="app-main-panel absolute inset-0 z-20 flex min-h-0">
+                      <PanelErrorBoundary
+                        name="ScriptPackageWorkbench"
+                        resetKey={String(scriptEditor.nonce)}
+                        fallback={<MainPanelFallback />}
+                      >
+                        <Suspense fallback={<MainPanelFallback />}>
+                          <ScriptPackageWorkbench
+                            key={scriptEditor.nonce}
+                            target={scriptEditor}
+                            onClose={closeScriptEditor}
+                          />
+                        </Suspense>
+                      </PanelErrorBoundary>
+                    </div>
+                  )}
+                  <ChatToScriptDialog />
+                </div>
               </main>
             </div>
           </div>
         </div>
-
-        {/* Settings Modal */}
-        <Dialog
-          open={showSettings}
-          onOpenChange={setShowSettings}
-          closeOnOverlayClick
-          ariaLabel={t('settings.title')}
-          className="h-[min(740px,calc(100vh-3rem))] max-h-[calc(100vh-3rem)] w-[min(1040px,calc(100vw-3rem))] max-w-none gap-0 overflow-hidden p-0"
-        >
-          <PanelErrorBoundary name="SettingsPanel" fallback={<MainPanelFallback />}>
-            <Suspense fallback={<MainPanelFallback />}>
-              <SettingsPanel onClose={() => setShowSettings(false)} />
-            </Suspense>
-          </PanelErrorBoundary>
-        </Dialog>
 
         {/* Permission Dialog */}
         {pendingPermission && (

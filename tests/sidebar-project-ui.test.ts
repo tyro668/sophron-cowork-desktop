@@ -28,7 +28,7 @@ describe('Sidebar project UI hierarchy', () => {
     const source = fs.readFileSync(sidebarPath, 'utf8');
 
     expect(source).toContain("t('sidebar.projectsTitle')");
-    expect(source).toContain('text-[11.5px] font-semibold leading-5 text-text-muted');
+    expect(source).toContain('text-sm font-semibold leading-5 text-text-muted');
     expect(source).toContain('flex h-7 mt-2 items-center justify-between pl-3.5 pr-2.5');
     expect(source).not.toContain("isMac ? 'mb-2 px-3'");
     expect(source).not.toContain(
@@ -47,10 +47,10 @@ describe('Sidebar project UI hierarchy', () => {
     const source = fs.readFileSync(sidebarPath, 'utf8');
 
     expect(source).toContain(
-      '<FolderOpen className="h-3.5 w-3.5 flex-shrink-0 text-text-secondary" />'
+      '<FolderOpen className="size-[18px] flex-shrink-0 text-text-secondary" />'
     );
     expect(source).toContain(
-      '<Folder className="h-3.5 w-3.5 flex-shrink-0 text-text-secondary" />'
+      '<Folder className="size-[18px] flex-shrink-0 text-text-secondary" />'
     );
     expect(source).not.toContain(
       '<ChevronDown className="h-3.5 w-3.5 flex-shrink-0 text-text-muted" />'
@@ -71,10 +71,11 @@ describe('Sidebar Codex activity rail + task panel (no horizontal dividers)', ()
   const railSrc = fs.readFileSync(activityRailPath, 'utf8');
 
   it('separates narrow vertical rail and task panel cleanly without horizontal row dividers', () => {
-    expect(src).toContain('className="mx-2.5 mt-2.5 flex h-9 items-center"');
+    expect(src).toContain('className="mx-3.5 mt-1.5 flex h-11 items-center"');
     expect(src).not.toContain("className={'border-b border-border-subtle bg-surface'}");
     expect(src).not.toContain("'flex h-12 items-stretch border-b border-border-subtle'");
-    expect(railSrc).toContain('border-r border-border-muted');
+    expect(railSrc).toContain('jade-rail flex w-20');
+    expect(src).toContain('w-[18rem] shrink-0 flex-col border-r border-border-muted');
     expect(railSrc).not.toMatch(/(?:^|\s)border-b(?:\s|$)/);
   });
 });

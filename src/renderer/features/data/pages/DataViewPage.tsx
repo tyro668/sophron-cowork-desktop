@@ -1,3 +1,4 @@
+import { useWorkspaceTitle } from '../../../hooks/use-workspace-title';
 import { formatIpcError } from '../../../utils/ipc-error';
 import { useDataWorkspaceActivation } from '../hooks/use-data-workspace-activation';
 /**
@@ -115,6 +116,11 @@ export function DataViewPage() {
   });
 
   const { activeTab, searchQuery, error, actionId } = ui;
+  useWorkspaceTitle(
+    t(
+      `data.tabs.${({ raw_tables: 'rawTables', result_tables: 'resultTables', cloud_space: 'cloudSpace', pipelines: 'pipelines' } as Record<string, string>)[activeTab] ?? 'pipelines'}`
+    )
+  );
   useEffect(() => {
     if (activeTab === 'cloud_space') {
       setCloudSpaceMounted(true);

@@ -52,6 +52,21 @@ const STORES = [
 ];
 
 describe('raw-table sources (1:N)', () => {
+  it.each(['single', 'excel_single'] as const)(
+    'preserves the selected column types on %s import',
+    async (buildMode) => {
+      const { store, root } = makeStore();
+      const sourcePath = path.join(root, buildMode === 'single' ? 'sales.csv' : 'sales.xlsx');
+      if (buildMode === 'single')
+        fs.writeFileSync(sourcePath, SALES.map((row) => row.join(',')).join('\n'));
+      else writeWorkbook(sourcePath, { Sales: SALES });
+      const columnTypeOverrides = [{ name: '销售额', type: 'text' as const }];
+      const result = await store.createRawSource({ buildMode, sourcePath, columnTypeOverrides });
+      expect((await store.getRawTableRecord(result.tables[0].id))?.inputConfig).toMatchObject({
+        columnTypeOverrides,
+      });
+    }
+  );
   it('scans an Excel file and builds one table per chosen sheet under one source', async () => {
     const { store, root } = makeStore();
     const file = writeWorkbook(path.join(root, '9月经营数据.xlsx'), {

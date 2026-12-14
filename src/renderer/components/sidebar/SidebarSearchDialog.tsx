@@ -1,12 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Folder, MessageSquare, Search, X } from 'lucide-react';
+import { Folder, MessageSquare, Search, X, FileText, CornerDownLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { Session, SessionSearchMatch } from '../../../shared/contracts';
+import { desktopClient } from '../../features/desktop/api/desktop-client';
+import type { Project, Session, SessionSearchMatch } from '../../../shared/contracts';
 import { Dialog, Kbd } from '../ui';
 
 export interface SidebarSearchDialogProps {
   open: boolean;
   sessions: Session[];
+  projects?: Project[];
+  onProject?: (cwd: string) => void;
+  workingDir?: string | null;
   projectLabelBySessionId: Record<string, string>;
   onSearchSessions: (query: string, limit?: number) => Promise<SessionSearchMatch[]>;
   onSelectSession: (sessionId: string) => void;
@@ -46,6 +50,9 @@ function renderHighlightedText(text: string, rawQuery: string) {
 export function SidebarSearchDialog({
   open,
   sessions,
+  projects = [],
+  onProject,
+  workingDir,
   projectLabelBySessionId,
   onSearchSessions,
   onSelectSession,
@@ -106,7 +113,7 @@ export function SidebarSearchDialog({
     return map;
   }, [sessions]);
 
-  const displayItems = useMemo<SearchDisplayItem[]>(() => {
+  const matches = useMemo<SearchDisplayItem[]>(() => {
     if (!normalizedQuery) {
       return [...sessions]
         .sort((a, b) => b.updatedAt - a.updatedAt)
@@ -152,6 +159,60 @@ export function SidebarSearchDialog({
     return Array.from(merged.values()).slice(0, SEARCH_LIMIT);
   }, [normalizedQuery, projectLabelBySessionId, remoteMatches, sessions, sessionsById]);
 
+  const [files, setFiles] = useState<string[]>([]);
+  // Only search recent files in the current workspace, never walk unrelated project roots.
+  useEffect(() => {
+    let active = true;
+    setFiles([]);
+    if (!open || !workingDir || !desktopClient.canListRecentFiles()) return;
+    void desktopClient
+      .listRecentFiles(workingDir, Date.now() - 30 * 86400000, 80)
+      ?.then((list) => {
+        if (active) setFiles(list.map((f) => f.path));
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [open, workingDir]);
+  const filename = (path: string) => path.split(/[\\/]/).pop() || path;
+  const displayItems = [
+    ...projects
+      .filter(
+        (pr) =>
+          onProject &&
+          normalizedQuery &&
+          (pr.name || filename(pr.cwd)).toLowerCase().includes(normalizedQuery)
+      )
+      .slice(0, 8)
+      .map((pr) => ({
+        group: t('sidebar.projectsTitle'),
+        key: 'p:' + pr.id,
+        icon: Folder,
+        title: pr.name || filename(pr.cwd),
+        hint: filename(pr.cwd),
+        action: () => onProject?.(pr.cwd),
+      })),
+    ...matches.map((m) => ({
+      group: normalizedQuery ? t('jade.conversations') : t('sidebar.recents'),
+      key: m.session.id,
+      icon: MessageSquare,
+      title: m.session.title,
+      hint: [m.projectLabel, m.snippet].filter(Boolean).join(' · '),
+      action: () => onSelectSession(m.session.id),
+    })),
+    ...files
+      .filter((path) => normalizedQuery && filename(path).toLowerCase().includes(normalizedQuery))
+      .slice(0, 12)
+      .map((path) => ({
+        group: t('jade.files'),
+        key: 'f:' + path,
+        icon: FileText,
+        title: filename(path),
+        hint: workingDir ? filename(workingDir) : '',
+        action: () => void desktopClient.reveal(path),
+      })),
+  ];
   useEffect(() => {
     setActiveIndex(0);
   }, [normalizedQuery, displayItems.length]);
@@ -167,7 +228,7 @@ export function SidebarSearchDialog({
   const handleConfirmIndex = (index: number) => {
     const target = displayItems[index];
     if (!target) return;
-    onSelectSession(target.session.id);
+    target.action();
     onClose();
   };
 
@@ -179,10 +240,10 @@ export function SidebarSearchDialog({
       }}
       closeOnOverlayClick
       ariaLabel={t('sidebar.searchModalTitle')}
-      className="w-[min(560px,calc(100vw-2rem))] max-w-none gap-0 overflow-hidden rounded-[20px] p-0"
+      className="w-[min(720px,calc(100vw-2rem))] max-w-none gap-0 overflow-hidden rounded-[20px] p-0"
     >
       <div data-testid="sidebar-search-dialog" className="flex flex-col bg-surface">
-        <div className="flex h-12 shrink-0 items-center gap-2.5 border-b border-border-subtle px-3.5">
+        <div className="flex h-16 shrink-0 items-center gap-2.5 border-b border-border-subtle px-3.5">
           <Search className="h-4 w-4 flex-shrink-0 text-text-muted" />
           <input
             data-autofocus
@@ -207,7 +268,7 @@ export function SidebarSearchDialog({
             }}
             placeholder={t('sidebar.searchModalPlaceholder')}
             aria-label={t('sidebar.searchModalPlaceholder')}
-            className="h-full min-w-0 flex-1 border-0 bg-transparent text-[13.5px] text-text-primary placeholder:text-text-muted outline-none"
+            className="h-full min-w-0 flex-1 border-0 bg-transparent text-[17px] text-text-primary placeholder:text-text-muted outline-none"
           />
           {query && (
             <button
@@ -223,13 +284,7 @@ export function SidebarSearchDialog({
           <Kbd size="xs">Esc</Kbd>
         </div>
 
-        <div className="max-h-[380px] min-h-[160px] overflow-y-auto p-2">
-          {!normalizedQuery && displayItems.length > 0 && (
-            <div className="px-2.5 pb-1 pt-1 text-[11.5px] font-semibold text-text-muted">
-              {t('sidebar.recents')}
-            </div>
-          )}
-
+        <div className="max-h-[min(54vh,450px)] min-h-[220px] overflow-y-auto p-4">
           {searchFailed && (
             <div role="alert" className="px-4 py-2 text-sm text-error">
               {t('sidebar.searchFailed')}
@@ -237,7 +292,7 @@ export function SidebarSearchDialog({
           )}
           {displayItems.length === 0 ? (
             !searchFailed && (
-              <div className="flex h-[148px] items-center justify-center px-4 text-center text-[13px] text-text-muted">
+              <div className="flex h-[148px] items-center justify-center px-4 text-center text-[16px] text-text-muted">
                 {normalizedQuery ? t('sidebar.searchNoResults') : t('sidebar.noTasks')}
               </div>
             )
@@ -246,49 +301,56 @@ export function SidebarSearchDialog({
               {displayItems.map((item, index) => {
                 const isSelected = index === safeActiveIndex;
                 return (
-                  <button
-                    key={item.session.id}
-                    ref={(node) => {
-                      itemRefs.current[index] = node;
-                    }}
-                    type="button"
-                    role="option"
-                    aria-selected={isSelected}
-                    onMouseEnter={() => setActiveIndex(index)}
-                    onClick={() => handleConfirmIndex(index)}
-                    className={`flex w-full flex-col rounded-xl px-3 py-2 text-left transition-colors ${
-                      isSelected ? 'bg-accent-muted text-accent' : 'hover:bg-surface-hover'
-                    }`}
-                  >
-                    <div className="flex w-full min-w-0 items-center justify-between gap-3">
-                      <span className="flex min-w-0 flex-1 items-center gap-2">
-                        <MessageSquare
-                          className={`h-3.5 w-3.5 flex-shrink-0 ${
-                            isSelected ? 'text-accent' : 'text-text-muted'
-                          }`}
-                        />
-                        <span className="truncate text-[13px] font-medium text-text-primary">
-                          {renderHighlightedText(item.session.title, trimmedQuery)}
-                        </span>
-                      </span>
-                      {item.projectLabel && (
-                        <span className="flex max-w-[160px] flex-shrink-0 items-center gap-1 text-[11.5px] text-text-muted">
-                          <Folder className="h-3 w-3 flex-shrink-0" />
-                          <span className="truncate">{item.projectLabel}</span>
-                        </span>
-                      )}
-                    </div>
-                    {item.snippet && (
-                      <div className="mt-0.5 w-full truncate pl-5 text-[12px] leading-4 text-text-secondary">
-                        {renderHighlightedText(item.snippet, trimmedQuery)}
+                  <div role="presentation" key={item.key}>
+                    {displayItems[index - 1]?.group !== item.group && (
+                      <div className="px-3 pb-1 pt-3 text-sm font-medium text-text-muted">
+                        {item.group}
                       </div>
                     )}
-                  </button>
+                    <button
+                      ref={(node) => {
+                        itemRefs.current[index] = node;
+                      }}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      onMouseEnter={() => setActiveIndex(index)}
+                      onClick={() => handleConfirmIndex(index)}
+                      className={`flex w-full flex-col rounded-xl px-3 py-2 text-left transition-colors ${
+                        isSelected ? 'bg-accent-muted text-accent' : 'hover:bg-surface-hover'
+                      }`}
+                    >
+                      <span className="flex w-full items-center gap-3">
+                        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-muted text-accent">
+                          <item.icon size={19} />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[16px] font-medium">
+                            {renderHighlightedText(item.title, trimmedQuery)}
+                          </span>
+                          {item.hint && (
+                            <span className="block truncate text-sm text-text-secondary">
+                              {renderHighlightedText(item.hint, trimmedQuery)}
+                            </span>
+                          )}
+                        </span>
+                        {isSelected && <CornerDownLeft size={17} />}
+                      </span>
+                    </button>
+                  </div>
                 );
               })}
             </div>
           )}
         </div>
+        <footer className="flex items-center gap-2 border-t border-border-muted px-6 py-4 text-sm text-text-muted">
+          <Kbd>↑</Kbd>
+          <Kbd>↓</Kbd>
+          {t('jade.select')}
+          <Kbd>↵</Kbd>
+          {t('jade.open')}
+          <span className="ml-auto">{t('jade.count', { count: displayItems.length })}</span>
+        </footer>
       </div>
     </Dialog>
   );

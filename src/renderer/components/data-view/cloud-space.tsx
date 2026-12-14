@@ -1,3 +1,4 @@
+import { useWorkspaceCopy } from './use-workspace-copy';
 /**
  * 数据 → 云空间：顶部面包屑栏钻取导航。
  * - 根级（云空间）：并列展示「分析空间」与「云数据源」入口；
@@ -79,6 +80,7 @@ export function CloudSpacePanel({
   onCreateRawTable,
 }: CloudSpacePanelProps) {
   const { t } = useTranslation();
+  const copy = useWorkspaceCopy();
   const openSettings = useOpenCloudSpaceSettings();
 
   const [activeArea, setActiveArea] = useState<CloudSpaceArea | null>(
@@ -267,106 +269,122 @@ export function CloudSpacePanel({
           className="min-h-0 flex-1 overflow-auto bg-background-secondary p-5"
           data-testid="cloud-space-root-list"
         >
-          <div className="flex w-full flex-col gap-3">
-            <div
-              role="button"
-              tabIndex={0}
-              data-testid="cloud-space-entry-analysis-space"
-              onClick={() => setActiveArea('analysis_space')}
-              onKeyDown={onEntryKeyDown('analysis_space')}
-              className="group flex min-h-[68px] w-full cursor-pointer items-center justify-between gap-4 rounded-2xl border border-border-muted bg-surface px-5 py-4 shadow-soft transition-all hover:border-border hover:shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
-            >
-              <div className="flex min-w-0 items-center gap-4">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-muted text-accent">
-                  <BarChart3 className="h-[18px] w-[18px]" />
-                </span>
-                <span aria-hidden className="h-5 w-px shrink-0 bg-border-subtle" />
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <span className="truncate text-[14.5px] font-semibold text-text-primary">
-                    {t('analysisSpace.title')}
-                  </span>
-                  {analysis.serverUnavailable ? (
-                    <Badge tone="error" data-testid="analysis-space-mode-badge">
-                      {t('analysisSpace.serverUnavailableBadge')}
-                    </Badge>
-                  ) : analysis.isConnected ? (
-                    <Badge
-                      tone={analysis.usesStoredConnection ? 'accent' : 'success'}
-                      data-testid="analysis-space-mode-badge"
-                    >
-                      {t(
-                        analysis.usesStoredConnection
-                          ? 'analysisSpace.apiModeBadge'
-                          : 'analysisSpace.accountModeBadge'
-                      )}
-                    </Badge>
-                  ) : (
-                    <Badge tone="default" data-testid="analysis-space-mode-badge">
-                      {t('analysisSpace.notConnected')}
-                    </Badge>
-                  )}
-                </div>
+          <section className="dw-card dw-cloud-panel">
+            <header className="dw-cloud-hero">
+              <div>
+                <h2>{copy.connect}</h2>
+                <p>{copy.summary}</p>
+                <button type="button" onClick={() => openSettings()}>
+                  {copy.configure}
+                  <ChevronRight size={16} />
+                </button>
               </div>
-
-              <div className="flex shrink-0 items-center gap-5">
-                <div className="flex items-center gap-2">
-                  <Layers className="h-3.5 w-3.5 shrink-0 text-accent" />
-                  <span className="text-[12px] font-medium text-text-secondary">
-                    {t('cloudSpace.fields.spaces')}
+            </header>
+            <div className="dw-cloud-home">
+              <div
+                role="button"
+                tabIndex={0}
+                data-testid="cloud-space-entry-analysis-space"
+                onClick={() => setActiveArea('analysis_space')}
+                onKeyDown={onEntryKeyDown('analysis_space')}
+                className="group flex min-h-[68px] w-full cursor-pointer items-center justify-between gap-4 rounded-2xl border border-border-muted bg-surface px-5 py-4 shadow-soft transition-all hover:border-border hover:shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+              >
+                <div className="flex min-w-0 items-center gap-4">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-muted text-accent">
+                    <BarChart3 className="h-[18px] w-[18px]" />
                   </span>
-                  <span className="min-w-[1rem] text-right text-[15px] font-semibold leading-none tabular-nums text-text-primary">
-                    {analysis.isConnected && !analysis.serverUnavailable
-                      ? analysis.spaces.length
-                      : '—'}
-                  </span>
-                </div>
-                <ChevronRight className="h-4 w-4 shrink-0 text-text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-text-primary" />
-              </div>
-            </div>
-
-            <div
-              role="button"
-              tabIndex={0}
-              data-testid="cloud-space-entry-cloud-datasource"
-              onClick={() => setActiveArea('cloud_datasource')}
-              onKeyDown={onEntryKeyDown('cloud_datasource')}
-              className="group flex min-h-[68px] w-full cursor-pointer items-center justify-between gap-4 rounded-2xl border border-border-muted bg-surface px-5 py-4 shadow-soft transition-all hover:border-border hover:shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
-            >
-              <div className="flex min-w-0 items-center gap-4">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-muted text-accent">
-                  <Database className="h-[18px] w-[18px]" />
-                </span>
-                <span aria-hidden className="h-5 w-px shrink-0 bg-border-subtle" />
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <span className="truncate text-[14.5px] font-semibold text-text-primary">
-                    {t('cloudDatasource.title')}
-                  </span>
-                  {dsState ? (
-                    dsState.configured ? (
-                      datasourceStatusBadge
-                    ) : (
-                      <Badge tone="default" data-testid="cloud-datasource-status">
-                        {t('cloudDatasource.status.idle')}
+                  <span aria-hidden className="h-5 w-px shrink-0 bg-border-subtle" />
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="truncate text-[14.5px] font-semibold text-text-primary">
+                      {t('analysisSpace.title')}
+                    </span>
+                    {analysis.serverUnavailable ? (
+                      <Badge tone="error" data-testid="analysis-space-mode-badge">
+                        {t('analysisSpace.serverUnavailableBadge')}
                       </Badge>
-                    )
-                  ) : null}
+                    ) : analysis.isConnected ? (
+                      <Badge
+                        tone={analysis.usesStoredConnection ? 'accent' : 'success'}
+                        data-testid="analysis-space-mode-badge"
+                      >
+                        {t(
+                          analysis.usesStoredConnection
+                            ? 'analysisSpace.apiModeBadge'
+                            : 'analysisSpace.accountModeBadge'
+                        )}
+                      </Badge>
+                    ) : (
+                      <Badge tone="default" data-testid="analysis-space-mode-badge">
+                        {t('analysisSpace.notConnected')}
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+
+                <p>{copy.spaceHint}</p>
+                <span className="dw-cloud-link">{copy.browse}</span>
+                <div className="flex shrink-0 items-center gap-5">
+                  <div className="flex items-center gap-2">
+                    <Layers className="h-3.5 w-3.5 shrink-0 text-accent" />
+                    <span className="text-[12px] font-medium text-text-secondary">
+                      {t('cloudSpace.fields.spaces')}
+                    </span>
+                    <span className="min-w-[1rem] text-right text-[15px] font-semibold leading-none tabular-nums text-text-primary">
+                      {analysis.isConnected && !analysis.serverUnavailable
+                        ? analysis.spaces.length
+                        : '—'}
+                    </span>
+                  </div>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-text-primary" />
                 </div>
               </div>
 
-              <div className="flex shrink-0 items-center gap-5">
-                <div className="flex items-center gap-2">
-                  <Database className="h-3.5 w-3.5 shrink-0 text-accent" />
-                  <span className="text-[12px] font-medium text-text-secondary">
-                    {t('cloudSpace.fields.groups')}
+              <div
+                role="button"
+                tabIndex={0}
+                data-testid="cloud-space-entry-cloud-datasource"
+                onClick={() => setActiveArea('cloud_datasource')}
+                onKeyDown={onEntryKeyDown('cloud_datasource')}
+                className="group flex min-h-[68px] w-full cursor-pointer items-center justify-between gap-4 rounded-2xl border border-border-muted bg-surface px-5 py-4 shadow-soft transition-all hover:border-border hover:shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+              >
+                <div className="flex min-w-0 items-center gap-4">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-muted text-accent">
+                    <Database className="h-[18px] w-[18px]" />
                   </span>
-                  <span className="min-w-[1rem] text-right text-[15px] font-semibold leading-none tabular-nums text-text-primary">
-                    {dsState?.configured ? dsState.groups.length : '—'}
-                  </span>
+                  <span aria-hidden className="h-5 w-px shrink-0 bg-border-subtle" />
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="truncate text-[14.5px] font-semibold text-text-primary">
+                      {t('cloudDatasource.title')}
+                    </span>
+                    {dsState ? (
+                      dsState.configured ? (
+                        datasourceStatusBadge
+                      ) : (
+                        <Badge tone="default" data-testid="cloud-datasource-status">
+                          {t('cloudDatasource.status.idle')}
+                        </Badge>
+                      )
+                    ) : null}
+                  </div>
                 </div>
-                <ChevronRight className="h-4 w-4 shrink-0 text-text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-text-primary" />
+
+                <p>{copy.dsHint}</p>
+                <span className="dw-cloud-link">{copy.manage}</span>
+                <div className="flex shrink-0 items-center gap-5">
+                  <div className="flex items-center gap-2">
+                    <Database className="h-3.5 w-3.5 shrink-0 text-accent" />
+                    <span className="text-[12px] font-medium text-text-secondary">
+                      {t('cloudSpace.fields.groups')}
+                    </span>
+                    <span className="min-w-[1rem] text-right text-[15px] font-semibold leading-none tabular-nums text-text-primary">
+                      {dsState?.configured ? dsState.groups.length : '—'}
+                    </span>
+                  </div>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-text-primary" />
+                </div>
               </div>
             </div>
-          </div>
+          </section>
         </div>
       ) : activeArea === 'analysis_space' ? (
         analysis.serverUnavailable || !analysis.isConnected ? (
@@ -396,7 +414,7 @@ export function CloudSpacePanel({
             />
           </>
         ) : (
-          <div className="glass-table ui-table-flush flex min-h-0 flex-1 flex-col">
+          <div className="dw-cloud-browser glass-table ui-table-flush flex min-h-0 flex-1 flex-col">
             <div className="flex min-h-0 flex-1">
               <AnalysisSpaceSidebar
                 usesStoredConnection={analysis.usesStoredConnection}
@@ -481,7 +499,7 @@ export function CloudSpacePanel({
           <CloudDatasourceUnconfiguredState onOpenSettings={openSettings} />
         </>
       ) : (
-        <div className="glass-table ui-table-flush flex min-h-0 flex-1 flex-col">
+        <div className="dw-cloud-browser glass-table ui-table-flush flex min-h-0 flex-1 flex-col">
           <div className="flex min-h-0 flex-1">
             <CloudDatasourceSidebar
               state={dsState}

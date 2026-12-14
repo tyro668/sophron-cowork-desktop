@@ -1,3 +1,4 @@
+import { Files as FilesIcon, Folder as FolderIcon } from 'lucide-react';
 import { desktopClient } from '../features/desktop/api/desktop-client';
 import { useState, useEffect, useMemo } from 'react';
 import {
@@ -316,14 +317,17 @@ export function ContextPanel() {
   return (
     <aside
       data-testid="context-panel"
-      className="flex w-80 shrink-0 flex-col overflow-hidden border-l border-border-subtle bg-background-secondary text-[13px]"
+      className="jade-context flex w-[min(26vw,312px)] shrink-0 flex-col overflow-hidden border-l border-border-subtle bg-background-secondary text-[13px]"
     >
-      <div className="scrollbar-hover min-h-0 flex-1 space-y-2.5 overflow-y-auto p-2.5">
+      <div className="scrollbar-hover min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
         {/* Session Stats */}
         {activeSession && (
           <section className={`${configCardClass} space-y-2 px-3.5 py-3`}>
             <div className="flex items-center gap-2 font-medium text-text-primary">
-              <Cpu className="h-3.5 w-3.5 shrink-0 text-text-muted" />
+              <Cpu size={18} className="shrink-0 text-accent" />
+              <h3 className="font-semibold">{t('jade.usage')}</h3>
+            </div>
+            <div>
               <span className="truncate text-[13px]">{modelName}</span>
             </div>
             <div className="flex items-center gap-3 pl-[22px] text-[12px] text-text-muted tabular-nums">
@@ -349,7 +353,7 @@ export function ContextPanel() {
         {activeSession && contextUsage && (
           <section className={`${configCardClass} space-y-2 px-3.5 py-3`}>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11.5px] font-semibold leading-5 text-text-muted">
+              <span className="flex items-center gap-2 text-[16px] font-semibold leading-5 text-text-primary">
                 {t('context.contextUsage')}
               </span>
               <span
@@ -393,7 +397,8 @@ export function ContextPanel() {
             aria-expanded={artifactsOpen}
             className="flex h-7 w-full items-center justify-between px-3.5 text-left transition-colors hover:bg-surface-hover"
           >
-            <span className="flex items-center gap-1.5 text-[11.5px] font-semibold leading-5 text-text-muted">
+            <span className="flex items-center gap-1.5 flex items-center gap-2 text-[16px] font-semibold leading-5 text-text-primary">
+              <FilesIcon size={18} className="text-accent" />
               <span>{t('context.artifacts')}</span>
               {totalArtifactCount > 0 && (
                 <span className="font-mono text-[11px] font-normal text-text-muted tabular-nums">
@@ -533,7 +538,8 @@ export function ContextPanel() {
         {/* Working Directory */}
         <section className={`${configCardClass} space-y-1.5 px-3.5 py-3`}>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11.5px] font-semibold leading-5 text-text-muted">
+            <span className="flex items-center gap-2 text-[16px] font-semibold leading-5 text-text-primary">
+              <FolderIcon size={18} className="text-accent" />
               {t('context.workingDirectory')}
             </span>
             <div className="flex items-center gap-0.5">
@@ -629,7 +635,8 @@ export function ContextPanel() {
 
         {/* MCP Connectors */}
         <section className={`${configCardClass} py-2.5`}>
-          <div className="px-3.5 pb-1.5 text-[11.5px] font-semibold leading-5 text-text-muted">
+          <div className="px-3.5 pb-1.5 flex items-center gap-2 text-[16px] font-semibold leading-5 text-text-primary">
+            <Plug size={18} className="text-accent" />
             {t('context.mcpConnectors')}
           </div>
           {mcpServers.length === 0 ? (

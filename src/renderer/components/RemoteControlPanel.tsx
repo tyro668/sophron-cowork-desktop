@@ -6,7 +6,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Info, Loader2, X } from 'lucide-react';
+import { Play, Power, Radio, Loader2, X } from 'lucide-react';
 import { SettingsFlushButton } from './settings/SettingsSectionPrimitives';
 import { Dialog, DialogTitle, DialogBody } from './ui/dialog';
 import { QrSetupDialog } from './remote/QrSetupDialog';
@@ -15,7 +15,6 @@ import { AuthorizedUsersSection } from './remote/AuthorizedUsersSection';
 import { buildRemoteChannelViewModels } from './remote/build-channel-models';
 import { ChannelDetailPanel } from './remote/ChannelDetailPanel';
 import { ChannelList } from './remote/ChannelList';
-import { GatewayControlCard } from './remote/GatewayControlCard';
 import { showToast } from '../utils/toast';
 import { remoteClient } from '../features/remote/api/remote-client';
 import { PairingGuideCard } from './remote/PairingGuideCard';
@@ -43,7 +42,8 @@ interface LoadDataOptions {
 }
 
 export function RemoteControlPanel({ isActive }: { isActive: boolean }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const zh = i18n?.language?.startsWith('zh');
 
   const [isLoading, setIsLoading] = useState(true);
   const [status, setStatus] = useState<GatewayStatus | null>(null);
@@ -585,190 +585,209 @@ export function RemoteControlPanel({ isActive }: { isActive: boolean }) {
   }
 
   return (
-    <div className="w-full overflow-hidden bg-surface">
-      <GatewayControlCard
-        status={status}
-        isTogglingGateway={isTogglingGateway}
-        onToggle={toggleGateway}
-      />
-
-      {pendingPairings.length > 0 && activeSection !== 'users' && (
-        <div className="flex h-9 items-stretch justify-between border-b border-border-subtle bg-warning/10">
-          <span
-            role="status"
-            className="flex min-w-0 flex-1 items-center truncate px-3 text-[12px] font-medium text-text-primary"
-          >
-            {t('remote.pendingApprovalNotice', { count: pendingPairings.length })}
-          </span>
-          <SettingsFlushButton variant="primary" onClick={() => setActiveSection('users')}>
-            {t('remote.reviewPairings')}
-          </SettingsFlushButton>
+    <div className="ps-scroll ps-remote">
+      <header className="ps-card ps-feature">
+        <Radio className="ps-icon" />
+        <div className="min-w-0 flex-1">
+          <h3>{zh ? '远程服务' : t('remote.title')}</h3>
+          <p>
+            {serviceRunning
+              ? t('remote.statusRunning')
+              : zh
+                ? '服务未启动，启动后可配置远程渠道。'
+                : t('remote.startToConfigure')}
+          </p>
         </div>
-      )}
-
-      <RemoteSectionNav
-        activeSection={activeSection}
-        pendingPairings={pendingPairings.length}
-        onSectionChange={setActiveSection}
-      />
-
-      {!serviceRunning && (
-        <div className="flex h-9 items-center gap-2 border-b border-border-subtle bg-surface-muted/55 px-3 text-[12px] text-text-secondary">
-          <Info className="h-3.5 w-3.5 shrink-0 text-text-muted" />
-          {t('remote.startToConfigure')}
-        </div>
-      )}
-
-      <div
-        className={!serviceRunning ? 'opacity-60' : ''}
-        aria-disabled={!serviceRunning || undefined}
-        {...(!serviceRunning ? { inert: '' } : {})}
-      >
-        {activeSection === 'channels' && (
-          <div id="remote-panel-channels" role="tabpanel" aria-labelledby="remote-nav-tab-channels">
-            <ChannelList
-              channels={channels}
-              onSelect={(type) => openSetup(type)}
-              onManage={(type) => openSetup(type, true)}
-            />
-            {setupMode === 'scan' && (
-              <QrSetupDialog
-                channel={selectedChannel}
-                onClose={() => setSetupMode(null)}
-                onManual={() => setSetupMode('manual')}
-                onCompleted={() => {
-                  void loadData({ showLoading: false });
-                }}
-              />
-            )}
-            <Dialog
-              open={setupMode === 'manual'}
-              busy={isSaving}
-              onOpenChange={(open) => {
-                if (!open) setSetupMode(null);
-              }}
-              ariaLabelledBy="remote-config-title"
-              className="max-w-2xl overflow-hidden p-0"
+        <SettingsFlushButton
+          variant={serviceRunning ? 'danger' : 'primary'}
+          onClick={toggleGateway}
+          disabled={isTogglingGateway}
+        >
+          {isTogglingGateway ? (
+            <Loader2 size={16} className="animate-spin" />
+          ) : serviceRunning ? (
+            <Power size={16} />
+          ) : (
+            <Play size={16} />
+          )}
+          {serviceRunning ? t('remote.stopService') : t('remote.startService')}
+        </SettingsFlushButton>
+      </header>
+      <section className="ps-card ps-channels">
+        {pendingPairings.length > 0 && activeSection !== 'users' && (
+          <div className="flex h-9 items-stretch justify-between border-b border-border-subtle bg-warning/10">
+            <span
+              role="status"
+              className="flex min-w-0 flex-1 items-center truncate px-3 text-[12px] font-medium text-text-primary"
             >
-              <div className="flex h-10 items-stretch justify-between border-b border-border-subtle">
-                <DialogTitle
-                  id="remote-config-title"
-                  className="flex min-w-0 flex-1 items-center truncate px-3 text-[13px] font-semibold"
-                >
-                  {t('remote.qr.title', { channel: selectedChannelModel.name })}
-                </DialogTitle>
-                <SettingsFlushButton
-                  className="w-10 px-0"
-                  disabled={isSaving}
-                  aria-label={t('common.close')}
-                  onClick={() => setSetupMode(null)}
-                >
-                  <X className="h-4 w-4" />
-                </SettingsFlushButton>
-              </div>
-              <DialogBody className="mt-0 max-h-[75vh] overflow-y-auto p-0">
-                {selectedChannel === 'lark' || selectedChannel === 'wechat' ? (
-                  <AdditionalChannelSettings
-                    key={selectedChannel}
-                    channel={selectedChannelModel}
-                    larkConfig={additionalConfig.lark}
-                    onSaved={() => {
-                      setSetupMode(null);
-                      void loadData({ showLoading: false });
-                    }}
-                    onToggle={() => void toggleChannel(selectedChannel)}
-                    toggling={togglingChannel === selectedChannel}
-                    onScan={() => setSetupMode('scan')}
-                  />
-                ) : (
-                  <ChannelDetailPanel
-                    channel={{ ...selectedChannelModel, type: selectedChannel }}
-                    feishuAppId={feishuAppId}
-                    feishuAppSecret={feishuAppSecret}
-                    feishuDmPolicy={feishuDmPolicy}
-                    dingtalkAppKey={dingtalkAppKey}
-                    dingtalkAppSecret={dingtalkAppSecret}
-                    dingtalkRobotCode={dingtalkRobotCode}
-                    dingtalkDmPolicy={dingtalkDmPolicy}
-                    dingtalkRequireMention={dingtalkRequireMention}
-                    dingtalkReceiveMode={dingtalkReceiveMode}
-                    wecomBotId={wecomBotId}
-                    wecomSecret={wecomSecret}
-                    wecomWebhookToken={wecomWebhookToken}
-                    wecomWebhookEncodingAESKey={wecomWebhookEncodingAESKey}
-                    wecomReceiveMode={wecomReceiveMode}
-                    wecomDmPolicy={wecomDmPolicy}
-                    wecomRequireMention={wecomRequireMention}
-                    useLongConnection={useLongConnection}
-                    gatewayPort={gatewayPort}
-                    tunnelEnabled={tunnelEnabled}
-                    ngrokAuthToken={ngrokAuthToken}
-                    tunnelStatus={tunnelStatus}
-                    webhookUrl={webhookUrl}
-                    isSaving={isSaving}
-                    isTogglingChannel={togglingChannel === selectedChannel}
-                    onFeishuAppIdChange={setFeishuAppId}
-                    onFeishuAppSecretChange={setFeishuAppSecret}
-                    onFeishuDmPolicyChange={setFeishuDmPolicy}
-                    onDingtalkAppKeyChange={setDingtalkAppKey}
-                    onDingtalkAppSecretChange={setDingtalkAppSecret}
-                    onDingtalkRobotCodeChange={setDingtalkRobotCode}
-                    onDingtalkDmPolicyChange={setDingtalkDmPolicy}
-                    onDingtalkRequireMentionChange={setDingtalkRequireMention}
-                    onDingtalkReceiveModeChange={setDingtalkReceiveMode}
-                    onWecomBotIdChange={setWecomBotId}
-                    onWecomSecretChange={setWecomSecret}
-                    onWecomWebhookTokenChange={setWecomWebhookToken}
-                    onWecomWebhookEncodingAESKeyChange={setWecomWebhookEncodingAESKey}
-                    onWecomReceiveModeChange={setWecomReceiveMode}
-                    onWecomDmPolicyChange={setWecomDmPolicy}
-                    onWecomRequireMentionChange={setWecomRequireMention}
-                    onLongConnectionChange={setUseLongConnection}
-                    onTunnelEnabledChange={setTunnelEnabled}
-                    onNgrokAuthTokenChange={setNgrokAuthToken}
-                    onCopy={copyToClipboard}
-                    onSaveFeishu={saveFeishuConfig}
-                    onSaveDingtalk={saveDingtalkConfig}
-                    onSaveWecom={saveWecomConfig}
-                    onToggleChannel={() => void toggleChannel(selectedChannel)}
-                  />
-                )}
-              </DialogBody>
-            </Dialog>
+              {t('remote.pendingApprovalNotice', { count: pendingPairings.length })}
+            </span>
+            <SettingsFlushButton variant="primary" onClick={() => setActiveSection('users')}>
+              {t('remote.reviewPairings')}
+            </SettingsFlushButton>
           </div>
         )}
 
-        {activeSection === 'users' && (
-          <div id="remote-panel-users" role="tabpanel" aria-labelledby="remote-nav-tab-users">
-            {status?.running &&
-              isPairingEnabled &&
-              pendingPairings.length === 0 &&
-              pairedUsers.length === 0 && <PairingGuideCard />}
-            <PairingRequestsSection
-              pendingPairings={pendingPairings}
-              showEmpty={status?.running && isPairingEnabled && pairedUsers.length === 0}
-              onApprove={approvePairing}
-              onReject={rejectPairing}
+        <RemoteSectionNav
+          activeSection={activeSection}
+          pendingPairings={pendingPairings.length}
+          onSectionChange={setActiveSection}
+        />
+
+        <div
+          aria-disabled={!serviceRunning || undefined}
+          {...(!serviceRunning ? { inert: '' } : {})}
+        >
+          {activeSection === 'channels' && (
+            <div
+              id="remote-panel-channels"
+              role="tabpanel"
+              aria-labelledby="remote-nav-tab-channels"
+            >
+              <ChannelList
+                channels={channels}
+                onSelect={(type) => openSetup(type)}
+                onManage={(type) => openSetup(type, true)}
+              />
+              {setupMode === 'scan' && (
+                <QrSetupDialog
+                  channel={selectedChannel}
+                  onClose={() => setSetupMode(null)}
+                  onManual={() => setSetupMode('manual')}
+                  onCompleted={() => {
+                    void loadData({ showLoading: false });
+                  }}
+                />
+              )}
+              <Dialog
+                open={setupMode === 'manual'}
+                busy={isSaving}
+                onOpenChange={(open) => {
+                  if (!open) setSetupMode(null);
+                }}
+                ariaLabelledBy="remote-config-title"
+                className="max-w-2xl overflow-hidden p-0"
+              >
+                <div className="flex h-10 items-stretch justify-between border-b border-border-subtle">
+                  <DialogTitle
+                    id="remote-config-title"
+                    className="flex min-w-0 flex-1 items-center truncate px-3 text-[13px] font-semibold"
+                  >
+                    {t('remote.qr.title', { channel: selectedChannelModel.name })}
+                  </DialogTitle>
+                  <SettingsFlushButton
+                    className="w-10 px-0"
+                    disabled={isSaving}
+                    aria-label={t('common.close')}
+                    onClick={() => setSetupMode(null)}
+                  >
+                    <X className="h-4 w-4" />
+                  </SettingsFlushButton>
+                </div>
+                <DialogBody className="mt-0 max-h-[75vh] overflow-y-auto p-0">
+                  {selectedChannel === 'lark' || selectedChannel === 'wechat' ? (
+                    <AdditionalChannelSettings
+                      key={selectedChannel}
+                      channel={selectedChannelModel}
+                      larkConfig={additionalConfig.lark}
+                      onSaved={() => {
+                        setSetupMode(null);
+                        void loadData({ showLoading: false });
+                      }}
+                      onToggle={() => void toggleChannel(selectedChannel)}
+                      toggling={togglingChannel === selectedChannel}
+                      onScan={() => setSetupMode('scan')}
+                    />
+                  ) : (
+                    <ChannelDetailPanel
+                      channel={{ ...selectedChannelModel, type: selectedChannel }}
+                      feishuAppId={feishuAppId}
+                      feishuAppSecret={feishuAppSecret}
+                      feishuDmPolicy={feishuDmPolicy}
+                      dingtalkAppKey={dingtalkAppKey}
+                      dingtalkAppSecret={dingtalkAppSecret}
+                      dingtalkRobotCode={dingtalkRobotCode}
+                      dingtalkDmPolicy={dingtalkDmPolicy}
+                      dingtalkRequireMention={dingtalkRequireMention}
+                      dingtalkReceiveMode={dingtalkReceiveMode}
+                      wecomBotId={wecomBotId}
+                      wecomSecret={wecomSecret}
+                      wecomWebhookToken={wecomWebhookToken}
+                      wecomWebhookEncodingAESKey={wecomWebhookEncodingAESKey}
+                      wecomReceiveMode={wecomReceiveMode}
+                      wecomDmPolicy={wecomDmPolicy}
+                      wecomRequireMention={wecomRequireMention}
+                      useLongConnection={useLongConnection}
+                      gatewayPort={gatewayPort}
+                      tunnelEnabled={tunnelEnabled}
+                      ngrokAuthToken={ngrokAuthToken}
+                      tunnelStatus={tunnelStatus}
+                      webhookUrl={webhookUrl}
+                      isSaving={isSaving}
+                      isTogglingChannel={togglingChannel === selectedChannel}
+                      onFeishuAppIdChange={setFeishuAppId}
+                      onFeishuAppSecretChange={setFeishuAppSecret}
+                      onFeishuDmPolicyChange={setFeishuDmPolicy}
+                      onDingtalkAppKeyChange={setDingtalkAppKey}
+                      onDingtalkAppSecretChange={setDingtalkAppSecret}
+                      onDingtalkRobotCodeChange={setDingtalkRobotCode}
+                      onDingtalkDmPolicyChange={setDingtalkDmPolicy}
+                      onDingtalkRequireMentionChange={setDingtalkRequireMention}
+                      onDingtalkReceiveModeChange={setDingtalkReceiveMode}
+                      onWecomBotIdChange={setWecomBotId}
+                      onWecomSecretChange={setWecomSecret}
+                      onWecomWebhookTokenChange={setWecomWebhookToken}
+                      onWecomWebhookEncodingAESKeyChange={setWecomWebhookEncodingAESKey}
+                      onWecomReceiveModeChange={setWecomReceiveMode}
+                      onWecomDmPolicyChange={setWecomDmPolicy}
+                      onWecomRequireMentionChange={setWecomRequireMention}
+                      onLongConnectionChange={setUseLongConnection}
+                      onTunnelEnabledChange={setTunnelEnabled}
+                      onNgrokAuthTokenChange={setNgrokAuthToken}
+                      onCopy={copyToClipboard}
+                      onSaveFeishu={saveFeishuConfig}
+                      onSaveDingtalk={saveDingtalkConfig}
+                      onSaveWecom={saveWecomConfig}
+                      onToggleChannel={() => void toggleChannel(selectedChannel)}
+                    />
+                  )}
+                </DialogBody>
+              </Dialog>
+            </div>
+          )}
+
+          {activeSection === 'users' && (
+            <div id="remote-panel-users" role="tabpanel" aria-labelledby="remote-nav-tab-users">
+              {status?.running &&
+                isPairingEnabled &&
+                pendingPairings.length === 0 &&
+                pairedUsers.length === 0 && <PairingGuideCard />}
+              <PairingRequestsSection
+                pendingPairings={pendingPairings}
+                showEmpty={status?.running && isPairingEnabled && pairedUsers.length === 0}
+                onApprove={approvePairing}
+                onReject={rejectPairing}
+              />
+              <AuthorizedUsersSection pairedUsers={pairedUsers} onRevoke={revokePairing} />
+            </div>
+          )}
+
+          {activeSection === 'global' && (
+            <RemoteGlobalSettingsSection
+              defaultWorkingDirectory={defaultWorkingDirectory}
+              gatewayPort={gatewayPort}
+              autoApproveSafeTools={autoApproveSafeTools}
+              isSaving={isSaving}
+              onWorkingDirectoryChange={setDefaultWorkingDirectory}
+              onGatewayPortChange={setGatewayPort}
+              onAutoApproveChange={setAutoApproveSafeTools}
+              onSave={() => void saveGatewayConfig()}
             />
-            <AuthorizedUsersSection pairedUsers={pairedUsers} onRevoke={revokePairing} />
-          </div>
-        )}
+          )}
 
-        {activeSection === 'global' && (
-          <RemoteGlobalSettingsSection
-            defaultWorkingDirectory={defaultWorkingDirectory}
-            gatewayPort={gatewayPort}
-            autoApproveSafeTools={autoApproveSafeTools}
-            isSaving={isSaving}
-            onWorkingDirectoryChange={setDefaultWorkingDirectory}
-            onGatewayPortChange={setGatewayPort}
-            onAutoApproveChange={setAutoApproveSafeTools}
-            onSave={() => void saveGatewayConfig()}
-          />
-        )}
-
-        {activeSection === 'logs' && <RemoteLogsOverviewSection channels={channels} />}
-      </div>
+          {activeSection === 'logs' && <RemoteLogsOverviewSection channels={channels} />}
+        </div>
+      </section>
     </div>
   );
 }

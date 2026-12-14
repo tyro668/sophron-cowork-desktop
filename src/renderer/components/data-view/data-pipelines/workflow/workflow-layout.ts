@@ -2,7 +2,7 @@ import type { DataWorkflowEdge, DataWorkflowNode } from '../../../../types';
 import { WORKFLOW_NODE_HEIGHT, WORKFLOW_NODE_WIDTH } from './workflow-model';
 import { collapseWorkflowComposites } from './workflow-composites';
 
-const LAYER_STEP = 260; // column pitch — matches the merge offset used elsewhere
+const LAYER_STEP = 218; // five columns in a desktop viewport, with room for connector handles
 const ROW_STEP = WORKFLOW_NODE_HEIGHT + 44;
 const ROW_GAP = 140;
 const COMPONENT_GAP = 140;

@@ -1,3 +1,5 @@
+import { useWorkspaceCopy } from './use-workspace-copy';
+import { Table2 } from 'lucide-react';
 import { type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TriangleAlert, X } from 'lucide-react';
@@ -36,6 +38,7 @@ export function RawTablePreviewDialog({
   warnings?: string[];
 }) {
   const { t } = useTranslation();
+  const copy = useWorkspaceCopy();
   const previewTitle =
     title ??
     (tableKind === 'result'
@@ -52,16 +55,16 @@ export function RawTablePreviewDialog({
       onOpenChange={onClose}
       ariaLabel={previewTitle}
       overlayClassName="bg-black/25 px-4 py-6 dark:bg-black/50"
-      className="h-[min(42rem,88vh)] w-[min(72rem,94vw)] max-w-[min(72rem,94vw)] gap-0 overflow-hidden border-border-subtle bg-surface p-0 shadow-elevated"
+      className="dw-preview h-[min(54rem,85vh)] w-[min(76rem,93vw)] max-w-[min(76rem,93vw)] gap-0 overflow-hidden border-border-subtle bg-surface p-0 shadow-elevated"
     >
       <div
         className="flex h-12 flex-shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-surface px-4"
         data-testid="raw-table-preview-header"
       >
         <div className="flex min-w-0 items-center gap-2">
-          <div className="truncate text-[13.5px] font-semibold text-text-primary">
-            {previewTitle}
-          </div>
+          <Table2 className="h-5 w-5 shrink-0 text-accent" />
+          <div className="truncate text-[16px] font-semibold text-text-primary">{previewTitle}</div>
+          {!footer && !errorContent && <span className="dw-readonly" aria-label={copy.readOnly} />}
           {subtitle && <div className="truncate text-[11px] text-text-muted">{subtitle}</div>}
         </div>
         <button
@@ -94,6 +97,8 @@ export function RawTablePreviewDialog({
             error={error}
             currentPage={currentPage}
             onPageChange={onPageChange}
+            rowHeight={42}
+            headerHeight={44}
             edgeToEdge
             labels={{
               loading: t('data.rawTables.editor.previewLoading'),
