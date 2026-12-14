@@ -1,8 +1,8 @@
 /* The conversation editor mounts outside DataView. Keep this shared footer in
    the eager shell, independent of which workspace was opened first. */
 .dw-bottom-tabs {
-  height: 56px;
-  padding-inline: clamp(12px, 2.5vw, 28px);
+  height: var(--jade-footer);
+  padding-inline: clamp(12px, 2vw, var(--jade-gutter));
   gap: 12px;
 }
 .dw-bottom-tabs > [role='tablist'] {

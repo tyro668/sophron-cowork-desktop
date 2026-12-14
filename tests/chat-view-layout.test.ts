@@ -41,7 +41,7 @@ describe('ChatView layout', () => {
     const source = readChatHeader();
     expect(source).toContain('<div aria-hidden="true" />');
     expect(source).toContain(
-      'glass-panel-header titlebar-drag jade-chat-header relative grid h-16'
+      'glass-panel-header titlebar-drag jade-chat-header relative grid h-14'
     );
     expect(source).not.toContain('tracking-[0.08em] uppercase text-text-muted');
   });

@@ -120,7 +120,7 @@ export function SidebarActivityRail({
       )}
       <div className="flex min-h-0 flex-1 flex-col items-center justify-between">
         <nav
-          className="flex w-full flex-col items-center gap-[21px] px-1.5"
+          className="flex w-full flex-col items-center gap-3 px-1.5"
           aria-label={t('mainNav.label')}
         >
           {navItems.map((item) => {

@@ -95,7 +95,7 @@ export function ChatHeader({ title, isElectron }: ChatHeaderProps) {
   return (
     <div
       ref={headerRef}
-      className="glass-panel-header titlebar-drag jade-chat-header relative grid h-16 shrink-0 grid-cols-[1fr_auto_1fr] items-center px-4 lg:px-6"
+      className="glass-panel-header titlebar-drag jade-chat-header relative grid h-14 shrink-0 grid-cols-[1fr_auto_1fr] items-center px-4 lg:px-6"
     >
       <div aria-hidden="true" />
       <h2

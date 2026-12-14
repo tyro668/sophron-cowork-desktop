@@ -334,17 +334,17 @@ export function WelcomeView() {
   }, [prompt]);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto bg-transparent px-4 py-6 md:px-8">
+    <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto bg-transparent px-4 py-4 md:px-5">
       <div
         className={`jade-welcome my-auto w-full animate-fade-in ${!hasWorkingDir && !projectOptions.length ? 'jade-intro max-w-[900px]' : 'max-w-[984px]'}`}
       >
         {!hasWorkingDir && !projectOptions.length ? (
           <>
-            <header className="jade-landscape flex flex-col justify-center gap-3 rounded-[20px] px-10">
+            <header className="jade-landscape flex flex-col justify-center gap-2 rounded-[20px] px-7">
               <h1 className="text-[30px] font-semibold">{t('welcome.title')}</h1>
               <p className="text-[17px]">{t('jade.intro')}</p>
             </header>
-            <div className="jade-first-project mt-5 flex min-h-[70px] items-center gap-4 rounded-[13px] border border-border-muted px-4 py-2">
+            <div className="jade-first-project mt-4 flex min-h-[60px] items-center gap-3 rounded-[13px] border border-border-muted px-4 py-2">
               <FolderPlus
                 size={40}
                 className="shrink-0 rounded-xl bg-warning/10 p-2 text-warning"
@@ -413,7 +413,7 @@ export function WelcomeView() {
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
-          className={`chat-composer-panel relative mx-auto mt-[34px] flex w-full max-w-[984px] flex-col rounded-[20px] border border-border bg-surface px-4 pb-3 pt-3.5 shadow-card transition-colors focus-within:border-border ${
+          className={`chat-composer-panel relative mx-auto mt-5 flex w-full max-w-[984px] flex-col rounded-[20px] border border-border bg-surface px-4 pb-3 pt-3.5 shadow-card transition-colors focus-within:border-border ${
             isDragging ? 'ring-2 ring-accent bg-accent-muted' : ''
           }`}
         >
@@ -454,8 +454,8 @@ export function WelcomeView() {
             }}
             onPaste={handlePaste}
             placeholder={t('welcome.placeholder')}
-            rows={4}
-            style={{ minHeight: '112px', maxHeight: '220px' }}
+            rows={3}
+            style={{ minHeight: '84px', maxHeight: '220px' }}
             className="w-full resize-none overflow-hidden border-none bg-transparent text-[17px] leading-6 text-text-primary outline-none placeholder:text-text-muted"
             onKeyDown={(e) => {
               if (skillMentions.handlePromptKeyDown(e)) {
@@ -624,7 +624,7 @@ export function WelcomeView() {
           </div>
         </form>
         {!hasWorkingDir && !projectOptions.length && (
-          <p className="mt-8 text-center text-sm text-text-muted">{t('jade.scope')}</p>
+          <p className="mt-4 text-center text-sm text-text-muted">{t('jade.scope')}</p>
         )}
       </div>
       <CreateProjectDialog

@@ -69,7 +69,7 @@ export function SettingsItemRow({
   valueClassName = '',
 }: SettingsItemRowProps) {
   return (
-    <div className={cn('ui-form-row !grid-cols-[164px_minmax(0,1fr)] !px-4 !py-2', className)}>
+    <div className={cn('ui-form-row ps-item-row', className)}>
       {htmlFor ? (
         <label
           htmlFor={htmlFor}

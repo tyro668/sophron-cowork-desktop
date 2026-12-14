@@ -5,6 +5,13 @@ body {
 }
 /* One shared illustration: tint the artwork only, never its text or controls. */
 :root {
+  /* Shared workspace density, independent of OS typography and window chrome. */
+  --jade-gutter: 20px;
+  --jade-card-gap: 16px;
+  --jade-toolbar: 56px;
+  --jade-control: 36px;
+  --jade-row: 48px;
+  --jade-footer: 52px;
   --jade-art: url('../components/settings/connectors/landscape.svg');
   --jade-hero:
     linear-gradient(
@@ -42,12 +49,12 @@ body {
   padding-top: 27px;
 }
 .jade-rail:has([data-testid='mac-sidebar-rail-drag-row']) nav {
-  padding-top: 36px;
+  padding-top: 16px;
 }
 .jade-rail nav button,
 .jade-rail-foot > button:first-child {
   color: inherit;
-  height: 64px;
+  height: 56px;
   gap: 3px;
   font-size: var(--mac-rail, 12px);
   font-weight: 500;
@@ -98,7 +105,7 @@ body {
   background: var(--color-background-secondary);
 }
 [data-testid='sidebar-top'] button {
-  height: 44px;
+  height: 38px;
   font-size: var(--mac-body, 16px);
   border-radius: 22px;
 }
@@ -112,11 +119,11 @@ body {
   font-size: var(--mac-body, 15px);
 }
 .jade-welcome {
-  padding-top: 126px;
+  padding-top: 6vh;
 }
 .jade-welcome .chat-composer-panel {
-  min-height: 206px;
-  padding: 20px 20px 16px;
+  min-height: 166px;
+  padding: 14px 16px 12px;
   border-radius: 23px;
   justify-content: space-between;
   border-color: var(--color-border);
@@ -205,14 +212,14 @@ body {
   padding-top: 4px;
 }
 .jade-intro .chat-composer-panel {
-  margin-top: 20px;
-  min-height: 186px;
+  margin-top: var(--jade-card-gap);
+  min-height: 152px;
 }
 .jade-intro .chat-composer-panel textarea {
-  min-height: 94px !important;
+  min-height: 76px !important;
 }
 .jade-landscape {
-  height: 172px;
+  height: 148px;
   color: var(--color-cta);
 }
 :is(.jade-landscape, .au-hero, .ps-landscape, .dw-cloud-hero) {
@@ -228,12 +235,12 @@ body {
   border-color: #eee5cf;
 }
 .jade-context > div {
-  padding: 22px 18px;
+  padding: 16px;
 }
 .jade-context section {
   border-radius: 14px;
-  min-height: 122px;
-  padding-block: 19px;
+  min-height: 96px;
+  padding-block: 14px;
   box-shadow: none;
 }
 .jade-context section > div,
@@ -277,12 +284,12 @@ body {
     height: 130px;
   }
   .jade-context section {
-    min-height: 102px;
+    min-height: 88px;
     padding-block: 14px;
   }
 }
 .jade-editor .opg-frame {
-  margin: 18px 24px;
+  margin: 14px 20px;
   padding: 18px 20px;
   border-radius: 14px;
   box-shadow: none;

@@ -41,15 +41,15 @@
   flex-direction: column;
   background: var(--au-bg);
   container: automation / inline-size;
-  --au-left: 32px;
-  --au-right: 34px;
+  --au-left: var(--jade-gutter);
+  --au-right: var(--jade-gutter);
 }
 .au-main {
   display: flex;
   min-height: 0;
   flex: 1;
   flex-direction: column;
-  padding: 0 var(--au-right) 20px var(--au-left);
+  padding: 0 var(--au-right) var(--jade-card-gap) var(--au-left);
 }
 .au-card {
   background: var(--au-card);
@@ -102,7 +102,7 @@
   gap: 10px;
   border: 1px solid var(--au-input);
   background: var(--au-card);
-  height: 40px;
+  height: var(--jade-control);
   border-radius: 10px;
   font-size: var(--mac-body, 15px);
   color: var(--au-text);
@@ -137,11 +137,11 @@
 }
 .au-root .au-filter {
   width: 144px;
-  height: 42px;
+  height: var(--jade-control);
   font-weight: 400;
 }
 .au-root .au-search {
-  height: 38px;
+  height: var(--jade-control);
   background: var(--au-alt);
   border-color: var(--au-line);
   width: 330px;
@@ -184,7 +184,7 @@
   flex: none;
 }
 .au-toolbar {
-  height: 74px;
+  height: var(--jade-toolbar);
   gap: 13px;
 }
 .au-new-group,
@@ -221,7 +221,7 @@
   color: var(--au-green);
 }
 .au-footer {
-  height: 56px;
+  height: var(--jade-footer);
   padding: 0 var(--au-left);
   background: var(--au-card);
   border-top: 1px solid var(--au-line);
@@ -305,11 +305,11 @@
   flex-direction: column;
   flex: 1;
   overflow: hidden;
-  padding: 0 21px;
+  padding: 0 16px;
   border-radius: 14px;
 }
 .au-list-heading {
-  height: 73px;
+  height: var(--jade-toolbar);
   gap: 14px;
   padding: 0 7px;
 }
@@ -392,7 +392,7 @@
   margin-left: 4px;
 }
 .au-task {
-  height: 52px;
+  height: var(--jade-row);
   cursor: pointer;
   position: relative;
 }
@@ -469,7 +469,7 @@
 }
 .au-pager {
   white-space: nowrap;
-  min-height: 55px;
+  min-height: var(--jade-row);
   border-top: 1px solid var(--au-line);
   font-size: var(--mac-caption, 14px);
   color: var(--au-muted);
@@ -510,7 +510,7 @@
 /* Onboarding */
 .au-start {
   flex: 1;
-  padding: 46px 4.7% 40px;
+  padding: 24px 3% 24px;
   text-align: center;
 }
 .au-hero {
@@ -534,13 +534,13 @@
 }
 .au-steps {
   display: flex;
-  margin: 83px 0 115px 5.5%;
+  margin: 48px 0 56px 3%;
   text-align: left;
   gap: 3%;
 }
 .au-steps > div {
   display: flex;
-  gap: 20px;
+  gap: 14px;
   align-items: center;
   flex: 1;
   position: relative;
@@ -578,8 +578,8 @@
 }
 /* Editor. Keep the existing schedule, data source and script editors interactive. */
 .au-editor-toolbar {
-  height: 107px;
-  gap: 15px;
+  height: 64px;
+  gap: 12px;
 }
 .au-editor-toolbar .au-title,
 .au-editor-toolbar label {
@@ -593,7 +593,7 @@
   flex: none;
 }
 .au-editor-toolbar .au-title {
-  gap: 27px;
+  gap: 12px;
   max-width: 40%;
 }
 .au-editor-toolbar .au-title svg {
@@ -622,13 +622,13 @@
 }
 .au-editor {
   display: grid;
-  gap: 20px;
+  gap: var(--jade-card-gap);
   grid-template-columns: minmax(0, 482fr) minmax(0, 792fr);
   flex: 1;
   min-height: 0;
 }
 .au-basic {
-  padding: 32px 31px 19px;
+  padding: 20px;
 }
 .au-basic .ui-group {
   padding: 0;
@@ -644,18 +644,18 @@
   display: none;
 }
 .au-basic > h3:first-child {
-  margin-bottom: 21px;
+  margin-bottom: 12px;
 }
 .au-basic > h3:not(:first-child),
 .au-bind {
   border-top: 1px solid var(--au-line);
-  margin-top: 27px;
-  padding-top: 34px;
+  margin-top: 16px;
+  padding-top: 16px;
 }
 .au-basic > .au-segments {
-  margin: 26px 0 23px;
-  height: 42px;
-  padding: 4px;
+  margin: 16px 0 12px;
+  height: var(--jade-control);
+  padding: 3px;
 }
 .au-basic .au-segments button {
   font-size: var(--mac-body, 15px);
@@ -665,7 +665,7 @@
   grid-template-columns: 109px minmax(0, 1fr);
   gap: 12px;
   padding: 0;
-  min-height: 62px;
+  min-height: var(--jade-row);
   align-items: center;
   background: transparent;
 }
@@ -693,7 +693,7 @@
   background: var(--au-card);
   padding: 0 14px;
   font-size: var(--mac-body, 15px);
-  min-height: 42px;
+  min-height: var(--jade-control);
   width: 100%;
   box-shadow: none;
   color: var(--au-text);
@@ -721,13 +721,13 @@
   font-size: var(--mac-caption, 14px);
 }
 .au-bind {
-  margin-top: 30px;
+  margin-top: 16px;
 }
 .au-manual + .au-bind {
-  margin-top: 67px;
+  margin-top: 20px;
 }
 .au-bind h3 {
-  margin-bottom: 30px;
+  margin-bottom: 14px;
 }
 .au-root .au-bind > button:disabled {
   opacity: 1;
@@ -737,24 +737,24 @@
 .au-manual {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 14px;
   border-radius: 12px;
   background: var(--au-alt);
-  height: 97px;
+  min-height: 68px;
   border: 1px solid var(--au-line);
   font-size: var(--mac-body, 16px);
-  padding: 0 20px;
-  margin: 35px 0 0;
+  padding: 0 14px;
+  margin: 16px 0 0;
 }
 .au-manual svg {
   color: var(--au-green);
 }
 .au-actions {
-  padding: 25px 34px 17px 31px;
+  padding: 16px 20px;
 }
 .au-actions > header,
 .au-details > header {
-  gap: 25px;
+  gap: 12px;
 }
 .au-actions > header .au-btn,
 .au-details > header .au-btn {
@@ -765,7 +765,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 176px 0 25px;
+  padding: clamp(32px, 10vh, 100px) 0 16px;
   text-align: center;
 }
 .au-first > .au-tile {
@@ -775,25 +775,25 @@
 }
 .au-root .au-first h2 {
   font-size: var(--mac-title, 21px);
-  margin: 30px 0 23px;
+  margin: 18px 0 12px;
 }
 .au-first p {
   font-size: var(--mac-body, 16px);
   color: var(--au-muted);
 }
 .au-root .au-first .au-btn {
-  margin-top: 50px;
+  margin-top: 24px;
   width: 170px;
 }
 .au-action {
   border: 1px solid var(--au-line);
   border-radius: 14px;
-  margin-top: 34px;
-  padding: 0 38px 24px 34px;
+  margin-top: 16px;
+  padding: 0 20px 16px;
   background: var(--au-alt);
 }
 .au-action > header {
-  height: 86px;
+  height: 60px;
   background: var(--au-alt);
   margin: 0 -11px 0;
   padding: 4px 0 0;
@@ -813,7 +813,7 @@
 }
 .au-root .au-action .ui-form-row {
   grid-template-columns: 151px minmax(0, 1fr);
-  min-height: 69px;
+  min-height: var(--jade-row);
 }
 .au-action > div.space-y-3 > * {
   margin: 0;
@@ -825,10 +825,7 @@
 .au-action[data-kind='data.pipeline.run'] {
   display: flex;
   flex-direction: column;
-  min-height: 535px;
-}
-.au-mac .au-action[data-kind='data.pipeline.run'] {
-  min-height: 599px;
+  min-height: 420px;
 }
 .au-action[data-kind='data.pipeline.run'] > div:not(.ui-form-row),
 .au-action[data-kind='data.pipeline.run'] > div > div:not(.ui-form-row) {
@@ -866,23 +863,15 @@
   min-height: 42px;
 }
 .au-root .au-basic .ui-form-row:has([data-testid='times-editor-flush']) + .ui-form-row {
-  margin-top: 35px;
+  margin-top: 16px;
 }
 .au-root .au-editor-toolbar .au-btn.au-primary:disabled {
   opacity: 1;
-}
-.au-editor-toolbar label:has(+ .au-primary) {
-  margin-right: 161px;
 }
 .au-root .au-editor-toolbar .au-title h2 {
   min-width: 135px;
   text-align: left;
   line-height: 32px;
-}
-@container automation (max-width:950px) {
-  .au-editor-toolbar label:has(+ .au-primary) {
-    margin-right: 0;
-  }
 }
 .au-alert {
   background: var(--au-cream);
@@ -919,8 +908,8 @@
 }
 .au-picker > header {
   justify-content: space-between;
-  height: 87px;
-  padding: 5px 30px 0 36px;
+  height: 64px;
+  padding: 0 20px;
 }
 .au-picker h2 {
   font-size: var(--mac-title, 22px);
@@ -929,17 +918,17 @@
   display: grid;
   grid-template-columns: 1fr;
   gap: 13px;
-  padding: 0 22px 46px 20px;
+  padding: 0 16px 20px;
 }
 .au-picker > div button {
   display: flex;
   align-items: center;
   text-align: left;
-  gap: 21px;
-  min-height: 84px;
+  gap: 14px;
+  min-height: 68px;
   border: 1px solid transparent;
   border-radius: 12px;
-  padding: 8px 23px;
+  padding: 8px 16px;
 }
 .au-picker > div button:is(:hover, :focus-visible) {
   background: color-mix(in srgb, var(--au-wash) 65%, var(--au-card));
@@ -978,14 +967,14 @@
   display: grid;
   min-height: 0;
   flex: 1;
-  gap: 22px;
+  gap: var(--jade-card-gap);
   grid-template-rows: minmax(172px, min(224px, 37%)) minmax(0, 1fr);
 }
 .au-logs:has(.au-log-row:nth-child(3)) {
   grid-template-rows: minmax(200px, 43%) minmax(0, 1fr);
 }
 .au-log-table {
-  padding-top: 21px;
+  padding-top: 14px;
 }
 .au-log-row {
   width: 100%;
@@ -1001,7 +990,7 @@
   padding-right: 8px;
 }
 .au-log-row:not(.au-columns) {
-  height: 67px;
+  height: var(--jade-row);
   border-radius: 10px;
   margin-top: 8px;
   cursor: pointer;
@@ -1020,35 +1009,35 @@
   padding: 0 17px;
   color: var(--au-muted);
   font-size: var(--mac-caption, 14px);
-  height: 67px;
+  height: var(--jade-row);
   display: flex;
   align-items: center;
 }
 .au-details {
-  padding: 28px 41px 28px 37px;
+  padding: 16px 20px;
   overflow: auto;
 }
 .au-details header {
-  gap: 54px;
+  gap: 16px;
 }
 .au-detail-body {
   display: grid;
   grid-template-columns: 56% 39%;
   gap: 5%;
-  margin: 46px 10px 18px 15px;
+  margin: 20px 0 12px;
   align-items: start;
 }
 .au-detail-body dl {
   border: 1px solid var(--au-line);
   border-radius: 14px;
-  padding: 20px 29px;
+  padding: 12px 16px;
   background: var(--au-alt);
 }
 .au-detail-body dl > div {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 52px;
+  min-height: 40px;
   gap: 10px;
 }
 .au-detail-body dt {
@@ -1064,9 +1053,9 @@
 .au-detail-body li {
   display: grid;
   grid-template-columns: 26px 142px minmax(0, 1fr);
-  gap: 20px;
+  gap: 12px;
   position: relative;
-  min-height: 99px;
+  min-height: 72px;
   align-items: start;
   line-height: 26px;
 }
@@ -1164,10 +1153,10 @@
     display: none;
   }
   .au-detail-body {
-    margin: 24px 0 0;
+    margin: 16px 0 0;
   }
   .au-detail-body li {
-    min-height: 78px;
+    min-height: 64px;
     gap: 14px;
     grid-template-columns: 26px 114px minmax(0, 1fr);
   }
@@ -1186,9 +1175,6 @@
   .au-toolbar,
   .au-editor-toolbar {
     gap: 8px;
-  }
-  .au-editor-toolbar {
-    height: 80px;
   }
   .au-editor-toolbar .au-title {
     gap: 8px;
@@ -1252,7 +1238,7 @@
   .au-list-heading {
     flex-wrap: wrap;
     height: auto;
-    min-height: 70px;
+    min-height: var(--jade-toolbar);
     padding-block: 10px;
   }
   .au-root .au-search {
@@ -1290,11 +1276,8 @@
   .au-first {
     padding-top: 48px;
   }
-  .au-editor-toolbar {
-    height: 80px;
-  }
   .au-steps {
-    margin-block: 45px 60px;
+    margin-block: 24px 32px;
   }
   .au-start {
     padding-top: 24px;
@@ -1309,6 +1292,6 @@
     margin-top: 20px;
   }
   .au-detail-body li {
-    min-height: 78px;
+    min-height: 64px;
   }
 }

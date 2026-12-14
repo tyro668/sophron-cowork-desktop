@@ -10,7 +10,6 @@
   --mac-hero: 22px;
   --mac-emphasis: 500;
   --mac-heading-weight: 600;
-  --mac-list-row: 52px;
   --text-sm: var(--mac-body);
   --text-base: var(--mac-section);
 }

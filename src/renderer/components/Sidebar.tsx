@@ -1160,7 +1160,7 @@ export function Sidebar() {
         >
           <div
             data-testid={isMac ? 'mac-sidebar-titlebar-row' : 'win-sidebar-toolbar-row'}
-            className="titlebar-drag flex h-16 shrink-0 select-none items-center justify-end pr-2.5"
+            className="titlebar-drag flex h-14 shrink-0 select-none items-center justify-end pr-2.5"
           >
             {isMac && showTaskToolbarControls && hasAvailableUpdate && (
               <div className="flex-shrink-0">{renderUpdateBadge()}</div>

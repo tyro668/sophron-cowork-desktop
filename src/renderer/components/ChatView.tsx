@@ -458,7 +458,7 @@ export function ChatView({ contextPanel }: ChatViewProps = {}) {
           <div
             key={message.id}
             data-turn-id={message.role === 'user' ? String(message.id) : undefined}
-            className={`chat-message-row ${index === 0 ? '' : startsTurn ? 'mt-7' : 'mt-3.5'}`}
+            className={`chat-message-row ${index === 0 ? '' : startsTurn ? 'mt-5' : 'mt-2.5'}`}
           >
             <MessageCard
               message={message}
@@ -558,7 +558,7 @@ export function ChatView({ contextPanel }: ChatViewProps = {}) {
             <div ref={scrollContainerRef} className="flex-1 overflow-y-auto [overflow-anchor:none]">
               <div
                 ref={messagesContainerRef}
-                className="w-full max-w-[980px] mx-auto py-5 px-4 lg:px-6"
+                className="w-full max-w-[980px] mx-auto py-4 px-4 lg:px-5"
               >
                 {displayedMessages.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-28 text-text-muted space-y-3 text-center">
@@ -588,7 +588,9 @@ export function ChatView({ contextPanel }: ChatViewProps = {}) {
                     <span>
                       {timerActive
                         ? formatExecutionTime(liveElapsed)
-                        : t('messageCard.executionTime', { time: formatExecutionTime(liveElapsed) })}
+                        : t('messageCard.executionTime', {
+                            time: formatExecutionTime(liveElapsed),
+                          })}
                     </span>
                   </div>
                 )}

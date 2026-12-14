@@ -10,7 +10,7 @@ function readChatView() {
 describe('chat view width layout', () => {
   it('uses a centered responsive messages container', () => {
     const source = readChatView();
-    expect(source).toContain('max-w-[980px] mx-auto py-5 px-4 lg:px-6');
+    expect(source).toContain('max-w-[980px] mx-auto py-4 px-4 lg:px-5');
   });
 
   it('observes message container via ref instead of hard-coded class selector', () => {
