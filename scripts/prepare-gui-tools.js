@@ -35,7 +35,7 @@ function tryExecFile(cmd, args) {
 }
 
 function detectBinaryArch(filePath) {
-  const out = tryExecFile('/usr/bin/file', ['-b', filePath]);
+  const out = tryExecFile('/usr/bin/file', ['-bL', filePath]);
   if (!out) return null;
 
   const hasArm64 = out.includes('arm64');
