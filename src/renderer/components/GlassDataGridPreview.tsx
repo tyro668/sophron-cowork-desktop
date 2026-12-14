@@ -612,12 +612,12 @@ function readGlassDataGridTheme(): Partial<Theme> {
     return buildGlassDataGridTheme(() => '');
   }
   const styles = getComputedStyle(document.documentElement);
-  const color = (name: string) => styles.getPropertyValue(name).trim();
-  return buildGlassDataGridTheme(color);
+  return buildGlassDataGridTheme((name) => styles.getPropertyValue(name).trim());
 }
 
-function buildGlassDataGridTheme(readColor: (name: string) => string): Partial<Theme> {
-  const color = (name: string, fallback: string) => readColor(name) || fallback;
+function buildGlassDataGridTheme(readToken: (name: string) => string): Partial<Theme> {
+  const color = (name: string, fallback: string) => readToken(name) || fallback;
+  const caption = readToken('--mac-caption');
   const gridHeaderSurface = color('--data-grid-header-surface', PREVIEW_GRID_HEADER_SURFACE);
   const gridCellSurface = color('--data-grid-cell-surface', PREVIEW_GRID_CELL_SURFACE);
   const gridCellMuted = color('--data-grid-cell-muted', PREVIEW_GRID_CELL_MUTED);
@@ -653,9 +653,9 @@ function buildGlassDataGridTheme(readColor: (name: string) => string): Partial<T
     linkColor: color('--color-accent', '#2f8f63'),
     cellHorizontalPadding: 10,
     cellVerticalPadding: 0,
-    headerFontStyle: '600 14px',
-    baseFontStyle: '14px',
-    markerFontStyle: '13px',
+    headerFontStyle: caption ? `500 ${caption}` : '600 14px',
+    baseFontStyle: readToken('--mac-body') || '14px',
+    markerFontStyle: caption || '13px',
     fontFamily:
       "'PingFang SC', 'Inter', 'SF Pro Text', 'Microsoft YaHei UI', 'Noto Sans SC', sans-serif",
     editorFontSize: '13px',

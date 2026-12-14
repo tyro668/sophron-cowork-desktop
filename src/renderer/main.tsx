@@ -3,6 +3,8 @@ import App from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import './styles/globals.css';
 import './styles/jade.css';
+import './styles/bottom-tabs.css';
+import './styles/mac-typography.css';
 import 'katex/dist/katex.min.css';
 import 'highlight.js/styles/github-dark-dimmed.min.css';
 import './i18n/config'; // Initialize i18n
@@ -75,6 +77,11 @@ function installRendererDiagnostics(): void {
 }
 
 installRendererDiagnostics();
+
+// Scope platform typography to the document so that portals and canvas grids agree.
+if (window.electronAPI?.platform === 'darwin') {
+  document.documentElement.dataset.platform = 'darwin';
+}
 
 // Note: StrictMode removed to prevent double-rendering issues with IPC
 ReactDOM.createRoot(document.getElementById('root')!).render(

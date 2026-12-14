@@ -1,0 +1,36 @@
+/* The conversation editor mounts outside DataView. Keep this shared footer in
+   the eager shell, independent of which workspace was opened first. */
+.dw-bottom-tabs {
+  height: 56px;
+  padding-inline: clamp(12px, 2.5vw, 28px);
+  gap: 12px;
+}
+.dw-bottom-tabs > [role='tablist'] {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(74px, 1fr);
+  align-items: center;
+  padding: 3px;
+  gap: 3px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--color-accent) 5%, var(--color-surface-muted));
+}
+.dw-bottom-tabs [role='tab'] {
+  height: 32px;
+  justify-content: center;
+  border-radius: 8px;
+  color: var(--color-text-secondary);
+  font-size: var(--mac-body, 14px);
+  font-weight: 500;
+}
+.dw-bottom-tabs [role='tab'][aria-selected='true'] {
+  color: var(--color-accent-text);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-soft);
+  font-weight: var(--mac-emphasis, 600);
+}
+.dw-bottom-tabs [role='tab']:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}

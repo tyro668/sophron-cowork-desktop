@@ -10,8 +10,7 @@
   background: transparent;
 }
 .data-workspace [role='tablist']:has(> [data-fixed-tab]),
-.dw-filter,
-:where(.data-workspace, .dw-cloud-browser) .dw-bottom-tabs [role='tablist'] {
+.dw-filter {
   display: flex;
   align-items: center;
   gap: 3px;
@@ -21,28 +20,23 @@
   border-radius: 22px;
 }
 .data-workspace [role='tablist'] [data-fixed-tab],
-.dw-filter button,
-:where(.data-workspace, .dw-cloud-browser) .dw-bottom-tabs [role='tablist'] button {
+.dw-filter button {
   height: 32px;
-  font-size: 14px;
+  font-size: var(--mac-body, 14px);
   color: var(--color-text-secondary);
   font-weight: 500;
 }
 .data-workspace [role='tablist'] [data-fixed-tab][aria-selected='true'],
-.dw-filter button[aria-pressed='true'],
-:where(.data-workspace, .dw-cloud-browser)
-  .dw-bottom-tabs
-  [role='tablist']
-  button[aria-selected='true'] {
+.dw-filter button[aria-pressed='true'] {
   background: var(--color-surface);
   color: var(--color-accent-text);
   box-shadow: 0 1px 3px #142b2212;
-  font-weight: 600;
+  font-weight: var(--mac-emphasis, 600);
 }
 .data-workspace div:has(> [role='tablist'] > [data-fixed-tab]) .bg-cta {
   height: 40px;
   min-width: 176px;
-  font-size: 14px;
+  font-size: var(--mac-body, 14px);
   border-radius: 10px;
   gap: 12px;
   box-shadow: none;
@@ -88,7 +82,7 @@
   gap: 2px;
 }
 .dw-tools > div:last-child button {
-  font-size: 14px;
+  font-size: var(--mac-body, 14px);
   gap: 6px;
   padding-inline: 9px;
   border-radius: 9px;
@@ -109,7 +103,7 @@
 .dw-cloud-browser input[type='text'] {
   height: 40px;
   border-radius: 10px;
-  font-size: 14px;
+  font-size: var(--mac-body, 14px);
   background: var(--color-surface-muted);
 }
 .dw-filter {
@@ -134,7 +128,7 @@
   height: 40px;
   background: var(--color-surface-muted);
   border: 0;
-  font-size: 14px;
+  font-size: var(--mac-caption, 14px);
 }
 .dw-list th:first-child,
 .dw-list tr[aria-selected='true'] td:first-child {
@@ -146,17 +140,17 @@
   border-radius: 0 8px 8px 0;
 }
 .dw-list tr[aria-selected] {
-  height: 64px;
+  height: var(--mac-list-row, 64px);
 }
 .dw-list tr[aria-selected] td {
   border-color: var(--color-border-subtle);
-  font-size: 14px;
+  font-size: var(--mac-body, 14px);
   text-overflow: ellipsis;
   overflow: hidden;
 }
 .dw-list tr[aria-selected] td div.truncate,
 .dw-list tr[aria-selected] td span {
-  font-size: 14px;
+  font-size: var(--mac-body, 14px);
 }
 .dw-list tr[aria-selected] td:nth-child(2) > span,
 .dw-list tr[aria-selected] td:last-child > span {
@@ -173,7 +167,7 @@
   box-shadow: inset 3px 0 var(--color-accent);
 }
 .dw-list tr[aria-selected='true'] td:first-child .truncate {
-  font-weight: 600;
+  font-weight: var(--mac-emphasis, 600);
   color: var(--color-cta);
 }
 .dw-list tr:has(td[colspan] button[aria-expanded]) {
@@ -184,8 +178,8 @@
   gap: 10px;
 }
 .dw-list td[colspan] button[aria-expanded] .truncate {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--mac-body, 14px);
+  font-weight: var(--mac-emphasis, 600);
 }
 .dw-list-foot,
 .dw-fields footer {
@@ -195,7 +189,7 @@
   min-height: 58px;
   margin: 0 22px;
   border-top: 1px solid var(--color-border-subtle);
-  font-size: 14px;
+  font-size: var(--mac-caption, 14px);
   color: var(--color-text-secondary);
 }
 .dw-list-foot button,
@@ -229,8 +223,8 @@
   border-radius: 8px;
   background: var(--color-accent-muted);
   color: var(--color-accent-text);
-  font-weight: 600;
-  font-size: 13px;
+  font-weight: var(--mac-emphasis, 600);
+  font-size: var(--mac-caption, 13px);
 }
 .dw-inspector {
   width: clamp(288px, 28%, 366px);
@@ -264,14 +258,14 @@
   background: var(--color-accent-muted);
 }
 .dw-inspector h3 {
-  font-size: 19px;
-  font-weight: 650;
+  font-size: var(--mac-title, 19px);
+  font-weight: var(--mac-heading-weight, 650);
 }
 .dw-inspector h4,
 .dw-fields h3,
 .dw-options h3 {
-  font-size: 16px;
-  font-weight: 600;
+  font-size: var(--mac-section, 16px);
+  font-weight: var(--mac-emphasis, 600);
 }
 .dw-inspector h4 {
   padding-top: 25px;
@@ -279,7 +273,7 @@
 .dw-inspector dl {
   padding: 12px 0;
   color: var(--color-text-secondary);
-  font-size: 14px;
+  font-size: var(--mac-body, 14px);
   border-bottom: 1px solid var(--color-border-subtle);
 }
 .dw-inspector dl:last-child {
@@ -309,7 +303,7 @@
   height: 40px;
   flex: 1;
   justify-content: center;
-  font-size: 14px;
+  font-size: var(--mac-body, 14px);
   font-weight: 500;
   border: 1px solid var(--color-border);
   border-radius: 10px;
@@ -358,7 +352,7 @@
   min-width: 0;
   flex: 1;
   gap: 6px;
-  font-size: 14px;
+  font-size: var(--mac-body, 14px);
   line-height: 1.55;
   color: var(--color-text-primary);
 }
@@ -382,7 +376,7 @@
 [data-testid='raw-source-wizard'] > div:first-child button {
   border-radius: 10px;
   min-height: 38px;
-  font-size: 14px;
+  font-size: var(--mac-body, 14px);
 }
 .dw-editor .ui-config-flush {
   background: var(--color-background-secondary);
@@ -393,11 +387,11 @@
 }
 .dw-editor .ui-config-flush .ui-group-title,
 [data-testid='raw-source-config'] .ui-group-title {
-  font-size: 16px;
+  font-size: var(--mac-section, 16px);
 }
 .dw-editor .ui-form-label,
 [data-testid='raw-source-config'] .ui-form-label {
-  font-size: 14px;
+  font-size: var(--mac-body, 14px);
 }
 .dw-config,
 .dw-import {
@@ -461,7 +455,7 @@
 }
 .dw-config .ui-form-label,
 .dw-result-config .ui-form-label {
-  font-size: 13px;
+  font-size: var(--mac-caption, 13px);
 }
 .dw-editor .dw-result-config {
   display: block;
@@ -485,7 +479,7 @@
 }
 .dw-result-config .ui-group-title button {
   margin-left: auto;
-  font-size: 14px;
+  font-size: var(--mac-body, 14px);
 }
 .dw-result-config .ui-form-value {
   flex-wrap: wrap;
@@ -524,13 +518,13 @@
   gap: 12px;
 }
 .dw-lineage > div > span.inline-flex span {
-  font-size: 14px;
+  font-size: var(--mac-body, 14px);
   padding: 0;
   max-width: 100%;
 }
 .dw-lineage > div > span.inline-flex span:last-child {
-  font-size: 17px;
-  font-weight: 600;
+  font-size: var(--mac-section, 17px);
+  font-weight: var(--mac-emphasis, 600);
 }
 .dw-lineage > svg {
   flex: none;
@@ -552,7 +546,7 @@
 .dw-fields th,
 .dw-fields td {
   height: clamp(42px, 5.2vh, 58px);
-  font-size: 14px;
+  font-size: var(--mac-body, 14px);
   padding-inline: 12px;
   text-align: left;
   border-bottom: 1px solid var(--color-border-subtle);
@@ -587,7 +581,7 @@
   font-weight: 500;
 }
 .dw-fields td button {
-  font-size: 14px;
+  font-size: var(--mac-body, 14px);
   min-height: 36px;
   border-radius: 9px;
   border: 1px solid var(--color-border-muted);
@@ -595,18 +589,6 @@
 }
 .dw-fields footer {
   margin: 0;
-}
-:where(.data-workspace, .dw-cloud-browser) .dw-bottom-tabs [role='tablist'] {
-  border-radius: 11px;
-}
-:where(.data-workspace, .dw-cloud-browser) .dw-bottom-tabs [role='tablist'] button {
-  width: auto;
-  min-width: 74px;
-  border-radius: 8px;
-}
-:where(.data-workspace, .dw-cloud-browser) .dw-bottom-tabs {
-  height: 56px;
-  padding-inline: 28px;
 }
 .dw-editor [role='tabpanel']:has(> .glass-data-grid-preview) {
   padding: 16px;
@@ -630,7 +612,7 @@
 .dw-preview [data-testid='grid-pager'],
 .dw-editor [data-testid='grid-pager'] {
   height: 60px;
-  font-size: 14px;
+  font-size: var(--mac-caption, 14px);
   padding-inline: 22px;
 }
 /* Create flow */
@@ -645,7 +627,7 @@
   gap: 14px;
 }
 .dw-choose > div:has(input) input {
-  font-size: 15px;
+  font-size: var(--mac-body, 15px);
 }
 .dw-choose button[data-testid^='raw-source-pick'] {
   min-height: 186px;
@@ -662,10 +644,10 @@
   height: 50px;
 }
 .dw-choose button[data-testid^='raw-source-pick'] > div:last-child > div:first-child {
-  font-size: 18px;
+  font-size: var(--mac-section, 18px);
 }
 .dw-choose button[data-testid^='raw-source-pick'] > div:last-child > div:last-child {
-  font-size: 15px;
+  font-size: var(--mac-caption, 15px);
   white-space: normal;
 }
 .dw-choose > .grid {
@@ -792,16 +774,16 @@
   max-width: 65%;
 }
 .dw-cloud-hero h2 {
-  font-size: 26px;
-  font-weight: 650;
+  font-size: var(--mac-hero, 26px);
+  font-weight: var(--mac-heading-weight, 650);
 }
 .dw-cloud-hero p {
   margin: 14px 0;
-  font-size: 15px;
+  font-size: var(--mac-body, 15px);
   color: var(--color-text-secondary);
 }
 .dw-cloud-hero button {
-  font-size: 14px;
+  font-size: var(--mac-body, 14px);
   display: flex;
   gap: 8px;
   align-items: center;
@@ -815,7 +797,7 @@
   background: var(--color-cta);
   padding: 10px 20px;
   border-radius: 10px;
-  font-size: 14px;
+  font-size: var(--mac-body, 14px);
   align-self: flex-start;
   order: 3;
 }
@@ -852,7 +834,7 @@
   border-color: var(--color-accent);
 }
 .dw-cloud-home > [role='button'] > div:first-child > div > span:first-child {
-  font-size: 20px;
+  font-size: var(--mac-title, 20px);
 }
 .dw-cloud-home > [role='button'] > div:first-child > span:first-child {
   width: 52px;
@@ -865,7 +847,7 @@
 .dw-cloud-home p {
   flex: 1;
   color: var(--color-text-secondary);
-  font-size: 15px;
+  font-size: var(--mac-body, 15px);
 }
 .dw-cloud-home > [role='button'] > div:last-child {
   justify-content: space-between;
@@ -873,7 +855,7 @@
   border-top: 1px solid var(--color-border-subtle);
 }
 .dw-cloud-home > [role='button'] > div:last-child span {
-  font-size: 15px;
+  font-size: var(--mac-body, 15px);
 }
 .dw-cloud-browser.glass-table.ui-table-flush {
   padding: 0 28px 26px;
@@ -904,7 +886,7 @@
 .dw-cloud-browser > div > aside button span,
 .dw-cloud-browser table td,
 .dw-cloud-browser table th {
-  font-size: 14px;
+  font-size: var(--mac-body, 14px);
 }
 .dw-cloud-browser > div > aside button.w-full {
   min-height: 42px;
@@ -999,10 +981,10 @@
   padding: 0 20px;
 }
 .dw-cloud-browser [data-testid='cloud-datasource-pane-header'] span {
-  font-size: 17px;
+  font-size: var(--mac-section, 17px);
 }
 .dw-cloud-browser [data-testid='cloud-datasource-pane-header'] button {
-  font-size: 14px;
+  font-size: var(--mac-body, 14px);
   min-height: 36px;
   border-radius: 10px;
 }
@@ -1013,19 +995,19 @@
 .dw-cloud-browser .ui-form-label,
 .dw-cloud-browser .ui-flush-text,
 .dw-cloud-browser .cloud-datasource-pending-name {
-  font-size: 14px;
+  font-size: var(--mac-body, 14px);
 }
 .dw-cloud-browser .cloud-datasource-pending-name {
   min-height: 34px;
   border-radius: 7px;
 }
 .dw-cloud-browser [data-testid='cloud-datasource-pending-name-hint'] {
-  font-size: 13px;
+  font-size: var(--mac-caption, 13px);
   padding: 6px 20px 18px;
 }
 .data-workspace [data-testid='raw-table-add-button'] {
   flex: 1;
-  font-size: 14px;
+  font-size: var(--mac-body, 14px);
   gap: 12px;
 }
 .dw-fields tbody tr:nth-child(even) {
@@ -1093,13 +1075,13 @@
 }
 .dw-import .ui-form-value > :is(input, button) {
   min-height: 36px;
-  font-size: 14px;
+  font-size: var(--mac-body, 14px);
 }
 .dw-import .dw-csv-meta {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 14px;
+  font-size: var(--mac-body, 14px);
   min-height: 52px;
   border-top: 1px solid var(--color-border-subtle);
 }
@@ -1113,7 +1095,7 @@
   border: 0;
 }
 [data-testid='raw-source-wizard']:has(.dw-import) [data-testid='raw-source-config-name'] {
-  font-size: 19px;
+  font-size: var(--mac-title, 19px);
 }
 [data-testid='raw-source-wizard']:has(.dw-import) [data-testid='raw-source-config'] {
   padding: 0 28px 24px;
@@ -1124,7 +1106,7 @@
 }
 .dw-import .dw-sheet-size {
   color: var(--color-text-secondary);
-  font-size: 14px;
+  font-size: var(--mac-caption, 14px);
   padding: 9px 10px;
 }
 .dw-import .ui-form-value > input,

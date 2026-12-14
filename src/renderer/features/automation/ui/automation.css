@@ -17,7 +17,7 @@
   --au-alt: var(--color-background-secondary);
   --au-inactive: #778680;
   color: var(--au-text);
-  font-size: 15px;
+  font-size: var(--mac-body, 15px);
   line-height: 1.45;
 }
 :root.light:not([data-accent-theme]) :is(.au-root, .au-overlay) {
@@ -71,9 +71,9 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 17px;
+  font-size: var(--mac-section, 17px);
   line-height: 26px;
-  font-weight: 650;
+  font-weight: var(--mac-heading-weight, 650);
 }
 .au-root h3 svg {
   color: var(--au-green);
@@ -104,7 +104,7 @@
   background: var(--au-card);
   height: 40px;
   border-radius: 10px;
-  font-size: 15px;
+  font-size: var(--mac-body, 15px);
   color: var(--au-text);
   font-weight: 500;
   padding: 0 14px;
@@ -150,7 +150,7 @@
   padding: 0 11px;
   gap: 8px;
   color: var(--au-muted);
-  font-size: 14px;
+  font-size: var(--mac-body, 14px);
   font-weight: 400;
 }
 .au-search:focus-within {
@@ -239,13 +239,13 @@
   min-width: 74px;
   border-radius: 7px;
   color: var(--au-muted);
-  font-size: 14px;
+  font-size: var(--mac-body, 14px);
   font-weight: 500;
 }
 .au-segments button[aria-pressed='true'] {
   color: var(--au-green);
   background: var(--au-card);
-  font-weight: 650;
+  font-weight: var(--mac-emphasis, 650);
 }
 .au-root .au-switch {
   width: 44px;
@@ -282,7 +282,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--mac-caption, 13px);
   font-weight: 500;
   padding: 0 11px;
   min-width: 36px;
@@ -314,7 +314,7 @@
   padding: 0 7px;
 }
 .au-list-heading h3 {
-  font-size: 17px;
+  font-size: var(--mac-section, 17px);
 }
 .au-list-heading .au-count {
   margin-right: auto;
@@ -325,7 +325,7 @@
   gap: 9px;
   padding: 7px 12px;
   border-radius: 8px;
-  font-size: 14px;
+  font-size: var(--mac-body, 14px);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -355,7 +355,7 @@
   top: 0;
   z-index: 1;
   background: var(--au-soft);
-  font-size: 14px;
+  font-size: var(--mac-caption, 14px);
   color: var(--au-muted);
   font-weight: 400;
 }
@@ -380,7 +380,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-weight: 650;
+  font-weight: var(--mac-emphasis, 650);
   min-width: 0;
 }
 .au-section > header svg,
@@ -423,7 +423,7 @@
   padding-left: 22px;
 }
 .au-task[data-selected='true'] .au-name {
-  font-weight: 650;
+  font-weight: var(--mac-emphasis, 650);
   color: var(--au-cta);
 }
 .au-task[data-selected='true'] .au-name svg,
@@ -444,7 +444,7 @@
   transform: translateX(17px);
 }
 .au-task > span:not(.au-name, .au-tools, .au-status) {
-  font-size: 14px;
+  font-size: var(--mac-body, 14px);
   color: var(--au-muted);
 }
 .au-task > .au-status[data-status='enabled'] {
@@ -452,7 +452,7 @@
 }
 .au-status {
   gap: 10px;
-  font-size: 14px;
+  font-size: var(--mac-body, 14px);
   color: var(--au-muted);
 }
 .au-root [data-status='failed'],
@@ -471,7 +471,7 @@
   white-space: nowrap;
   min-height: 55px;
   border-top: 1px solid var(--au-line);
-  font-size: 14px;
+  font-size: var(--mac-caption, 14px);
   color: var(--au-muted);
   gap: 13px;
   padding: 0 14px 2px 16px;
@@ -493,7 +493,7 @@
   width: auto;
   min-width: 108px;
   border: none;
-  font-size: 14px;
+  font-size: var(--mac-body, 14px);
   font-weight: 400;
   color: var(--au-muted);
   margin-right: 4px;
@@ -525,12 +525,12 @@
   border-radius: 15px;
 }
 .au-hero h2 {
-  font-size: 30px;
+  font-size: var(--mac-hero, 30px);
   line-height: 43px;
 }
 .au-hero p {
   color: var(--au-muted);
-  font-size: 17px;
+  font-size: var(--mac-section, 17px);
 }
 .au-steps {
   display: flex;
@@ -565,12 +565,12 @@
   background: var(--au-cream);
 }
 .au-steps h3 {
-  font-size: 18px;
+  font-size: var(--mac-section, 18px);
   margin-bottom: 8px;
 }
 .au-steps p {
   color: var(--au-muted);
-  font-size: 14px;
+  font-size: var(--mac-caption, 14px);
 }
 .au-root .au-start > .au-btn {
   margin: auto;
@@ -601,7 +601,7 @@
   color: var(--au-muted);
 }
 .au-root .au-editor-toolbar h2 {
-  font-size: 22px;
+  font-size: var(--mac-title, 22px);
 }
 .au-editor-toolbar > input {
   padding: 6px 12px;
@@ -658,7 +658,7 @@
   padding: 4px;
 }
 .au-basic .au-segments button {
-  font-size: 15px;
+  font-size: var(--mac-body, 15px);
 }
 .au-root .au-editor .ui-form-row {
   border: none;
@@ -670,7 +670,7 @@
   background: transparent;
 }
 .au-root .au-editor .ui-form-row > .ui-form-label {
-  font-size: 15px;
+  font-size: var(--mac-body, 15px);
   color: var(--au-muted);
   padding: 0;
   border: none;
@@ -692,7 +692,7 @@
   border-radius: 9px;
   background: var(--au-card);
   padding: 0 14px;
-  font-size: 15px;
+  font-size: var(--mac-body, 15px);
   min-height: 42px;
   width: 100%;
   box-shadow: none;
@@ -706,19 +706,19 @@
 .au-root .au-basic [data-testid='times-editor-flush'] button.bg-accent-muted {
   color: var(--au-green);
   background: none;
-  font-size: 15px;
+  font-size: var(--mac-body, 15px);
   padding: 0 10px;
 }
 .au-basic .ui-form-flush .ui-flush-text {
   padding: 0;
   color: var(--au-muted);
-  font-size: 15px;
+  font-size: var(--mac-body, 15px);
 }
 .au-root .au-basic .ui-form-row:has([data-testid='automation-next-run']) {
   min-height: 49px;
 }
 .au-root .au-basic .ui-form-row:has([data-testid='automation-next-run']) .ui-form-label {
-  font-size: 14px;
+  font-size: var(--mac-caption, 14px);
 }
 .au-bind {
   margin-top: 30px;
@@ -742,7 +742,7 @@
   background: var(--au-alt);
   height: 97px;
   border: 1px solid var(--au-line);
-  font-size: 16px;
+  font-size: var(--mac-body, 16px);
   padding: 0 20px;
   margin: 35px 0 0;
 }
@@ -774,11 +774,11 @@
   border-radius: 22px;
 }
 .au-root .au-first h2 {
-  font-size: 21px;
+  font-size: var(--mac-title, 21px);
   margin: 30px 0 23px;
 }
 .au-first p {
-  font-size: 16px;
+  font-size: var(--mac-body, 16px);
   color: var(--au-muted);
 }
 .au-root .au-first .au-btn {
@@ -819,7 +819,7 @@
   margin: 0;
 }
 .au-action .ui-form-value button:not([role='combobox']) {
-  font-size: 14px;
+  font-size: var(--mac-body, 14px);
 }
 /* Keep the existing logic preview below the failure policy. */
 .au-action[data-kind='data.pipeline.run'] {
@@ -846,8 +846,8 @@
 }
 .au-action[data-kind='data.pipeline.run'] .ui-flush-control.text-accent-text {
   color: var(--au-green);
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--mac-body, 15px);
+  font-weight: var(--mac-emphasis, 600);
 }
 .au-root .au-basic [data-testid='times-editor-flush'] > div {
   flex-wrap: wrap;
@@ -923,7 +923,7 @@
   padding: 5px 30px 0 36px;
 }
 .au-picker h2 {
-  font-size: 22px;
+  font-size: var(--mac-title, 22px);
 }
 .au-picker > div {
   display: grid;
@@ -960,13 +960,13 @@
   color: var(--au-muted);
 }
 .au-picker strong {
-  font-size: 17px;
-  font-weight: 650;
+  font-size: var(--mac-section, 17px);
+  font-weight: var(--mac-emphasis, 650);
 }
 .au-picker small {
   display: block;
   margin-top: 6px;
-  font-size: 14px;
+  font-size: var(--mac-caption, 14px);
   color: var(--au-muted);
   line-height: 1.55;
 }
@@ -1019,7 +1019,7 @@
 .au-log-table footer {
   padding: 0 17px;
   color: var(--au-muted);
-  font-size: 14px;
+  font-size: var(--mac-caption, 14px);
   height: 67px;
   display: flex;
   align-items: center;
@@ -1052,7 +1052,7 @@
   gap: 10px;
 }
 .au-detail-body dt {
-  font-size: 14px;
+  font-size: var(--mac-caption, 14px);
   color: var(--au-muted);
 }
 .au-detail-body dd {
@@ -1105,12 +1105,12 @@
   background: var(--au-muted);
 }
 .au-detail-body li strong {
-  font-size: 16px;
+  font-size: var(--mac-section, 16px);
   overflow-wrap: anywhere;
 }
 .au-detail-body li span {
   color: var(--au-muted);
-  font-size: 14px;
+  font-size: var(--mac-caption, 14px);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
   max-height: 210px;
@@ -1197,7 +1197,7 @@
     gap: 6px;
   }
   .au-title h2 {
-    font-size: 17px;
+    font-size: var(--mac-section, 17px);
   }
   .au-root .au-filter {
     width: 122px;
@@ -1229,10 +1229,10 @@
     margin: 26px 0;
   }
   .au-hero h2 {
-    font-size: 22px;
+    font-size: var(--mac-title, 22px);
   }
   .au-hero p {
-    font-size: 14px;
+    font-size: var(--mac-body, 14px);
   }
 }
 @container automation (max-width:750px) {

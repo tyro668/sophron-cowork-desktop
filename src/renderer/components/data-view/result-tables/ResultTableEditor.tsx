@@ -586,7 +586,7 @@ export function ResultTableEditor({
           <ResultTableAutomations key={resultTable.id} resultTable={resultTable} embedded grid />
         </TabsContent>
         <div className={`${bottomTabBarClass} justify-between`}>
-          <TabsList className={bottomTabListClass}>
+          <TabsList className={bottomTabListClass} aria-label={t('data.tabs.resultTables')}>
             <TabsTrigger value="config" className={bottomTabTriggerClass}>
               {t('data.resultTables.editor.tabs.config')}
             </TabsTrigger>
@@ -597,9 +597,9 @@ export function ResultTableEditor({
               {t('data.resultTables.editor.tabs.automation')}
             </TabsTrigger>
           </TabsList>
-          <div className="flex items-center gap-2 px-4 text-xs text-text-muted">
+          <div className="flex min-w-0 items-center gap-2 px-4 text-xs text-text-muted">
             {activeTab === 'data' && preview && (
-              <span>
+              <span className="truncate">
                 {t('data.resultTables.editor.dataMeta', {
                   rows: preview.totalRows,
                   time: formatDateTime(resultTable.updatedAt),

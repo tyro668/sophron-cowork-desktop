@@ -17,7 +17,7 @@ describe('result table editor matches config design c09–c12', () => {
     expect(src).toContain("t('data.resultTables.source.type')");
     expect(src).toContain("t('data.resultTables.source.rawTable')");
     expect(src).toContain("t('data.resultTables.lineage.openPipeline')");
-    expect(src).toContain("t('data.resultTables.lineage.downstreamLabel')");
+    expect(src).toContain('{copy.readers}');
   });
   it('omits summary stat cards, uses RawTableTreeSelect for copy source, and moves delete to the top more menu', () => {
     expect(src).toContain('configFlushBodyClass');

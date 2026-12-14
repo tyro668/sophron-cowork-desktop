@@ -4,14 +4,13 @@ import {
   FIXED_TAB_WIDTH,
   fixedTabGroupWidth,
   fixedTabWidthClass,
-  bottomTabTriggerClass,
+  bottomTabBarClass,
 } from '../src/renderer/components/data-view/shared';
 
 describe('fixed equal tab width', () => {
   it('uses one shared width; 3 tabs = cloud tree width', () => {
     expect(FIXED_TAB_WIDTH).toBe(112);
     expect(fixedTabWidthClass).toContain(`w-[${FIXED_TAB_WIDTH}px]`);
-    expect(bottomTabTriggerClass).toContain(`w-[${FIXED_TAB_WIDTH}px]`);
     expect(fixedTabGroupWidth(3)).toBe(336);
   });
   it('uses the top tab width for the data header and cloud tree', () => {
@@ -29,9 +28,19 @@ describe('fixed equal tab width', () => {
     expect(datasourceSidebar).toContain('style={{ width: fixedTabGroupWidth(3) }}');
   });
 
+  it('loads equal-width bottom segments without needing the data workspace', () => {
+    expect(bottomTabBarClass).toContain('dw-bottom-tabs');
+    const css = readFileSync('src/renderer/styles/bottom-tabs.css', 'utf8');
+    expect(readFileSync('src/renderer/main.tsx', 'utf8')).toContain('./styles/bottom-tabs.css');
+    expect(css).not.toContain('.data-workspace');
+    expect(css).toMatch(/grid-auto-columns: minmax\(74px, 1fr\)/);
+  });
+
   it.each([
     'analysis-space/AnalysisSpaceContentList',
     'raw-source-detail',
+    'raw-table-editor-workbench',
+    '../scripts/script-package-workbench',
     'result-tables/ResultTableEditor',
   ])('uses the same bottom tabs for %s', (component) => {
     const src = readFileSync(`src/renderer/components/data-view/${component}.tsx`, 'utf8');

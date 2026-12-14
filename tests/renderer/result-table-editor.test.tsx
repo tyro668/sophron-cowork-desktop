@@ -129,6 +129,22 @@ describe('ResultTableEditor', () => {
     expect(screen.queryByTestId('raw-table-tree-select-trigger')).toBeNull();
   });
 
+  it('uses one labelled footer with keyboard navigation across the three views', () => {
+    renderEditor();
+    expect(screen.getByText('Downstream automations')).toBeTruthy();
+    const list = screen.getByRole('tablist', { name: /result tables/i });
+    expect(list.closest('.dw-bottom-tabs')).toBeTruthy();
+    const tabs = list.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+    expect(tabs).toHaveLength(3);
+    tabs[0].focus();
+    fireEvent.keyDown(tabs[0], { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(tabs[1]);
+    fireEvent.keyDown(tabs[1], { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(tabs[2]);
+    fireEvent.keyDown(tabs[2], { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(tabs[0]);
+  });
+
   it('shows the preview grid after switching to the data tab', async () => {
     const { previewRawTable, container } = renderEditor();
     await waitForGrid(previewRawTable, container);

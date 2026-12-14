@@ -21,8 +21,8 @@
   align-items: center;
   min-height: 92px;
   padding: 0 20px 0 32px;
-  font-size: 22px;
-  font-weight: 700;
+  font-size: var(--mac-title, 22px);
+  font-weight: var(--mac-heading-weight, 700);
 }
 .ps-nav-group button:hover {
   background: var(--color-surface-hover);
@@ -38,7 +38,7 @@
   align-items: center;
   height: 28px;
   margin: 0 15px 11px;
-  font-size: 14px;
+  font-size: var(--mac-caption, 14px);
   color: var(--color-text-muted);
   font-weight: 400;
 }
@@ -50,12 +50,12 @@
   gap: 17px;
   margin-top: 7px;
   padding: 0 15px;
-  font-size: 16px;
+  font-size: var(--mac-body, 16px);
   border-radius: 10px;
   color: var(--ps-dim);
 }
 .ps-nav-group button[aria-current] {
-  font-weight: 700;
+  font-weight: var(--mac-emphasis, 700);
   color: var(--color-accent-text, var(--color-accent));
   background: var(--ps-tint);
 }
@@ -84,7 +84,7 @@
   .ps-nav-group button {
     gap: 10px;
     padding: 0 9px;
-    font-size: 15px;
+    font-size: var(--mac-body, 15px);
   }
   .ps-nav-title {
     padding-left: 22px;
@@ -138,8 +138,8 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  font-weight: 650;
-  font-size: 17px;
+  font-weight: var(--mac-emphasis, 650);
+  font-size: var(--mac-section, 17px);
   line-height: 24px;
   color: var(--ps-ink);
   margin: 0;
@@ -163,7 +163,7 @@
   align-items: center;
 }
 .personal-settings .ps-card .ui-form-label {
-  font-size: 16px;
+  font-size: var(--mac-body, 16px);
   color: var(--ps-ink);
   font-weight: 400;
   white-space: normal;
@@ -182,7 +182,7 @@
   height: 42px;
   min-height: 42px;
   padding: 0 14px;
-  font-size: 15px;
+  font-size: var(--mac-body, 15px);
   box-shadow: none;
 }
 .personal-settings
@@ -216,7 +216,7 @@
   height: 34px;
   padding: 0 10px;
   border-radius: 8px;
-  font-size: 15px;
+  font-size: var(--mac-body, 15px);
   color: var(--ps-dim);
   font-weight: 400;
   box-shadow: none;
@@ -226,7 +226,7 @@
   :is([role='tab'][data-state='active'], [role='radio'][aria-checked='true']) {
   background: var(--color-surface);
   color: var(--color-accent-text, var(--color-accent));
-  font-weight: 600;
+  font-weight: var(--mac-emphasis, 600);
 }
 .personal-settings [role='switch'] {
   width: 44px;
@@ -253,7 +253,7 @@
   gap: 16px;
   padding: 0 24px;
   box-shadow: none;
-  font-size: 15px;
+  font-size: var(--mac-body, 15px);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -303,7 +303,7 @@
   background: var(--ps-tint);
   color: var(--color-accent-text, var(--color-accent));
   min-height: 28px;
-  font-size: 13px;
+  font-size: var(--mac-caption, 13px);
   padding: 0 13px;
   font-weight: 500;
 }
@@ -379,8 +379,8 @@
 .personal-settings .ps-custom {
   min-width: 163px;
   height: 42px;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--mac-section, 15px);
+  font-weight: var(--mac-emphasis, 600);
   gap: 10px;
 }
 .ps-custom svg {
@@ -397,7 +397,7 @@
   grid-template-columns: minmax(0, 1fr) 42% !important;
 }
 .ps-api .ps-actions > div:first-child {
-  font-size: 14px;
+  font-size: var(--mac-caption, 14px);
   padding-left: 10px;
 }
 .ps-suffix,
@@ -439,12 +439,12 @@
   border-radius: 7px;
 }
 .ps-mcp-empty h4 {
-  font-size: 23px;
+  font-size: var(--mac-hero, 23px);
   font-weight: 600;
 }
 .ps-mcp-empty p {
   margin: 29px 0 54px;
-  font-size: 16px;
+  font-size: var(--mac-section, 16px);
   color: var(--ps-dim);
 }
 .ps-mcp-empty .ps-action {
@@ -469,7 +469,7 @@
 }
 .personal-settings .ps-mcp .ps-secrets .ui-flush-text {
   padding: 0;
-  font-size: 14px;
+  font-size: var(--mac-body, 14px);
 }
 .ps-secrets .ui-form-value > div {
   flex-wrap: wrap;
@@ -485,7 +485,7 @@
   border-radius: 10px;
   color: var(--ps-ink);
   background: var(--color-surface);
-  font-size: 15px;
+  font-size: var(--mac-body, 15px);
 }
 .personal-settings .ps-mcp .ui-form-row:last-child {
   margin-top: 22px;
@@ -519,14 +519,14 @@
 }
 .ps-feature h3,
 .ps-warning h4 {
-  font-size: 19px;
-  font-weight: 650;
+  font-size: var(--mac-title, 19px);
+  font-weight: var(--mac-heading-weight, 650);
 }
 .ps-feature p,
 .ps-config-file p,
 .ps-memory-empty p {
   margin-top: 17px;
-  font-size: 14px;
+  font-size: var(--mac-caption, 14px);
   color: var(--ps-dim);
 }
 .ps-feature [role='switch'] {
@@ -552,7 +552,7 @@
 .ps-warning p {
   color: color-mix(in srgb, var(--color-warning) 68%, var(--ps-ink));
   margin-top: 20px;
-  font-size: 16px;
+  font-size: var(--mac-body, 16px);
 }
 .personal-settings .ps-warning .ps-icon {
   color: var(--color-warning);
@@ -586,7 +586,7 @@
   padding-top: 68px;
 }
 .ps-memory-empty h4 {
-  font-size: 21px;
+  font-size: var(--mac-title, 21px);
   font-weight: 600;
   margin-top: 32px;
 }
@@ -621,14 +621,14 @@
   border-top: 1px solid var(--ps-line);
 }
 #remote-panel-channels > section h3 {
-  font-size: 16px;
+  font-size: var(--mac-body, 16px);
   margin-left: 12px;
 }
 #remote-panel-channels > section .ps-button {
   background: transparent;
   border: none;
   color: var(--ps-dim);
-  font-size: 14px;
+  font-size: var(--mac-caption, 14px);
   padding: 0 6px;
 }
 #remote-panel-channels > section .ps-button:hover {
@@ -645,7 +645,7 @@
 .ps-cloud .ps-heading > div > span {
   min-height: 28px;
   border-radius: 7px;
-  font-size: 13px;
+  font-size: var(--mac-caption, 13px);
   padding-inline: 12px;
 }
 .ps-cloud .ps-card + .ps-card {
@@ -669,8 +669,8 @@
   gap: 24px;
 }
 .ps-config-file h4 {
-  font-size: 17px;
-  font-weight: 600;
+  font-size: var(--mac-section, 17px);
+  font-weight: var(--mac-emphasis, 600);
 }
 .ps-config-file p {
   margin-top: 10px;
@@ -694,7 +694,7 @@
   padding-right: 7% !important;
 }
 .personal-settings :is(.ps-appearance, .ps-format) .ui-form-label {
-  font-size: 14px;
+  font-size: var(--mac-body, 14px);
   color: var(--ps-dim);
 }
 .ps-appearance .ps-accent {
@@ -716,7 +716,7 @@
 }
 .personal-settings .ps-format .ui-flush-text {
   font-family: inherit;
-  font-size: 15px;
+  font-size: var(--mac-body, 15px);
   padding-inline: 3px;
 }
 .personal-settings .ps-account .ui-form-row {
@@ -729,11 +729,11 @@
   border-radius: 10px;
   border: 1px solid var(--ps-line);
   width: 100%;
-  font-size: 15px;
+  font-size: var(--mac-body, 15px);
   user-select: text;
 }
 .ps-about {
-  font-size: 14px;
+  font-size: var(--mac-caption, 14px);
   color: var(--ps-dim);
   margin: 34px 8px;
 }
@@ -742,7 +742,7 @@
 }
 .ps-log-list > div {
   min-height: 91px;
-  font-size: 15px;
+  font-size: var(--mac-body, 15px);
   user-select: text;
 }
 .personal-settings .ps-log-list .ps-icon {
@@ -789,7 +789,7 @@
   min-width: 0;
   flex: 1;
   background: none;
-  font-size: 14px;
+  font-size: var(--mac-body, 14px);
 }
 .personal-settings .ps-keys .ps-body {
   padding-block: 25px 28px;
@@ -800,7 +800,7 @@
   align-items: center;
   gap: 38px;
   min-height: 61px;
-  font-size: 16px;
+  font-size: var(--mac-body, 16px);
   border-top: 1px solid var(--ps-line);
 }
 .ps-key-row kbd {
@@ -809,7 +809,7 @@
   background: var(--color-background-secondary);
   padding: 3px 11px;
   min-height: 28px;
-  font-size: 13px;
+  font-size: var(--mac-caption, 13px);
   border-radius: 7px;
   color: var(--ps-dim);
   font-family: inherit;
@@ -834,7 +834,7 @@
   overflow-x: auto;
 }
 .ps-skill-tabs [role='tab'] span {
-  font-size: 14px;
+  font-size: var(--mac-body, 14px);
 }
 .ps-skill-actions {
   flex: 1;
@@ -847,11 +847,11 @@
 .ps-skill-actions input {
   border-radius: 10px;
   height: 40px;
-  font-size: 14px;
+  font-size: var(--mac-body, 14px);
 }
 .ps-skill-actions > button {
   height: 40px;
-  font-size: 15px;
+  font-size: var(--mac-body, 15px);
   border-radius: 10px;
   gap: 12px;
 }
@@ -885,7 +885,7 @@
 }
 .ps-skill-filters button {
   height: 42px;
-  font-size: 15px;
+  font-size: var(--mac-body, 15px);
   border-radius: 10px;
 }
 .ps-skill-row {
@@ -896,7 +896,7 @@
   cursor: pointer;
   padding: 0 24px;
   border-radius: 11px;
-  font-size: 16px;
+  font-size: var(--mac-body, 16px);
 }
 .ps-skill-row + .ps-skill-row {
   margin-top: 14px;
@@ -938,7 +938,7 @@
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 30px 8px;
-  font-size: 14px;
+  font-size: var(--mac-caption, 14px);
   color: var(--ps-dim);
 }
 .ps-skill-stats dd {
@@ -950,7 +950,7 @@
 .ps-skill-buttons button {
   height: 40px;
   border-radius: 10px;
-  font-size: 15px;
+  font-size: var(--mac-body, 15px);
   gap: 12px;
   flex: 1;
 }
@@ -1102,7 +1102,7 @@
     gap: 6px;
     min-width: 0;
     padding-inline: 12px;
-    font-size: 14px;
+    font-size: var(--mac-body, 14px);
   }
   .ps-skill-row {
     gap: 8px;

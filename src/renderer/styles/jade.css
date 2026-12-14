@@ -49,7 +49,7 @@ body {
   color: inherit;
   height: 64px;
   gap: 3px;
-  font-size: 12px;
+  font-size: var(--mac-rail, 12px);
   font-weight: 500;
   line-height: 15px;
   justify-content: center;
@@ -60,7 +60,7 @@ body {
   height: 34px;
 }
 .jade-rail nav button span:last-child {
-  font-size: 12px;
+  font-size: var(--mac-rail, 12px);
 }
 .jade-rail nav button svg {
   width: 17px;
@@ -99,7 +99,7 @@ body {
 }
 [data-testid='sidebar-top'] button {
   height: 44px;
-  font-size: 16px;
+  font-size: var(--mac-body, 16px);
   border-radius: 22px;
 }
 [data-testid='sidebar-top'] + div {
@@ -109,7 +109,7 @@ body {
   min-height: 36px;
 }
 [data-testid='sidebar-project'] .group .truncate {
-  font-size: 15px;
+  font-size: var(--mac-body, 15px);
 }
 .jade-welcome {
   padding-top: 126px;
@@ -125,7 +125,7 @@ body {
     0 1px 3px rgb(var(--color-cta-rgb) / 7%);
 }
 .jade-welcome .chat-composer-panel button {
-  font-size: 15px;
+  font-size: var(--mac-body, 15px);
 }
 .jade-welcome .composer-flat-button {
   width: 40px;
@@ -195,7 +195,7 @@ body {
   border-radius: 50%;
 }
 [data-testid='sidebar-project'] button[aria-expanded='true'] {
-  font-weight: 600;
+  font-weight: var(--mac-emphasis, 600);
   color: var(--color-accent-text);
 }
 [data-testid='sidebar-project'] button[aria-expanded='true'] > * {
@@ -245,7 +245,7 @@ body {
   padding-inline: 4px;
 }
 .jade-context section :is(.text-\[12px\], .text-\[13px\]) {
-  font-size: 15px;
+  font-size: var(--mac-body, 15px);
 }
 .jade-context section:not(:first-child) > div:first-child,
 .jade-context section button[aria-expanded] {
@@ -259,11 +259,11 @@ body {
   border-radius: 16px;
 }
 .chat-message-row .prose-chat {
-  font-size: 17px;
+  font-size: var(--mac-reading, 17px);
   line-height: 1.8;
 }
 .glass-panel-header .chat-composer-panel button {
-  font-size: 14px;
+  font-size: var(--mac-body, 14px);
 }
 .glass-panel-header .chat-composer-panel button[type='submit'] {
   width: 40px;
@@ -293,7 +293,7 @@ body {
 }
 .jade-editor .opg-c,
 .jade-editor .opg-c.ctl :is(button, input) {
-  font-size: 14px;
+  font-size: var(--mac-body, 14px);
 }
 .jade-editor .opg-c.ctl > button,
 .jade-editor .opg-c.ctl > input,
@@ -303,8 +303,8 @@ body {
   border-radius: 9px;
 }
 .jade-editor .opg-c.hdr {
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--mac-section, 15px);
+  font-weight: var(--mac-emphasis, 600);
   color: var(--color-text-secondary);
 }
 .jade-editor .opg-c.ctl > div:has(> input) {

@@ -1,0 +1,50 @@
+/* Only change type, not the root rem, zoom level, or control hit areas.
+   Each workspace keeps its existing non-Mac sizes as CSS variable fallbacks. */
+:root[data-platform='darwin'] {
+  --mac-rail: 11px;
+  --mac-caption: 12px;
+  --mac-body: 13px;
+  --mac-section: 14px;
+  --mac-reading: 15px;
+  --mac-title: 16px;
+  --mac-hero: 22px;
+  --mac-emphasis: 500;
+  --mac-heading-weight: 600;
+  --mac-list-row: 52px;
+  --text-sm: var(--mac-body);
+  --text-base: var(--mac-section);
+}
+
+/* Shared controls and task views that otherwise use fixed utility sizes. */
+:root[data-platform='darwin'] {
+  body,
+  .jade-first-project button,
+  .chat-composer-panel button,
+  [data-testid='sidebar-top'] button span,
+  [data-testid='sidebar-project'] .truncate,
+  .dw-inspector dl {
+    font-size: var(--mac-body);
+  }
+  .jade-welcome h1 {
+    font-size: var(--mac-hero);
+  }
+  .jade-chat-header h2 {
+    font-size: var(--mac-title);
+  }
+  .jade-welcome header p,
+  .jade-welcome h1 + p,
+  .chat-composer-panel textarea {
+    font-size: var(--mac-reading);
+  }
+  .dw-inspector dt:not(.text-text-primary),
+  .dw-fields th,
+  .dw-cloud-browser table th {
+    font-size: var(--mac-caption);
+  }
+  .dw-list tr[aria-selected='false'] td:first-child .truncate {
+    font-weight: 400;
+  }
+  [data-testid='sidebar-top'] button span {
+    font-weight: var(--mac-emphasis);
+  }
+}
