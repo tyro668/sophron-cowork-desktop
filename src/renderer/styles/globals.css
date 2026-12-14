@@ -69,11 +69,11 @@
     --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.35);
     --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.32), 0 1px 3px rgba(0, 0, 0, 0.24);
     --shadow-elevated: 0 16px 40px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.35);
-    --color-cta: #f3f5f8;
-    --color-cta-hover: #dde2ea;
+    --color-cta: rgb(var(--color-cta-rgb));
+    --color-cta-hover: rgb(var(--color-cta-hover-rgb));
     --color-cta-foreground: #111318;
-    --color-cta-rgb: 243 245 248;
-    --color-cta-hover-rgb: 221 226 234;
+    --color-cta-rgb: var(--color-accent-text-rgb);
+    --color-cta-hover-rgb: var(--color-accent-text-hover-rgb);
     --color-cta-foreground-rgb: 17 19 24;
     --color-tooltip-bg: #262c38;
     --color-tooltip-text: #f3f5f8;
@@ -255,7 +255,7 @@
     --glass-inset-highlight: rgba(255, 255, 255, 0.85);
   }
 
-  /* Optional accent palettes. The app chrome stays on the crisp high-contrast neutral scale; only accent tokens switch. */
+  /* Optional accent palettes. Keep foreground, canvas and Tailwind channels in sync. */
   :root:not(.light)[data-accent-theme='lake'] {
     --color-accent: #1978a8;
     --color-accent-hover: #13648d;
@@ -430,6 +430,27 @@
     --color-mcp-rgb: 199 56 102;
     --data-grid-icon-surface: #fcebf1;
     --code-token-keyword: #8f2246;
+  }
+
+  /* Tailwind uses the space-separated channels, while canvas and component
+     styles consume the full color. Derive both from the active palette. */
+  :root.light[data-accent-theme] {
+    --color-cta-rgb: var(--color-accent-hover-rgb);
+    --color-cta-hover-rgb: var(--color-accent-text-hover-rgb);
+    --color-cta: rgb(var(--color-cta-rgb));
+    --color-cta-hover: rgb(var(--color-cta-hover-rgb));
+    --color-tooltip-bg-rgb: var(--color-cta-rgb);
+    --color-tooltip-bg: var(--color-cta);
+    --color-surface-hover-rgb: var(--color-accent-muted-rgb);
+    --color-surface-hover: var(--color-accent-muted);
+    --color-surface-active-rgb: 229 232 238;
+    --color-surface-active: rgb(var(--color-surface-active-rgb));
+    --color-background-secondary-rgb: 245 246 248;
+    --color-background-secondary: rgb(var(--color-background-secondary-rgb));
+    --app-backdrop: var(--color-background-secondary);
+    --color-surface-muted-rgb: var(--color-background-secondary-rgb);
+    --color-surface-muted: var(--color-background-secondary);
+    --data-grid-header-surface: var(--color-accent-muted);
   }
 
   * {

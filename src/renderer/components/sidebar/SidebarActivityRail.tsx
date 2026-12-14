@@ -113,7 +113,7 @@ export function SidebarActivityRail({
         />
       ) : (
         <div className="titlebar-drag flex h-[78px] shrink-0 items-center justify-center">
-          <div className="grid size-11 place-items-center rounded-[13px] bg-[#eaf6ed]">
+          <div className="jade-rail-logo grid size-11 place-items-center rounded-[13px]">
             <BrandMark variant={logo} label={t('common.appLogoAlt')} className="size-[33px]" />
           </div>
         </div>

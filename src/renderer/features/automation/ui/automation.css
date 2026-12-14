@@ -8,30 +8,27 @@
   --au-text: var(--color-text-primary);
   --au-muted: var(--color-text-secondary);
   --au-soft: var(--color-surface-hover);
-  --au-green: var(--color-accent);
-  --au-wash: var(--color-surface-active);
+  --au-green: var(--color-accent-text);
+  --au-wash: var(--color-accent-muted);
   --au-gold: var(--color-warning);
   --au-cream: var(--color-surface-hover);
   --au-track: var(--color-surface-active);
-  --au-cta: #106345;
+  --au-cta: var(--color-cta);
   --au-alt: var(--color-background-secondary);
   --au-inactive: #778680;
   color: var(--au-text);
   font-size: 15px;
   line-height: 1.45;
 }
-:root.light :is(.au-root, .au-overlay) {
+:root.light:not([data-accent-theme]) :is(.au-root, .au-overlay) {
   --au-bg: #f4f7f6;
   --au-line: #e2e9e5;
   --au-input: #dce4e0;
   --au-alt: #f8faf9;
   --au-soft: #eff3f1;
-  --au-green: #147852;
-  --au-wash: #e3f4eb;
   --au-gold: #996826;
   --au-cream: #fcf5e6;
   --au-track: #e5ede9;
-  --au-cta: #103f34;
   --au-muted: #596d66;
   --au-inactive: #c6cfcb;
 }
@@ -126,7 +123,7 @@
 .au-root .au-primary {
   border-color: transparent;
   background: var(--au-cta);
-  color: white;
+  color: var(--color-cta-foreground);
 }
 .au-root .au-btn:disabled,
 .au-root .au-list-heading button:disabled,
@@ -263,7 +260,7 @@
   justify-content: start;
 }
 .au-root .au-switch[data-state='checked'] {
-  background: #138854;
+  background: var(--color-accent);
 }
 .au-root .au-switch > span {
   background: white;
@@ -524,9 +521,7 @@
   justify-content: center;
   padding: 0 4.4%;
   gap: 19px;
-  color: #18221f;
-  background: #fffefa url('../../../components/settings/connectors/landscape.svg') center/100% 100%
-    no-repeat;
+  color: var(--au-text);
   border-radius: 15px;
 }
 .au-hero h2 {
@@ -534,7 +529,7 @@
   line-height: 43px;
 }
 .au-hero p {
-  color: #596d66;
+  color: var(--au-muted);
   font-size: 17px;
 }
 .au-steps {
@@ -957,7 +952,7 @@
 }
 .au-picker > div button:is(:hover, :focus-visible) .au-tile {
   color: white;
-  background: #138854;
+  background: var(--color-accent);
 }
 .au-picker > div button > svg {
   flex: none;
@@ -1093,7 +1088,7 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #138854;
+  background: var(--color-accent);
   color: white;
 }
 .au-detail-body i svg {

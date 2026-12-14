@@ -788,7 +788,6 @@
   overflow: hidden;
   padding: 24px 36px;
   min-height: clamp(162px, 22vh, 230px);
-  background: linear-gradient(113deg, var(--color-surface), var(--color-accent-muted));
   border-radius: 14px;
 }
 .dw-cloud-hero > div {
@@ -814,9 +813,6 @@
 .dw-cloud-hero svg[viewBox] {
   pointer-events: none;
 }
-:root.light .dw-cloud-hero {
-  background: #faf9f3 url('../settings/connectors/landscape.svg') no-repeat center / 100% 100%;
-}
 .dw-cloud-link {
   color: var(--color-cta-foreground);
   background: var(--color-cta);
@@ -837,11 +833,9 @@
   .dw-cloud-panel {
     padding: 12px;
   }
-  :root.light .dw-cloud-hero {
+  .dw-cloud-hero {
     background-size: auto 100%;
     background-position: left center;
-  }
-  .dw-cloud-hero {
     padding: 20px;
   }
 }

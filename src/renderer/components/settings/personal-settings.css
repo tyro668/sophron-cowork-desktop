@@ -433,7 +433,6 @@
   margin-left: 40px;
 }
 .ps-landscape {
-  background: url('./connectors/landscape.svg') center / 100% 100% no-repeat;
   width: 93.4%;
   aspect-ratio: 890/173;
   margin: 48px auto 38px;

@@ -1,8 +1,8 @@
 import { nativeTheme } from 'electron';
 import { configStore, type AppTheme } from '../config/config-store';
 
-export const DARK_BG = '#171614';
-export const LIGHT_BG = '#f5f3ee';
+export const DARK_BG = '#12151b';
+export const LIGHT_BG = '#f4f7f6';
 
 export function getSavedThemePreference(): AppTheme {
   const theme = configStore.get('theme');
