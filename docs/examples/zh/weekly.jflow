@@ -1,0 +1,11 @@
+#! label: 每日流水
+source sales = @name('门店流水')
+sales
+  #! label: 扣除退款
+  | derive [净销售额] = [营业额] - [退款额]
+  #! label: 各店汇总
+  | group [门店] (agg [订单数] = sum([订单数]), [营业额] = sum([营业额]), [退款额] = sum([退款额]), [净销售额] = sum([净销售额]))
+  #! label: 净额降序
+  | sort -[净销售额]
+  #! label: 门店榜单
+  | write @new('门店净销售榜') mode: replace

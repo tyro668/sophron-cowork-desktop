@@ -1,0 +1,11 @@
+#! label: Daily sales
+source sales = @name('sales')
+sales
+  #! label: Deduct refunds
+  | derive [Net] = [Gross] - [Refunds]
+  #! label: Store totals
+  | group [Store] (agg [Orders] = sum([Orders]), [Gross] = sum([Gross]), [Refunds] = sum([Refunds]), [Net] = sum([Net]))
+  #! label: Rank by net
+  | sort -[Net]
+  #! label: Leaderboard
+  | write @new('Store leaderboard') mode: replace

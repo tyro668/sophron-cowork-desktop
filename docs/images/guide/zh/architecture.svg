@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 670" width="1280" height="670" role="img" aria-labelledby="title desc" lang="zh">
+  <title id="title">桌面端如何执行数据加工</title>
+  <desc id="desc">画布与自动化复用同一条本地加工。模型、云空间与连接器按配置访问。</desc>
+  <style>text { font-family: Arial, 'Liberation Sans', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif; }</style>
+  <rect x="0" y="0" width="1280" height="670" rx="24" fill="#f0f6f2" stroke="none"/>
+  <text x="40" y="57" font-size="34" font-weight="700" text-anchor="start" fill="#123f34">桌面应用内部</text>
+  <text x="1238" y="55" font-size="21" font-weight="400" text-anchor="end" fill="#47685d">Electron   /   React   ·   IPC   ·   Node.js</text>
+  <rect x="40" y="88" width="384" height="104" rx="16" fill="white" stroke="#cbded4"/>
+  <path transform="translate(64 108) scale(1.15)" d="M3 6l2 2 4-5M12 6h9M3 14l2 2 4-5M12 14h9M12 21h9" fill="none" stroke="#16775a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="108" y="132" font-size="25" font-weight="700" text-anchor="start" fill="#123f34">任务</text>
+  <text x="64" y="167" font-size="21" font-weight="400" text-anchor="start" fill="#38584f">项目文件与对话</text>
+  <rect x="448" y="88" width="384" height="104" rx="16" fill="white" stroke="#cbded4"/>
+  <path transform="translate(472 108) scale(1.15)" d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 6v6l4 2" fill="none" stroke="#16775a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="516" y="132" font-size="25" font-weight="700" text-anchor="start" fill="#123f34">自动化</text>
+  <text x="472" y="167" font-size="21" font-weight="400" text-anchor="start" fill="#38584f">手动、定时或表更新触发</text>
+  <rect x="856" y="88" width="384" height="104" rx="16" fill="white" stroke="#cbded4"/>
+  <path transform="translate(880 108) scale(1.15)" d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5" fill="none" stroke="#16775a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="924" y="132" font-size="25" font-weight="700" text-anchor="start" fill="#123f34">数据</text>
+  <text x="880" y="167" font-size="21" font-weight="400" text-anchor="start" fill="#38584f">可视化画布或 jflow 脚本</text>
+  <path fill="#147457" d="M230.5 193h3v23h6l-7.5 10-7.5-10h6z"/>
+  <path fill="#147457" d="M638.5 193h3v23h6l-7.5 10-7.5-10h6z"/>
+  <path fill="#147457" d="M1046.5 193h3v23h6l-7.5 10-7.5-10h6z"/>
+  <rect x="40" y="228" width="384" height="164" rx="16" fill="#e0efe6" stroke="#cbded4"/>
+  <text x="64" y="270" font-size="26" font-weight="700" text-anchor="start" fill="#123f34">助理会话</text>
+  <text x="64" y="310" font-size="21" font-weight="400" text-anchor="start" fill="#38584f">模型路由 · 权限检查</text>
+  <text x="64" y="348" font-size="21" font-weight="400" text-anchor="start" fill="#38584f">技能 · 文件 · 数据工具</text>
+  <rect x="448" y="228" width="792" height="164" rx="16" fill="#12483e" stroke="none"/>
+  <text x="474" y="270" font-size="26" font-weight="700" text-anchor="start" fill="white">本地数据加工</text>
+  <text x="1213" y="268" font-size="21" font-weight="400" text-anchor="end" fill="#b6e5ce">校验 → 执行</text>
+  <rect x="474" y="297" width="220" height="65" rx="12" fill="#f3fcf6" stroke="none"/>
+  <text x="584" y="338" font-size="23" font-weight="700" text-anchor="middle" fill="#123f34">原始表</text>
+  <path d="M702 329h23m-8-8 8 8-8 8" stroke="#c0e6d3" stroke-width="3" fill="none"/>
+  <rect x="734" y="297" width="220" height="65" rx="12" fill="#f3fcf6" stroke="none"/>
+  <text x="844" y="338" font-size="23" font-weight="700" text-anchor="middle" fill="#123f34">加工节点</text>
+  <path d="M962 329h23m-8-8 8 8-8 8" stroke="#c0e6d3" stroke-width="3" fill="none"/>
+  <rect x="994" y="297" width="220" height="65" rx="12" fill="#f3fcf6" stroke="none"/>
+  <text x="1104" y="338" font-size="23" font-weight="700" text-anchor="middle" fill="#123f34">结果表</text>
+  <path fill="#147457" d="M230.5 393h3v23h6l-7.5 10-7.5-10h6z"/>
+  <path fill="#147457" d="M1046.5 393h3v23h6l-7.5 10-7.5-10h6z"/>
+  <rect x="40" y="428" width="584" height="92" rx="16" fill="white" stroke="#cbded4"/>
+  <text x="64" y="466" font-size="24" font-weight="700" text-anchor="start" fill="#123f34">SQLite</text>
+  <text x="64" y="497" font-size="21" font-weight="400" text-anchor="start" fill="#38584f">会话记录、自动化配置与表元数据</text>
+  <rect x="648" y="428" width="592" height="92" rx="16" fill="white" stroke="#cbded4"/>
+  <text x="672" y="466" font-size="24" font-weight="700" text-anchor="start" fill="#123f34">DuckDB</text>
+  <text x="672" y="497" font-size="21" font-weight="400" text-anchor="start" fill="#38584f">本地表数据与查询执行</text>
+  <path d="M40 549H1240" stroke="#82a698" stroke-width="2" stroke-dasharray="7 7"/>
+  <text x="40" y="592" font-size="25" font-weight="700" text-anchor="start" fill="#123f34">按需配置的连接</text>
+  <text x="40" y="632" font-size="23" font-weight="400" text-anchor="start" fill="#38584f">模型服务商　　/　　MCP 服务器　　/　　云空间　　/　　远程消息渠道</text>
+</svg>

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 302" width="1280" height="302" role="img" aria-labelledby="title desc" lang="en">
+  <title id="title">sophron cowork</title>
+  <desc id="desc">A desktop workspace for data and AI tasks</desc>
+  <style>text { font-family: Arial, 'Liberation Sans', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif; }</style>
+  <rect x="0" y="0" width="1280" height="302" rx="24" fill="#f6f8ef" stroke="none"/>
+  <defs><clipPath id="frame"><rect width="1280" height="302" rx="24"/></clipPath></defs>
+  <g id="landscape" clip-path="url(#frame)">
+    <circle cx="1057" cy="76" r="39" fill="#ebba74"/>
+    <path fill="#dae7d9" d="M525 192Q638 163 719 112T846 68Q917 87 970 110T1164 73T1330 28V260H525Z"/>
+    <path fill="#accfbb" d="M617 200Q723 190 886 100C965 57 989 137 1081 115C1152 98 1158 41 1235 56L1312 65V251H617Z"/>
+    <path fill="#71ac91" d="M730 210Q828 130 915 139C1080 154 1131 93 1182 92Q1245 90 1294 40V249H730Z"/>
+    <path fill="#307660" d="M641 220C801 184 823 99 928 128S1058 177 1160 126Q1245 82 1304 98V288H641Z"/>
+    <path fill="#145344" d="M958 199Q1054 133 1128 150T1290 114V303H922Z"/>
+    <path fill="none" stroke="#ebf2cd" opacity=".7" stroke-width="2" d="M714 204Q821 123 935 139T1111 154M741 205Q826 135 936 148T1074 166M787 200Q846 148 921 157T1020 174"/>
+    <path fill="none" stroke="#315c51" stroke-linecap="round" stroke-width="2.7" d="M906 37q7-2 12 4 4-8 13-8m-45 18q6 0 9 4 4-6 10-5"/>
+    <path fill="#13463b" d="M1121 161l13-24-8 1 11-20 11 20-8-1 13 24zm49 5 16-34-9 2 14-28 14 28-9-2 16 34zm38-12 18-41-9 2 14-34 16 34-10-2 18 41z"/>
+  </g>
+  <g fill="#147355" transform="translate(43 39) scale(.67)"><path d="M15 27H28Q36 27 36 20V12Q36 4 44 4H50Q65 5 65 24V27H71C94 27 103 48 85 64C76 73 83 78 86 69C91 56 108 67 102 82C94 101 63 100 61 78C59 61 76 56 68 46Q64 41 57 40Q55 32 54 29Q53 40 43 40Q52 41 54 49C49 65 26 98 12 94C0 92 -1 80 8 74Q33 55 36 43H15C5 43 5 27 15 27Z"/></g>
+  <text x="134" y="96" font-size="65" font-weight="700" text-anchor="start" fill="#123f34">sophron cowork</text>
+  <text x="48" y="149" font-size="27" font-weight="400" text-anchor="start" fill="#34594e">A desktop workspace for data and AI tasks</text>
+  <rect x="0" y="193" width="1280" height="109" rx="22" fill="#0f4036" stroke="none"/>
+  <rect x="0" y="193" width="1280" height="32" rx="0" fill="#0f4036" stroke="none"/>
+  <path transform="translate(35 220) scale(1.15)" d="M3 6l2 2 4-5M12 6h9M3 14l2 2 4-5M12 14h9M12 21h9" fill="none" stroke="#94dabb" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="79" y="243" font-size="25" font-weight="700" text-anchor="start" fill="white">Tasks</text>
+  <text x="79" y="276" font-size="20" font-weight="400" text-anchor="start" fill="#c2e3d6">Projects and chat</text>
+  <path transform="translate(345 220) scale(1.15)" d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 6v6l4 2" fill="none" stroke="#94dabb" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="389" y="243" font-size="25" font-weight="700" text-anchor="start" fill="white">Automations</text>
+  <text x="389" y="276" font-size="20" font-weight="400" text-anchor="start" fill="#c2e3d6">Triggers and run logs</text>
+  <path transform="translate(655 220) scale(1.15)" d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5" fill="none" stroke="#94dabb" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="699" y="243" font-size="25" font-weight="700" text-anchor="start" fill="white">Data</text>
+  <text x="699" y="276" font-size="20" font-weight="400" text-anchor="start" fill="#c2e3d6">Tables and pipelines</text>
+  <path transform="translate(965 220) scale(1.15)" d="M2 7h4m6 0h10M6 7a3 3 0 1 0 6 0 3 3 0 1 0-6 0M2 17h10m6 0h4m-10 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0" fill="none" stroke="#94dabb" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="1009" y="243" font-size="25" font-weight="700" text-anchor="start" fill="white">Settings</text>
+  <text x="1009" y="276" font-size="20" font-weight="400" text-anchor="start" fill="#c2e3d6">Models and tools</text>
+</svg>

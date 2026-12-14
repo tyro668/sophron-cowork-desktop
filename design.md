@@ -1,49 +1,50 @@
-# Desktop Glass Operations Design
+# Desktop workspace · 桌面工作台
 
-This app follows a compact desktop operations style: a macOS-like glass workspace with dense, data-oriented controls. The visual target is calm, light, and efficient rather than decorative or promotional.
+[English walkthrough](readme.md) · [中文操作示例](README_zh.md) · [UI implementation guide](UI_STYLE_GUIDE.md)
 
-## Visual Language
+![Workspace map](docs/images/guide/en/workspace.svg)
 
-- Use a cool mist background with frosted panels. Page surfaces should feel translucent but readable.
-- Keep the primary layout as an operational shell: left navigation, central work surface, and optional right context panel.
-- Prefer compact typography, 11px-15px for most interface text. Use 16px-18px only for the central page title or major dialog title.
-- Keep body copy, table values, selected navigation, and command text high contrast. Reserve muted text for metadata, timestamps, and short helper labels.
-- Use medium weight for emphasis. Avoid bold, oversized headings, and hero-like empty states.
-- Accent color is cyan-teal. Use it for primary actions, active indicators, progress, and selection rings.
-- Cards and panels use soft borders, subtle inner highlights, and restrained shadows.
+## Where work lives
 
-## Layout
+| Surface     | Primary object                                       | What stays in view                                                                                                     |
+| ----------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Tasks       | A conversation in a project                          | The task list and the context panel open independently. The composer shows the current project, permissions and model. |
+| Automations | A saved trigger and its actions                      | **Configure** defines future runs. **Logs** shows what actually ran and links to artifacts.                            |
+| Data        | Raw tables, result tables, pipelines and Cloud Space | Inspect a selection before opening it. On long grouped lists, paging one group does not change the page of another.    |
+| Settings    | The user's environment                               | Model sets, connections, privacy, appearance and shortcuts belong here, not in the task composer.                      |
 
-- Keep application pages full height and work-surface first. The first viewport should show actionable content.
-- Main page content sits in a frosted central panel with a compact header and scrollable body.
-- Main workspace pages use the data page as the spacing baseline: the page shell should be `mx-auto w-full px-3 py-3 sm:px-4 flex h-full min-h-0 flex-col`. Use `max-w-[1120px]` for list-only workspaces and `max-w-[1500px]` for split inspector/editor workspaces such as data editors or the skills inventory with a right detail panel.
-- Sidebars use translucent surfaces with visible separators and compact navigation rows.
-- Right context panels are secondary utility columns. Keep them narrow, segmented, and low contrast.
-- Avoid nested card stacks. Use cards for repeated items, tables, inspectors, and dialogs only.
+![Project, conversation and context](docs/images/guide/en/brief.png)
 
-## Component Rules
+## Follow an object, not a wizard
 
-- Primary buttons are 32px-36px high with icon + label where space allows.
-- Icon-only buttons are 28px-32px square and require a title/tooltip.
-- Inputs are 32px-36px high, rounded 8px-10px, with `text-[13px]`.
-- Tables use 40px header rows and about 52px body rows.
-- Status chips are 22px-24px high and use 11px-12px text.
-- Message/tool rows should look like slim capsules, not large cards.
-- The composer uses a frosted rounded rectangle with compact bottom controls.
-- Dropdowns and popover menus close on outside click and Escape. Use `GlassSelect` for single-value selects and `GlassDropdownMenu` / `GlassMenuItem` for action menus. Use a frosted popover surface, readable body text, and `bg-accent/10 text-text-primary` for selected rows.
+A project folder and a raw table serve different purposes. A task works within a project. A raw table describes how to read a source. The pipeline defines transformations; its result is a table, not a chat attachment. An automation can run that same pipeline without asking a model to regenerate it. An exported CSV is a snapshot, not a live view.
 
-## Page Guidance
+![Desktop execution paths](docs/images/guide/en/architecture.svg)
 
-- Chat: center the conversation title in a 48px header; keep trace/tool blocks as narrow capsules; keep the composer anchored.
-- Data: retain dense tables and toolbar controls; use glass cards for stats and table containers.
-- Skills: treat as an operations inventory, not a marketing page; use the same settings skill table styling.
-- Settings: use a compact left tab rail and frosted content panel; descriptions stay muted and short.
-- Welcome: present immediate task entry and quick actions, not a landing page.
+### Lists and editors
 
-## Implementation
+- Keep names, status and the selected object's summary visible together. Use the list for orientation, the inspector for a quick check and the editor for changes.
+- Raw and result table editors separate **Configuration**, **Data** and **Automation** at the bottom. **Data** is read-only. Fix the source or the rule, then refresh or rerun. Use result lineage to find the upstream pipeline.
+- In the pipeline editor, keep the operator library at left, the graph above and the selected node's configuration, preview or logs below. A node label should explain its purpose; the type explains the operation. A preview is not proof of a committed write.
+- In an automation, keep trigger conditions beside actions. Confirm the input policy, execution mode and failure behavior before enabling it. A successful manual test does not verify that a future timed run fired.
 
-- Prefer shared theme tokens in `src/renderer/styles/globals.css`.
-- Use `bg-background`, `bg-surface`, `border-border-muted`, and `shadow-card` so pages inherit the glass system. Use `text-text-primary` for readable content, `text-text-secondary` for supporting labels, and `text-text-muted` only for low-priority metadata.
-- Use `.glass-card`, `.glass-surface`, `.app-main-panel`, and `.page-workspace` for new high-level containers.
-- Use Tailwind opacity utilities such as `bg-background/42` only with the RGB theme tokens configured in `tailwind.config.js`; do not introduce ad hoc opaque whites.
-- New UI work must also follow `UI_STYLE_GUIDE.md`.
+![A selected aggregation node in dark mode](docs/images/guide/en/darknode.png)
+
+## Visual system
+
+The jade mark and landscape give the rail and welcome area their identity. Keep illustrations outside dense tables and editing surfaces. Use solid, high-contrast surfaces with quiet borders. Do not bring back frosted glass or encode status by color alone.
+
+- [Shared layout](src/renderer/styles/jade.css): 20 px gutters, 16 px card gaps, 56 px toolbars, 36 px controls and 48 px workspace rows. These are workspace defaults, not a prescription for every spreadsheet cell.
+- [Platform type](src/renderer/styles/mac-typography.css): macOS places window controls in the rail instead of adding a global title bar. Keep native type differences without scaling the entire layout.
+- [Color tokens](src/renderer/styles/globals.css): use semantic variables for light, dark and system modes. Mint is the default, not a fixed component color. Check Lake, Lavender, Orange and Rose as well.
+- [Bottom tabs](src/renderer/styles/bottom-tabs.css): keep view switching separate from save/run actions and preserve it as the content scrolls.
+
+## Maintaining the walkthroughs
+
+The two READMEs use separate [English](docs/images/guide/en/) and [Chinese](docs/images/guide/zh/) assets. Edit `workspace.svg` and `architecture.svg` directly. The landscape header is an illustration; the PNGs in those folders are captures of the running app, not mockups. The social card combines the English header with the pipeline and automation captures.
+
+1. Use clean profiles, the matching interface language and the matching [sample files](docs/examples/). Capture a desktop window at 1440 × 900; allow 1440 × 1040 for the weekly schedule. Do not expose personal folders, keys, account details or past conversations.
+2. Import the original CSV, apply the localized script, and save and run. Confirm 56 → 8 and export the original table. Capture the initial preview **before** modifying the source.
+3. Save the Monday schedule, change the first refund from 0 to 20 in a working copy, run now and refresh the result. Check the log and compare the second export with the reference. Disable the test schedule.
+4. For the optional task, supply the verified figures directly. The reference session used Qwen3 0.6B via a local compatibility endpoint. Wording can vary. Check the amounts, locale, task title and visible paths before sharing.
+5. Verify all image and sample links in both READMEs. Do not substitute a translated caption for an actual localized capture.
