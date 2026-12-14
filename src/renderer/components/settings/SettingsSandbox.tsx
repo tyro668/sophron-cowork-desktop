@@ -380,7 +380,7 @@ export function SettingsSandbox() {
             <span>{sandboxStatusText}</span>
           </Badge>
         ) : (
-          <div className="ps-warning">
+          <div className="ps-warning" role="status" aria-label={t('sandbox.disabledStatus')}>
             <Terminal className="ps-icon" />
             <div>
               <h4>{t('sandbox.sandboxDisabledMessage')}</h4>
