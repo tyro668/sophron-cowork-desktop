@@ -3,7 +3,7 @@
 const https = require('https');
 const fs = require('fs');
 const path = require('path');
-const { execSync } = require('child_process');
+const { execSync, execFileSync } = require('child_process');
 
 const NODE_VERSION = 'v26.11.1'; // Latest stable Node.js release
 const PLATFORMS = {
@@ -183,14 +183,9 @@ async function downloadAndExtract(platform, arch) {
     fs.mkdirSync(extractDir, { recursive: true });
 
     if (platform === 'win32') {
-      // Use PowerShell Expand-Archive for Windows zip files
-      const isWindows = process.platform === 'win32';
-      if (isWindows) {
-        // PowerShell on Windows
-        execSync(
-          `powershell -Command "Expand-Archive -Path '${archivePath}' -DestinationPath '${extractDir}' -Force"`,
-          { stdio: 'inherit' }
-        );
+      if (process.platform === 'win32') {
+        // Expand-Archive can report success after skipping long paths in npm's dependency tree.
+        execFileSync('tar.exe', ['-xf', archivePath, '-C', extractDir], { stdio: 'inherit' });
       } else {
         // unzip on Unix
         execSync(`unzip -q "${archivePath}" -d "${extractDir}"`, { stdio: 'inherit' });
@@ -210,6 +205,12 @@ async function downloadAndExtract(platform, arch) {
       execSync(`tar -xzf "${archivePath}" -C "${extractDir}" --strip-components=1`, {
         stdio: 'inherit',
       });
+    }
+
+    for (const rel of platform === 'win32'
+      ? ['node.exe', 'node_modules/npm/bin/npm-cli.js']
+      : ['bin/node', 'lib/node_modules/npm/bin/npm-cli.js']) {
+      fs.accessSync(path.join(extractDir, rel));
     }
 
     // Clean up archive

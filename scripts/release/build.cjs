@@ -3,7 +3,7 @@ const { execFileSync } = require('node:child_process');
 const { mkdirSync, copyFileSync, statSync, readdirSync } = require('node:fs');
 const path = require('node:path');
 const { build, Platform, Arch } = require('electron-builder');
-const config = require('../../electron-builder.config.cjs');
+
 const { version } = require('../../package.json');
 const { artifactName } = require('../sophron-brand.cjs').getBrand();
 
@@ -35,24 +35,12 @@ async function main() {
   ]) {
     execFileSync(process.execPath, args, { stdio: 'inherit' });
   }
-  // Keep the developer signing/update configuration out of public, ad-hoc builds.
-  delete config.afterAllArtifactBuild;
-  config.publish = null;
-  config.mac.identity = '-';
-  config.mac.gatekeeperAssess = false;
-  config.mac.notarize = false;
-  config.linux.maintainer = 'Sophron contributors';
-  config.linux.category = 'Office';
-  config.linux.artifactName = base + '.${ext}';
-  config.extraMetadata.homepage = `https://github.com/${process.env.GITHUB_REPOSITORY}`;
-  config.extraMetadata.repository = config.extraMetadata.homepage;
-  config.compression = 'normal';
   await build({
     targets: platform.createTarget(formats, Arch[process.arch]),
-    config,
+    config: 'scripts/release/config.cjs',
     publish: 'never',
   });
-  const dir = config.directories.output;
+  const dir = path.join('release', artifactName);
   console.log('Build outputs:', readdirSync(dir));
   mkdirSync('installers');
   for (const ext of extensions) {
