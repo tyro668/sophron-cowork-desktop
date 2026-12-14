@@ -156,10 +156,15 @@
 .personal-settings .ps-body {
   padding: 0 var(--pad) 22px;
 }
+/* Detail cards sit inside an already padded settings panel, but their rows
+   need their own inset to align with the card title or summary. */
+.ps-detail-fields {
+  --ps-row-inset: 16px;
+}
 .personal-settings .ps-card .ui-form-row {
   grid-template-columns: calc(42% - 12px) minmax(0, 1fr) !important;
   min-height: 66px;
-  padding: 10px 0 !important;
+  padding: 10px var(--ps-row-inset, 0) !important;
   align-items: center;
 }
 .personal-settings .ps-card .ui-form-label {
@@ -238,7 +243,8 @@
   height: 18px;
 }
 .personal-settings [role='switch'][data-state='checked'] > span {
-  transform: translateX(20px);
+  /* Override Tailwind's translate rather than adding a second transform. */
+  translate: 20px;
 }
 .personal-settings [role='switch'][data-state='unchecked'] {
   background: color-mix(in srgb, var(--ps-dim) 30%, var(--color-surface));
@@ -1030,7 +1036,6 @@
   }
   .personal-settings .ps-card .ui-form-row {
     grid-template-columns: 25% minmax(0, 1fr) !important;
-    padding-right: 0 !important;
   }
   .personal-settings .ps-mcp .ui-form-row:not(:last-child),
   .personal-settings .ps-inference .ui-form-row:has(.ps-model, [role='radiogroup']),

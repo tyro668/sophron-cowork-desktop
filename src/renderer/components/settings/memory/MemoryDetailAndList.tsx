@@ -112,10 +112,10 @@ export function MemoryDetailPanel({
           </p>
         </div>
 
-        <div className="ui-form-flush overflow-hidden rounded-2xl border border-border-muted bg-surface py-2 shadow-soft">
+        <div className="ps-detail-fields ui-form-flush overflow-hidden rounded-2xl border border-border-muted bg-surface py-2 shadow-soft">
           <div className="ui-form-row">
             <span className="ui-form-label items-center">{t('memory.confidenceLabel')}</span>
-            <div className="ui-form-value !flex-row items-center px-[10px]">
+            <div className="ui-form-value !flex-row items-center">
               <Badge tone={confidenceTone}>{getConfidenceLevelLabel(confidenceLevel, t)}</Badge>
             </div>
           </div>

@@ -193,7 +193,7 @@ export function McpServerDetail({
 
       {/* Rounded cards body */}
       <div className="scrollbar-hover ui-form-flush min-h-0 flex-1 space-y-4 overflow-y-auto bg-background-secondary p-5">
-        <section className={cn(configCardClass, 'overflow-hidden pb-2')}>
+        <section className={cn(configCardClass, 'ps-detail-fields overflow-hidden pb-2')}>
           <h3 className="ui-group-title gap-1.5">
             <Link2 className="h-3.5 w-3.5 text-text-secondary" />
             {t('mcp.connectionSection')}
@@ -201,7 +201,7 @@ export function McpServerDetail({
 
           <div className="ui-form-row">
             <span className="ui-form-label items-center">{t('mcp.status')}</span>
-            <div className="ui-form-value !flex-row items-center justify-between gap-2">
+            <div className="ui-form-value !flex-row flex-wrap items-center justify-between gap-2">
               {renderStatusText()}
               {needsAuthAction &&
                 (serverStatus === 'authorizing' ? (
@@ -245,11 +245,11 @@ export function McpServerDetail({
                 {server.type === 'stdio' ? t('credentials.envVars') : t('mcp.headers')}
               </span>
               <div className="ui-form-value">
-                <div className="flex min-h-[35px] flex-wrap items-center gap-1.5 px-[10px] py-1.5">
+                <div className="flex min-h-[35px] flex-wrap items-center gap-1.5 py-1.5">
                   {secretKeys.map((key) => (
                     <span
                       key={key}
-                      className="rounded border border-border-subtle bg-surface-muted px-2 py-0.5 font-mono text-[11px] text-text-secondary"
+                      className="min-w-0 break-all rounded border border-border-subtle bg-surface-muted px-2 py-0.5 font-mono text-[11px] text-text-secondary"
                     >
                       {key}
                     </span>
