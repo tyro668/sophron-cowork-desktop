@@ -4,6 +4,18 @@
 
 ![Workspace map](docs/images/guide/en/workspace.svg)
 
+## Product architecture · 产品架构
+
+![Cloud connections, the desktop workbench and local files](docs/images/guide/en/product-architecture.svg)
+
+[中文架构图](docs/images/guide/zh/product-architecture.svg) · [Chinese guide](README_zh.md) · [English guide](readme.md)
+
+The central design question is **who initiates the transfer, and what changes?** Keep the two connections visible as peers in [Cloud Space settings](src/renderer/components/settings/SettingsCloudSpace.tsx). Show the connection status and the selected project or table before a transfer.
+
+- **Desktop pulls a table.** In Analysis Space, the user selects a base or analysis table. A [sync action](src/main/automation/cloud-sync-action.ts) updates a local raw table. Preview and local processing do not change the source.
+- **Desktop delivers a result.** A second action writes the result table to a drive CSV, not to the source table. Show the file and [write mode](src/renderer/components/settings/schedule/cloud-sync-editor.tsx) together: creating a file for repeated replacement, replacing an existing file and appending rows have different consequences.
+- **Cloud requests data.** [Cloud Data Source](src/main/features/cloud-datasource/referenced-source.ts) serves linked raw or result tables while connected. Table selection and request logs belong to this connection, not to the project folder picker.
+
 ## Where work lives
 
 | Surface     | Primary object                                       | What stays in view                                                                                                     |
@@ -41,7 +53,7 @@ The jade mark and landscape give the rail and welcome area their identity. Keep 
 
 ## Maintaining the walkthroughs
 
-The two READMEs use separate [English](docs/images/guide/en/) and [Chinese](docs/images/guide/zh/) assets. Edit `workspace.svg` and `architecture.svg` directly. The landscape header is an illustration; the PNGs in those folders are captures of the running app, not mockups. The social card combines the English header with the pipeline and automation captures.
+The two READMEs use separate [English](docs/images/guide/en/) and [Chinese](docs/images/guide/zh/) assets. Edit `workspace.svg` (navigation), `product-architecture.svg` (cloud and desktop interactions) and `architecture.svg` (desktop internals) directly in both languages. The landscape header is an illustration; the PNGs in those folders are captures of the running app, not mockups. The social card combines the English header with the pipeline and automation captures.
 
 1. Use clean profiles, the matching interface language and the matching [sample files](docs/examples/). Capture a desktop window at 1440 × 900; allow 1440 × 1040 for the weekly schedule. Do not expose personal folders, keys, account details or past conversations.
 2. Import the original CSV, apply the localized script, and save and run. Confirm 56 → 8 and export the original table. Capture the initial preview **before** modifying the source.

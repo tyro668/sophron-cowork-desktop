@@ -1,16 +1,35 @@
-[简体中文](README_zh.md) · [Try the example](#weekly-store-sales) · [How it works](#how-it-works) · [Run from source](#run-from-source)
+[简体中文](README_zh.md) · [What you can do](#what-you-can-do) · [Product architecture](#product-architecture) · [Try the example](#weekly-store-sales) · [How it works](#how-it-works) · [Run from source](#run-from-source)
 
 # sophron cowork
 
-![sophron cowork: Tasks, Automations, Data and Settings](docs/images/guide/en/workspace.svg)
+![sophron cowork: cloud data, local files and AI in one desktop workspace](docs/images/guide/en/workspace.svg)
 
-Build a report once, then run it again when the source file changes. **sophron cowork** is an open-source desktop app for working with local files, building visual data pipelines and asking an AI assistant to help with the results.
+**sophron cowork is an open-source desktop AI assistant that connects cloud data with local files.** Say your sales team keeps orders in FineBI Cloud and finance sends refunds in Excel. Join the two sources by order ID, calculate net sales by store on your desktop, write the ranking to the team drive and ask the assistant to draft a brief using the figures you checked.
 
-Use the pipeline for calculations you need to reproduce. Use a task for work that benefits from interpretation, like writing a note to store managers. **You can run the entire data example below without a model or a cloud account.**
+## What you can do
 
-![A five-node pipeline with the sorted store totals visible under the canvas](docs/images/guide/en/flow.png)
+- **Bring cloud tables onto your desktop.** In **Data → Cloud Space → Analysis Space**, browse authorized projects, preview a base or analysis table and import it as a local raw table. An automation can keep that table up to date.
+- **Combine and check data.** Import Excel, CSV or TSV files individually or by folder. Join cloud and local data on the visual canvas, remove duplicates, calculate fields and check row counts at each step. Reuse the same rules in a jflow script.
+- **Deliver results to your team.** Schedule a cloud sync, run a saved pipeline and write the result to a drive CSV. Check each step in the run log. If a cloud service needs to request data on demand, use **Cloud Data Source** to make selected local tables available.
+- **Work with an AI assistant.** Attach files or images, investigate discrepancies and draft documents or slides. Reuse Skills, connect tools through MCP and enable memory for project context. Choose a local Ollama model or configure a model provider.
+- **Start a task from chat.** Set up Remote Control and authorize a channel such as Feishu, DingTalk or WeCom. Remote tasks and scheduled automations run on the desktop, so leave the computer and app running.
+
+## Product architecture
+
+![Cloud tables and local files feed raw tables. Desktop pipelines produce result tables for the cloud drive or local export. Cloud Data Source serves selected tables on request. The assistant works with project files.](docs/images/guide/en/product-architecture.svg)
+
+**Cloud Space has two connections. Choose based on who initiates the request.** Configure them separately in **Settings → Cloud Space**:
+
+- **Analysis Space: the desktop reads or writes.** Sign in or enter a service URL and API key. On a compatible deployment such as FineBI Cloud, your permissions determine which projects you can browse and which files you can write. In Automations, **Cloud sync** offers two directions: **Sync cloud table to raw table** and **Write result table to drive file**. The latter writes a CSV on the drive. **It does not edit the source analysis table.**
+- **Cloud Data Source: the cloud requests rows.** Import the service's `config.yaml`. Under **Data → Cloud Space → Cloud Data Source**, add a group and link the local raw or result tables you want to share. The desktop responds to requests while connected. Link only approved tables and review requests in **Run log**.
+
+For a leaderboard that should show only the latest figures, choose **Create, then keep replacing** on the first run. **Append rows** keeps previous entries, so include the reporting period and check for duplicates before rerunning. Your cloud platform handles dashboard and report publishing.
 
 ## Weekly store sales
+
+This walkthrough uses a single CSV so you can reproduce the ranking without a cloud account. The pipeline and automation run without a model. Only the final writing task needs one.
+
+![A five-node pipeline with the sorted store totals visible under the canvas](docs/images/guide/en/flow.png)
 
 Willow Tea has eight stores. Every Monday, the manager gets a CSV with one row per store per day. Who led last week after refunds? Would a late refund change the answer?
 
@@ -50,7 +69,7 @@ Select the table to see its source, size and fields on the right. **View data** 
 
 1. Choose **Data pipelines → New pipeline**. Name it `Weekly store sales`.
 2. Select **Import DSL** on the empty canvas (also available under **More**). Paste the full contents of [weekly.jflow](docs/examples/en/weekly.jflow) and select **Apply DSL**. The script needs exactly one raw table named `sales`.
-3. Select **Save and run**. Click **Rank by net → Data** to see the preview shown at the top of this page.
+3. Select **Save and run**. Click **Rank by net → Data** to see the preview shown at the start of the walkthrough.
 
 The five nodes read the table, calculate `Net = Gross − Refunds` for each row, sum the four numeric fields by store, sort by descending net sales and write `Store leaderboard`. The script uses **replace**, not append. Reuse the saved pipeline for subsequent runs.
 
@@ -134,8 +153,6 @@ The model wrote the sentence; it did not calculate the totals or send the note. 
 
 ![General settings with English selected, theme options and five color schemes](docs/images/guide/en/appearance.png)
 
-For other projects, use **Skills** for recurring document work, **MCP Connectors** to add tools, or **Cloud Space** for authorized remote data. None is needed for the example.
-
 </details>
 
 ## How it works
@@ -144,6 +161,7 @@ For other projects, use **Skills** for recurring document work, **MCP Connectors
 
 - The React workspace calls the main process through the [Electron preload bridge](src/preload/index.ts). [Sessions](src/main/session/session-manager.ts) coordinate conversations and tool permissions.
 - The visual editor and [jflow](src/shared/jflow/) describe data operations. [Data commands](src/main/data/data-command-service.ts) and [automation actions](src/main/automation/default-actions.ts) can run the saved pipeline. [DuckDB](src/main/data/store/data-store-context.ts) handles local tables and queries; SQLite stores metadata and application records.
+- The [Cloud sync action](src/main/automation/cloud-sync-action.ts) uses the [Analysis Space service](src/main/data/analysis-space-command-service.ts) to download table snapshots or write drive CSVs. [Cloud Data Source](src/main/features/cloud-datasource/referenced-source.ts) reads linked local tables without requiring a drive export.
 - **Local execution does not guarantee offline use.** Model requests may include prompts, file contents or tool results. Accounts, updates, cloud transfers, remote channels and MCP tools can contact other services. Use a narrow working folder, review permissions and back up files before allowing writes. Optional WSL2 or Lima isolation applies to supported commands, not the whole app.
 
 ## Run from source
