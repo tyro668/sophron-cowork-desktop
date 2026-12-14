@@ -382,13 +382,7 @@ export function PipelinesPanel({
             )}
           </div>
         </div>
-        <TableListFoot
-          count={status ? visible.length : totalPipelines}
-          groups={groups.length}
-          ungrouped={groupCounts.ungrouped ?? totalPipelines}
-          page={groupPages.ungrouped ?? 1}
-          onPage={onGroupPageChange}
-        />
+        <TableListFoot count={status ? visible.length : totalPipelines} groups={groups.length} />
       </section>
       {selectedPipeline && (
         <aside className="dw-card dw-inspector">

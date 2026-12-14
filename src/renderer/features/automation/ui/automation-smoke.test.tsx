@@ -227,3 +227,57 @@ test('refreshes the run lock without erasing edits or bypassing the discard prom
     cleanup();
   }
 });
+
+test('pages automation sections independently and omits controls at the page limit', async () => {
+  const groups = [
+    { id: 'a', name: 'North' },
+    { id: 'b', name: 'South' },
+  ];
+  const automations = [21, 20, 22].flatMap((n, i) =>
+    Array.from({ length: n }, (_, j) => ({
+      ...task,
+      id: `${i}-${j}`,
+      name: `Task ${i}-${j}`,
+      groupId: groups[i]?.id ?? null,
+    }))
+  );
+  Object.defineProperty(window, 'electronAPI', {
+    configurable: true,
+    value: {
+      ...ipc,
+      platform: 'win32',
+      automation: {
+        ...automation,
+        list: async () => ({ automations, groupCounts: {} }),
+        groups: { list: async () => groups },
+      },
+    },
+  });
+  const { AutomationView } = await import('../../../components/AutomationView');
+  const view = render(
+    <ConfirmDialogProvider>
+      <WorkspaceRoute.Provider value="automation">
+        <AutomationView isActive />
+      </WorkspaceRoute.Provider>
+    </ConfirmDialogProvider>
+  );
+  try {
+    const pagers = () => [...view.container.querySelectorAll('.au-section > header .group-pager')];
+    const counts = () =>
+      [...view.container.querySelectorAll('.au-section')].map(
+        (s) => s.querySelectorAll('.au-task').length
+      );
+    await waitFor(() => expect(pagers()).toHaveLength(2));
+    expect(counts()).toEqual([20, 20, 20]);
+    expect(view.container.querySelector('.au-list > footer button')).toBeNull();
+    fireEvent.click(pagers()[0].querySelectorAll('button')[1]);
+    expect(counts()).toEqual([1, 20, 20]);
+    fireEvent.click(pagers()[1].querySelectorAll('button')[1]);
+    expect(counts()).toEqual([1, 20, 2]);
+    fireEvent.click(pagers()[0].querySelectorAll('button')[0]);
+    expect(counts()).toEqual([20, 20, 2]);
+  } finally {
+    view.unmount();
+    cleanup();
+  }
+});

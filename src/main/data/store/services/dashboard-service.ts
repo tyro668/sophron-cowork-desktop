@@ -189,7 +189,7 @@ export class DashboardService {
                 SELECT d.*, g.sort_index, g.name AS group_name,
                   coalesce(d.source_id, d.id) AS unit_key
                 FROM data_raw_tables d
-                LEFT JOIN data_groups g ON g.id = d.group_id AND g.scope = 'input'
+                LEFT JOIN data_groups g ON g.id = d.group_id AND g.scope = 'raw'
                 WHERE ($query = ''
                   OR lower(d.name) LIKE $like ESCAPE '\\'
                   OR lower(d.source_path) LIKE $like ESCAPE '\\')
@@ -240,7 +240,7 @@ export class DashboardService {
               WITH page AS (
                 SELECT d.*
                 FROM data_raw_tables d
-                LEFT JOIN data_groups g ON g.id = d.group_id AND g.scope = 'input'
+                LEFT JOIN data_groups g ON g.id = d.group_id AND g.scope = 'raw'
                 WHERE ($query = ''
                   OR lower(d.name) LIKE $like ESCAPE '\\'
                   OR lower(d.source_path) LIKE $like ESCAPE '\\')
@@ -270,7 +270,7 @@ export class DashboardService {
         `
           SELECT d.group_id, count(DISTINCT coalesce(d.source_id, d.id)) AS count
           FROM data_raw_tables d
-          LEFT JOIN data_groups g ON g.id = d.group_id AND g.scope = 'input'
+          LEFT JOIN data_groups g ON g.id = d.group_id AND g.scope = 'raw'
           WHERE ($query = ''
             OR lower(d.name) LIKE $like ESCAPE '\\'
             OR lower(d.source_path) LIKE $like ESCAPE '\\')
@@ -318,16 +318,14 @@ export class DashboardService {
             `
               WITH matched AS (
                 SELECT d.*, g.sort_index, g.name AS group_name,
-                  ROW_NUMBER() OVER (PARTITION BY d.group_id ORDER BY d.updated_at DESC, d.created_at DESC) AS group_rn
+                  ROW_NUMBER() OVER (PARTITION BY d.group_id ORDER BY d.updated_at DESC, d.created_at DESC, d.id) AS group_rn
                 FROM data_raw_tables d
-                LEFT JOIN data_groups g ON g.id = d.group_id AND g.scope = 'output'
+                LEFT JOIN data_groups g ON g.id = d.group_id AND g.scope = 'result'
                 WHERE ($query = ''
                   OR lower(d.name) LIKE $like ESCAPE '\\'
                   OR lower(d.table_name) LIKE $like ESCAPE '\\')
                   AND ${resultTableConfigPredicateSql('d')}
                   AND ($outputGroupIdSet = 0 OR d.group_id IS NOT DISTINCT FROM $outputGroupId)
-                ORDER BY d.group_id IS NULL, g.sort_index, g.name,
-                  d.updated_at DESC, d.created_at DESC
               )
               SELECT
                 matched.*,
@@ -335,6 +333,7 @@ export class DashboardService {
                 ${this.ctx.resultTableRelatedPipelineIdsSql('matched')} AS related_pipeline_ids
               FROM matched
               WHERE $outputGroupIdSet = 1 OR ($outputPerGroupLimit > 0 AND group_rn <= $outputPerGroupLimit)
+              ORDER BY group_id IS NULL, sort_index, group_name, group_id, group_rn
               LIMIT ${outputGroupIdSet ? outputWindow.limit : Number.MAX_SAFE_INTEGER} OFFSET ${outputGroupIdSet ? outputWindow.offset : 0}
             `,
             { query: normalizedQuery, like, outputGroupIdSet, outputGroupId, outputPerGroupLimit }
@@ -346,7 +345,7 @@ export class DashboardService {
                 ${this.ctx.resultTableRelatedPipelineNamesSql('d')} AS related_pipeline_names,
                 ${this.ctx.resultTableRelatedPipelineIdsSql('d')} AS related_pipeline_ids
               FROM data_raw_tables d
-              LEFT JOIN data_groups g ON g.id = d.group_id AND g.scope = 'output'
+              LEFT JOIN data_groups g ON g.id = d.group_id AND g.scope = 'result'
               WHERE ($query = ''
                 OR lower(d.name) LIKE $like ESCAPE '\\'
                 OR lower(d.table_name) LIKE $like ESCAPE '\\')
@@ -367,7 +366,7 @@ export class DashboardService {
         `
           SELECT d.group_id, count(*) AS count
           FROM data_raw_tables d
-          LEFT JOIN data_groups g ON g.id = d.group_id AND g.scope = 'output'
+          LEFT JOIN data_groups g ON g.id = d.group_id AND g.scope = 'result'
           WHERE ($query = ''
             OR lower(d.name) LIKE $like ESCAPE '\\'
             OR lower(d.table_name) LIKE $like ESCAPE '\\')

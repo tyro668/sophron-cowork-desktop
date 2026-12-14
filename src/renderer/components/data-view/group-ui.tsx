@@ -89,6 +89,50 @@ export function toggleCollapsed(set: Set<string>, key: string): Set<string> {
   return next;
 }
 
+export function GroupPager({
+  label,
+  page,
+  totalPages,
+  onPageChange,
+}: {
+  label: string;
+  page: number;
+  totalPages: number;
+  onPageChange?: (page: number) => void;
+}) {
+  const { t } = useTranslation();
+  if (totalPages <= 1 || !onPageChange) return null;
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="group-pager flex shrink-0 items-center gap-0.5 tabular-nums"
+    >
+      <button
+        type="button"
+        disabled={page <= 1}
+        onClick={() => onPageChange(page - 1)}
+        className="flex h-6 w-6 items-center justify-center rounded-md text-text-muted hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-40"
+        aria-label={t('data.groups.prevPage')}
+      >
+        <ChevronLeft className="h-3 w-3" />
+      </button>
+      <span className="min-w-[2rem] text-center text-xs text-text-muted">
+        {page}/{totalPages}
+      </span>
+      <button
+        type="button"
+        disabled={page >= totalPages}
+        onClick={() => onPageChange(page + 1)}
+        className="flex h-6 w-6 items-center justify-center rounded-md text-text-muted hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-40"
+        aria-label={t('data.groups.nextPage')}
+      >
+        <ChevronRight className="h-3 w-3" />
+      </button>
+    </div>
+  );
+}
+
 export function GroupHeaderRow({
   colSpan,
   group,
@@ -115,9 +159,6 @@ export function GroupHeaderRow({
   appearance?: 'default' | 'picker';
 }) {
   const { t } = useTranslation();
-  const hasPagination = totalPages > 1;
-  const canPrev = page > 1;
-  const canNext = page < totalPages;
   const isPicker = appearance === 'picker';
   return (
     <tr
@@ -131,7 +172,7 @@ export function GroupHeaderRow({
           <button
             type="button"
             onClick={onToggle}
-            className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
+            className="flex min-w-0 items-center gap-1.5 text-left"
             aria-expanded={!collapsed}
           >
             <ChevronRight
@@ -160,32 +201,13 @@ export function GroupHeaderRow({
               <span className="flex-shrink-0 text-xs text-text-muted">{count}</span>
             )}
           </button>
-          <div className="flex flex-shrink-0 items-center gap-1">
-            {hasPagination && (
-              <div className="flex items-center gap-0.5">
-                <button
-                  type="button"
-                  disabled={!canPrev}
-                  onClick={() => onPageChange?.(page - 1)}
-                  className="flex h-6 w-6 items-center justify-center rounded-md text-text-muted hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-40"
-                  aria-label={t('data.groups.prevPage')}
-                >
-                  <ChevronLeft className="h-3 w-3" />
-                </button>
-                <span className="min-w-[2rem] text-center text-xs text-text-muted">
-                  {page}/{totalPages}
-                </span>
-                <button
-                  type="button"
-                  disabled={!canNext}
-                  onClick={() => onPageChange?.(page + 1)}
-                  className="flex h-6 w-6 items-center justify-center rounded-md text-text-muted hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-40"
-                  aria-label={t('data.groups.nextPage')}
-                >
-                  <ChevronRight className="h-3 w-3" />
-                </button>
-              </div>
-            )}
+          <GroupPager
+            label={group?.name ?? t('data.groups.ungrouped')}
+            page={page}
+            totalPages={totalPages}
+            onPageChange={onPageChange}
+          />
+          <div className="ml-auto flex flex-shrink-0 items-center gap-1">
             {group && (onRename || onDelete) && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -232,6 +254,7 @@ export function GroupSectionRows<T>({
   count,
   page,
   pageSize,
+  pinnedCount = 0,
   onPageChange,
   renderRow,
   headerAppearance = 'default',
@@ -246,6 +269,7 @@ export function GroupSectionRows<T>({
   count: number;
   page: number;
   pageSize: number;
+  pinnedCount?: number;
   onPageChange: (page: number) => void;
   renderRow: (row: T, index: number, indented: boolean) => ReactNode;
   headerAppearance?: 'default' | 'picker';
@@ -257,7 +281,7 @@ export function GroupSectionRows<T>({
         <GroupHeaderRow
           colSpan={colSpan}
           group={section.group}
-          count={count}
+          count={count + pinnedCount}
           collapsed={collapsed}
           onToggle={onToggle}
           onRename={onRename}

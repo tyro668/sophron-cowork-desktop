@@ -165,3 +165,48 @@ describe('data groups', () => {
     await store.assignGroup({ scope: 'pipeline', ids: [], groupId: inputGroup.id });
   });
 });
+
+it('pages raw and result groups separately, including ungrouped rows', async () => {
+  const { store, root } = openStore();
+  for (const scope of ['raw', 'result'] as const) {
+    const group = await store.createGroup({ scope, name: 'North' });
+    const ids: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      const row =
+        scope === 'raw'
+          ? await store.importRawTable({ filePath: writeCsv(root, `data${i}.csv`) })
+          : await store.createResultTable({ name: `Output ${i}` });
+      ids.push(row.id);
+    }
+    await store.assignGroup({ scope, ids: ids.slice(0, 2), groupId: group.id });
+    const base = {
+      includePipelines: false,
+      includeRawTables: scope === 'raw',
+      includeResultTables: scope === 'result',
+    };
+    const first = await store.getDashboard({
+      ...base,
+      rawTablePerGroupLimit: 1,
+      outputPerGroupLimit: 1,
+    });
+    const rows = scope === 'raw' ? first.rawTables : first.resultTables;
+    expect(rows.map((r) => r.groupId)).toEqual([group.id, null]);
+    expect(scope === 'raw' ? first.rawTableGroupCounts : first.outputGroupCounts).toEqual({
+      [`g:${group.id}`]: 2,
+      ungrouped: 2,
+    });
+    const seen = rows.map((r) => r.id);
+    for (const groupId of [group.id, null]) {
+      const page = await store.getDashboard({
+        ...base,
+        ...(scope === 'raw'
+          ? { rawTableGroupId: groupId, rawTableOffset: 1, rawTableLimit: 1 }
+          : { outputGroupId: groupId, outputOffset: 1, outputLimit: 1 }),
+      });
+      const next = scope === 'raw' ? page.rawTables : page.resultTables;
+      expect(next.map((r) => r.groupId)).toEqual([groupId]);
+      seen.push(next[0].id);
+    }
+    expect(new Set(seen)).toEqual(new Set(ids));
+  }
+});

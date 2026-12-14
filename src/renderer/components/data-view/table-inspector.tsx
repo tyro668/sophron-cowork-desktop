@@ -1,16 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import {
-  ChevronLeft,
-  ChevronRight,
-  Columns3,
-  FileSpreadsheet,
-  SlidersHorizontal,
-  Table2,
-} from 'lucide-react';
+import { Columns3, FileSpreadsheet, SlidersHorizontal, Table2 } from 'lucide-react';
 import { useDataFieldTypeLabel } from '../../hooks/useDataFieldTypeLabel';
 import type { DataRawTable, DataResultTable } from '../../types';
 import { FieldIcon, useFieldSample } from './field-preview';
-import { getCloudMirror, formatCloudMirrorLocation, TABLE_PAGE_SIZE } from './shared';
+import { getCloudMirror, formatCloudMirrorLocation } from './shared';
 import { useWorkspaceCopy } from './use-workspace-copy';
 
 export function TableInspector({
@@ -138,47 +131,12 @@ export function TableInspector({
   );
 }
 
-export function TableListFoot({
-  count,
-  groups,
-  ungrouped,
-  page,
-  onPage,
-}: {
-  count: number;
-  groups: number;
-  ungrouped: number;
-  page: number;
-  onPage: (key: string, page: number) => void;
-}) {
+export function TableListFoot({ count, groups }: { count: number; groups: number }) {
   const { t } = useTranslation();
   const copy = useWorkspaceCopy();
-  const pages = Math.max(1, Math.ceil(ungrouped / TABLE_PAGE_SIZE));
   return (
     <footer className="dw-list-foot">
       {t('data.totalCount', { count })} · {groups} {copy.groupCount}
-      {groups === 0 && (
-        <div className="ml-auto flex items-center gap-2">
-          <button
-            disabled={page <= 1}
-            aria-label={t('data.groups.prevPage')}
-            onClick={() => onPage('ungrouped', page - 1)}
-          >
-            <ChevronLeft size={16} />
-          </button>
-          <span className="dw-count">
-            {page}
-            {pages > 1 ? ` / ${pages}` : ''}
-          </span>
-          <button
-            disabled={page >= pages}
-            aria-label={t('data.groups.nextPage')}
-            onClick={() => onPage('ungrouped', page + 1)}
-          >
-            <ChevronRight size={16} />
-          </button>
-        </div>
-      )}
     </footer>
   );
 }

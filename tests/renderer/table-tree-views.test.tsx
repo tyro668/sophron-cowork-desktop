@@ -62,7 +62,11 @@ const noop = vi.fn();
 
 function renderRawTablesPanel(overrides: Partial<Parameters<typeof RawTablesPanel>[0]> = {}) {
   (window as { electronAPI?: unknown }).electronAPI = { data: {} };
-  return render(
+  return render(rawPanel(overrides));
+}
+
+function rawPanel(overrides: Partial<Parameters<typeof RawTablesPanel>[0]>) {
+  return (
     <RawTablesPanel
       rawTables={[member('t1', '经营 / 目标'), member('t2', '经营 / 销售')]}
       sources={[source]}
@@ -94,6 +98,26 @@ function renderRawTablesPanel(overrides: Partial<Parameters<typeof RawTablesPane
     />
   );
 }
+
+it('keeps the inspector on a group page that starts with a multi-sheet source', () => {
+  (window as { electronAPI?: unknown }).electronAPI = { data: { previewRawTable: vi.fn() } };
+  const onGroupPageChange = vi.fn();
+  const options = { groupCounts: { 'g:rg1': 11 }, onGroupPageChange, totalRawTables: 12 };
+  const view = render(
+    rawPanel({ ...options, rawTables: [member('t0', 'First', { sourceId: null })] })
+  );
+  const inspector = view.container.querySelector('.dw-inspector');
+  expect(inspector?.textContent).toContain('First');
+  expect(view.container.querySelector('.dw-list-foot button')).toBeNull();
+  const pager = view.container.querySelector('tr .group-pager')!;
+  fireEvent.click(pager.querySelectorAll('button')[1]);
+  expect(onGroupPageChange).toHaveBeenCalledWith('g:rg1', 2);
+  view.rerender(rawPanel({ ...options, groupPages: { 'g:rg1': 2 } }));
+  expect(view.container.querySelector('.dw-inspector')).toBe(inspector);
+  expect(inspector?.textContent).toContain('目标');
+  expect(view.container.querySelector('.group-pager')?.textContent).toContain('2/2');
+  view.unmount();
+});
 
 describe('reusable table trees in existing views', () => {
   it('renders the 原始表 page with folder and source grouping after the tree extract', () => {

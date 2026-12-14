@@ -192,7 +192,6 @@
   font-size: var(--mac-caption, 14px);
   color: var(--color-text-secondary);
 }
-.dw-list-foot button,
 .dw-fields footer button,
 .dw-source-path button {
   display: grid;
@@ -202,12 +201,10 @@
   height: 28px;
   border-radius: 7px;
 }
-.dw-list-foot button:disabled,
 .dw-fields button:disabled,
 .dw-inspector button:disabled {
   opacity: 0.45;
 }
-.dw-list-foot button:enabled:hover,
 .dw-fields footer button:enabled:hover,
 .dw-source-path button:hover {
   color: var(--color-accent-text);

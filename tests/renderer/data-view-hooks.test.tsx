@@ -15,7 +15,10 @@ import { useDataDashboard } from '../../src/renderer/features/data/hooks/use-dat
 import { useDataNavigation } from '../../src/renderer/features/data/hooks/use-data-navigation';
 import type { DataViewUi } from '../../src/renderer/features/data/hooks/use-data-view-ui';
 import type { DataDashboardState } from '../../src/renderer/features/data/hooks/use-data-dashboard';
-import type { RawTablesState } from '../../src/renderer/features/data/hooks/use-raw-tables';
+import {
+  useRawTables,
+  type RawTablesState,
+} from '../../src/renderer/features/data/hooks/use-raw-tables';
 import type { DataViewEditors } from '../../src/renderer/features/data/hooks/use-data-view-editors';
 import type { StoredPreviewState } from '../../src/renderer/features/data/hooks/use-stored-preview';
 
@@ -375,4 +378,82 @@ describe('useDataNavigation', () => {
     expect(ui.setError).toHaveBeenCalledWith(i18n.t('data.navigationNotFound'));
     expect(useAppStore.getState().pendingDataNavigation).toBeNull();
   });
+});
+
+describe('independent group requests', () => {
+  it.each(['raw', 'result'])(
+    'merges out-of-order %s pages without list loading or stale page numbers',
+    async (scope) => {
+      const raw = scope === 'raw';
+      const reply = (groupId: string | null, id: string) =>
+        ({
+          ...EMPTY,
+          [raw ? 'rawTables' : 'resultTables']: [{ id, groupId }],
+          groups: [{ id: 'a', scope, name: 'A', createdAt: 1 }],
+        }) as DataDashboard;
+      let finish!: (payload: DataDashboard) => void;
+      const getDashboard = vi
+        .fn()
+        .mockImplementationOnce(
+          () =>
+            new Promise<DataDashboard>((resolve) => {
+              finish = resolve;
+            })
+        )
+        .mockResolvedValueOnce(reply(null, 'other'))
+        .mockRejectedValueOnce(new Error('offline'))
+        .mockResolvedValueOnce(EMPTY);
+      setDataBridge({ getDashboard });
+      const deps = {
+        setError: vi.fn(),
+        setLoadingTab: vi.fn(),
+        setPendingNavigationTab: vi.fn(),
+        searchQuery: '',
+      };
+      const { result } = renderHook(() => {
+        const inputs = useRawTables({ ...deps, draftsCount: 0 });
+        const outputs = useDataDashboard({ ...deps, activeTab: 'result_tables' });
+        return raw
+          ? {
+              pages: inputs.rawTableGroupPages,
+              rows: inputs.rawTables,
+              change: inputs.setRawTableGroupPage,
+              reload: inputs.loadRawTables,
+              loading: inputs.rawTablesLoading,
+            }
+          : {
+              pages: outputs.outputGroupPages,
+              rows: outputs.dashboard.resultTables,
+              change: outputs.setOutputGroupPage,
+              reload: outputs.loadDashboard,
+              loading: false,
+            };
+      });
+      let first!: Promise<void>;
+      act(() => {
+        first = result.current.change('g:a', 2);
+      });
+      expect(result.current.loading).toBe(false);
+      expect(result.current.pages).toEqual({});
+      await act(async () => {
+        await result.current.change('ungrouped', 3);
+      });
+      await act(async () => {
+        finish(reply('a', 'named'));
+        await first;
+      });
+      expect(result.current.rows.map((row) => row.id)).toEqual(['named', 'other']);
+      expect(result.current.pages).toEqual({ 'g:a': 2, ungrouped: 3 });
+      await act(async () => {
+        await result.current.change('g:a', 1);
+      });
+      expect(deps.setError).toHaveBeenCalledWith('offline');
+      expect(result.current.pages).toEqual({ 'g:a': 2, ungrouped: 3 });
+      expect(deps.setLoadingTab).not.toHaveBeenCalled();
+      await act(async () => {
+        await result.current.reload();
+      });
+      expect(result.current.pages).toEqual({});
+    }
+  );
 });

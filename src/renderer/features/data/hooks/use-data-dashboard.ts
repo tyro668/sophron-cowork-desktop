@@ -22,6 +22,7 @@ import type {
 import { getTablePageCount } from '../../../components/data-view/shared';
 import { TABLE_PAGE_SIZE } from '../../../components/data-view/shared';
 import { buildGroupSections } from '../../../components/data-view/group-ui';
+import { GroupPageRequests, pageKey } from './group-page-requests';
 import { dataClient } from '../api/data-client';
 import { EMPTY_DASHBOARD, type DataTab } from '../model/types';
 
@@ -62,19 +63,21 @@ export function useDataDashboard(deps: {
   const [outputPage, setOutputPage] = useState(1);
   const [pipelineGroupPages, setPipelineGroupPages] = useState<Record<string, number>>({});
   const [outputGroupPages, setOutputGroupPages] = useState<Record<string, number>>({});
-  const dashboardRequestSeq = useRef(0);
+  const requests = useRef(new GroupPageRequests());
   const hasLoadedDashboardSummary = useRef(false);
 
   const loadDashboard = useCallback(
     async (options: LoadDashboardOptions = {}) => {
       if (!dataClient.isAvailable()) return;
-      const requestSeq = dashboardRequestSeq.current + 1;
-      dashboardRequestSeq.current = requestSeq;
+      const outputKey = pageKey(options.outputGroupId);
+      const pipelineKey = pageKey(options.pipelineGroupId);
+      const groupKey = outputKey ?? pipelineKey;
+      const isCurrent = requests.current.begin(groupKey);
       const targetTab = options.tab ?? activeTab;
       const shouldLoadPipelines = targetTab === 'pipelines';
       const shouldLoadResultTables = targetTab === 'result_tables';
       const shouldLoadSummary = shouldLoadPipelines || !hasLoadedDashboardSummary.current;
-      setLoadingTab(targetTab);
+      if (groupKey === undefined) setLoadingTab(targetTab);
       if (!options.preserveError) {
         setError(null);
       }
@@ -104,9 +107,19 @@ export function useDataDashboard(deps: {
           outputLimit: isOutputGroupPage ? TABLE_PAGE_SIZE : undefined,
           rawTableSourceKind: 'all',
         });
-        if (requestSeq === dashboardRequestSeq.current) {
+        if (isCurrent()) {
           if (shouldLoadSummary) {
             hasLoadedDashboardSummary.current = true;
+          }
+          if (shouldLoadResultTables) {
+            setOutputGroupPages((current) =>
+              outputKey === undefined ? {} : { ...current, [outputKey]: outputGroupPage }
+            );
+          }
+          if (shouldLoadPipelines) {
+            setPipelineGroupPages((current) =>
+              pipelineKey === undefined ? {} : { ...current, [pipelineKey]: pipelineGroupPage }
+            );
           }
           setDashboard((current) => {
             const pipelines = isPipelineGroupPage
@@ -144,21 +157,27 @@ export function useDataDashboard(deps: {
                 ? nextDashboard.totalResultTables
                 : current.totalResultTables,
               pipelineGroupCounts: shouldLoadPipelines
-                ? { ...current.pipelineGroupCounts, ...nextDashboard.pipelineGroupCounts }
+                ? {
+                    ...(isPipelineGroupPage ? current.pipelineGroupCounts : {}),
+                    ...nextDashboard.pipelineGroupCounts,
+                  }
                 : current.pipelineGroupCounts,
               rawTableGroupCounts: current.rawTableGroupCounts,
               outputGroupCounts: shouldLoadResultTables
-                ? { ...current.outputGroupCounts, ...nextDashboard.outputGroupCounts }
+                ? {
+                    ...(isOutputGroupPage ? current.outputGroupCounts : {}),
+                    ...nextDashboard.outputGroupCounts,
+                  }
                 : current.outputGroupCounts,
             };
           });
         }
       } catch (err) {
-        if (requestSeq === dashboardRequestSeq.current) {
+        if (isCurrent()) {
           setError(formatIpcError(err, String(err)));
         }
       } finally {
-        if (requestSeq === dashboardRequestSeq.current) {
+        if (groupKey === undefined && isCurrent()) {
           setPendingNavigationTab((current) => (current === targetTab ? null : current));
           setLoadingTab((current) => (current === targetTab ? null : current));
         }
@@ -169,7 +188,7 @@ export function useDataDashboard(deps: {
 
   /** Drops any in-flight dashboard response (used on tab switches). */
   const invalidateRequests = useCallback(() => {
-    dashboardRequestSeq.current += 1;
+    requests.current.invalidate();
   }, []);
 
   /** Replaces the group list — shared by every list tab's reload path. */
@@ -183,7 +202,10 @@ export function useDataDashboard(deps: {
     loadedRows: T[],
     groups: DataGroup[]
   ): T[] => {
-    const combined = [...currentRows.filter((row) => row.groupId !== groupId), ...loadedRows];
+    const combined = [
+      ...currentRows.filter((row) => (row.groupId ?? null) !== groupId),
+      ...loadedRows,
+    ];
     return buildGroupSections(combined, groups, (row) => row.groupId).flatMap(
       (section) => section.rows
     );
@@ -194,7 +216,6 @@ export function useDataDashboard(deps: {
       if (!dataClient.isAvailable()) return;
       const groupId =
         groupKey === 'ungrouped' ? null : groupKey.startsWith('g:') ? groupKey.slice(2) : groupKey;
-      setPipelineGroupPages((current) => ({ ...current, [groupKey]: page }));
       await loadDashboard({ tab: 'pipelines', pipelineGroupId: groupId, pipelineGroupPage: page });
     },
     [loadDashboard]
@@ -205,7 +226,6 @@ export function useDataDashboard(deps: {
       if (!dataClient.isAvailable()) return;
       const groupId =
         groupKey === 'ungrouped' ? null : groupKey.startsWith('g:') ? groupKey.slice(2) : groupKey;
-      setOutputGroupPages((current) => ({ ...current, [groupKey]: page }));
       await loadDashboard({ tab: 'result_tables', outputGroupId: groupId, outputGroupPage: page });
     },
     [loadDashboard]

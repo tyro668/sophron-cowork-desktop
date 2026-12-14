@@ -1,7 +1,7 @@
 import { dataClient } from '../../features/data/api/data-client';
 import { TableInspector, TableListFoot } from './table-inspector';
 import { FolderPlus } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../ui';
 import {
@@ -84,29 +84,19 @@ export function ResultTablesPanel({
 }) {
   const { t } = useTranslation();
   const { exportBusy, exportResultTable, canExport } = useResultTableExport();
-  const [selectedResultTableId, setSelectedResultTableId] = useState<string | null>(null);
+  const [selection, setSelection] = useState<{ id: string; groupId?: string | null } | null>(null);
+  const selectedResultTableId = selection?.id ?? null;
   const [newGroup, setNewGroup] = useState(false);
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
   const [renameTarget, setRenameTarget] = useState<DataListGroup | null>(null);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const selectedResultTable =
     resultTables.find((resultTable) => resultTable.id === selectedResultTableId) ??
+    resultTables.find((table) => table.groupId === selection?.groupId) ??
     resultTables[0] ??
     null;
   const selectedBusy = selectedResultTable ? actionId === selectedResultTable.id : false;
   const bulkBusy = actionId === 'delete-all-result-tables';
-
-  useEffect(() => {
-    if (isLoading) {
-      return;
-    }
-    if (
-      selectedResultTableId &&
-      !resultTables.some((resultTable) => resultTable.id === selectedResultTableId)
-    ) {
-      setSelectedResultTableId(null);
-    }
-  }, [isLoading, resultTables, selectedResultTableId]);
 
   return (
     <div className="dw-library">
@@ -286,7 +276,13 @@ export function ResultTablesPanel({
                 onGroupPageChange={onGroupPageChange}
                 isLoading={isLoading}
                 activeId={selectedResultTable?.id ?? selectedResultTableId}
-                onActiveIdChange={setSelectedResultTableId}
+                onActiveIdChange={(id) =>
+                  setSelection(
+                    id
+                      ? { id, groupId: resultTables.find((table) => table.id === id)?.groupId }
+                      : null
+                  )
+                }
                 onOpenTable={onEdit}
                 onRenameGroup={setRenameTarget}
                 onDeleteGroup={onDeleteGroup}
@@ -294,13 +290,7 @@ export function ResultTablesPanel({
             )}
           </div>
         </div>
-        <TableListFoot
-          count={totalResultTables}
-          groups={groups.length}
-          ungrouped={groupCounts.ungrouped ?? totalResultTables}
-          page={groupPages.ungrouped ?? 1}
-          onPage={onGroupPageChange}
-        />
+        <TableListFoot count={totalResultTables} groups={groups.length} />
       </section>
       {selectedResultTable && !isLoading && dataClient.has('previewRawTable') && (
         <TableInspector

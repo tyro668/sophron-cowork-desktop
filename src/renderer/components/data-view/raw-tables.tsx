@@ -3,7 +3,7 @@ import { useWorkspaceCopy } from './use-workspace-copy';
 import { TableInspector, TableListFoot } from './table-inspector';
 import { FolderPlus } from 'lucide-react';
 import { useAppStore } from '../../store';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   CalendarClock,
@@ -178,7 +178,8 @@ export function RawTablesPanel({
 }) {
   const { t } = useTranslation();
   const navigateToAutomation = useAppStore((state) => state.navigateToTableAutomation);
-  const [selectedRawTableId, setSelectedRawTableId] = useState<string | null>(null);
+  const [selection, setSelection] = useState<{ id: string; groupId?: string | null } | null>(null);
+  const selectedRawTableId = selection?.id ?? null;
   const [newGroup, setNewGroup] = useState(false);
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
   const [automationsOpen, setAutomationsOpen] = useState(false);
@@ -193,9 +194,11 @@ export function RawTablesPanel({
   const emptyLabel = t('data.rawTables.empty');
 
   const selectedDraft = drafts.find((draft) => draft.id === selectedRawTableId) ?? null;
-  const selectedSource = selectedRawTableId?.startsWith('source:')
-    ? (sources.find((source) => `source:${source.id}` === selectedRawTableId) ?? null)
-    : null;
+  const selectedSource =
+    selectedRawTableId?.startsWith('source:') &&
+    rawTables.some((table) => table.sourceId && `source:${table.sourceId}` === selectedRawTableId)
+      ? (sources.find((source) => `source:${source.id}` === selectedRawTableId) ?? null)
+      : null;
 
   const bulkBusy = actionId === 'delete-all-raw-tables';
   const copy = useWorkspaceCopy();
@@ -205,25 +208,15 @@ export function RawTablesPanel({
   const hasRows = visibleTables.length > 0 || draftCount > 0;
   const selectedRawTable =
     visibleTables.find((table) => table.id === selectedRawTableId) ??
-    (selectedDraft ||
-    selectedSource ||
-    sources.some((s) => s.memberIds.length > 1 && s.id === visibleTables[0]?.sourceId)
+    (selectedDraft || selectedSource
       ? null
-      : (visibleTables[0] ?? null));
+      : (visibleTables.find((table) => table.groupId === selection?.groupId) ??
+        visibleTables[0] ??
+        null));
   const selectedRowBusy =
     actionId === (selectedRawTable?.id ?? selectedRawTableId) && actionId !== null;
   const hasSelection = Boolean(selectedRawTable || selectedDraft || selectedSource);
   const lastChildBySource = useRef(new Map<string, string>());
-
-  useEffect(() => {
-    if (isLoading || !selectedRawTableId) return;
-    const inTables = rawTables.some((table) => table.id === selectedRawTableId);
-    const inDrafts = drafts.some((draft) => draft.id === selectedRawTableId);
-    const inSources =
-      selectedRawTableId.startsWith('source:') &&
-      sources.some((source) => `source:${source.id}` === selectedRawTableId);
-    if (!inTables && !inDrafts && !inSources) setSelectedRawTableId(null);
-  }, [isLoading, selectedRawTableId, rawTables, drafts, sources]);
 
   return (
     <div className="dw-library">
@@ -436,8 +429,8 @@ export function RawTablesPanel({
                 isLoading={isLoading}
                 activeId={selectedRawTable?.id ?? selectedRawTableId}
                 onActiveIdChange={(id) => {
-                  setSelectedRawTableId(id);
                   const table = rawTables.find((item) => item.id === id);
+                  setSelection(id ? { id, groupId: table?.groupId } : null);
                   if (table?.sourceId) lastChildBySource.current.set(table.sourceId, table.id);
                 }}
                 onOpenTable={(table) => onEditRawTable(table.id)}
@@ -454,9 +447,6 @@ export function RawTablesPanel({
         <TableListFoot
           count={pending ? attention.length + draftCount : totalRows}
           groups={groups.length}
-          ungrouped={groupCounts.ungrouped ?? totalRawTables}
-          page={groupPages.ungrouped ?? 1}
-          onPage={onGroupPageChange}
         />
       </section>
       {selectedRawTable && !isLoading && dataClient.has('previewRawTable') && (

@@ -320,11 +320,16 @@ export function RawTableTree({
       ),
     [visibleRows, groups]
   );
+  // Local drafts and expanded source children are not server pagination units.
   const sectionCounts = useMemo(() => {
     const counts: Record<string, number> = { ...groupCounts };
-    if (!isPicker) counts.ungrouped = (counts.ungrouped ?? 0) + drafts.length;
+    for (const section of pageSections) {
+      counts[section.key] ??= section.rows.filter(
+        (row) => row.kind === 'source' || (row.kind === 'rawTable' && !row.child)
+      ).length;
+    }
     return counts;
-  }, [groupCounts, drafts.length, isPicker]);
+  }, [groupCounts, pageSections]);
   const grouped = hasNamedSections(pageSections);
   const colSpan = isPicker ? 2 : 5;
   const pageSize = isPicker ? Number.MAX_SAFE_INTEGER : TABLE_PAGE_SIZE;
@@ -437,6 +442,7 @@ export function RawTableTree({
               ? section.rows.filter((row) => row.kind === 'rawTable').length
               : (sectionCounts[section.key] ?? section.rows.length)
           }
+          pinnedCount={section.key === 'ungrouped' && !isPicker ? drafts.length : 0}
           page={isPicker ? 1 : (groupPages[section.key] ?? 1)}
           pageSize={pageSize}
           onPageChange={(page) => onGroupPageChange?.(section.key, page)}

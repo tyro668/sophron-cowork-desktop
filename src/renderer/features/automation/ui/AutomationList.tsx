@@ -6,7 +6,6 @@ import {
   CalendarClock,
   CalendarDays,
   ChevronDown,
-  ChevronLeft,
   ChevronRight,
   Clock3,
   Ellipsis,
@@ -33,6 +32,7 @@ import { Switch } from '../../../components/ui/switch';
 import {
   AssignGroupDialog,
   GroupNameDialog,
+  GroupPager,
   toggleCollapsed,
   type DataListGroup,
 } from '../../../components/data-view/group-ui';
@@ -186,6 +186,8 @@ function TaskRow({
   );
 }
 
+const GROUP_PAGE_SIZE = 20;
+
 export function AutomationList(props: ListProps) {
   const {
     automations,
@@ -210,8 +212,7 @@ export function AutomationList(props: ListProps) {
   const [collapsed, setCollapsed] = useState(new Set<string>());
   const [filter, setFilter] = useState('');
   const [ascending, setAscending] = useState(false);
-  const [page, setPage] = useState(1);
-  const [size, setSize] = useState(20);
+  const [pages, setPages] = useState<Record<string, number>>({});
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(false);
   const [assign, setAssign] = useState<Automation | null>(null);
@@ -232,18 +233,19 @@ export function AutomationList(props: ListProps) {
       (buckets.get(key)?.length || (group && !searchQuery.trim()))
   );
   const total = sections.reduce((n, s) => n + (buckets.get(s.key)?.length ?? 0), 0);
-  const pages = Math.max(1, Math.ceil(total / size));
-  const current = Math.min(page, pages);
-  const start = (current - 1) * size;
-  let offset = 0;
-  const paged = sections.flatMap((section) => {
+  const paged = sections.map((section) => {
     const rows = buckets.get(section.key) ?? [];
     rows.sort((a, b) => (ascending ? a.updatedAt - b.updatedAt : b.updatedAt - a.updatedAt));
-    const slice = rows.slice(Math.max(0, start - offset), Math.max(0, start + size - offset));
-    offset += rows.length;
-    return slice.length || (!rows.length && current === 1)
-      ? [{ ...section, rows: slice, count: rows.length }]
-      : [];
+    const totalPages = Math.max(1, Math.ceil(rows.length / GROUP_PAGE_SIZE));
+    const page = Math.min(pages[section.key] ?? 1, totalPages);
+    const start = (page - 1) * GROUP_PAGE_SIZE;
+    return {
+      ...section,
+      page,
+      totalPages,
+      count: rows.length,
+      rows: rows.slice(start, start + GROUP_PAGE_SIZE),
+    };
   });
   const visible = paged.flatMap((s) => (collapsed.has(s.key) ? [] : s.rows));
   const selected = visible.find((task) => task.id === selectedId);
@@ -289,7 +291,7 @@ export function AutomationList(props: ListProps) {
         <SearchBox
           value={searchQuery}
           onChange={(value) => {
-            setPage(1);
+            setPages({});
             onSearchChange(value);
           }}
           placeholder={tr(
@@ -309,7 +311,7 @@ export function AutomationList(props: ListProps) {
               ]}
               value={currentFilter}
               onValueChange={(value) => {
-                setPage(1);
+                setPages({});
                 setFilter(value);
               }}
             />
@@ -354,7 +356,7 @@ export function AutomationList(props: ListProps) {
             </button>
             {menu(selected)}
           </header>
-          <div className="au-scroll" key={`${current}-${currentFilter}-${size}`}>
+          <div className="au-scroll" key={currentFilter}>
             <div className="au-grid au-columns">
               {['name', 'status', 'trigger', 'actions', 'nextRun'].map((key) => (
                 <span key={key}>{tr(`schedule.columns.${key}`)}</span>
@@ -365,7 +367,7 @@ export function AutomationList(props: ListProps) {
               </button>
               <span>{tr('data.columns.actions')}</span>
             </div>
-            {paged.map(({ key, group, label, rows, count }) => {
+            {paged.map(({ key, group, label, rows, count, page, totalPages }) => {
               const closed = collapsed.has(key);
               const Arrow = closed ? ChevronRight : ChevronDown;
               const FolderIcon = closed ? Folder : FolderOpen;
@@ -381,6 +383,12 @@ export function AutomationList(props: ListProps) {
                       <span className="au-cut">{label}</span>
                       <span className="au-count">{count}</span>
                     </button>
+                    <GroupPager
+                      label={label}
+                      page={page}
+                      totalPages={totalPages}
+                      onPageChange={(next) => setPages((prev) => ({ ...prev, [key]: next }))}
+                    />
                     {group && (
                       <GlassDropdownMenu
                         trigger={
@@ -417,7 +425,7 @@ export function AutomationList(props: ListProps) {
               </p>
             )}
           </div>
-          <footer className="au-pager">
+          <footer className="au-list-stats">
             <span>{t('automationUI.total', { total, visible: visible.length })}</span>
             <span>
               {t('automationUI.enabled', {
@@ -430,36 +438,6 @@ export function AutomationList(props: ListProps) {
                 ).length,
               })}
             </span>
-            <GlassSelect
-              triggerClassName="au-page-size"
-              ariaLabel={t('automationUI.page', { count: size })}
-              options={[10, 20, 50, 100].map((count) => ({
-                label: t('automationUI.page', { count }),
-                value: String(count),
-              }))}
-              value={String(size)}
-              onValueChange={(v) => {
-                setSize(Number(v));
-                setPage(1);
-              }}
-            />
-            <button
-              className="au-icon"
-              title={tr('data.groups.prevPage')}
-              disabled={current <= 1}
-              onClick={() => setPage(current - 1)}
-            >
-              <ChevronLeft />
-            </button>
-            <b>{current}</b>
-            <button
-              className="au-icon"
-              title={tr('data.groups.nextPage')}
-              disabled={current >= pages}
-              onClick={() => setPage(current + 1)}
-            >
-              <ChevronRight />
-            </button>
           </footer>
         </section>
       )}
@@ -480,7 +458,7 @@ export function AutomationList(props: ListProps) {
               if (!(await onNewGroup(name))) return;
               setCreating(false);
               setFilter('');
-              setPage(1);
+              setPages({});
               onSearchChange('');
             } finally {
               setBusy(false);

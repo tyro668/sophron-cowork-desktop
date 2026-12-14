@@ -91,7 +91,6 @@
 }
 .au-root .au-btn,
 .au-root .au-filter,
-.au-root .au-page-size,
 .au-root .au-search {
   flex: none;
   display: flex;
@@ -172,7 +171,7 @@
 .au-footer,
 .au-list-heading,
 .au-section > header,
-.au-pager,
+.au-list-stats,
 .au-status,
 .au-tools,
 .au-actions > header,
@@ -273,8 +272,7 @@
   translate: 23px;
 }
 .au-tag,
-.au-count,
-.au-pager b {
+.au-count {
   background: var(--au-wash);
   color: var(--au-green);
   display: inline-flex;
@@ -374,7 +372,9 @@
   height: 44px;
   padding: 0 9px 0 12px;
   gap: 14px;
-  justify-content: space-between;
+}
+.au-section > header > .au-icon {
+  margin-left: auto;
 }
 .au-section > header > button:first-child {
   display: flex;
@@ -467,7 +467,7 @@
   margin-left: -3px;
   padding-right: 0;
 }
-.au-pager {
+.au-list-stats {
   white-space: nowrap;
   min-height: var(--jade-row);
   border-top: 1px solid var(--au-line);
@@ -476,31 +476,18 @@
   gap: 13px;
   padding: 0 14px 2px 16px;
 }
-.au-pager span + span {
+.au-list-stats span + span {
   margin-right: auto;
   display: flex;
   align-items: center;
   gap: 9px;
 }
-.au-pager > span + span:before {
+.au-list-stats > span + span:before {
   content: '';
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: var(--au-green);
-}
-.au-root .au-page-size {
-  width: auto;
-  min-width: 108px;
-  border: none;
-  font-size: var(--mac-body, 14px);
-  font-weight: 400;
-  color: var(--au-muted);
-  margin-right: 4px;
-  gap: 12px;
-}
-.au-pager b {
-  min-width: 31px;
 }
 .au-empty {
   text-align: center;
@@ -1188,15 +1175,15 @@
   .au-root .au-filter {
     width: 122px;
   }
-  .au-pager {
+  .au-list-stats {
     gap: 6px;
     padding: 0;
   }
-  .au-pager > span + span,
+  .au-list-stats > span + span,
   .au-list-heading > button:not(.au-icon) svg {
     display: none;
   }
-  .au-pager > span:first-child {
+  .au-list-stats > span:first-child {
     margin-right: auto;
   }
   .au-detail-body {
