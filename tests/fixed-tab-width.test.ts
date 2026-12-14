@@ -14,7 +14,7 @@ describe('fixed equal tab width', () => {
     expect(bottomTabTriggerClass).toContain(`w-[${FIXED_TAB_WIDTH}px]`);
     expect(fixedTabGroupWidth(3)).toBe(336);
   });
-  it('is applied to data top tabs, cloud tree and cloud bottom tabs', () => {
+  it('uses the top tab width for the data header and cloud tree', () => {
     const page = readFileSync('src/renderer/features/data/pages/DataViewPage.tsx', 'utf8');
     const analysisSidebar = readFileSync(
       'src/renderer/components/data-view/analysis-space/AnalysisSpaceSidebar.tsx',
@@ -24,14 +24,21 @@ describe('fixed equal tab width', () => {
       'src/renderer/components/data-view/cloud-datasource/CloudDatasourceSidebar.tsx',
       'utf8'
     );
-    const analysisSpaceList = readFileSync(
-      'src/renderer/components/data-view/analysis-space/AnalysisSpaceContentList.tsx',
-      'utf8'
-    );
     expect(page).toContain('className={fixedUnderlineTabTriggerClass}');
     expect(analysisSidebar).toContain('style={{ width: fixedTabGroupWidth(3) }}');
     expect(datasourceSidebar).toContain('style={{ width: fixedTabGroupWidth(3) }}');
-    expect(analysisSpaceList).toContain('${fixedTabWidthClass}');
+  });
+
+  it.each([
+    'analysis-space/AnalysisSpaceContentList',
+    'raw-source-detail',
+    'result-tables/ResultTableEditor',
+  ])('uses the same bottom tabs for %s', (component) => {
+    const src = readFileSync(`src/renderer/components/data-view/${component}.tsx`, 'utf8');
+    expect(src).toContain('bottomTabBarClass');
+    expect(src).toContain('<TabsList className={bottomTabListClass}');
+    expect(src).toContain('className={bottomTabTriggerClass}');
+    expect(src).not.toContain('data-fixed-tab');
   });
 });
 

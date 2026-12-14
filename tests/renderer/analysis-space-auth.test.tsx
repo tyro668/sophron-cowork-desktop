@@ -270,6 +270,13 @@ describe('cloud analysis account gate', () => {
       total: 1,
       hasMore: false,
     });
+    listCloudDriveFiles.mockResolvedValue({
+      files: [{ fileId: 'f1', fileName: '月报.csv', fileType: 'csv', size: 128 }],
+      page: 1,
+      pageSize: 10,
+      total: 1,
+      hasMore: false,
+    });
     signIn();
     render(<CloudSpacePanel initialArea="analysis_space" />);
 
@@ -296,6 +303,17 @@ describe('cloud analysis account gate', () => {
     const listShell = await screen.findByTestId('cloud-table-list-table');
     expect(listShell.querySelector('table')?.className).toContain('data-list-table-fill');
     expect(screen.getByTestId('data-list-filler')).toBeTruthy();
+    expect(screen.getByText('月度销售表')).toBeTruthy();
+    const tables = screen.getByRole('tab', { name: i18n.t('analysisSpace.tablesTab') });
+    const files = screen.getByRole('tab', { name: i18n.t('analysisSpace.filesTab') });
+    expect(tables.getAttribute('aria-selected')).toBe('true');
+    expect(tables.closest('.dw-bottom-tabs')).toBeTruthy();
+    fireEvent.click(files);
+    expect((await screen.findByTestId('cloud-file-list-table')).textContent).toContain('月报.csv');
+    expect(files.getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByTestId('data-list-filler')).toBeTruthy();
+    fireEvent.click(tables);
+    expect(tables.getAttribute('aria-selected')).toBe('true');
     expect(screen.getByText('月度销售表')).toBeTruthy();
   });
 

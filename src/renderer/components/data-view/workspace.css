@@ -11,8 +11,7 @@
 }
 .data-workspace [role='tablist']:has(> [data-fixed-tab]),
 .dw-filter,
-.dw-editor [role='tablist'],
-[data-testid='raw-source-config-tabs'] [role='tablist'] {
+:where(.data-workspace, .dw-cloud-browser) .dw-bottom-tabs [role='tablist'] {
   display: flex;
   align-items: center;
   gap: 3px;
@@ -23,8 +22,7 @@
 }
 .data-workspace [role='tablist'] [data-fixed-tab],
 .dw-filter button,
-.dw-editor [role='tablist'] button,
-[data-testid='raw-source-config-tabs'] [role='tablist'] button {
+:where(.data-workspace, .dw-cloud-browser) .dw-bottom-tabs [role='tablist'] button {
   height: 32px;
   font-size: 14px;
   color: var(--color-text-secondary);
@@ -32,8 +30,10 @@
 }
 .data-workspace [role='tablist'] [data-fixed-tab][aria-selected='true'],
 .dw-filter button[aria-pressed='true'],
-.dw-editor [role='tablist'] button[aria-selected='true'],
-[data-testid='raw-source-config-tabs'] [aria-selected='true'] {
+:where(.data-workspace, .dw-cloud-browser)
+  .dw-bottom-tabs
+  [role='tablist']
+  button[aria-selected='true'] {
   background: var(--color-surface);
   color: var(--color-accent-text);
   box-shadow: 0 1px 3px #142b2212;
@@ -596,18 +596,15 @@
 .dw-fields footer {
   margin: 0;
 }
-.dw-editor [role='tablist'],
-[data-testid='raw-source-config-tabs'] [role='tablist'] {
+:where(.data-workspace, .dw-cloud-browser) .dw-bottom-tabs [role='tablist'] {
   border-radius: 11px;
 }
-.dw-editor [role='tablist'] button,
-[data-testid='raw-source-config-tabs'] [role='tablist'] button {
+:where(.data-workspace, .dw-cloud-browser) .dw-bottom-tabs [role='tablist'] button {
   width: auto;
   min-width: 74px;
   border-radius: 8px;
 }
-.dw-editor div:has(> [role='tablist']),
-[data-testid='raw-source-config-tabs'] {
+:where(.data-workspace, .dw-cloud-browser) .dw-bottom-tabs {
   height: 56px;
   padding-inline: 28px;
 }
@@ -913,8 +910,12 @@
   min-height: 42px;
   border-radius: 8px;
 }
-.dw-cloud-browser table tbody tr {
+/* The fill row, not the records, absorbs spare height in short lists. */
+.dw-cloud-browser table tbody tr:not([data-list-filler]) {
   height: 56px;
+}
+.dw-cloud-browser .data-list-table-fill tbody tr:not([data-list-filler]) {
+  height: 48px;
 }
 @media (max-width: 1100px) {
   .dw-library,

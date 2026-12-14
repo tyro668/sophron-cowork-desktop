@@ -27,7 +27,7 @@ export const underlineTabListClass =
  * Bottom pill tab bar (raw/result editor & cloud list panels).
  */
 export const bottomTabBarClass =
-  'flex h-12 flex-shrink-0 items-center border-t border-border-subtle bg-surface px-3';
+  'dw-bottom-tabs flex h-12 flex-shrink-0 items-center border-t border-border-subtle bg-surface px-3';
 export const bottomTabListClass =
   'inline-flex items-center gap-1 rounded-full border border-border-muted bg-surface-muted p-0.5';
 export const bottomTabTriggerClass =

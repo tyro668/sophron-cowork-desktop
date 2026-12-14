@@ -27,7 +27,7 @@ const skillsViewPath = path.resolve(process.cwd(), 'src/renderer/components/Skil
 const zhPath = path.resolve(process.cwd(), 'src/shared/i18n/locales/zh.json');
 
 describe('main workspace navigation', () => {
-  it('routes main pages cleanly and opens SettingsPanel in a Dialog modal', () => {
+  it('routes main pages cleanly and hides the underlying workspace in settings', () => {
     const app = fs.readFileSync(appPath, 'utf8');
 
     expect(app).toContain('const mainView = useMainView();');
@@ -38,8 +38,15 @@ describe('main workspace navigation', () => {
     expect(app).toContain('<DataView />');
     expect(app).toContain("activeMainRouteId === 'chat'");
     expect(app).not.toContain("id: 'settings' as MainPanelRouteId");
-    expect(app).toContain('open={showSettings}');
+    expect(app).toContain('hidden={showSettings}');
     expect(app).toContain('<SettingsPanel onClose={() => setShowSettings(false)} />');
+  });
+
+  it('keeps the source route mounted without its drag region under the script editor', () => {
+    const app = fs.readFileSync(appPath, 'utf8');
+    expect(app).toContain('!scriptEditor && activeMainRouteId === route.id');
+    expect(app).toContain('app-main-panel titlebar-no-drag');
+    expect(app).toContain('onClose={closeScriptEditor}');
   });
 
   it('shows a dedicated data placeholder instead of the new chat surface', () => {
@@ -75,7 +82,9 @@ describe('main workspace navigation', () => {
     expect(sidebarSource).toContain("setMainView('chat')");
     expect(sidebarSource).toContain("setMainView('automation')");
     expect(sidebarSource).toContain("setMainView('data')");
-    expect(sidebarSource).toContain('const isTaskPanelOpen = isTasksPageActive && !sidebarCollapsed;');
+    expect(sidebarSource).toContain(
+      'const isTaskPanelOpen = isTasksPageActive && !sidebarCollapsed;'
+    );
   });
 
   it('stores the selected top-level view and supports nav-server page aliases', () => {

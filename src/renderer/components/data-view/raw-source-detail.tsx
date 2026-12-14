@@ -34,6 +34,7 @@ import type {
 import { dataClient } from '../../features/data/api/data-client';
 import { showToast } from '../../utils/toast';
 import { GlassDataGridPreview } from '../GlassDataGridPreview';
+import { Tabs, TabsList, TabsTrigger } from '../ui/tabs';
 import { GlassSelect } from '../GlassSelect';
 import { useRawSourceRefresh } from './raw-source-refresh-dialog';
 import { useInlineModeChange } from './raw-source-mode-change';
@@ -551,28 +552,28 @@ export function RawSourceDetail({
         <MemberDataTab table={selected} tr={tr} />
       )}
 
-      <div className={`${bottomTabBarClass} justify-between`}>
-        <div className={bottomTabListClass} role="tablist">
+      <Tabs
+        className={`${bottomTabBarClass} justify-between`}
+        value={tab}
+        onValueChange={(value) => setTab(value as typeof tab)}
+      >
+        <TabsList className={bottomTabListClass}>
           {(['config', 'data'] as const).map((key) => (
-            <button
+            <TabsTrigger
               key={key}
-              type="button"
-              role="tab"
-              aria-selected={tab === key}
-              data-state={tab === key ? 'active' : 'inactive'}
+              value={key}
               data-testid={`raw-source-detail-tab-${key}`}
-              onClick={() => setTab(key)}
               disabled={changingMode && key === 'data'}
-              className={`${bottomTabTriggerClass} inline-flex items-center disabled:cursor-not-allowed disabled:opacity-45`}
+              className={bottomTabTriggerClass}
             >
               {key === 'config' ? tr('config.tabConfig') : tr('config.tabData')}
-            </button>
+            </TabsTrigger>
           ))}
-        </div>
-        <div className="flex items-center px-4 text-xs text-text-muted">
+        </TabsList>
+        <div className="min-w-0 truncate px-4 text-xs text-text-muted">
           {tr('detail.lastScanAt', { time: formatDateTime(lastScan) })}
         </div>
-      </div>
+      </Tabs>
       {dialog}
     </div>
   );

@@ -17,13 +17,16 @@ import type {
   PersonalAnalysisTable,
 } from '../../../types';
 import { cn } from '../../ui';
+import { Tabs, TabsList, TabsTrigger } from '../../ui/tabs';
 import { Button } from '../../ui/button';
 import { pillAccentClass, pillGhostClass } from '../../ui/pill-styles';
 import {
   DataMoreMenu,
   EmptyState,
   LoadingState,
-  fixedTabWidthClass,
+  bottomTabBarClass,
+  bottomTabListClass,
+  bottomTabTriggerClass,
   formatDateTime,
 } from '../shared';
 import {
@@ -540,32 +543,22 @@ export function AnalysisSpaceContentList({
               </DataListTable>
             )}
           </div>
-          <div className="flex h-12 flex-shrink-0 items-center border-t border-border-subtle bg-surface px-3">
-            <div className="inline-flex items-center gap-1 rounded-full border border-border-muted bg-surface-muted p-0.5">
-              {(selectedProject ? (['tables', 'files'] as const) : (['tables'] as const)).map(
-                (tab) => (
-                  <button
-                    key={tab}
-                    type="button"
-                    onClick={() => onListTabChange(tab)}
-                    title={t(
-                      tab === 'tables' ? 'analysisSpace.tablesTab' : 'analysisSpace.filesTab'
-                    )}
-                    data-fixed-tab
-                    className={`relative flex h-8 items-center rounded-full text-xs font-medium transition-colors ${fixedTabWidthClass} ${
-                      listTab === tab
-                        ? 'bg-surface text-text-primary shadow-soft'
-                        : 'text-text-secondary hover:text-text-primary'
-                    }`}
-                  >
-                    <span className="truncate">
-                      {t(tab === 'tables' ? 'analysisSpace.tablesTab' : 'analysisSpace.filesTab')}
-                    </span>
-                  </button>
-                )
+          <Tabs
+            className={bottomTabBarClass}
+            value={listTab}
+            onValueChange={(value) => onListTabChange(value as ListTab)}
+          >
+            <TabsList className={bottomTabListClass} aria-label={t('analysisSpace.title')}>
+              <TabsTrigger value="tables" className={bottomTabTriggerClass}>
+                {t('analysisSpace.tablesTab')}
+              </TabsTrigger>
+              {selectedProject && (
+                <TabsTrigger value="files" className={bottomTabTriggerClass}>
+                  {t('analysisSpace.filesTab')}
+                </TabsTrigger>
               )}
-            </div>
-          </div>
+            </TabsList>
+          </Tabs>
         </>
       )}
     </section>

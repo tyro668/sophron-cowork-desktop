@@ -333,13 +333,17 @@ function App() {
                   </div>
                 )}
                 <div hidden={showSettings} className={showSettings ? 'hidden' : 'contents'}>
+                  {/* Keep the originating page mounted, but remove its native window drag
+                      regions while the editor covers it. A higher z-index alone cannot do that. */}
                   {mainPanelRoutes
                     .filter((route) => route.mounted)
                     .map((route) => (
                       <div
                         key={route.id}
                         className={
-                          activeMainRouteId === route.id ? 'flex h-full min-h-0 w-full' : 'hidden'
+                          !scriptEditor && activeMainRouteId === route.id
+                            ? 'flex h-full min-h-0 w-full'
+                            : 'hidden'
                         }
                       >
                         <PanelErrorBoundary
@@ -358,7 +362,7 @@ function App() {
 
                   {activeMainRouteId === 'welcome' && <WelcomeView key={newTaskNonce} />}
                   {scriptEditor && (
-                    <div className="app-main-panel absolute inset-0 z-20 flex min-h-0">
+                    <div className="app-main-panel titlebar-no-drag absolute inset-0 z-20 flex min-h-0">
                       <PanelErrorBoundary
                         name="ScriptPackageWorkbench"
                         resetKey={String(scriptEditor.nonce)}
