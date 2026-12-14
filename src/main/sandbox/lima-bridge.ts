@@ -295,12 +295,23 @@ export class LimaBridge implements SandboxExecutor {
     }
   }
 
+  // A task can request the same VM while startup is downloading its image.
+  // Share the in-flight operations, but never cache failures or completed runs.
+  private static creating: Promise<boolean> | null = null;
+  private static starting: Promise<boolean> | null = null;
+
   /**
    * Create Lima instance if it doesn't exist
    * Returns a promise that resolves when creation is complete
    * Note: This can take several minutes for initial image download
    */
   static async createLimaInstance(): Promise<boolean> {
+    return (LimaBridge.creating ??= LimaBridge.createInstanceOnce().finally(() => {
+      LimaBridge.creating = null;
+    }));
+  }
+
+  private static async createInstanceOnce(): Promise<boolean> {
     // First check if instance already exists
     try {
       const { stdout } = await execAsync('limactl list', { timeout: 5000 });
@@ -349,11 +360,13 @@ export class LimaBridge implements SandboxExecutor {
       });
 
       // Timeout after 10 minutes
-      setTimeout(() => {
+      const timeout = setTimeout(() => {
         log('[Lima] Create timeout - killing process');
         limaProcess.kill();
         resolve(false);
       }, 600000);
+      limaProcess.once('close', () => clearTimeout(timeout));
+      limaProcess.once('error', () => clearTimeout(timeout));
     });
   }
 
@@ -361,6 +374,12 @@ export class LimaBridge implements SandboxExecutor {
    * Start Lima instance
    */
   static async startLimaInstance(): Promise<boolean> {
+    return (LimaBridge.starting ??= LimaBridge.startInstanceOnce().finally(() => {
+      LimaBridge.starting = null;
+    }));
+  }
+
+  private static async startInstanceOnce(): Promise<boolean> {
     const instanceName = getLimaInstanceName();
     log('[Lima] Starting instance:', instanceName);
     log('[Lima] This may take several minutes (first start includes image download)...');

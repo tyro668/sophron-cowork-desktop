@@ -3213,6 +3213,7 @@
     "limaStopFailed": "Lima 虚拟机停止失败",
     "settingUp": "正在设置...",
     "retrySetup": "重试设置",
+    "backgroundSetup": "沙盒正在后台准备，你可以离开此页。完成后会收到通知。",
     "setupComplete": "沙盒设置完成",
     "setupFailed": "沙盒设置失败",
     "helpText1": "沙盒提供一个隔离的环境，安全地运行命令。",

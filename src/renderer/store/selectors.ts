@@ -287,16 +287,6 @@ export function useSandboxSyncStatus() {
   return useAppStore((s) => s.sandboxSyncStatus);
 }
 
-/** Returns the sandbox setup progress and completion flag together. */
-export function useSandboxSetupState() {
-  return useAppStore(
-    useShallow((s) => ({
-      progress: s.sandboxSetupProgress,
-      isComplete: s.isSandboxSetupComplete,
-    }))
-  );
-}
-
 // ---------------------------------------------------------------------------
 // Misc domain
 // ---------------------------------------------------------------------------

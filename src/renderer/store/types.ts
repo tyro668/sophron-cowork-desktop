@@ -254,7 +254,6 @@ export interface RuntimeSlice {
   pendingSudoPassword: SudoPasswordRequest | null;
   globalNotice: GlobalNotice | null;
   sandboxSetupProgress: SandboxSetupProgress | null;
-  isSandboxSetupComplete: boolean;
   sandboxSyncStatus: SandboxSyncStatus | null;
   skillsStorageChangedAt: number;
   skillsStorageChangeEvent: SkillsStorageChangeEvent | null;
@@ -272,7 +271,6 @@ export interface RuntimeSlice {
   setGlobalNotice: (notice: GlobalNotice | null) => void;
   clearGlobalNotice: () => void;
   setSandboxSetupProgress: (progress: SandboxSetupProgress | null) => void;
-  setSandboxSetupComplete: (complete: boolean) => void;
   setSandboxSyncStatus: (status: SandboxSyncStatus | null) => void;
   setSkillsStorageChangedAt: (timestamp: number) => void;
   setSkillsStorageChangeEvent: (event: SkillsStorageChangeEvent | null) => void;

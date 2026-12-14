@@ -61,10 +61,6 @@ export const syncConfigAfterMutation = async (previousConfig: AppConfig) => {
     }
   }
 
-  if (shouldReloadSandbox && updatedConfig.sandboxEnabled !== false) {
-    void startSandboxBootstrap();
-  }
-
   // Notify renderer of config update
   const isConfigured = configStore.isConfigured();
   sendToRenderer({
@@ -75,5 +71,10 @@ export const syncConfigAfterMutation = async (previousConfig: AppConfig) => {
     },
   });
   log('[Config] Notified renderer of config update, isConfigured:', isConfigured);
+  // Publish the enabled state before bootstrap emits its first progress event.
+  if (shouldReloadSandbox && updatedConfig.sandboxEnabled !== false) {
+    void startSandboxBootstrap();
+  }
+
   return updatedConfig;
 };

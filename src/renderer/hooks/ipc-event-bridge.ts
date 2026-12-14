@@ -1,3 +1,4 @@
+import { handleSandboxProgress } from '../features/sandbox/setup-progress';
 import { NEW_TASK_EVENT } from '../utils/new-task';
 import { useAppStore } from '../store';
 import type { AppConfig, ServerEvent, TraceStep } from '../types';
@@ -118,6 +119,9 @@ const applyConfigSnapshot = (config: AppConfig, isConfigured: boolean) => {
   const isInitialConfigStatus = !store.hasSeenInitialConfigStatus;
   store.setIsConfigured(isConfigured);
   store.setAppConfig(config);
+  if (config.sandboxEnabled === false && store.sandboxSetupProgress) {
+    store.setSandboxSetupProgress(null);
+  }
   store.setSettings({
     theme: config.theme || 'light',
     accentTheme: config.accentTheme || 'mint',
@@ -278,7 +282,7 @@ function handleServerEvent(event: ServerEvent, batchers: StreamBatchers): void {
 
     case 'sandbox.progress':
       debugIpc('[useIPC] sandbox.progress received:', event.payload.phase, event.payload.message);
-      store.setSandboxSetupProgress(event.payload);
+      handleSandboxProgress(event.payload);
       break;
 
     case 'sandbox.sync':

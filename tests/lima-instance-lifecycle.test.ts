@@ -88,3 +88,32 @@ it('connects its agent to the same adopted instance', async () => {
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+it('shares a pending Lima start between startup and a session, then permits retry', async () => {
+  const first = processStub();
+  const next = processStub();
+  mocks.spawn.mockReturnValueOnce(first).mockReturnValueOnce(next);
+  const startup = LimaBridge.startLimaInstance();
+  const session = LimaBridge.startLimaInstance();
+  expect(mocks.spawn).toHaveBeenCalledTimes(1);
+  first.emit('close', 1);
+  expect(await Promise.all([startup, session])).toEqual([false, false]);
+  const retry = LimaBridge.startLimaInstance();
+  expect(mocks.spawn).toHaveBeenCalledTimes(2);
+  next.emit('close', 0);
+  expect(await retry).toBe(true);
+});
+
+it('downloads a new instance only once and clears the watchdog on completion', async () => {
+  const child = processStub();
+  mocks.spawn.mockReturnValue(child);
+  mocks.exec.mockImplementationOnce((_cmd, _opts, done) => done(new Error('not found')));
+  const first = LimaBridge.createLimaInstance();
+  const session = LimaBridge.createLimaInstance();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(mocks.spawn).toHaveBeenCalledTimes(1);
+  child.emit('close', 0);
+  expect(await Promise.all([first, session])).toEqual([true, true]);
+  await vi.advanceTimersByTimeAsync(600000);
+  expect(child.kill).not.toHaveBeenCalled();
+});

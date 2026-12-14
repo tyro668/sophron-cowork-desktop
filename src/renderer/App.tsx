@@ -11,7 +11,6 @@ import {
   useMainView,
   useConfigModalState,
   useGlobalNotice,
-  useSandboxSetupState,
   useSandboxSyncStatus,
   usePendingDialogs,
 } from './store/selectors';
@@ -22,7 +21,6 @@ import { WelcomeView } from './components/WelcomeView';
 import { PermissionDialog } from './components/PermissionDialog';
 import { SudoPasswordDialog } from './components/SudoPasswordDialog';
 import { Titlebar } from './components/Titlebar';
-import { SandboxSetupDialog } from './components/SandboxSetupDialog';
 import { SandboxSyncToast } from './components/SandboxSyncToast';
 import { GlobalNoticeToast } from './components/GlobalNoticeToast';
 import { PanelErrorBoundary } from './components/PanelErrorBoundary';
@@ -108,8 +106,6 @@ function App() {
     )
   );
   const globalNotice = useGlobalNotice();
-  const { progress: sandboxSetupProgress, isComplete: isSandboxSetupComplete } =
-    useSandboxSetupState();
   const sandboxSyncStatus = useSandboxSyncStatus();
   const { pendingPermission, pendingSudoPassword } = usePendingDialogs();
 
@@ -119,7 +115,6 @@ function App() {
   const setAppConfig = useAppStore((s) => s.setAppConfig);
   const clearGlobalNotice = useAppStore((s) => s.clearGlobalNotice);
   const newTaskNonce = useAppStore((s) => s.newTaskNonce);
-  const setSandboxSetupComplete = useAppStore((s) => s.setSandboxSetupComplete);
   const setShowSettings = useAppStore((s) => s.setShowSettings);
   useEffect(() => {
     if (!showSettings) return;
@@ -208,11 +203,6 @@ function App() {
     setShowConfigModal(false);
   }, [setShowConfigModal]);
 
-  // Handle sandbox setup complete
-  const handleSandboxSetupComplete = useCallback(() => {
-    setSandboxSetupComplete(true);
-  }, [setSandboxSetupComplete]);
-
   const handleGlobalNoticeAction = useCallback(
     (action: GlobalNoticeAction) => {
       if (action === 'open_api_settings') {
@@ -223,9 +213,6 @@ function App() {
     [clearGlobalNotice, setShowConfigModal]
   );
 
-  // Determine if we should show the sandbox setup dialog
-  // Show if there's progress and setup is not complete
-  const showSandboxSetup = sandboxSetupProgress && !isSandboxSetupComplete;
   const activeMainRouteId: ActiveMainRouteId =
     mainView === 'chat' ? (activeSessionId ? 'chat' : 'welcome') : mainView;
 
@@ -405,14 +392,6 @@ function App() {
             />
           </Suspense>
         </PanelErrorBoundary>
-
-        {/* Sandbox Setup Dialog */}
-        {showSandboxSetup && (
-          <SandboxSetupDialog
-            progress={sandboxSetupProgress}
-            onComplete={handleSandboxSetupComplete}
-          />
-        )}
 
         {/* Sandbox Sync Toast */}
         <SandboxSyncToast status={sandboxSyncStatus} />

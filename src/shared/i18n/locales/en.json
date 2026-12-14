@@ -3213,6 +3213,7 @@
     "limaStopFailed": "Failed to stop Lima VM",
     "settingUp": "Setting up...",
     "retrySetup": "Retry Setup",
+    "backgroundSetup": "Sandbox setup is running in the background. You can leave this page. We’ll notify you when it finishes.",
     "setupComplete": "Sandbox setup complete",
     "setupFailed": "Sandbox setup failed",
     "helpText1": "Sandbox provides an isolated environment for running commands safely.",

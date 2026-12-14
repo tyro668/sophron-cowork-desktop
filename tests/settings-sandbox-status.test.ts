@@ -27,7 +27,7 @@ describe('SettingsSandbox status display', () => {
     expect(settingsSandboxContent).toContain("t('sandbox.readyStatus')");
     expect(settingsSandboxContent).toContain("t('sandbox.notReadyStatus')");
     expect(settingsSandboxContent).toContain("t('sandbox.disabledStatus')");
-    expect(settingsSandboxContent).toContain('{sandboxEnabled && (');
+    expect(settingsSandboxContent).toContain('{sandboxEnabled && !preparing && (');
     expect(settingsSandboxContent).not.toContain('{false && sandboxEnabled && (');
   });
 });

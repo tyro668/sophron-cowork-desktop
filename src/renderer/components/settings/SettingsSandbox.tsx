@@ -1,3 +1,6 @@
+import { useAppStore } from '../../store';
+import { getSandboxSetupDisplayText } from '../../utils/sandbox-i18n';
+import { isSandboxSetupRunning } from '../../features/sandbox/setup-progress';
 import { configClient } from '../../features/config/api/config-client';
 import { sandboxClient } from '../../features/sandbox/api/sandbox-client';
 import { formatIpcError } from '../../utils/ipc-error';
@@ -57,6 +60,9 @@ interface SandboxStatus {
 export function SettingsSandbox() {
   const { t, i18n } = useTranslation();
   const zh = i18n?.language?.startsWith('zh');
+  const setup = useAppStore((state) => state.sandboxSetupProgress);
+  const preparing = isSandboxSetupRunning(setup);
+  const setupText = setup && getSandboxSetupDisplayText(t, setup);
   const [sandboxEnabled, setSandboxEnabled] = useState(true);
   const [status, setStatus] = useState<SandboxStatus | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -85,9 +91,9 @@ export function SettingsSandbox() {
   const isWindows = platform === 'win32';
   const isMac = platform === 'darwin';
 
-  // Single initialization effect - load config and status together
+  // Never probe the VM while it is starting. Refresh once the active run finishes.
   useEffect(() => {
-    if (!isElectron) {
+    if (!isElectron || preparing) {
       setIsLoading(false);
       setIsInitialized(true);
       return;
@@ -122,7 +128,7 @@ export function SettingsSandbox() {
     return () => {
       cancelled = true;
     };
-  }, [t]);
+  }, [t, preparing]);
 
   async function loadStatus() {
     try {
@@ -148,6 +154,8 @@ export function SettingsSandbox() {
       const result = await configClient.save({ sandboxEnabled: nextEnabled });
       const persistedEnabled = result.config.sandboxEnabled !== false;
       setSandboxEnabled(persistedEnabled);
+      // Enabling on desktop delegates progress and the final notice to bootstrap.
+      if (persistedEnabled && (isWindows || isMac)) return;
       await loadStatus();
       setSuccess({
         text: persistedEnabled ? t('sandbox.enabledSuccess') : t('sandbox.disabledSuccess'),
@@ -251,48 +259,19 @@ export function SettingsSandbox() {
   }
 
   async function handleRetrySetup() {
-    if (isInstalling) return;
+    if (isInstalling || preparing) return;
     setIsInstalling('setup');
     setError(null);
     setSuccess(null);
 
     try {
       const result = await sandboxClient.retrySetup();
-      if (result.success) {
-        setSuccess({ text: t('sandbox.setupComplete') });
-        setTimeout(async () => {
-          await loadStatus();
-        }, 500);
-      } else {
+      // The global progress listener owns completion notices, even after leaving settings.
+      if (!result.success && useAppStore.getState().sandboxSetupProgress?.phase !== 'error') {
         setError({ text: result.error || t('sandbox.setupFailed') });
       }
-      setTimeout(() => setSuccess(null), 3000);
     } catch (err) {
       setError({ text: formatIpcError(err, t('sandbox.setupFailed')) });
-    } finally {
-      setIsInstalling(null);
-    }
-  }
-
-  async function handleStartLima() {
-    if (isInstalling) return;
-    setIsInstalling('start');
-    setError(null);
-    setSuccess(null);
-
-    try {
-      const result = await sandboxClient.startLimaInstance();
-      if (result) {
-        setSuccess({ text: t('sandbox.limaStarted') });
-        setTimeout(async () => {
-          await loadStatus();
-        }, 500);
-      } else {
-        setError({ text: t('sandbox.limaStartFailed') });
-      }
-      setTimeout(() => setSuccess(null), 3000);
-    } catch (err) {
-      setError({ text: formatIpcError(err, t('sandbox.limaStartFailed')) });
     } finally {
       setIsInstalling(null);
     }
@@ -370,7 +349,36 @@ export function SettingsSandbox() {
         icon={<ShieldAlert />}
         title={zh ? '当前状态' : t('sandbox.status')}
       >
-        {sandboxEnabled ? (
+        {sandboxEnabled && preparing && setup && setupText ? (
+          <div role="status" className="space-y-3 text-sm">
+            <div className="flex items-center gap-2 font-medium text-text-primary">
+              <Loader2 className="h-4 w-4 animate-spin text-accent" aria-hidden="true" />
+              <span>{setupText.message}</span>
+              {setup.progress !== undefined && (
+                <span className="ml-auto tabular-nums">{setup.progress}%</span>
+              )}
+            </div>
+            {setup.progress !== undefined && (
+              <div
+                className="h-1.5 overflow-hidden rounded-full bg-surface-muted"
+                role="progressbar"
+                aria-label={t('sandbox.progressLabel')}
+                aria-valuenow={setup.progress}
+              >
+                <div
+                  className="h-full rounded-full bg-accent transition-all"
+                  style={{ width: `${setup.progress}%` }}
+                />
+              </div>
+            )}
+            <p className="text-text-secondary">{t('sandbox.backgroundSetup')}</p>
+          </div>
+        ) : sandboxEnabled && setup?.phase === 'error' && !sandboxReady ? (
+          <div className="flex items-center gap-2 text-sm text-warning" role="status">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            {setupText?.message}
+          </div>
+        ) : sandboxEnabled ? (
           <Badge tone={effectiveSandboxReady ? 'success' : 'warning'}>
             {effectiveSandboxReady ? (
               <CheckCircle className="h-3.5 w-3.5" />
@@ -394,7 +402,7 @@ export function SettingsSandbox() {
         )}
       </SettingsSection>
       {/* Status Details */}
-      {sandboxEnabled && (
+      {sandboxEnabled && !preparing && (
         <>
           <SettingsSection
             title={t('sandbox.environmentStatus')}
@@ -497,8 +505,8 @@ export function SettingsSandbox() {
                   status?.lima?.instanceExists && !status?.lima?.instanceRunning
                     ? {
                         label: t('sandbox.start'),
-                        onClick: handleStartLima,
-                        loading: isInstalling === 'start',
+                        onClick: handleRetrySetup,
+                        loading: isInstalling === 'setup',
                       }
                     : status?.lima?.instanceRunning
                       ? {
@@ -553,27 +561,30 @@ export function SettingsSandbox() {
       )}
 
       {/* Retry Setup Action */}
-      {sandboxEnabled && sandboxAvailable && !sandboxReady && (
-        <SettingsCardFooter>
-          <SettingsFlushButton
-            variant="primary"
-            onClick={handleRetrySetup}
-            disabled={isInstalling !== null}
-          >
-            {isInstalling === 'setup' ? (
-              <>
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                {t('sandbox.settingUp')}
-              </>
-            ) : (
-              <>
-                <Settings className="h-3.5 w-3.5" />
-                {t('sandbox.retrySetup')}
-              </>
-            )}
-          </SettingsFlushButton>
-        </SettingsCardFooter>
-      )}
+      {sandboxEnabled &&
+        !preparing &&
+        (sandboxAvailable || setup?.phase === 'error') &&
+        !sandboxReady && (
+          <SettingsCardFooter>
+            <SettingsFlushButton
+              variant="primary"
+              onClick={handleRetrySetup}
+              disabled={isInstalling !== null}
+            >
+              {isInstalling === 'setup' ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  {t('sandbox.settingUp')}
+                </>
+              ) : (
+                <>
+                  <Settings className="h-3.5 w-3.5" />
+                  {t('sandbox.retrySetup')}
+                </>
+              )}
+            </SettingsFlushButton>
+          </SettingsCardFooter>
+        )}
     </div>
   );
 }
