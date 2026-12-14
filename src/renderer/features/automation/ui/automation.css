@@ -266,11 +266,11 @@
   background: white;
   width: 18px;
   height: 18px;
-  translate: none;
-  transform: translateX(3px);
+  /* Override the shared thumb's translate; a separate transform would add to it. */
+  translate: 3px;
 }
 .au-root .au-switch[data-state='checked'] > span {
-  transform: translateX(23px);
+  translate: 23px;
 }
 .au-tag,
 .au-count,
@@ -438,10 +438,10 @@
 .au-root .au-status .au-switch > span {
   width: 14px;
   height: 14px;
-  transform: translateX(2px);
+  translate: 2px;
 }
 .au-root .au-status .au-switch[data-state='checked'] > span {
-  transform: translateX(17px);
+  translate: 17px;
 }
 .au-task > span:not(.au-name, .au-tools, .au-status) {
   font-size: var(--mac-body, 14px);
