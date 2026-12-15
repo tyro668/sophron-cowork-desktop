@@ -400,8 +400,7 @@
   background: var(--au-alt);
 }
 .au-task[data-selected='true'] {
-  border-radius: 0;
-  box-shadow: inset 3px 0 var(--color-accent);
+  background: var(--jade-selected-row);
 }
 .au-task + .au-task::before {
   content: '';
@@ -415,7 +414,8 @@
   text-overflow: ellipsis;
   padding-right: 10px;
 }
-.au-name {
+.au-task > .au-name {
+  overflow: visible;
   display: flex;
   align-items: center;
   gap: 11px;

@@ -133,7 +133,7 @@ function TaskRow({
       onDoubleClick={() => actions.onEdit(task)}
     >
       <button
-        className="au-name"
+        className="au-name jade-row-label"
         title={task.name}
         aria-pressed={active}
         onClick={(e) => {

@@ -180,8 +180,8 @@ export function ResultTableTree({
         onDoubleClick={() => onOpenTable?.(resultTable)}
         className={DATA_LIST_PAGE_ROW_CLASS}
       >
-        <td className={indented ? 'pl-9 pr-2' : 'px-2'}>
-          <div className="flex min-w-0 items-center gap-3">
+        <td className={indented ? 'pl-9 pr-2' : 'pl-4 pr-2'}>
+          <div className="jade-row-label flex min-w-0 items-center gap-3">
             <span className="dw-result-icon">
               <Table2 size={16} />
             </span>

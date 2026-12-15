@@ -626,10 +626,10 @@ function renderPageTableRow(
     >
       <td
         className={`relative pr-2 ${
-          isChild ? (indented ? 'pl-[4.25rem]' : 'pl-12') : indented ? 'pl-9' : 'pl-2'
+          isChild ? (indented ? 'pl-[4.25rem]' : 'pl-12') : indented ? 'pl-9' : 'pl-4'
         }`}
       >
-        <div className="flex min-w-0 items-center gap-3">
+        <div className="jade-row-label flex min-w-0 items-center gap-3">
           {isChild ? (
             <Table2 className="h-3.5 w-3.5 flex-shrink-0 text-text-muted" />
           ) : (
@@ -787,8 +787,8 @@ function renderSourceRow(
       onDoubleClick={() => ctx.onOpenSource?.(source, ctx.lastChildBySource.current.get(source.id))}
       className={DATA_LIST_PAGE_ROW_CLASS}
     >
-      <td colSpan={2} className={indented ? 'pl-9 pr-2' : 'px-2'}>
-        <div className="flex min-w-0 items-center gap-3">
+      <td colSpan={2} className={indented ? 'pl-9 pr-2' : 'pl-4 pr-2'}>
+        <div className="jade-row-label flex min-w-0 items-center gap-3">
           <DataListTypeIcon>{icon}</DataListTypeIcon>
           <span className="min-w-0 truncate text-[13px] font-semibold text-text-primary">
             {source.name}

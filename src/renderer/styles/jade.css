@@ -11,6 +11,7 @@ body {
   --jade-toolbar: 56px;
   --jade-control: 36px;
   --jade-row: 48px;
+  --jade-selected-row: color-mix(in srgb, var(--color-accent) 11%, var(--color-surface));
   --jade-footer: 52px;
   --jade-art: url('../components/settings/connectors/landscape.svg');
   --jade-hero:
@@ -37,6 +38,23 @@ body {
   --jade-tint: #faf9f3;
   --jade-rail-start: #124638;
   --jade-rail-end: #0c332d;
+}
+/* The flex label's content edge follows each tree level, including nested sheets.
+   An absolutely positioned bracket leaves the icon, text and columns in place. */
+.jade-row-label {
+  position: relative;
+}
+:is(tr[aria-selected='true'], .au-task[data-selected='true']) .jade-row-label::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  translate: -12px;
+  width: 7px;
+  height: 30px;
+  border: 2px solid var(--color-accent);
+  border-left-width: 3px;
+  border-right: 0;
+  border-radius: 6px 0 0 6px;
 }
 .jade-rail {
   background: linear-gradient(178.7deg, var(--jade-rail-start), var(--jade-rail-end));
