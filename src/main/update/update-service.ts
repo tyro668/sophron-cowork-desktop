@@ -1,9 +1,28 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { app, type BrowserWindow } from 'electron';
+import { app, shell, type BrowserWindow } from 'electron';
 import { autoUpdater } from 'electron-updater';
 import type { ProgressInfo, UpdateDownloadedEvent } from 'electron-updater';
 import type { AppUpdateState } from '../../shared/contracts';
+import {
+  downloadRelease,
+  installerSuffix,
+  latestRelease,
+  replaceAppImage,
+  verifyFile,
+  type ReleaseAsset,
+} from './github-release';
+
+function usesGitHubReleases(): boolean {
+  try {
+    return (
+      JSON.parse(readFileSync(join(app.getAppPath(), 'package.json'), 'utf8')).githubUpdates ===
+      true
+    );
+  } catch {
+    return false;
+  }
+}
 
 interface UpdateServiceOptions {
   getWindow: () => BrowserWindow | null;
@@ -23,6 +42,10 @@ export class UpdateService {
   private readonly warn: UpdateServiceOptions['warn'];
   private readonly error: UpdateServiceOptions['error'];
   private state: AppUpdateState;
+  private readonly githubSuffix: string | null;
+  private asset: ReleaseAsset | null = null;
+  private file?: string;
+  private checkingGitHub = false;
   private initialized = false;
   private installing = false;
 
@@ -32,14 +55,19 @@ export class UpdateService {
     this.log = options.log;
     this.warn = options.warn;
     this.error = options.error;
-    // Standalone GitHub installers have no automatic update feed.
-    const supported =
+    const configured =
       app.isPackaged &&
       (Boolean(process.env.SOPHRON_UPDATE_URL?.trim()) ||
         existsSync(join(process.resourcesPath, 'app-update.yml')));
+    this.githubSuffix =
+      app.isPackaged && !configured && usesGitHubReleases()
+        ? installerSuffix(process.platform, process.arch, Boolean(process.env.APPIMAGE))
+        : null;
+    const supported = configured || Boolean(this.githubSuffix);
     this.state = {
       status: supported ? 'idle' : 'unsupported',
       currentVersion: app.getVersion(),
+      installer: this.githubSuffix?.split('.').pop() as AppUpdateState['installer'],
       availableVersion: null,
       percent: null,
       error: supported
@@ -54,6 +82,7 @@ export class UpdateService {
   initialize(): void {
     if (this.initialized || this.state.status === 'unsupported') return;
     this.initialized = true;
+    if (this.githubSuffix) return;
     autoUpdater.autoDownload = false;
     autoUpdater.autoInstallOnAppQuit = false;
     autoUpdater.allowDowngrade = false;
@@ -105,6 +134,7 @@ export class UpdateService {
   }
 
   async checkForUpdate(): Promise<AppUpdateState> {
+    if (this.githubSuffix) return this.checkGitHub(this.githubSuffix);
     if (this.state.status === 'unsupported') return this.getState();
     this.initialize();
     if (
@@ -130,6 +160,7 @@ export class UpdateService {
   }
 
   async checkAndInstall(): Promise<AppUpdateState> {
+    if (this.githubSuffix) return this.downloadGitHub();
     if (this.state.status === 'unsupported') return this.getState();
     this.initialize();
     if (
@@ -143,7 +174,7 @@ export class UpdateService {
     this.setState({ status: 'checking', error: null, percent: null });
     const result = await autoUpdater.checkForUpdates();
     if (!result || !result.isUpdateAvailable) {
-      this.setState({ status: 'not-available', checkedAt: Date.now() });
+      this.setState({ status: 'not-available', availableVersion: null, checkedAt: Date.now() });
       return this.getState();
     }
 
@@ -155,6 +186,79 @@ export class UpdateService {
       error: null,
     });
     await autoUpdater.downloadUpdate(result.cancellationToken);
+    return this.getState();
+  }
+
+  private async checkGitHub(suffix: string): Promise<AppUpdateState> {
+    if (
+      this.checkingGitHub ||
+      ['downloading', 'downloaded', 'installing'].includes(this.state.status)
+    )
+      return this.getState();
+    this.checkingGitHub = true;
+    if (!this.asset) this.setState({ status: 'checking', error: null });
+    try {
+      const next = await latestRelease(this.state.currentVersion, suffix);
+      // The user may have started a download while the periodic check was running.
+      if (['checking', 'available', 'error'].includes(this.state.status)) {
+        this.asset = next;
+        this.setState({
+          status: next ? 'available' : 'not-available',
+          availableVersion: next?.version ?? null,
+          error: null,
+          checkedAt: Date.now(),
+        });
+      }
+    } catch {
+      this.warn('[Update] Unable to check GitHub releases');
+      if (!this.asset) this.setState({ status: 'error', error: 'check', checkedAt: Date.now() });
+    } finally {
+      this.checkingGitHub = false;
+    }
+    return this.getState();
+  }
+
+  private async downloadGitHub(): Promise<AppUpdateState> {
+    const asset = this.asset;
+    if (!asset || !['available', 'error'].includes(this.state.status)) return this.getState();
+    this.setState({ status: 'downloading', transferred: 0, percent: 0, total: null, error: null });
+    try {
+      this.file = await downloadRelease(asset, join(app.getPath('userData'), 'updates'), (patch) =>
+        this.setState(patch)
+      );
+      this.setState({ status: 'downloaded', percent: 100 });
+    } catch {
+      this.setState({ status: 'error', error: 'download' });
+    }
+    return this.getState();
+  }
+
+  async installDownloaded(): Promise<AppUpdateState> {
+    if (this.state.status !== 'downloaded' || !this.asset || !this.file) return this.getState();
+    const file = this.file;
+    this.setState({ status: 'installing', error: null });
+    try {
+      // Revalidate on disk: a user may leave the confirmation dialog for hours.
+      await verifyFile(file, this.asset.sha256);
+    } catch {
+      this.file = undefined;
+      this.setState({ status: 'error', error: 'verification' });
+      return this.getState();
+    }
+    try {
+      if (this.state.installer === 'AppImage') {
+        if (!process.env.APPIMAGE) throw new Error('AppImage not found');
+        await replaceAppImage(file, process.env.APPIMAGE, this.asset.sha256);
+        app.relaunch({ execPath: process.env.APPIMAGE });
+        app.quit();
+      } else {
+        if (await shell.openPath(file)) throw new Error('Installer failed to open');
+        this.setState({ status: 'downloaded', error: null });
+      }
+    } catch {
+      shell.showItemInFolder(file);
+      this.setState({ status: 'downloaded', error: 'open' });
+    }
     return this.getState();
   }
 

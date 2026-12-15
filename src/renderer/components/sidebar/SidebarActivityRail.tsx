@@ -1,3 +1,4 @@
+import { SidebarUpdate } from './SidebarUpdate';
 import { BrandMark } from '../BrandMark';
 import { useAppStore } from '../../store';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -162,9 +163,10 @@ export function SidebarActivityRail({
         </nav>
 
         <div className="jade-rail-foot flex flex-col items-center px-2">
+          <SidebarUpdate showTooltip={showTooltip} hideTooltip={hideTooltip} />
           <button
             data-testid="rail-settings"
-            className="flex flex-col items-center"
+            className="jade-settings flex flex-col items-center"
             type="button"
             aria-label={t('settings.title')}
             aria-current={settingsActive ? 'page' : undefined}

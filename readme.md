@@ -177,7 +177,9 @@ Installation prepares Electron and native modules. Development startup prepares 
 
 ## Installation and releases
 
-Use **Download installers** at the top of this page. Updates are manual; use the same page to get a new version. Compare the SHA-256 digest of your download with `SHA256SUMS.txt` from the same release before installing.
+For a first install or a build without online updates (including v10.1.0), use **Download installers** above to install a release with update support. For manual downloads, compare the SHA-256 digest with `SHA256SUMS.txt` from the same release.
+
+Official builds with online updates check GitHub Releases at startup and every six hours. **Update** appears above **Settings** only for a newer stable release with a matching installer. Choose **Download update** to download and verify it in the background. Save your work before opening the installer. Use the setup wizard on Windows or the system package installer for DEB. On macOS, quit the app and drag the new version into Applications. For AppImage, select **Install and restart**.
 
 - **macOS 13.5+**: choose `mac-arm64.dmg` for Apple Silicon or `mac-x64.dmg` for Intel. Open the image and drag the app into Applications. The app is ad-hoc signed, not notarized. macOS may block the first launch.
 - **Windows x64**: run `win-x64.exe` and follow the wizard. The installer is unsigned; Windows may show an unknown publisher warning.

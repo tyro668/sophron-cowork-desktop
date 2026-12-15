@@ -70,7 +70,7 @@ body {
   padding-top: 16px;
 }
 .jade-rail nav button,
-.jade-rail-foot > button:first-child {
+.jade-rail-foot > :is(.jade-settings, .jade-update) {
   color: inherit;
   height: 56px;
   gap: 3px;
@@ -80,7 +80,7 @@ body {
   justify-content: center;
 }
 .jade-rail nav button span:first-child,
-.jade-rail-foot > button:first-child span:first-child {
+.jade-rail-foot > :is(.jade-settings, .jade-update) span:first-child {
   width: 34px;
   height: 34px;
 }
@@ -93,7 +93,7 @@ body {
 }
 .jade-rail button[aria-current='page'],
 .jade-rail nav button:hover,
-.jade-rail-foot > button:first-child:hover {
+.jade-rail-foot > :is(.jade-settings, .jade-update):hover {
   color: white;
 }
 .jade-rail button:hover span:first-child {
@@ -105,7 +105,7 @@ body {
 .jade-rail-foot {
   padding-bottom: 25px;
 }
-.jade-rail-foot button[aria-haspopup] {
+.jade-rail-foot button[aria-haspopup]:not(.jade-update) {
   background: var(--color-accent-muted);
   color: var(--color-accent-text);
   width: 38px;
@@ -191,7 +191,7 @@ body {
 }
 @media (max-height: 590px) {
   .jade-rail nav button,
-  .jade-rail-foot > button:first-child {
+  .jade-rail-foot > :is(.jade-settings, .jade-update) {
     height: 49px;
   }
   .jade-rail-foot > div {
@@ -208,7 +208,7 @@ body {
 .jade-rail-foot > div:first-of-type {
   margin-block: 16px 19px;
 }
-.jade-rail-foot > button:first-child {
+.jade-rail-foot > :is(.jade-settings, .jade-update) {
   margin-bottom: 3px;
 }
 .jade-rail-foot > button:last-child {

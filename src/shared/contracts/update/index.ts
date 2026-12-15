@@ -17,6 +17,7 @@ export type AppUpdateStatus =
 export interface AppUpdateState {
   status: AppUpdateStatus;
   currentVersion: string;
+  installer?: 'exe' | 'dmg' | 'deb' | 'AppImage';
   availableVersion?: string | null;
   percent?: number | null;
   transferred?: number | null;

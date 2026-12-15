@@ -436,6 +436,7 @@ export const IPC_INPUT_SCHEMAS = {
   'system.getTheme': [],
   'update.getState': [],
   'update.checkAndInstall': [],
+  'update.installDownloaded': [],
   'auth.getStatus': [],
   'auth.login': [],
   'auth.cancelLogin': [],

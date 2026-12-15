@@ -2715,6 +2715,27 @@
     "errorNetwork": "Could not connect to the service. Check the Host and make sure the service is running.",
     "errorUnknown": "Cloud data request failed. Please try again later."
   },
+  "appUpdate": {
+    "label": "Update",
+    "title": "New version v{{version}}",
+    "current": "Current v{{version}}",
+    "info": "Download the installer for this device from GitHub and verify its SHA-256. You decide when to install it.",
+    "later": "Later",
+    "download": "Download update",
+    "background": "Run in background",
+    "progress": "Downloading and verifying the installer. You can keep working.",
+    "error": "Update failed. Your current version is unchanged. Check your connection and disk space, then try again.",
+    "retry": "Retry download",
+    "open": "Open installer",
+    "restart": "Install and restart",
+    "openError": "Could not start installation. Locate the downloaded file in the folder and install it manually.",
+    "installing": "Preparing the installer…",
+    "exe": "Verified. Save your work and follow the Windows setup wizard.",
+    "dmg": "Verified. Save your work, open the disk image, quit the app and drag the new version into Applications to replace the old one.",
+    "deb": "Verified. Confirm the upgrade in your system package installer, then restart the app.",
+    "AppImage": "Verified. Save your work. This replaces the current AppImage and restarts the app.",
+    "custom": "Save your work. The configured update service will download, install and restart the app."
+  },
   "general": {
     "appearance": "Appearance",
     "theme": "Theme",

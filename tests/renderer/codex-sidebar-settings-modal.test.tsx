@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ConfirmDialogProvider } from '../../src/renderer/components/ConfirmDialog';
 import {
   Sidebar,
@@ -13,7 +13,9 @@ import { SettingsPanel } from '../../src/renderer/components/SettingsPanel';
 import { Dialog } from '../../src/renderer/components/ui';
 import { desktopClient } from '../../src/renderer/features/desktop/api/desktop-client';
 import { useAppStore } from '../../src/renderer/store';
-import '../../src/renderer/i18n/config';
+import i18n from '../../src/renderer/i18n/config';
+import { updateClient } from '../../src/renderer/features/update/api/update-client';
+import type { AppUpdateState } from '../../src/shared/contracts';
 
 beforeEach(() => {
   vi.spyOn(desktopClient, 'platform').mockReturnValue('darwin');
@@ -97,6 +99,49 @@ afterEach(() => {
 });
 
 describe('Codex activity rail, search modal & Settings modal layout', () => {
+  it.each(['darwin', 'win32'] as const)(
+    '%s only shows an available update above Settings and requires a separate install action',
+    async (platform) => {
+      vi.mocked(desktopClient.platform).mockReturnValue(platform);
+      vi.spyOn(updateClient, 'isAvailable').mockReturnValue(true);
+      vi.spyOn(updateClient, 'getState').mockResolvedValue({
+        currentVersion: '1.0.0',
+        status: 'not-available',
+      });
+      const events = vi.spyOn(updateClient, 'onState').mockReturnValue(vi.fn());
+      const next: AppUpdateState = {
+        currentVersion: '1.0.0',
+        availableVersion: '1.0.1',
+        status: 'available',
+        installer: platform === 'darwin' ? 'dmg' : 'exe',
+      };
+      const download = vi
+        .spyOn(updateClient, 'checkAndInstall')
+        .mockResolvedValue({ ...next, status: 'downloaded' });
+      const install = vi
+        .spyOn(updateClient, 'installDownloaded')
+        .mockResolvedValue({ ...next, status: 'downloaded' });
+      render(
+        <ConfirmDialogProvider>
+          <Sidebar />
+        </ConfirmDialogProvider>
+      );
+      expect(screen.queryByTestId('rail-update')).toBeNull();
+      const notify = events.mock.calls[0][0];
+      act(() => notify(next));
+      const update = screen.getByTestId('rail-update');
+      expect(update.nextElementSibling).toBe(screen.getByTestId('rail-settings'));
+      fireEvent.click(update);
+      expect(download).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByText(i18n.t('appUpdate.download')));
+      const open = await screen.findByText(i18n.t('appUpdate.open'));
+      expect(install).not.toHaveBeenCalled();
+      fireEvent.click(open);
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(install).toHaveBeenCalledOnce();
+    }
+  );
+
   it('macOS: keeps collapsed toggle and search clickable above ChatHeader drag region and opens search modal on click', async () => {
     const { container } = render(
       <ConfirmDialogProvider>

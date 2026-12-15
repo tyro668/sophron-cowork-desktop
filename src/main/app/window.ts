@@ -219,9 +219,19 @@ export function createWindow() {
 export function scheduleStartupUpdateCheck(): void {
   if (appContext.startupUpdateCheckScheduled) return;
   appContext.startupUpdateCheckScheduled = true;
-  setTimeout(() => {
-    void appContext.updateService?.checkForUpdate().catch((error) => {
+  async function check() {
+    const updates = appContext.updateService;
+    if (!updates) return;
+    try {
+      await updates.checkForUpdate();
+    } catch (error) {
       logWarn('[Update] Startup update check failed:', error);
-    });
-  }, 1800);
+    }
+    const state = updates.getState();
+    if (state.installer) {
+      const minutes = state.status === 'error' ? 30 : 360;
+      setTimeout(() => void check(), minutes * 60_000).unref();
+    }
+  }
+  setTimeout(() => void check(), 1800);
 }

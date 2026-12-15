@@ -14,5 +14,9 @@ config.linux.category = 'Office';
 config.linux.artifactName = `${artifactName}-${version}-linux-${process.arch}` + '.${ext}';
 config.extraMetadata.homepage = `https://github.com/${process.env.GITHUB_REPOSITORY}`;
 config.extraMetadata.repository = config.extraMetadata.homepage;
+// Only official public installers opt into this repository's GitHub channel.
+config.extraMetadata.githubUpdates =
+  process.env.GITHUB_REPOSITORY === 'tyro668/sophron-cowork-desktop' &&
+  artifactName === 'sophron-cn';
 config.compression = 'normal';
 module.exports = config;

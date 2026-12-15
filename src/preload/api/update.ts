@@ -6,6 +6,8 @@ export function createUpdateApi(): ElectronApi['update'] {
   return {
     getState: (): Promise<AppUpdateState | null> => ipcRenderer.invoke('update.getState'),
     checkAndInstall: (): Promise<AppUpdateState> => ipcRenderer.invoke('update.checkAndInstall'),
+    installDownloaded: (): Promise<AppUpdateState> =>
+      ipcRenderer.invoke('update.installDownloaded'),
     onState: (callback: (state: AppUpdateState) => void) => {
       const listener = (_event: Electron.IpcRendererEvent, state: AppUpdateState) =>
         callback(state);

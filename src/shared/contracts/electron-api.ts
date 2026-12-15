@@ -187,6 +187,7 @@ export interface ElectronApi {
   update: {
     getState: () => Promise<AppUpdateState | null>;
     checkAndInstall: () => Promise<AppUpdateState>;
+    installDownloaded: () => Promise<AppUpdateState>;
     onState: (callback: (state: AppUpdateState) => void) => () => void;
   };
   auth: {

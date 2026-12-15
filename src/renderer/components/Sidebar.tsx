@@ -3,7 +3,6 @@ import { useTitlebarBrandSlot } from '../hooks/use-titlebar-brand-slot';
 import { formatIpcError } from '../utils/ipc-error';
 import { authClient } from '../features/auth/api/auth-client';
 import { automationClient } from '../features/automation/api/automation-client';
-import { updateClient } from '../features/update/api/update-client';
 import { SidebarActivityRail } from './sidebar/SidebarActivityRail';
 import { SidebarAuthAvatar, SidebarPersonalMenu } from './sidebar/SidebarAuthAvatarAndMenu';
 import { SidebarBatchSelectBar } from './sidebar/SidebarBatchSelectBar';
@@ -47,7 +46,6 @@ import {
   Wand2,
 } from 'lucide-react';
 import { useConfirmDialog } from './ConfirmDialog';
-import type { AppUpdateState } from '../types';
 import { GlassDropdownMenu, GlassMenuItem } from './GlassDropdownMenu';
 import { Button } from './ui';
 import { useActiveWorkspaceTitle } from '../hooks/use-workspace-title';
@@ -109,7 +107,6 @@ export function Sidebar() {
   const [isSelectMode, setIsSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [updateState, setUpdateState] = useState<AppUpdateState | null>(null);
   const [projectNames, setProjectNames] = useState<Record<string, string>>({});
   const [projectExpansion, setProjectExpansion] = useState<Record<string, boolean>>(() =>
     readStoredProjectExpansion()
@@ -174,10 +171,6 @@ export function Sidebar() {
     }
     return keys;
   }, [activeSessionId, groupedSessions, projectExpansion]);
-  const hasAvailableUpdate = updateState?.status === 'available';
-  const updateBadgeTitle = updateState?.availableVersion
-    ? t('general.updateAvailableBadgeTitle', { version: updateState.availableVersion })
-    : t('general.updateAvailableBadge');
   const authUser = desktopAuthStatus.user;
   const authAvatarUrl = authUser?.avatarUrl?.trim() || '';
   const canUseAuthAvatar = Boolean(authAvatarUrl && !failedAuthAvatarUrls.has(authAvatarUrl));
@@ -301,26 +294,6 @@ export function Sidebar() {
       next.add(avatarUrl);
       return next;
     });
-  }, []);
-
-  useEffect(() => {
-    if (!updateClient.isAvailable()) return;
-    let cancelled = false;
-    updateClient
-      .getState()
-      .then((state) => {
-        if (!cancelled && state) {
-          setUpdateState(state);
-        }
-      })
-      .catch(() => undefined);
-    const cleanup = updateClient.onState((state) => {
-      setUpdateState(state);
-    });
-    return () => {
-      cancelled = true;
-      cleanup?.();
-    };
   }, []);
 
   // 任务面板隐藏或折叠时退出批量选择与项目编辑态
@@ -609,18 +582,6 @@ export function Sidebar() {
       void setWorkingDirPath(previousCwd);
     }
   };
-
-  const handleUpdateBadgeClick = useCallback(async () => {
-    if (!updateClient.isAvailable()) return;
-    try {
-      const state = await updateClient.checkAndInstall();
-      if (state) {
-        setUpdateState(state);
-      }
-    } catch (error) {
-      console.error('[Sidebar] Failed to start update:', error);
-    }
-  }, []);
 
   const [pinnedSessionIds, setPinnedSessionIds] = useState<Set<string>>(() =>
     readStoredPinnedSessions()
@@ -978,18 +939,6 @@ export function Sidebar() {
     />
   );
 
-  const renderUpdateBadge = () =>
-    hasAvailableUpdate ? (
-      <button
-        type="button"
-        onClick={() => void handleUpdateBadgeClick()}
-        className="titlebar-no-drag h-5 flex-shrink-0 rounded-full border border-accent/25 bg-accent-muted px-1.5 text-[10px] font-medium leading-none text-accent transition-colors hover:bg-accent hover:text-accent-foreground"
-        title={updateBadgeTitle}
-      >
-        {t('general.updateAvailableBadge')}
-      </button>
-    ) : null;
-
   const searchShortcutHint = isMac ? '⌘K' : 'Ctrl+K';
   const workspaceTitle = useActiveWorkspaceTitle(showSettings ? 'settings' : mainView);
   const moduleTitle = showSettings
@@ -1015,7 +964,6 @@ export function Sidebar() {
       <h1 className="shrink-0 text-[18px] font-semibold text-text-primary">
         {t('common.appName')}
       </h1>
-      {renderUpdateBadge()}
       <ChevronRight className="size-4 shrink-0 text-text-muted" />
       <span className="truncate text-sm text-text-secondary">{moduleTitle}</span>
       {pageTitle && (
@@ -1161,11 +1109,7 @@ export function Sidebar() {
           <div
             data-testid={isMac ? 'mac-sidebar-titlebar-row' : 'win-sidebar-toolbar-row'}
             className="titlebar-drag flex h-14 shrink-0 select-none items-center justify-end pr-2.5"
-          >
-            {isMac && showTaskToolbarControls && hasAvailableUpdate && (
-              <div className="flex-shrink-0">{renderUpdateBadge()}</div>
-            )}
-          </div>
+          ></div>
           <div data-testid="sidebar-top">
             <div className="mx-3.5 mt-1.5 flex h-11 items-center">
               <Button
