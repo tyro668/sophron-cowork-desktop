@@ -8,6 +8,7 @@ import {
   Edit3,
   Eye,
   EyeOff,
+  Info,
   Loader2,
   Cable,
   Plug,
@@ -361,7 +362,10 @@ export function SettingsAPI() {
 
               {/* Context window & max output tokens */}
               <div className="ps-tokens">
-                <ApiFieldRow label={t('api.contextWindow')}>
+                <ApiFieldRow
+                  label={t('api.contextWindow')}
+                  valueClassName="ps-suffix ps-token-field"
+                >
                   <input
                     id="api-context-window-input"
                     type="number"
@@ -372,9 +376,15 @@ export function SettingsAPI() {
                     step={1024}
                     className="tabular-nums text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none"
                   />
+                  <span className="ps-token-unit" aria-hidden="true">
+                    tokens
+                  </span>
                 </ApiFieldRow>
                 {supportsMaxTokens && (
-                  <ApiFieldRow label={t('api.maxOutputTokens')}>
+                  <ApiFieldRow
+                    label={t('api.maxOutputTokens')}
+                    valueClassName="ps-suffix ps-token-field"
+                  >
                     <input
                       id="api-max-tokens-input"
                       type="number"
@@ -385,6 +395,9 @@ export function SettingsAPI() {
                       step={256}
                       className="tabular-nums text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none"
                     />
+                    <span className="ps-token-unit" aria-hidden="true">
+                      tokens
+                    </span>
                   </ApiFieldRow>
                 )}
               </div>
@@ -457,7 +470,9 @@ export function SettingsAPI() {
             <CheckCircle className="h-3.5 w-3.5 shrink-0" />
           ) : connectionFailed ? (
             <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-          ) : null}
+          ) : (
+            <Info className="h-3.5 w-3.5 shrink-0" />
+          )}
           <span className="truncate">
             {connectionOk
               ? t('api.connectionSuccess', { ms: diagnosticResult?.totalLatencyMs || 0 })

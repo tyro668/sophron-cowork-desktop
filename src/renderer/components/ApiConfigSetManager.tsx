@@ -265,56 +265,129 @@ export function ApiConfigSetManager({
     </GlassDropdownMenu>
   );
 
-  if (variant === 'toolbar') {
-    return (
-      <div className="ps-schemes">
-        {renameTargetId ? (
-          <input
-            autoFocus
-            aria-label={t('api.currentSetName')}
-            value={renameName}
-            onChange={(event) => setRenameName(event.target.value)}
-            onBlur={() => void commitRename()}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') event.currentTarget.blur();
-              if (event.key === 'Escape') {
-                event.stopPropagation();
-                cancelRename();
-              }
-            }}
-          />
-        ) : (
-          <GlassSelect
-            ariaLabel={t('api.configSet')}
-            value={selectedConfigSetId}
-            disabled={isMutatingConfigSet}
-            placeholder={t('api.configSet')}
-            onValueChange={(id) => void onSelectSet(id)}
-            options={configSets.map((set) => ({
-              value: set.id,
-              label: [set.id === activeConfigSetId ? t('api.defaultSetTag') : '', set.name]
-                .filter(Boolean)
-                .join(' · '),
-              hint: getSetSubtitle(set),
-            }))}
-          />
-        )}
+  const renderToolbarMenu = (set: ApiConfigSet, disabled: boolean) => (
+    <GlassDropdownMenu
+      align="end"
+      trigger={
         <button
           type="button"
-          className="ps-action"
-          onClick={() => void onRequestCreateBlankSet()}
-          disabled={isMutatingConfigSet || Boolean(renameTargetId)}
+          onClick={(event) => event.stopPropagation()}
+          disabled={disabled || isMutatingConfigSet}
+          className="ps-scheme-more"
+          aria-label={t('api.moreActions')}
         >
-          <Plus size={17} />
-          {t('api.newSet')}
+          <MoreVertical className="h-4 w-4" />
         </button>
-        {currentConfigSet &&
-          !renameTargetId &&
-          renderSetActionsMenu(currentConfigSet, currentConfigSet.id === activeConfigSetId, true)}
+      }
+      contentClassName="w-40"
+    >
+      <GlassMenuItem
+        danger
+        icon={<Trash2 className="h-3.5 w-3.5" />}
+        disabled={!canDeleteSet(set)}
+        onSelect={() => void requestDeleteSet(set)}
+      >
+        {t('api.deleteSet')}
+      </GlassMenuItem>
+    </GlassDropdownMenu>
+  );
+
+  if (variant === 'toolbar') {
+    const isEditing = Boolean(renameTargetId);
+    const currentIsDefault = Boolean(currentConfigSet && currentConfigSet.id === activeConfigSetId);
+    return (
+      <div className="ps-schemes">
+        <div className={`ps-scheme-picker${isEditing ? ' is-editing' : ''}`}>
+          <span className="ps-scheme-icon" aria-hidden="true">
+            <Layers3 className="h-[15px] w-[15px]" />
+          </span>
+          {isEditing ? (
+            <>
+              <input
+                autoFocus
+                className="ps-scheme-input"
+                aria-label={t('api.currentSetName')}
+                value={renameName}
+                onChange={(event) => setRenameName(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    void commitRename();
+                  }
+                  if (event.key === 'Escape') {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    cancelRename();
+                  }
+                }}
+              />
+              <button
+                type="button"
+                className="ps-scheme-confirm"
+                onClick={() => void commitRename()}
+                disabled={isMutatingConfigSet || isSaving}
+                title={t('api.confirmRename')}
+                aria-label={t('api.confirmRename')}
+              >
+                <Check size={16} strokeWidth={2.4} />
+              </button>
+            </>
+          ) : (
+            <>
+              <GlassSelect
+                ariaLabel={t('api.configSet')}
+                value={selectedConfigSetId}
+                disabled={isMutatingConfigSet}
+                placeholder={t('api.configSet')}
+                onValueChange={(id) => void onSelectSet(id)}
+                triggerClassName="ps-scheme-select"
+                options={configSets.map((set) => ({
+                  value: set.id,
+                  label: set.name,
+                  badge: set.id === activeConfigSetId ? t('api.defaultSetTag') : undefined,
+                  hint: getSetSubtitle(set),
+                }))}
+              />
+              <span className="ps-scheme-sep" aria-hidden="true" />
+              <button
+                type="button"
+                className="ps-scheme-rename"
+                onClick={() => currentConfigSet && beginRename(currentConfigSet)}
+                disabled={!currentConfigSet || isMutatingConfigSet}
+                title={t('api.renameSet')}
+                aria-label={t('api.renameSet')}
+              >
+                <Pencil size={15} />
+              </button>
+            </>
+          )}
+        </div>
+        {currentConfigSet && (
+          <button
+            type="button"
+            className="ps-action ps-scheme-default"
+            onClick={() => void onSwitchSet(currentConfigSet.id)}
+            disabled={currentIsDefault || isMutatingConfigSet || isEditing}
+          >
+            <Star size={15} />
+            {t('api.setAsDefaultSet')}
+          </button>
+        )}
         {currentConfigSet?.provider === 'lmbp' && (
           <span className="text-sm text-text-secondary">{getSetSubtitle(currentConfigSet)}</span>
         )}
         {hasUnsavedChanges && <span className="text-sm text-warning">{t('api.unsavedBadge')}</span>}
+        <span className="ps-schemes-spacer" />
+        <button
+          type="button"
+          className="ps-action ps-scheme-new"
+          onClick={() => void onRequestCreateBlankSet()}
+          disabled={isMutatingConfigSet || isEditing}
+        >
+          <Plus size={16} />
+          {t('api.newSet')}
+        </button>
+        {currentConfigSet && renderToolbarMenu(currentConfigSet, isEditing)}
       </div>
     );
   }

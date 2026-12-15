@@ -2932,6 +2932,7 @@
     "setAsDefaultSet": "设为默认",
     "saveAs": "另存为",
     "renameSet": "重命名",
+    "confirmRename": "确认重命名",
     "deleteSet": "删除方案",
     "saveAndSwitch": "保存并切换",
     "discardAndSwitch": "放弃并切换",

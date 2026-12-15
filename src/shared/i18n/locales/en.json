@@ -2932,6 +2932,7 @@
     "setAsDefaultSet": "Set as default",
     "saveAs": "Save As",
     "renameSet": "Rename",
+    "confirmRename": "Confirm rename",
     "deleteSet": "Delete Set",
     "saveAndSwitch": "Save & Switch",
     "discardAndSwitch": "Discard & Switch",

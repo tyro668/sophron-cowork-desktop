@@ -18,6 +18,8 @@ export interface GlassSelectOption {
   searchText?: string;
   /** Muted text after the label (e.g. "720 行"). */
   hint?: string;
+  /** Small pill shown before the label (e.g. "默认"). */
+  badge?: string;
   /** Greyed out but still selectable. */
   muted?: boolean;
 }
@@ -105,6 +107,11 @@ export function GlassSelect({
         className={cn(selectTriggerClass, 'min-w-0', triggerClassName)}
       >
         {triggerIcon}
+        {selectedOption?.badge ? (
+          <span className="shrink-0 rounded-md bg-accent-muted px-1.5 py-0.5 text-[10.5px] font-semibold leading-none text-accent">
+            {selectedOption.badge}
+          </span>
+        ) : null}
         <span className="min-w-0 flex-1 truncate text-left">{displayLabel}</span>
         <Select.Icon asChild>
           {loading ? (
@@ -181,7 +188,14 @@ export function GlassSelect({
                   )}
                 >
                   <Select.ItemText>
-                    <span className="truncate">{option.label}</span>
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      {option.badge ? (
+                        <span className="shrink-0 rounded bg-accent-muted px-1.5 py-0.5 text-[10px] font-medium leading-none text-accent">
+                          {option.badge}
+                        </span>
+                      ) : null}
+                      <span className="truncate">{option.label}</span>
+                    </span>
                   </Select.ItemText>
                   {option.hint ? (
                     <span className="ml-2 flex-shrink-0 truncate pr-5 text-[11.5px] text-text-muted">
