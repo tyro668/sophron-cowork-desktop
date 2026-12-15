@@ -87,6 +87,13 @@ jobs:
         run: |
           base="sophron-cn-${TAG#v}"
           files=("$base-mac-arm64.dmg" "$base-mac-x64.dmg" "$base-win-x64.exe" "$base-linux-x64.AppImage" "$base-linux-x64.deb")
+          for key in mac-arm64 mac-x64 win-x64; do
+            for ext in delta.json.gz delta.pack; do
+              f="$base-$key.$ext"
+              [[ -f "$f" ]] || { echo "::error::Missing incremental update asset: $f"; exit 1; }
+              files+=("$f")
+            done
+          done
           sha256sum "${files[@]}" > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
           flags=()
