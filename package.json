@@ -1,6 +1,6 @@
 {
   "name": "sophron",
-  "version": "10.1.3",
+  "version": "10.1.4",
   "description": "Local data-processing AI agent desktop app for Windows & macOS with sandbox isolation, multi-model support, MCP tools, and Skills",
   "keywords": [
     "ai-agent",
