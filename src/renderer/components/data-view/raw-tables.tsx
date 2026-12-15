@@ -217,6 +217,14 @@ export function RawTablesPanel({
     actionId === (selectedRawTable?.id ?? selectedRawTableId) && actionId !== null;
   const hasSelection = Boolean(selectedRawTable || selectedDraft || selectedSource);
   const lastChildBySource = useRef(new Map<string, string>());
+  // Keep the list width stable when a workbook is collapsed. Only the inspector
+  // follows a child; toolbar actions still target the selected source itself.
+  const lastChildId = selectedSource && lastChildBySource.current.get(selectedSource.id);
+  const inspectedTable = selectedSource
+    ? (visibleTables.find(
+        (table) => table.sourceId === selectedSource.id && table.id === lastChildId
+      ) ?? visibleTables.find((table) => table.sourceId === selectedSource.id))
+    : selectedRawTable;
 
   return (
     <div className="dw-library">
@@ -449,13 +457,17 @@ export function RawTablesPanel({
           groups={groups.length}
         />
       </section>
-      {selectedRawTable && !isLoading && dataClient.has('previewRawTable') && (
+      {inspectedTable && !isLoading && dataClient.has('previewRawTable') && (
         <TableInspector
-          table={selectedRawTable}
-          group={groups.find((g) => g.id === selectedRawTable.groupId)?.name}
-          onEdit={() => onEditRawTable(selectedRawTable.id)}
-          onPreview={() => onPreviewRawTable(selectedRawTable)}
-          busy={bulkBusy || selectedRowBusy}
+          table={inspectedTable}
+          group={groups.find((g) => g.id === inspectedTable.groupId)?.name}
+          onEdit={() =>
+            selectedSource && onOpenSource
+              ? onOpenSource(selectedSource, inspectedTable.id)
+              : onEditRawTable(inspectedTable.id)
+          }
+          onPreview={() => onPreviewRawTable(inspectedTable)}
+          busy={bulkBusy || selectedRowBusy || actionId === inspectedTable.id}
         />
       )}
       <NormalizerManagerDialog open={normalizersOpen} onClose={() => setNormalizersOpen(false)} />

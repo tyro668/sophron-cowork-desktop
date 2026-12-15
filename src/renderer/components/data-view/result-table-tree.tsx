@@ -178,10 +178,7 @@ export function ResultTableTree({
         aria-selected={isActive}
         onClick={() => onActiveIdChange?.(resultTable.id)}
         onDoubleClick={() => onOpenTable?.(resultTable)}
-        className={cn(
-          DATA_LIST_PAGE_ROW_CLASS,
-          isActive ? 'bg-accent-muted' : 'hover:bg-surface-hover'
-        )}
+        className={DATA_LIST_PAGE_ROW_CLASS}
       >
         <td className={indented ? 'pl-9 pr-2' : 'px-2'}>
           <div className="flex min-w-0 items-center gap-3">

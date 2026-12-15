@@ -130,13 +130,11 @@
   border: 0;
   font-size: var(--mac-caption, 14px);
 }
-.dw-list th:first-child,
-.dw-list tr[aria-selected='true'] td:first-child {
+.dw-list th:first-child {
   border-radius: 8px 0 0 8px;
   padding-left: 16px;
 }
-.dw-list th:last-child,
-.dw-list tr[aria-selected='true'] td:last-child {
+.dw-list th:last-child {
   border-radius: 0 8px 8px 0;
 }
 .dw-list tr[aria-selected] {
@@ -160,15 +158,12 @@
 .dw-list tr[aria-selected] td:nth-child(2) > span {
   color: var(--color-text-secondary);
 }
-.dw-list tr[aria-selected='true'] {
-  background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface));
+/* Selection paints over the cell without overriding the tree's depth-dependent padding. */
+.dw-list tr[aria-selected='false']:hover {
+  background: var(--color-surface-hover);
 }
 .dw-list tr[aria-selected='true'] td:first-child {
   box-shadow: inset 3px 0 var(--color-accent);
-}
-.dw-list tr[aria-selected='true'] td:first-child .truncate {
-  font-weight: var(--mac-emphasis, 600);
-  color: var(--color-cta);
 }
 .dw-list tr:has(td[colspan] button[aria-expanded]) {
   background: transparent;
@@ -966,9 +961,6 @@
   border-radius: 8px;
   color: var(--color-info);
   background: color-mix(in srgb, currentColor 10%, var(--color-surface));
-}
-.dw-list tr[aria-selected='true'] td span.dw-result-icon {
-  background: var(--color-surface);
 }
 .dw-list thead button:hover {
   color: var(--color-accent-text);

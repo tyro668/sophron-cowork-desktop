@@ -40,7 +40,7 @@
   .dw-cloud-browser table th {
     font-size: var(--mac-caption);
   }
-  .dw-list tr[aria-selected='false'] td:first-child .truncate {
+  .dw-list tr[aria-selected] td:first-child .truncate {
     font-weight: 400;
   }
   [data-testid='sidebar-top'] button span {

@@ -99,6 +99,56 @@ function rawPanel(overrides: Partial<Parameters<typeof RawTablesPanel>[0]>) {
   );
 }
 
+it('keeps the inspector and tree row styling stable when a workbook is selected', () => {
+  (window as { electronAPI?: unknown }).electronAPI = { data: { previewRawTable: vi.fn() } };
+  const onOpenSource = vi.fn();
+  const onPreviewRawTable = vi.fn();
+  const view = render(rawPanel({ onOpenSource, onPreviewRawTable }));
+  const inspector = screen.getByTestId('table-inspector');
+  const parent = screen.getByTestId('raw-source-group-row');
+  const child = screen.getAllByTestId('raw-source-child-row')[1];
+  expect(parent.className).toBe(child.className);
+  expect(parent.querySelector('[data-testid="excel-multi-sheet-icon"]')).toBeTruthy();
+  fireEvent.click(child);
+  expect(child.getAttribute('aria-selected')).toBe('true');
+  expect(child.className).toBe(parent.className);
+  fireEvent.click(parent);
+  expect(parent.getAttribute('aria-selected')).toBe('true');
+  expect(parent.getAttribute('aria-expanded')).toBe('false');
+  expect(parent.className).toBe(child.className);
+  expect(screen.getByTestId('table-inspector')).toBe(inspector);
+  expect(inspector.textContent).toContain('销售');
+  const buttons = inspector.querySelectorAll('footer button');
+  fireEvent.click(buttons[0]);
+  expect(onOpenSource).toHaveBeenCalledWith(source, 't2');
+  fireEvent.click(buttons[1]);
+  expect(onPreviewRawTable).toHaveBeenCalledWith(expect.objectContaining({ id: 't2' }));
+  fireEvent.click(parent);
+  view.unmount();
+});
+
+it('distinguishes a merged workbook from a single sheet by icon rather than row fill', () => {
+  const view = renderRawTablesPanel({
+    rawTables: [
+      member('single', '单表', { sourceId: null }),
+      member('merged', '合并表', {
+        sourceId: null,
+        inputConfig: { sourceKind: 'excel', mergeSheets: ['华东', '华南'] },
+      }),
+    ],
+    sources: [],
+  });
+  const single = screen.getByText('单表').closest('tr')!;
+  const merged = screen.getByText('合并表').closest('tr')!;
+  expect(merged.className).toBe(single.className);
+  expect(merged.querySelector('[data-testid="excel-multi-sheet-icon"]')).toBeTruthy();
+  expect(single.querySelector('[data-testid="excel-multi-sheet-icon"]')).toBeNull();
+  fireEvent.click(merged);
+  expect(merged.getAttribute('aria-selected')).toBe('true');
+  expect(merged.className).toBe(single.className);
+  view.unmount();
+});
+
 it('keeps the inspector on a group page that starts with a multi-sheet source', () => {
   (window as { electronAPI?: unknown }).electronAPI = { data: { previewRawTable: vi.fn() } };
   const onGroupPageChange = vi.fn();

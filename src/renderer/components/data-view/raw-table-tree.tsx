@@ -590,6 +590,8 @@ function renderPageTableRow(
     <CloudDownload className="h-4 w-4 flex-shrink-0 text-accent" />
   ) : sourceKind === 'folder' ? (
     <Folder className="h-4 w-4 flex-shrink-0 text-text-secondary" />
+  ) : parts ? (
+    <ExcelMultiSheetIcon className="h-4 w-4 flex-shrink-0 text-accent" />
   ) : sourceKind === 'excel' ? (
     <FileSpreadsheet className="h-4 w-4 flex-shrink-0 text-accent" />
   ) : sourceKind === 'csv' ? (
@@ -620,14 +622,7 @@ function renderPageTableRow(
         else if (rawTable) ctx.onOpenTable?.(rawTable);
       }}
       data-testid={isChild ? 'raw-source-child-row' : undefined}
-      className={cn(
-        DATA_LIST_PAGE_ROW_CLASS,
-        selected
-          ? 'bg-accent-muted'
-          : parts
-            ? 'bg-[var(--data-grid-header-surface)] hover:bg-surface-hover'
-            : 'hover:bg-surface-hover'
-      )}
+      className={DATA_LIST_PAGE_ROW_CLASS}
     >
       <td
         className={`relative pr-2 ${
@@ -737,7 +732,7 @@ function renderSourceRow(
       <Folder className="h-4 w-4 flex-shrink-0 text-text-secondary" />
     ) : source.sourceKind === 'csv' ? (
       <FileText className="h-4 w-4 flex-shrink-0 text-accent" />
-    ) : source.buildMode === 'excel_per_sheet' ? (
+    ) : source.buildMode === 'excel_per_sheet' || source.buildMode === 'excel_merge_sheets' ? (
       <ExcelMultiSheetIcon className="h-4 w-4 flex-shrink-0 text-accent" />
     ) : (
       <FileSpreadsheet className="h-4 w-4 flex-shrink-0 text-accent" />
@@ -749,7 +744,7 @@ function renderSourceRow(
         data-testid="raw-source-group-row"
         aria-expanded={expanded}
         onClick={() => ctx.toggleSource(source.id)}
-        className="h-11 cursor-pointer border-b border-border-muted/70 bg-surface-muted/60 hover:bg-surface-hover"
+        className="h-11 cursor-pointer border-b border-border-muted/70 hover:bg-surface-hover"
       >
         <td className={cn('w-11', indented ? 'pl-5 pr-2' : 'pl-4 pr-2')} />
         <td className="pr-4">
@@ -790,10 +785,7 @@ function renderSourceRow(
         ctx.toggleSource(source.id);
       }}
       onDoubleClick={() => ctx.onOpenSource?.(source, ctx.lastChildBySource.current.get(source.id))}
-      className={cn(
-        DATA_LIST_PAGE_ROW_CLASS,
-        selected ? 'bg-accent-muted' : 'bg-[var(--data-grid-header-surface)] hover:bg-surface-hover'
-      )}
+      className={DATA_LIST_PAGE_ROW_CLASS}
     >
       <td colSpan={2} className={indented ? 'pl-9 pr-2' : 'px-2'}>
         <div className="flex min-w-0 items-center gap-3">
