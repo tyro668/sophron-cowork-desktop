@@ -416,9 +416,6 @@ button.se-event:hover {
   flex: 0 0 auto;
   min-height: 182px;
 }
-.se-result [role='tab'][aria-selected='true'] {
-  background: var(--color-surface);
-}
 .se-result [data-testid='script-result'] {
   border-radius: 12px;
   border: var(--se-line);
