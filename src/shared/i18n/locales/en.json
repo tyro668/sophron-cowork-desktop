@@ -2742,8 +2742,7 @@
   },
   "general": {
     "dock": "Dock",
-    "keepDockIconOnClose": "Keep the Dock icon when the window closes",
-    "dockReopenHint": "When off, click the menu bar icon to reopen the window.",
+    "keepDockIconOnClose": "Keep icon after closing window",
     "appearance": "Appearance",
     "theme": "Theme",
     "themeLight": "Light",

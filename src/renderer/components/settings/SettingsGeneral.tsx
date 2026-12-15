@@ -153,17 +153,11 @@ export function SettingsGeneral() {
               id="keep-dock-icon"
               size="sm"
               checked={settings.keepDockIconOnClose}
-              aria-describedby="dock-reopen-hint"
               onCheckedChange={(keepDockIconOnClose) => updateSettings({ keepDockIconOnClose })}
             />
-            <div className="min-w-0 text-text-primary">
-              <label htmlFor="keep-dock-icon" className="cursor-pointer">
-                {t('general.keepDockIconOnClose')}
-              </label>
-              <p id="dock-reopen-hint" className="text-xs text-text-secondary">
-                {t('general.dockReopenHint')}
-              </p>
-            </div>
+            <label htmlFor="keep-dock-icon" className="min-w-0 cursor-pointer text-text-primary">
+              {t('general.keepDockIconOnClose')}
+            </label>
           </SettingsItemRow>
         )}
       </SettingsSection>

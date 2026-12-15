@@ -2742,8 +2742,7 @@
   },
   "general": {
     "dock": "Dock",
-    "keepDockIconOnClose": "关闭窗口后保留 Dock 图标",
-    "dockReopenHint": "关闭此选项后，点击菜单栏图标可重新打开窗口。",
+    "keepDockIconOnClose": "关闭窗口后保留图标",
     "appearance": "外观",
     "theme": "主题",
     "themeLight": "浅色",
