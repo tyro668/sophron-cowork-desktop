@@ -113,6 +113,13 @@ it('stages a complete bundle, verifies it, re-signs and swaps it in', async () =
   const files = calls.map((call) => call.file.split('/').pop());
   expect(files.slice(0, 2)).toEqual(['ditto', 'plutil']);
   expect(files.filter((file) => file === 'codesign')).toHaveLength(2);
+  const xattr = calls.find((call) => call.file.endsWith('xattr'));
+  expect(xattr?.args).toEqual([
+    '-dr',
+    'com.apple.quarantine',
+    expect.stringContaining('九思助理.app'),
+  ]);
+  expect(files.indexOf('xattr')).toBeGreaterThan(files.lastIndexOf('codesign'));
   expect(calls.find((call) => call.file.endsWith('codesign'))?.args).toEqual(
     expect.arrayContaining([
       '--force',

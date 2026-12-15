@@ -77,6 +77,9 @@ export async function replaceMacBundle(
     )
       throw new Error('Wrong app bundle');
     await command('/usr/bin/codesign', ['--verify', '--deep', '--strict', staged]);
+    // Keep the one-time Gatekeeper approval from the installed app; a quarantine flag
+    // copied from the DMG would make macOS re-prompt for the replaced bundle.
+    await command('/usr/bin/xattr', ['-dr', 'com.apple.quarantine', staged]).catch(() => undefined);
     await rename(bundle, old);
     hasBackup = true;
     try {

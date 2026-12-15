@@ -83,6 +83,10 @@ export async function applyMacDelta(
       staged,
     ]);
     await command('/usr/bin/codesign', ['--verify', '--deep', '--strict', staged]);
+    // The copy inherits the quarantine flag from the installed app. The user already
+    // approved this app once; without clearing it Gatekeeper would judge the freshly
+    // ad-hoc signed bundle as a new, unidentified download and block the launch.
+    await command('/usr/bin/xattr', ['-dr', 'com.apple.quarantine', staged]).catch(() => undefined);
     await fsp.rename(bundle, old);
     hasBackup = true;
     try {

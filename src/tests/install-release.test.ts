@@ -45,6 +45,7 @@ it.each(['valid', 'wrong version', 'signature failed', 'copy failed', 'swap fail
     if (scenario === 'valid') await change;
     else await expect(change).rejects.toThrow();
     expect(order.slice(0, 3)).toEqual(['attach', '/usr/bin/ditto', 'detach']);
+    if (scenario === 'valid') expect(order.at(-1)).toBe('/usr/bin/xattr');
     expect(await readFile(join(app, 'marker'), 'utf8')).toBe(
       scenario === 'valid' ? 'new' : 'original'
     );
