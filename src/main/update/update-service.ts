@@ -8,10 +8,10 @@ import {
   downloadRelease,
   installerSuffix,
   latestRelease,
-  replaceAppImage,
   verifyFile,
   type ReleaseAsset,
 } from './github-release';
+import { applyRelease } from './install-release';
 
 function usesGitHubReleases(): boolean {
   try {
@@ -26,6 +26,7 @@ function usesGitHubReleases(): boolean {
 
 interface UpdateServiceOptions {
   getWindow: () => BrowserWindow | null;
+  isBusy?: () => boolean;
   beforeInstall?: () => Promise<void> | void;
   log: (...args: unknown[]) => void;
   warn: (...args: unknown[]) => void;
@@ -37,6 +38,7 @@ const DEFAULT_UPDATE_CHANNEL = 'stable';
 
 export class UpdateService {
   private readonly getWindow: UpdateServiceOptions['getWindow'];
+  private readonly isBusy: UpdateServiceOptions['isBusy'];
   private readonly beforeInstall: UpdateServiceOptions['beforeInstall'];
   private readonly log: UpdateServiceOptions['log'];
   private readonly warn: UpdateServiceOptions['warn'];
@@ -51,6 +53,7 @@ export class UpdateService {
 
   constructor(options: UpdateServiceOptions) {
     this.getWindow = options.getWindow;
+    this.isBusy = options.isBusy;
     this.beforeInstall = options.beforeInstall;
     this.log = options.log;
     this.warn = options.warn;
@@ -236,28 +239,39 @@ export class UpdateService {
   async installDownloaded(): Promise<AppUpdateState> {
     if (this.state.status !== 'downloaded' || !this.asset || !this.file) return this.getState();
     const file = this.file;
-    this.setState({ status: 'installing', error: null });
-    try {
-      // Revalidate on disk: a user may leave the confirmation dialog for hours.
-      await verifyFile(file, this.asset.sha256);
-    } catch {
-      this.file = undefined;
-      this.setState({ status: 'error', error: 'verification' });
+    const win = this.getWindow();
+    if (!win || win.isDestroyed() || this.isBusy?.()) {
+      this.setState({ error: 'busy' });
       return this.getState();
     }
+    this.setState({ status: 'installing', error: null });
+    // Keep the window interactive during the download, not while swapping the app.
+    const enabled = win.isEnabled();
     try {
-      if (this.state.installer === 'AppImage') {
-        if (!process.env.APPIMAGE) throw new Error('AppImage not found');
-        await replaceAppImage(file, process.env.APPIMAGE, this.asset.sha256);
-        app.relaunch({ execPath: process.env.APPIMAGE });
-        app.quit();
-      } else {
-        if (await shell.openPath(file)) throw new Error('Installer failed to open');
-        this.setState({ status: 'downloaded', error: null });
+      if (enabled) win.setEnabled(false);
+      try {
+        await verifyFile(file, this.asset.sha256);
+      } catch {
+        this.file = undefined;
+        this.setState({ status: 'error', error: 'verification' });
+        return this.getState();
       }
+      if (win.isDestroyed() || this.isBusy?.()) {
+        this.setState({ status: 'downloaded', error: 'busy' });
+        return this.getState();
+      }
+      const execPath = await applyRelease(file, this.asset);
+      if (execPath) app.relaunch({ execPath, args: [] });
+      // Use the regular quit path (drains jobs and closes databases). Do not set
+      // the electron-updater flag: it skips the application's cleanup handler.
+      app.quit();
     } catch {
-      shell.showItemInFolder(file);
+      this.warn('[Update] Automatic installation unavailable');
       this.setState({ status: 'downloaded', error: 'open' });
+      shell.showItemInFolder(file);
+    } finally {
+      if (enabled && !win.isDestroyed() && this.getState().status !== 'installing')
+        win.setEnabled(true);
     }
     return this.getState();
   }

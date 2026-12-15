@@ -56,6 +56,10 @@ export function cancelAiRun(id: string): boolean {
   return true;
 }
 
+export function hasActiveAiRuns(): boolean {
+  return runs.size > 0;
+}
+
 /** App quit: abort everything still running. */
 export function abortAllAiRuns(): number {
   const count = runs.size;

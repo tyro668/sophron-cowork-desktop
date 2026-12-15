@@ -1,3 +1,4 @@
+import { useRestartBlocker } from '../utils/leave-guard';
 import { handleNewlineShortcut } from '../utils/composer-keys';
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -127,6 +128,7 @@ export function WelcomeView() {
     pastedImages.length > 0 ||
     attachedFiles.length > 0 ||
     attachedCloudTables.length > 0;
+  useRestartBlocker(hasSubmitContent);
   const canSubmit = hasSelectedModel && hasWorkingDir && hasSubmitContent;
   const hasConfiguredModel = Boolean(
     isConfigured && (appConfig?.model?.trim() || appConfig?.provider === BUILTIN_LLM_PROVIDER)

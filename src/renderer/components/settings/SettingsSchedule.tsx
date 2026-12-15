@@ -1,3 +1,4 @@
+import { useRestartBlocker } from '../../utils/leave-guard';
 import { useWorkspaceTitle } from '../../hooks/use-workspace-title';
 import { formatIpcError } from '../../utils/ipc-error';
 import { loadDataPipelineResources } from '../../features/data/api/data-pipeline-resources';
@@ -136,6 +137,7 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
     return null;
   }, [viewMode, selectedId, selectedAutomation, appConfig, tr]);
   const isDraftDirty = draftSignature !== null && draftSignature !== baselineSignature;
+  useRestartBlocker(isSaving || (viewMode === 'detail' && isDraftDirty));
   const confirmDiscard = () =>
     confirm({
       title: tr('schedule.unsavedChanges'),

@@ -1,3 +1,4 @@
+import { useRestartBlocker } from '../../../utils/leave-guard';
 import { useWorkspaceCopy } from '../use-workspace-copy';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -142,6 +143,11 @@ export function ResultTableEditor({
   const sourceSelectionValid =
     sourceType === 'pipeline' ||
     (Boolean(sourceRawTableId) && !isRawTableUnavailable(selectedRawTable));
+  useRestartBlocker(
+    busy ||
+      trimmedName !== resultTable.name ||
+      nextSourceRawTableId !== resultTable.sourceRawTableId
+  );
   const canSave = Boolean(
     trimmedName &&
     !busy &&

@@ -179,7 +179,10 @@ Installation prepares Electron and native modules. Development startup prepares 
 
 For a first install or a build without online updates (including v10.1.0), use **Download installers** above to install a release with update support. For manual downloads, compare the SHA-256 digest with `SHA256SUMS.txt` from the same release.
 
-Official builds with online updates check GitHub Releases at startup and every six hours. **Update** appears above **Settings** only for a newer stable release with a matching installer. Choose **Download update** to download and verify it in the background. Save your work before opening the installer. Use the setup wizard on Windows or the system package installer for DEB. On macOS, quit the app and drag the new version into Applications. For AppImage, select **Install and restart**.
+Official builds with online updates check GitHub Releases at startup and every six hours. **Update** appears above **Settings** only for a newer stable release with a matching installer.
+
+- **Running v10.1.1**: Choose **Download update** to download and verify the installer. Save your work before opening it. Use the setup wizard on Windows or the system package installer for DEB. On macOS, quit the app and drag the new version into Applications. For AppImage, select **Install and restart**.
+- **One-click updates (development builds after v10.1.1)**: Save your work and select **Update** once. The app downloads and verifies the package in the background, then attempts to install it and restart. If it detects unsaved work or active tasks, installation pauses. Finish your work and select **Update** again to reuse the verified download. Approve any system permission prompts yourself. If automatic installation is unavailable, use the downloaded installer manually.
 
 - **macOS 13.5+**: choose `mac-arm64.dmg` for Apple Silicon or `mac-x64.dmg` for Intel. Open the image and drag the app into Applications. The app is ad-hoc signed, not notarized. macOS may block the first launch.
 - **Windows x64**: run `win-x64.exe` and follow the wizard. The installer is unsigned; Windows may show an unknown publisher warning.

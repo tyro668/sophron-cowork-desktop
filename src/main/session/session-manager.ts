@@ -502,6 +502,10 @@ export class SessionManager {
     return this.rowToSession(row);
   }
 
+  hasPendingPrompts(): boolean {
+    return this.promptQueues.size > 0;
+  }
+
   // List all sessions
   listSessions(): Session[] {
     const rows = this.db.sessions.getAll();

@@ -13,7 +13,6 @@ import { SettingsPanel } from '../../src/renderer/components/SettingsPanel';
 import { Dialog } from '../../src/renderer/components/ui';
 import { desktopClient } from '../../src/renderer/features/desktop/api/desktop-client';
 import { useAppStore } from '../../src/renderer/store';
-import i18n from '../../src/renderer/i18n/config';
 import { updateClient } from '../../src/renderer/features/update/api/update-client';
 import type { AppUpdateState } from '../../src/shared/contracts';
 
@@ -100,7 +99,7 @@ afterEach(() => {
 
 describe('Codex activity rail, search modal & Settings modal layout', () => {
   it.each(['darwin', 'win32'] as const)(
-    '%s only shows an available update above Settings and requires a separate install action',
+    '%s only shows an available update above Settings and installs it with a single click',
     async (platform) => {
       vi.mocked(desktopClient.platform).mockReturnValue(platform);
       vi.spyOn(updateClient, 'isAvailable').mockReturnValue(true);
@@ -120,7 +119,7 @@ describe('Codex activity rail, search modal & Settings modal layout', () => {
         .mockResolvedValue({ ...next, status: 'downloaded' });
       const install = vi
         .spyOn(updateClient, 'installDownloaded')
-        .mockResolvedValue({ ...next, status: 'downloaded' });
+        .mockResolvedValue({ ...next, status: 'installing' });
       render(
         <ConfirmDialogProvider>
           <Sidebar />
@@ -132,12 +131,10 @@ describe('Codex activity rail, search modal & Settings modal layout', () => {
       const update = screen.getByTestId('rail-update');
       expect(update.nextElementSibling).toBe(screen.getByTestId('rail-settings'));
       fireEvent.click(update);
-      expect(download).not.toHaveBeenCalled();
-      fireEvent.click(screen.getByText(i18n.t('appUpdate.download')));
-      const open = await screen.findByText(i18n.t('appUpdate.open'));
-      expect(install).not.toHaveBeenCalled();
-      fireEvent.click(open);
-      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(download).toHaveBeenCalledOnce();
+      await waitFor(() => expect(install).toHaveBeenCalledOnce());
+      expect(screen.queryByRole('dialog')).toBeNull();
+      fireEvent.click(update);
       expect(install).toHaveBeenCalledOnce();
     }
   );

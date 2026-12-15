@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { restartBlocked } from '../../utils/leave-guard';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowUpCircle, CheckCircle2, Download, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { AppUpdateState } from '../../types';
@@ -16,6 +17,7 @@ export function SidebarUpdate({
   const [state, setState] = useState<AppUpdateState | null>(null);
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
+  const working = useRef(false);
   const [pending, setPending] = useState(false);
   useEffect(() => {
     if (!updateClient.isAvailable()) return;
@@ -42,32 +44,44 @@ export function SidebarUpdate({
   const error = failed || state.status === 'error';
   const title = t('appUpdate.title', { version: state.availableVersion });
   const Icon = busy ? Loader2 : ready ? CheckCircle2 : ArrowUpCircle;
+  // Only an explicit gesture starts a download. Neither startup checks nor state
+  // broadcasts can authorize a restart. Recheck work created during the download.
   const action = async () => {
-    if (busy || pending) return;
+    if (busy || working.current) return;
+    working.current = true;
     setFailed(false);
     setPending(true);
+    setOpen(false);
     try {
-      const result = ready
-        ? await updateClient.installDownloaded()
-        : await updateClient.checkAndInstall();
-      if (result) setState(result);
-      if (ready && !result.error && result.status === 'downloaded') setOpen(false);
+      let result = state;
+      if (!ready) result = await updateClient.checkAndInstall();
+      if (result.installer && result.status === 'downloaded') {
+        const editing =
+          restartBlocked() ||
+          document.querySelector(
+            '[role="alertdialog"], [role="dialog"]:not([aria-labelledby="update-title"])'
+          );
+        result = editing ? { ...result, error: 'busy' } : await updateClient.installDownloaded();
+      }
+      setState(result);
+      if (result.status === 'error' || result.error) setOpen(true);
     } catch {
       setFailed(true);
+      setOpen(true);
     } finally {
+      working.current = false;
       setPending(false);
     }
   };
   function description(update: AppUpdateState) {
     if (update.error === 'open') return t('appUpdate.openError');
+    if (update.error === 'busy') return t('appUpdate.busy');
     if (error) return t('appUpdate.error');
-    if (ready && update.installer) return t(`appUpdate.${update.installer}`);
     if (update.status === 'installing') return t('appUpdate.installing');
     if (busy) return t('appUpdate.progress');
     return update.installer ? t('appUpdate.info') : t('appUpdate.custom');
   }
-  const installLabel =
-    state.installer === 'AppImage' ? t('appUpdate.restart') : t('appUpdate.open');
+  const hint = !busy && state.installer ? `${title} · ${t('appUpdate.oneClick')}` : title;
   const downloadLabel = error
     ? t('appUpdate.retry')
     : state.installer
@@ -78,15 +92,15 @@ export function SidebarUpdate({
       <button
         type="button"
         data-testid="rail-update"
-        aria-label={title}
-        aria-haspopup="dialog"
+        aria-label={hint}
         onClick={() => {
           hideTooltip();
-          setOpen(true);
+          if (busy || pending || !state.installer) setOpen(true);
+          else void action();
         }}
-        onMouseEnter={(e) => showTooltip(e.currentTarget, title)}
+        onMouseEnter={(e) => showTooltip(e.currentTarget, hint)}
         onMouseLeave={hideTooltip}
-        onFocus={(e) => showTooltip(e.currentTarget, title)}
+        onFocus={(e) => showTooltip(e.currentTarget, hint)}
         onBlur={hideTooltip}
         className="jade-update flex flex-col items-center justify-center rounded-xl focus-visible:outline focus-visible:outline-2"
       >
@@ -145,7 +159,7 @@ export function SidebarUpdate({
           {!busy && (
             <Button variant="primary" disabled={pending} onClick={() => void action()}>
               {!ready && <Download size={15} aria-hidden />}
-              {ready ? installLabel : downloadLabel}
+              {ready ? t('appUpdate.restart') : downloadLabel}
             </Button>
           )}
         </DialogFooter>

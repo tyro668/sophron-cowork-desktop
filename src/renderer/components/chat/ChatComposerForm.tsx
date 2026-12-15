@@ -1,3 +1,4 @@
+import { useRestartBlocker } from '../../utils/leave-guard';
 import type { ClipboardEvent, DragEvent, FormEvent, MutableRefObject, RefObject } from 'react';
 import { ArrowUp, AtSign, Plus, Square } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -86,6 +87,17 @@ export function ChatComposerForm({
   onModelOptionClick,
   onStop,
 }: ChatComposerFormProps) {
+  useRestartBlocker(
+    Boolean(
+      prompt.trim() ||
+      isSubmitting ||
+      canStop ||
+      pastedImages.length ||
+      attachedFiles.length ||
+      attachedCloudTables.length ||
+      queuedTurns.length
+    )
+  );
   const { t } = useTranslation();
 
   return (

@@ -70,7 +70,7 @@ import {
 } from '../ui/pill-styles';
 import { useLmbpCatalog } from '../../features/config/lmbp-catalog';
 import { getAgentModelDisplayId, getAgentModelId } from '../AgentModelSelector';
-import { useLeaveGuard } from '../../utils/leave-guard';
+import { useLeaveGuard, useRestartBlocker } from '../../utils/leave-guard';
 import { useConfirmDialog } from '../ConfirmDialog';
 import type { RawTableDraft } from '../../features/data/model/types';
 import { dataClient } from '../../features/data/api/data-client';
@@ -798,6 +798,7 @@ export function RawTableEditorWorkbench({
   const leaveBusy = customizeGenerating || fixing;
   // The data page stays mounted while hidden; only ask while it is the page on screen.
   const dataPageVisible = useAppStore((s) => s.mainView === 'data' && !s.showSettings);
+  useRestartBlocker(Boolean(draft));
   const confirmOwnLeave = useLeaveGuard(
     hasUnsavedWork || leaveBusy,
     () =>

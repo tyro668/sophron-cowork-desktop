@@ -48,6 +48,7 @@ import { log, logWarn, logError, setDevLogsEnabled } from '../utils/logger';
 import { sanitizeUrlForLog } from '../utils/sanitize-url';
 import { appContext, desktopAuthService } from './context';
 import { sendToRenderer } from './events';
+import { hasActiveAiRuns } from '../agent/ai-runs';
 import { prepareForUpdateInstall } from './lifecycle';
 import { buildMacMenu, setupDockMenu } from './menu';
 import {
@@ -165,6 +166,14 @@ export async function bootstrap(): Promise<void> {
   appContext.dataPipelineStore = initializedDataPipelineStore;
   appContext.updateService = new UpdateService({
     getWindow: () => appContext.mainWindow,
+    isBusy: () =>
+      Boolean(
+        hasActiveAiRuns() ||
+        appContext.sessionManager?.hasPendingPrompts() ||
+        appContext.automationStore
+          ?.list()
+          .automations.some((item) => item.status === 'running' || item.lockedRunId)
+      ),
     beforeInstall: prepareForUpdateInstall,
     log,
     warn: logWarn,

@@ -1,3 +1,4 @@
+import { useRestartBlocker } from '../../../../utils/leave-guard';
 import { useWorkflowHistory } from './use-workflow-history';
 import { formatIpcError } from '../../../../utils/ipc-error';
 import {
@@ -398,6 +399,7 @@ export function PipelineEditor({
     );
   }, [selectedNode, selectedUpstreamSignature, loadedWorkflowInput]);
   const isBusy = saving || renamingPipeline || actionId === pipeline.id;
+  useRestartBlocker(isWorkflowDirty || isBusy);
   const [runKind, setRunKind] = useState<'trial' | 'run' | null>(null);
   const runningKind = actionId === pipeline.id ? (runKind ?? 'trial') : null;
 

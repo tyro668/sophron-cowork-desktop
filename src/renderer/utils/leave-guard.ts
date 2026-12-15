@@ -24,6 +24,23 @@ export type LeaveGuardOptions = {
 
 const guards: LeaveGuard[] = [];
 
+// Navigation ignores hidden keep-alive pages. A restart must protect those too.
+const blockers = new Set<symbol>();
+export function useRestartBlocker(blocked: boolean) {
+  useEffect(() => {
+    if (!blocked) return;
+    const token = Symbol();
+    blockers.add(token);
+    return () => {
+      blockers.delete(token);
+    };
+  }, [blocked]);
+}
+
+export function restartBlocked() {
+  return blockers.size > 0;
+}
+
 export async function confirmLeave(): Promise<boolean> {
   const agreed: LeaveGuard[] = [];
   for (const guard of [...guards].reverse()) {
@@ -40,6 +57,7 @@ export function useLeaveGuard(
   ask: () => Promise<boolean>,
   options: LeaveGuardOptions = {}
 ) {
+  useRestartBlocker(dirty);
   const active = options.active ?? true;
   const dirtyRef = useRef(dirty && active);
   dirtyRef.current = dirty && active;
