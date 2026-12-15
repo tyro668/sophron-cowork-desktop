@@ -4,6 +4,7 @@ import os from 'os';
 import path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { configureExecSandbox, resetSandboxDetection } from '../../src/main/exec-guard/sandbox';
+import { scriptSnapshotKey } from '../../src/shared/automation/script-package';
 import { ScriptPackageService } from '../../src/main/automation/script-packages/service';
 import { VersionRepo as PackageRepo } from '../../src/main/versioning/git-repo';
 
@@ -179,6 +180,24 @@ fs.writeFileSync(process.env.SOPHRON_OUTPUT, 'name,value\\nkey,' + (process.env.
     expect(result).toMatchObject({ ok: true, rows: 3, columns: ['name', 'value'], version: 1 });
     expect(result.previewRows?.[2]).toEqual({ name: 'r2', value: '2' });
     expect(existsSync(path.join(root, 'demo', '.sophron', 'output.csv'))).toBe(false);
+  });
+
+  it('keeps editor notes with the snapshot through publication, rollback and clearing', async () => {
+    await service.list();
+    writeFileSync(path.join(root, 'demo', 'config.json'), '{"n":5}');
+    const { version } = await service.saveDraft('demo', {
+      source: 'rule',
+      rulePrompt: 'Five records',
+    });
+    const key = scriptSnapshotKey(version);
+    await service.setMeta('demo', { versionNotes: { [key]: 'Five rows', '2:0:abcdef1': 'stale' } });
+    expect((await service.summary('demo')).published?.version).toBe(1);
+    await service.publish('demo', 2);
+    await service.setMeta('demo', { editor: { rulePrompt: 'Next' } });
+    await service.publish('demo', 1);
+    expect((await service.summary('demo')).versionNotes).toEqual({ [key]: 'Five rows' });
+    await service.setMeta('demo', { versionNotes: { [key]: '' } });
+    expect((await service.summary('demo')).versionNotes).toEqual({});
   });
 
   it('keeps versions in git: drafts, publish tags, archive, rollback and delete', async () => {

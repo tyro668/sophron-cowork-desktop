@@ -164,6 +164,7 @@ macOS 字重使用 400 / 500 / 600；强调和标题优先用 `--mac-emphasis`�
 
 - [自动化列表](src/renderer/features/automation/ui/AutomationList.tsx)保留分组与独立分页。任务开关、立即运行、菜单和选中行是独立操作，不能因点击开关误入编辑器。
 - [自动化编辑器](src/renderer/features/automation/ui/AutomationEditor.tsx)底部「配置 / 日志」分开将来如何执行和过去实际执行的记录。项目、触发条件与动作链分区。云端资源加载错误去重合并，复用 `automation-cloud-error-pill` 和重试按钮，不在多个字段下重复报错。切换页面要保护未保存配置。
+- [编辑脚本](src/renderer/components/scripts/script-package-workbench.tsx)以「描述规则 → 生成脚本 → 确认结果」为主线。规则输入区可展开，不提供插入示例；版本、语言、模型横排。右侧脚本包与版本记录可收起，窄窗移到下方。确认页区分输出数据和运行日志，版本说明、试运行结果与具体版本绑定。切换历史记录不自动执行脚本。
 - 设置页铺满可用空间，右侧不重复左侧导航标题，窄窗改为单列。模型与推理区域左侧选模型，右侧放「自定义模型」；MCP 输入框与类型选择器两端对齐。[云空间设置](src/renderer/components/settings/SettingsCloudSpace.tsx)将分析空间与云数据源作为并列连接。后台环境准备显示进度与结果，不弹阻塞式安装窗口。
 
 ## 验收清单

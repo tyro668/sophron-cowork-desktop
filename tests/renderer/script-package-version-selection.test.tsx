@@ -35,3 +35,40 @@ it('discards late errors from a previous version and selects a file from the cur
   expect(onError).not.toHaveBeenCalled();
   expect(result.current.detail?.version).toBe(2);
 });
+
+it('hides the previous draft while a replacement with the same number is loading', async () => {
+  const first = {
+    version: 2,
+    entry: 'main.py',
+    commit: '1234567',
+    status: 'draft',
+    createdAt: 1,
+    files: [{ path: 'main.py' }],
+  };
+  const next = { ...first, commit: 'abcdef0' };
+  let resolveDetail!: (detail: typeof first) => void;
+  const versionDetail = vi
+    .fn()
+    .mockResolvedValueOnce(first)
+    .mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveDetail = resolve;
+        })
+    );
+  vi.spyOn(automationClient, 'scripts', 'get').mockReturnValue({
+    versionDetail,
+    get: async () => ({}),
+    versions: async () => [next],
+  } as unknown as typeof automationClient.scripts);
+  const onError = vi.fn();
+  const { result } = renderHook(() => useScriptPackageVersions('package', 2, onError));
+  await waitFor(() => expect(result.current.detail?.commit).toBe(first.commit));
+  await act(async () => {
+    await result.current.refresh();
+  });
+  expect(result.current.detail).toBeNull();
+  await act(async () => resolveDetail(next));
+  expect(result.current.detail?.commit).toBe(next.commit);
+  expect(onError).not.toHaveBeenCalled();
+});

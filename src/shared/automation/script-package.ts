@@ -100,7 +100,19 @@ export interface ScriptPackageVersionDetail extends ScriptPackageVersion {
   files: ScriptPackageFile[];
 }
 
+// Repairs can reuse a draft number. Bind the note to its actual snapshot.
+export function scriptSnapshotKey(version: ScriptPackageVersion) {
+  return `${version.version}:${version.createdAt}:${version.commit ?? ''}`;
+}
+
+export interface ScriptPackageMetaPatch {
+  displayName?: string;
+  editor?: ScriptPackageEditorState;
+  versionNotes?: Record<string, string>;
+}
+
 export interface ScriptPackageSummary {
+  versionNotes?: Record<string, string>;
   id: string;
   name: string;
   description?: string;

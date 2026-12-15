@@ -11,6 +11,8 @@ import {
   manifestColumnNames,
   scriptManifestSchema,
   type ScriptManifest,
+  scriptSnapshotKey,
+  type ScriptPackageMetaPatch,
   type ScriptPackageEditorState,
   type ScriptChatOrigin,
   type ScriptPackageFile,
@@ -104,6 +106,7 @@ interface PackageState {
   /** Display name set in the editor (overrides manifest.name). */
   displayName?: string;
   editor?: ScriptPackageEditorState;
+  versionNotes?: Record<string, string>;
   /** 对话「转成脚本」 origin of the package. */
   origin?: ScriptChatOrigin;
   /** When automation runs started an AI 修复 (last 24 h). */
@@ -251,6 +254,7 @@ export class ScriptPackageService {
       published: published && toVersion(published),
       draft: draft && toVersion(draft),
       versionCount: records.length,
+      versionNotes: state.versionNotes,
       ...(state.origin ? { origin: state.origin } : {}),
       ...(records.length > 0 && !existsSync(path.join(dir, 'manifest.json'))
         ? { missing: true }
@@ -919,16 +923,24 @@ export class ScriptPackageService {
     });
   }
 
-  async setMeta(
-    id: string,
-    patch: { displayName?: string; editor?: ScriptPackageEditorState }
-  ): Promise<ScriptPackageSummary> {
+  async setMeta(id: string, patch: ScriptPackageMetaPatch): Promise<ScriptPackageSummary> {
     const dir = this.packageDir(id);
-    await this.patchState(dir, {
-      ...(patch.displayName !== undefined
-        ? { displayName: patch.displayName.trim() || undefined }
-        : {}),
-      ...(patch.editor !== undefined ? { editor: patch.editor } : {}),
+    await this.withLock(id, async () => {
+      const update: Partial<PackageState> = {};
+      if (patch.displayName !== undefined)
+        update.displayName = patch.displayName.trim() || undefined;
+      if (patch.editor) update.editor = patch.editor;
+      if (patch.versionNotes) {
+        const previous = (await this.readState(dir)).versionNotes;
+        const notes: Record<string, string> = {};
+        for (const record of this.store.list(id)) {
+          const key = scriptSnapshotKey(toVersion(record));
+          const text = patch.versionNotes[key] ?? previous?.[key];
+          if (text?.trim()) notes[key] = this.sanitizePrompt(id, text.trim())?.slice(0, 200) ?? '';
+        }
+        update.versionNotes = notes;
+      }
+      await this.patchState(dir, update);
     });
     return this.summary(id);
   }

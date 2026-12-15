@@ -1,10 +1,19 @@
-import { Folder, FolderOpen, MessageSquare } from 'lucide-react';
+import {
+  ArrowUpRight,
+  CircleCheck,
+  Folder,
+  FolderOpen,
+  MessageSquare,
+  FileCode2,
+  CodeXml,
+  Sparkles,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type {
   ScriptPackageSummary,
   ScriptRuntime,
 } from '../../../shared/automation/script-package';
-import { RawTableConfigRow } from '../data-view/ColumnTypeOverridesEditor';
+
 import { formatDisplayPath } from '../data-view/shared';
 import { pillAccentClass } from '../ui/pill-styles';
 import { SecretsEditor } from '../secrets/secrets-ui';
@@ -40,82 +49,96 @@ export function ScriptMetadataSection({
 }: ScriptMetadataSectionProps) {
   const { t } = useTranslation();
 
+  const path = summary?.dir ? formatDisplayPath(summary.dir) : t('scripts.editor.folderPending');
   return (
-    <section className="ui-group ui-form-flush flex-shrink-0 bg-surface">
-      <div className="ui-group-title">{t('schedule.script.package')}</div>
-      <RawTableConfigRow label={t('scripts.editor.folder')}>
-        <div className="flex min-h-[36px] min-w-0 flex-1 items-center gap-2">
-          <div className="flex min-w-0 flex-1 items-center gap-2 px-1">
-            <span className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-lg bg-accent-muted text-accent">
-              <Folder className="h-3.5 w-3.5" />
+    <section className="se-meta se-card">
+      <div className="se-banner">
+        <h2 className="se-heading">{t('schedule.script.package')}</h2>
+        <button
+          type="button"
+          disabled={!packageId}
+          onClick={onOpenFolder}
+          className="mt-2 flex items-center gap-1.5 text-xs font-medium text-accent hover:underline disabled:opacity-50"
+        >
+          <FolderOpen size={15} />
+          {t('scripts.editor.openFolder')}
+          <ArrowUpRight size={13} />
+        </button>
+        <div className="se-folder" aria-hidden="true">
+          <CodeXml size={22} />
+          <Sparkles size={15} />
+        </div>
+      </div>
+      <dl>
+        <div>
+          <dt>{t('scripts.editor.entryFile')}</dt>
+          <dd>
+            <FileCode2 size={15} />
+            <span className="truncate" title={summary?.entry}>
+              {summary?.entry || '—'}
             </span>
-            <div
-              className="min-w-0 truncate font-mono text-[12px] text-text-primary"
-              title={summary?.dir}
-            >
-              {summary?.dir ? formatDisplayPath(summary.dir) : t('scripts.editor.folderPending')}
-            </div>
+          </dd>
+        </div>
+        <div>
+          <dt>{t('scripts.editor.environment')}</dt>
+          <dd>{summary ? summary.runtimeVersion || runtimeLabel(summary.runtime) : '—'}</dd>
+        </div>
+        <div>
+          <dt>{t('scripts.editor.dependencies')}</dt>
+          <dd>
+            {!summary ? (
+              '—'
+            ) : summary.depsReady ? (
+              <span className="inline-flex items-center gap-2 text-success">
+                <CircleCheck size={14} />
+                {t('scripts.editor.ready')}
+              </span>
+            ) : (
+              t('schedule.script.depsOnFirstRun')
+            )}
+          </dd>
+        </div>
+        <div className="se-secrets">
+          <dt>{t('secrets.label')}</dt>
+          <dd>
+            <SecretsEditor
+              kind="script"
+              ownerId={packageId}
+              refreshKey={secretsKey}
+              disabled={generating}
+            />
+          </dd>
+        </div>
+      </dl>
+      <div className="se-path">
+        <span className="flex items-center gap-2 text-text-muted">
+          <Folder size={14} />
+          {t('scripts.editor.path')}
+        </span>
+        <div dir="rtl" title={summary?.dir} className="mt-2 select-text truncate text-left">
+          <bdi dir="ltr">{path}</bdi>
+        </div>
+      </div>
+      {origin && (
+        <div className="se-path" data-testid="script-origin">
+          <div className="flex items-center gap-2">
+            <MessageSquare size={15} />
+            <span className="truncate">
+              {originSessionExists
+                ? t('chatScript.sourceValue', { title: origin.sessionTitle, turn: origin.turn })
+                : t('chatScript.sourceDeleted', { title: origin.sessionTitle })}
+            </span>
           </div>
           <button
             type="button"
-            disabled={!packageId}
-            onClick={onOpenFolder}
-            className={`${pillAccentClass} h-8 flex-shrink-0 px-3 text-xs`}
+            disabled={!originSessionExists}
+            onClick={() => onOpenOriginSession(origin.sessionId)}
+            data-testid="script-origin-open"
+            className={`${pillAccentClass} mt-2 text-xs`}
           >
-            <FolderOpen className="h-3.5 w-3.5" />
-            {t('scripts.editor.openFolder')}
+            {t('chatScript.openConversation')}
           </button>
         </div>
-      </RawTableConfigRow>
-      <RawTableConfigRow label={t('schedule.script.entry')}>
-        <span className="ui-flush-text text-text-muted">
-          {summary
-            ? [
-                summary.entry,
-                summary.runtimeVersion ?? runtimeLabel(summary.runtime),
-                summary.depsReady
-                  ? t('schedule.script.depsReady')
-                  : t('schedule.script.depsOnFirstRun'),
-              ].join(' · ')
-            : '—'}
-        </span>
-      </RawTableConfigRow>
-      <RawTableConfigRow label={t('secrets.label')}>
-        <SecretsEditor
-          kind="script"
-          ownerId={packageId}
-          refreshKey={secretsKey}
-          disabled={generating}
-        />
-      </RawTableConfigRow>
-      {origin && (
-        <RawTableConfigRow label={t('chatScript.sourceLabel')}>
-          <div
-            className="flex min-h-[36px] min-w-0 flex-1 items-center gap-2"
-            data-testid="script-origin"
-          >
-            <div className="flex min-w-0 flex-1 items-center gap-2 px-1 text-[12px] text-text-muted">
-              <MessageSquare className="h-3.5 w-3.5 flex-shrink-0" />
-              <span className="truncate">
-                {originSessionExists
-                  ? t('chatScript.sourceValue', {
-                      title: origin.sessionTitle,
-                      turn: origin.turn,
-                    })
-                  : t('chatScript.sourceDeleted', { title: origin.sessionTitle })}
-              </span>
-            </div>
-            <button
-              type="button"
-              disabled={!originSessionExists}
-              onClick={() => onOpenOriginSession(origin.sessionId)}
-              data-testid="script-origin-open"
-              className={`${pillAccentClass} h-8 flex-shrink-0 px-3 text-xs`}
-            >
-              {t('chatScript.openConversation')}
-            </button>
-          </div>
-        </RawTableConfigRow>
       )}
     </section>
   );

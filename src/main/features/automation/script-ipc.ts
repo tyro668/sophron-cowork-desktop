@@ -29,7 +29,7 @@ import {
 import { SCRIPT_RUN_ACTION } from '../../../shared/automation/script-package';
 import type {
   ScriptGenerateDraftInput,
-  ScriptPackageEditorState,
+  ScriptPackageMetaPatch,
 } from '../../../shared/automation/script-package';
 import type { ScriptRunTarget } from '../../automation/script-packages/service';
 
@@ -122,10 +122,8 @@ export function registerScriptPackageIpc(): void {
   handleIpc('automation.scripts.deleteVersion', (_event, id: string, version: number) =>
     requireScripts().deleteVersion(id, version)
   );
-  handleIpc(
-    'automation.scripts.setMeta',
-    (_event, id: string, patch: { displayName?: string; editor?: ScriptPackageEditorState }) =>
-      requireScripts().setMeta(id, patch)
+  handleIpc('automation.scripts.setMeta', (_event, id: string, patch: ScriptPackageMetaPatch) =>
+    requireScripts().setMeta(id, patch)
   );
   handleIpc('automation.scripts.editorState', (_event, id: string) =>
     requireScripts().editorState(id)

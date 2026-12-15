@@ -1,3 +1,7 @@
+import './script-editor.css';
+import { scriptSnapshotKey } from '../../../shared/automation/script-package';
+import { ScriptTimeline } from './ScriptTimeline';
+import { ScriptReview } from './ScriptReview';
 import { useScriptPackageVersions } from '../../features/automation/hooks/use-script-package-versions';
 import { automationClient } from '../../features/automation/api/automation-client';
 import { useGenerationLog } from '../../hooks/use-generation-log';
@@ -7,15 +11,14 @@ import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
   Check,
-  Eye,
-  FileCode2,
   CalendarClock,
-  History,
+  PanelRight,
+  Info,
+  Clock3,
   PencilLine,
   Play,
   RefreshCw,
   Sparkles,
-  Upload,
   XCircle,
   Trash2,
 } from 'lucide-react';
@@ -152,7 +155,10 @@ export function ScriptPackageWorkbench({
   const [step, setStep] = useState<Step>(
     chat ? 'generate' : (target.step ?? (target.packageId ? 'review' : 'rules'))
   );
+  const previewOnEntry = useRef(!chat && target.step === 'review');
   const [name, setName] = useState('');
+  const [panelHidden, setPanelHidden] = useState(false);
+  const [edits, setEdits] = useState<Record<string, string>>({});
   const [nameEditing, setNameEditing] = useState(false);
   const [rulePrompt, setRulePrompt] = useState('');
   const [baseVersion, setBaseVersion] = useState<number | null>(null);
@@ -184,6 +190,8 @@ export function ScriptPackageWorkbench({
   } = useScriptPackageVersions(packageId, target.version, setError);
   const [testing, setTesting] = useState(false);
   const [trial, setTrial] = useState<ScriptTestRunResult | null>(null);
+  const [trialAt, setTrialAt] = useState<number>();
+  const [trialKey, setTrialKey] = useState<string>();
   const [trialOpen, setTrialOpen] = useState(false);
   const [versionsOpen, setVersionsOpen] = useState(false);
   const [busyVersion, setBusyVersion] = useState<number | null>(null);
@@ -314,6 +322,24 @@ export function ScriptPackageWorkbench({
 
   const published = summary?.published;
   const currentDraft = summary?.draft;
+  const notes = { ...summary?.versionNotes, ...edits };
+  const snapshot = detail ? scriptSnapshotKey(detail) : '';
+  const viewedRecord = versions.find((v) => v.version === viewVersion);
+  const currentSnapshot = viewedRecord ? scriptSnapshotKey(viewedRecord) : '';
+  const noteDirty = Object.keys(edits).length > 0;
+  const testVersion =
+    step === 'review' ? viewVersion : (published?.version ?? currentDraft?.version);
+  const showVersion = (version: number) => {
+    previewOnEntry.current = false;
+    setViewVersion(version);
+    setReviewView('result');
+    setStep('review');
+  };
+  const saveNotes = async () => {
+    if (!packageId || !noteDirty) return;
+    setSummary(await api.setMeta(packageId, { versionNotes: edits }));
+    setEdits({});
+  };
   const baseLabelFor = (version: number | null) =>
     version == null
       ? t('scripts.editor.baseScratch')
@@ -466,6 +492,8 @@ export function ScriptPackageWorkbench({
       setViewVersion(result.version.version);
       if (check) {
         // The final trial run of the saved draft: a failure opens on the 报错 bar like 试运行.
+        setTrialAt(Date.now());
+        setTrialKey(scriptSnapshotKey(result.version));
         setTrialVersion(result.version.version);
         setTrialSuspicious(null);
         setTrial({
@@ -522,6 +550,11 @@ export function ScriptPackageWorkbench({
   const runTrial = async (version: number | 'published' | null = viewVersion, inline = false) => {
     if (!packageId || testing) return;
     setTesting(true);
+    const record =
+      version == null || version === 'published'
+        ? published
+        : versions.find((v) => v.version === version);
+    setTrialKey(record ? scriptSnapshotKey(record) : undefined);
     setTrial(null);
     setTrialSuspicious(null);
     if (!inline) setTrialOpen(true);
@@ -561,6 +594,7 @@ export function ScriptPackageWorkbench({
         error: formatIpcError(err, String(err)),
       });
     } finally {
+      setTrialAt(Date.now());
       setTesting(false);
     }
   };
@@ -677,6 +711,8 @@ export function ScriptPackageWorkbench({
         verify: async (fixed) => {
           const run = await api.testRun(id, DEFAULT_SCRIPT_TIMEOUT_MS, fixed.versionNumber);
           const fixedDetail = await api.versionDetail(id, fixed.versionNumber);
+          setTrialKey(scriptSnapshotKey(fixedDetail));
+          setTrialAt(Date.now());
           setTrial(run);
           setTrialVersion(fixed.versionNumber);
           setTrialSuspicious(null);
@@ -762,12 +798,14 @@ export function ScriptPackageWorkbench({
   };
 
   const publish = async (version: number) => {
-    if (!packageId) return;
+    if (!packageId || saving || testing || busyVersion != null) return;
     setBusyVersion(version);
     setError(null);
     try {
+      await saveNotes();
       const next = await api.publish(packageId, version);
       await refresh();
+      setBaseVersion(version);
       if (chat?.afterPublish === 'create_automation') createAutomation(next);
     } catch (err) {
       setError(formatIpcError(err, String(err)));
@@ -811,9 +849,11 @@ export function ScriptPackageWorkbench({
       setSummary(
         await api.setMeta(packageId, {
           displayName: name.trim(),
+          versionNotes: noteDirty ? edits : undefined,
           editor: { rulePrompt, runtime, modelConfigSetId },
         })
       );
+      setEdits({});
       savedMetaRef.current = { name: name.trim(), rulePrompt };
     } catch (err) {
       setError(formatIpcError(err, String(err)));
@@ -871,11 +911,9 @@ export function ScriptPackageWorkbench({
           : null,
     [trial, trialFiles, trialSuspicious]
   );
-  const trialFailedHere =
-    Boolean(trialReport) &&
-    !testing &&
-    trialVersionNumber != null &&
-    trialVersionNumber === viewVersion;
+  const trialHere =
+    trialVersionNumber === viewVersion && trialKey === currentSnapshot ? trial : null;
+  const trialFailedHere = Boolean(trialHere && trialReport) && !testing;
   const fixTarget = predictFixDraft(versions);
   const fixBaseLabel = trialVersionNumber
     ? t(
@@ -932,7 +970,7 @@ export function ScriptPackageWorkbench({
       )
     : Boolean(rulePrompt.trim());
   const leaveBusy = generating || fixing;
-  const confirmOwnLeave = useLeaveGuard(metaDirty || leaveBusy, () =>
+  const confirmOwnLeave = useLeaveGuard(noteDirty || metaDirty || leaveBusy, () =>
     confirm({
       title: t('data.rawTables.editor.leaveTitle'),
       message: t(leaveBusy ? 'scripts.editor.leaveBusyMessage' : 'scripts.editor.leaveMessage'),
@@ -968,16 +1006,15 @@ export function ScriptPackageWorkbench({
     }
   };
 
-  // 确认结果: run the shown version once so the step opens on its output table.
-  const reviewTrialFor =
-    step === 'review' && reviewView === 'result' && !generating && !fixing ? viewVersion : null;
+  // Browsing history must not execute a script. Generated and repaired drafts
+  // carry their own check. When the user opens a pending draft directly
+  // from the automation form, keep the original one-time preview.
   useEffect(() => {
-    if (reviewTrialFor == null || testing) return;
-    if ((trial?.version ?? trialVersion) === reviewTrialFor) return;
-    void runTrial(reviewTrialFor, true);
+    if (!previewOnEntry.current || !detail || step !== 'review') return;
+    previewOnEntry.current = false;
+    if (detail.status === 'draft' && !trialHere && !testing) void runTrial(detail.version, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reviewTrialFor]);
-
+  }, [detail, step]);
   /** 不对: open the AI 修复 panel on the shown result, with the user's own description. */
   const openUserFix = () => {
     if (!trial?.ok) return;
@@ -987,6 +1024,7 @@ export function ScriptPackageWorkbench({
     });
     setTrialOpen(true);
   };
+
   const trialPreview =
     trial?.ok && trial.columns
       ? toPreview({ columns: trial.columns, rows: trial.previewRows ?? [], total: trial.rows ?? 0 })
@@ -1006,7 +1044,7 @@ export function ScriptPackageWorkbench({
     { value: 'rules', label: t('data.rawTables.editor.customizeStepPrompt'), reachable: true },
     {
       value: 'generate',
-      label: t('data.rawTables.editor.customizeStepGenerate'),
+      label: t('scripts.editor.generate'),
       reachable: generating || fixing || generationLog !== null,
     },
     {
@@ -1030,7 +1068,8 @@ export function ScriptPackageWorkbench({
       </div>
     ) : (
       <div className="flex min-w-0 flex-1 items-center text-xs text-text-muted">
-        <span className="truncate">{text}</span>
+        {text && <Info size={16} className="mr-2 shrink-0" />}
+        <span>{text}</span>
       </div>
     );
   const backCell = (
@@ -1049,10 +1088,16 @@ export function ScriptPackageWorkbench({
   if (step === 'rules') {
     actionCells = (
       <>
-        {noteCell(t('scripts.editor.rulesHint'))}
+        {noteCell(
+          published
+            ? t('scripts.editor.activeHint', { version: published.version })
+            : t('scripts.editor.rulesHint')
+        )}
         <button
           type="button"
-          disabled={!rulePrompt.trim() || generating}
+          disabled={
+            !rulePrompt.trim() || generating || testing || saving || fixing || busyVersion != null
+          }
           onClick={() => void generate()}
           data-testid="script-generate"
           className={`${pillPrimaryClass} h-8 flex-shrink-0 px-4 text-xs`}
@@ -1131,7 +1176,6 @@ export function ScriptPackageWorkbench({
     const showCreateAutomation = isPublished && Boolean(origin);
     actionCells = (
       <>
-        {backCell}
         {trialFailedHere && !error && trialReport ? (
           // Step bar failure note: the reason plus the way back to the 报错 panel.
           <button
@@ -1150,47 +1194,27 @@ export function ScriptPackageWorkbench({
           </button>
         ) : (
           noteCell(
-            detail ? (
-              <span data-testid="script-version-summary">
-                {showingFix && fixInfo && detail.status === 'draft'
-                  ? fixInfo.text
-                  : [
-                      t('data.rawTables.editor.versionNumber', { version: detail.version }),
-                      t(`scripts.status.${detail.status}`),
-                      t(SCRIPT_SOURCE_KEYS[detail.source]),
-                      shortTime(detail.updatedAt),
-                    ].join(' · ')}
-              </span>
-            ) : (
-              ''
-            )
+            !isPublished && detail ? t('scripts.editor.nextHint', { version: detail.version }) : ''
           )
         )}
         <button
           type="button"
-          onClick={() => setVersionsOpen(true)}
-          data-testid="script-versions"
-          className={`${versionsOpen ? pillAccentClass : pillSecondaryClass} h-8 flex-shrink-0 px-3 text-xs`}
+          className={`${pillSecondaryClass} se-secondary`}
+          disabled={busyVersion != null}
+          onClick={() => setStep('rules')}
         >
-          <History className="h-3.5 w-3.5" />
-          {t('data.rawTables.editor.versionHistory')}
+          {t('scripts.editor.editRules')}
         </button>
-        <button
-          type="button"
-          onClick={() => setReviewView((view) => (view === 'result' ? 'code' : 'result'))}
-          data-testid="script-toggle-code"
-          aria-pressed={reviewView === 'code'}
-          className={`${reviewView === 'code' ? pillAccentClass : pillSecondaryClass} h-8 flex-shrink-0 px-3 text-xs`}
-        >
-          {reviewView === 'code' ? (
-            <Eye className="h-3.5 w-3.5" />
-          ) : (
-            <FileCode2 className="h-3.5 w-3.5" />
-          )}
-          {reviewView === 'code'
-            ? t('data.rawTables.editor.viewResult')
-            : t('data.rawTables.editor.viewCodeAdvanced')}
-        </button>
+        {reviewView === 'code' && (
+          <button
+            type="button"
+            onClick={() => setReviewView('result')}
+            className={`${pillSecondaryClass} se-secondary`}
+            data-testid="script-toggle-code"
+          >
+            {t('data.rawTables.editor.viewResult')}
+          </button>
+        )}
         {isPublished ? (
           <span className="inline-flex h-8 flex-shrink-0 items-center justify-center gap-1.5 rounded-full bg-success/10 px-3 text-xs font-medium text-success">
             <Check className="h-3.5 w-3.5" />
@@ -1199,7 +1223,14 @@ export function ScriptPackageWorkbench({
         ) : (
           <button
             type="button"
-            disabled={!detail || busyVersion != null}
+            disabled={
+              !detail ||
+              busyVersion != null ||
+              saving ||
+              testing ||
+              trialFailedHere ||
+              (detail.status === 'draft' && !trialHere)
+            }
             onClick={() => detail && void publish(detail.version)}
             data-testid="script-publish"
             className={`${pillPrimaryClass} h-8 flex-shrink-0 px-4 text-xs`}
@@ -1207,7 +1238,7 @@ export function ScriptPackageWorkbench({
             {busyVersion != null ? (
               <RefreshCw className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <Upload className="h-3.5 w-3.5" />
+              <Check className="h-3.5 w-3.5" />
             )}
             {t('scripts.editor.publishVersion', { version: detail?.version ?? '' })}
           </button>
@@ -1247,10 +1278,10 @@ export function ScriptPackageWorkbench({
 
   return (
     <section
-      className="flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-surface"
+      className="se-shell flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-surface"
       data-testid="script-workbench"
     >
-      <div className="flex h-12 flex-shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-surface px-3">
+      <div className="se-header flex h-12 flex-shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-surface px-3">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <button
             type="button"
@@ -1262,7 +1293,6 @@ export function ScriptPackageWorkbench({
             {t('data.rawTables.editor.backShort')}
           </button>
           <div className="flex min-w-0 items-center gap-2">
-            <RawTableStatusBadge label={statusBadge.label} tone={statusBadge.tone} />
             {nameEditing ? (
               <input
                 autoFocus
@@ -1289,25 +1319,34 @@ export function ScriptPackageWorkbench({
             >
               <PencilLine className="h-3.5 w-3.5" />
             </button>
+            <RawTableStatusBadge label={statusBadge.label} tone={statusBadge.tone} />
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
-            disabled={!packageId || testing}
-            onClick={() => void runTrial(step === 'review' ? viewVersion : 'published')}
+            disabled={
+              !packageId ||
+              testing ||
+              busyVersion != null ||
+              generating ||
+              fixing ||
+              testVersion == null
+            }
+            onClick={() => void runTrial(testVersion, step === 'review' && reviewView === 'result')}
             data-testid="script-editor-trial"
             className={`${pillSecondaryClass} h-8 px-3.5 text-xs`}
           >
             <Play className="h-3.5 w-3.5" />
             {t('schedule.script.testRun')}
+            {testVersion ? ` v${testVersion}` : ''}
           </button>
           <button
             type="button"
-            disabled={!packageId || saving}
+            disabled={!packageId || saving || busyVersion != null || generating || fixing}
             onClick={() => void save()}
             data-testid="script-editor-save"
-            className={`${pillPrimaryClass} h-8 px-4 text-xs`}
+            className={`${pillAccentClass} h-8 px-4 text-xs`}
           >
             <Check className="h-3.5 w-3.5" />
             {saving ? t('common.saving') : t('common.save')}
@@ -1326,6 +1365,18 @@ export function ScriptPackageWorkbench({
               ]}
             />
           ) : null}
+          {tab === 'config' && (
+            <button
+              type="button"
+              aria-label={t('scripts.editor.panel')}
+              title={t('scripts.editor.panel')}
+              aria-expanded={!panelHidden}
+              onClick={() => setPanelHidden(!panelHidden)}
+              className={`${roundIconButtonClass} ${!panelHidden ? 'text-accent' : ''}`}
+            >
+              <PanelRight size={17} />
+            </button>
+          )}
         </div>
       </div>
 
@@ -1343,123 +1394,140 @@ export function ScriptPackageWorkbench({
         onValueChange={(value) => setTab(value as typeof tab)}
         className="flex min-h-0 flex-1 flex-col"
       >
-        <TabsContent
-          value="config"
-          className="flex min-h-0 flex-1 flex-col overflow-hidden bg-surface"
-        >
-          <ScriptMetadataSection
-            packageId={packageId}
-            summary={summary}
-            secretsKey={secretsKey}
-            generating={generating}
-            origin={origin}
-            originSessionExists={originSessionExists}
-            runtimeLabel={runtimeLabel}
-            onOpenFolder={() => {
-              if (packageId) void api.open(packageId);
-            }}
-            onOpenOriginSession={(sessionId) => {
-              onClose();
-              setActiveSession(sessionId);
-            }}
-          />
-
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-            <section className="ui-group ui-form-flush flex-shrink-0 bg-surface">
-              <RawTableConfigRow label={t('data.rawTables.editor.customizeFlowLabel')}>
+        <TabsContent value="config" className="se-container min-h-0 flex-1">
+          <div className="se-layout" data-panel={!panelHidden}>
+            <main className="se-card se-main">
+              <div className="se-steps">
                 <WorkbenchStepBreadcrumb
                   steps={steps}
                   activeStep={step}
                   onSelectStep={setStep}
                   testId="script-steps"
                 />
-              </RawTableConfigRow>
-            </section>
+              </div>
+              <section className="se-body" data-step={step}>
+                {step === 'rules' ? (
+                  <ScriptRulesStep
+                    rulePrompt={rulePrompt}
+                    generating={generating}
+                    packageId={packageId}
+                    baseVersion={baseVersion}
+                    baseOptions={baseOptions}
+                    runtime={runtime}
+                    summary={summary}
+                    appConfig={appConfig}
+                    modelMenuOpen={modelMenuOpen}
+                    modelConfigSetId={modelConfigSetId}
+                    onRulePromptChange={setRulePrompt}
+                    onBaseVersionChange={setBaseVersion}
+                    onRuntimeChange={setRuntime}
+                    onModelMenuOpenChange={setModelMenuOpen}
+                    onModelConfigSetSelect={setModelConfigSetId}
+                  />
+                ) : null}
 
-            <section className="ui-group ui-form-flush flex min-h-0 flex-1 flex-col overflow-hidden bg-surface">
-              {step === 'rules' ? (
-                <ScriptRulesStep
-                  rulePrompt={rulePrompt}
-                  generating={generating}
-                  packageId={packageId}
-                  baseVersion={baseVersion}
-                  baseOptions={baseOptions}
-                  runtime={runtime}
-                  summary={summary}
-                  appConfig={appConfig}
-                  modelMenuOpen={modelMenuOpen}
-                  modelConfigSetId={modelConfigSetId}
-                  onRulePromptChange={setRulePrompt}
-                  onAppendRuleExample={(example) =>
-                    setRulePrompt((current) =>
-                      current.trim() ? `${current.replace(/\s+$/, '')}\n${example}` : example
-                    )
-                  }
-                  onBaseVersionChange={setBaseVersion}
-                  onRuntimeChange={setRuntime}
-                  onModelMenuOpenChange={setModelMenuOpen}
-                  onModelConfigSetSelect={setModelConfigSetId}
-                />
-              ) : null}
+                {step === 'generate' ? (
+                  <RawTableGenerationConsole
+                    isStreaming={generating || fixing}
+                    log={generationLog}
+                    modelLabel={modelLabel}
+                    stepTitles={{
+                      source_summary: t('scripts.editor.stepBase'),
+                      source_analysis: t('scripts.editor.stepExplore'),
+                      code_generation: t('scripts.editor.stepCode'),
+                      verify: t('scripts.editor.stepVerify'),
+                      saving: t('scripts.editor.stepSave'),
+                    }}
+                    t={t}
+                  />
+                ) : null}
 
-              {step === 'generate' ? (
-                <RawTableGenerationConsole
-                  isStreaming={generating || fixing}
-                  log={generationLog}
-                  modelLabel={modelLabel}
-                  stepTitles={{
-                    source_summary: t('scripts.editor.stepBase'),
-                    source_analysis: t('scripts.editor.stepExplore'),
-                    code_generation: t('scripts.editor.stepCode'),
-                    verify: t('scripts.editor.stepVerify'),
-                    saving: t('scripts.editor.stepSave'),
-                  }}
-                  t={t}
-                />
-              ) : null}
+                {step === 'review' && reviewView === 'result' ? (
+                  <ScriptReview
+                    key={currentSnapshot}
+                    trial={trialHere}
+                    failed={trialFailedHere}
+                    time={shortTime(trialAt)}
+                    onFix={openUserFix}
+                    testing={testing}
+                    version={detail}
+                    note={notes[snapshot] ?? ''}
+                    disabled={saving || busyVersion != null}
+                    onChange={(text) => setEdits((prev) => ({ ...prev, [snapshot]: text }))}
+                    onCode={() => setReviewView('code')}
+                  >
+                    <ScriptResultPane
+                      testing={testing}
+                      trial={trialHere}
+                      trialFailedHere={trialFailedHere}
+                      trialReport={trialReport}
+                      trialPreview={trialHere ? trialPreview : null}
+                      fixInfoText={showingFix && fixInfo ? fixInfo.text : undefined}
+                      onOpenTrialFixDialog={() => setTrialOpen(true)}
+                      onRun={() => void runTrial(viewVersion, true)}
+                    />
+                  </ScriptReview>
+                ) : step === 'review' ? (
+                  <WorkbenchCodeReviewPane
+                    files={files}
+                    selectedFile={selectedFile}
+                    selectedFilePath={selectedPath}
+                    showingFix={showingFix}
+                    diffBaseContent={diffBaseFile?.content}
+                    codeView={codeView}
+                    codeCopied={copied}
+                    focusLine={focusLine}
+                    changeMarkers={markers}
+                    testId="script-review"
+                    treeWidth="narrow"
+                    onCodeViewChange={setCodeView}
+                    onCopyCode={() => {
+                      if (!selectedFile) return;
+                      void navigator.clipboard?.writeText(selectedFile.content);
+                      setCopied(true);
+                      window.setTimeout(() => setCopied(false), 1500);
+                    }}
+                    onSelectFilePath={setSelectedPath}
+                  />
+                ) : null}
+              </section>
 
-              {step === 'review' && reviewView === 'result' ? (
-                <ScriptResultPane
-                  testing={testing}
-                  trial={trial}
-                  trialFailedHere={trialFailedHere}
-                  trialReport={trialReport}
-                  trialPreview={trialPreview}
-                  fixInfoText={showingFix && fixInfo ? fixInfo.text : undefined}
-                  onOpenTrialFixDialog={() => setTrialOpen(true)}
-                  onOpenUserFix={openUserFix}
-                />
-              ) : step === 'review' ? (
-                <WorkbenchCodeReviewPane
-                  files={files}
-                  selectedFile={selectedFile}
-                  selectedFilePath={selectedPath}
-                  showingFix={showingFix}
-                  diffBaseContent={diffBaseFile?.content}
-                  codeView={codeView}
-                  codeCopied={copied}
-                  focusLine={focusLine}
-                  changeMarkers={markers}
-                  testId="script-review"
-                  treeWidth="narrow"
-                  onCodeViewChange={setCodeView}
-                  onCopyCode={() => {
-                    if (!selectedFile) return;
-                    void navigator.clipboard?.writeText(selectedFile.content);
-                    setCopied(true);
-                    window.setTimeout(() => setCopied(false), 1500);
-                  }}
-                  onSelectFilePath={setSelectedPath}
-                />
-              ) : null}
-            </section>
+              <div className="se-actions" data-testid="script-actions">
+                {actionCells}
+              </div>
+            </main>
+            <aside className="se-aside" hidden={panelHidden}>
+              <ScriptMetadataSection
+                packageId={packageId}
+                summary={summary}
+                secretsKey={secretsKey}
+                generating={generating}
+                origin={origin}
+                originSessionExists={originSessionExists}
+                runtimeLabel={runtimeLabel}
+                onOpenFolder={() => {
+                  if (packageId) void api.open(packageId);
+                }}
+                onOpenOriginSession={async (sessionId) => {
+                  if (!(await confirmOwnLeave())) return;
+                  onClose();
+                  setActiveSession(sessionId);
+                }}
+              />
 
-            <div
-              className="flex min-h-[48px] flex-shrink-0 items-center gap-2.5 border-t border-border-subtle bg-surface px-4 py-2"
-              data-testid="script-actions"
-            >
-              {actionCells}
-            </div>
+              <ScriptTimeline
+                versions={versions}
+                notes={notes}
+                editing={step === 'rules'}
+                disabled={generating || fixing || testing || busyVersion != null || saving}
+                selected={viewVersion}
+                prompt={rulePrompt}
+                base={baseVersion}
+                onOpen={showVersion}
+                onManage={() => setVersionsOpen(true)}
+                shortTime={shortTime}
+              />
+            </aside>
           </div>
         </TabsContent>
         <TabsContent value="data" className="flex min-h-0 flex-1 flex-col">
@@ -1518,6 +1586,7 @@ export function ScriptPackageWorkbench({
           </TabsList>
           <div className="flex min-w-0 items-center gap-2 px-4 text-xs text-text-muted">
             <span className="truncate" data-testid="script-last-run">
+              {lastRun && <Clock3 className="mr-1 inline" size={14} />}
               {lastRun}
             </span>
           </div>
@@ -1535,12 +1604,24 @@ export function ScriptPackageWorkbench({
         publishingVersionId={busyVersion != null ? String(busyVersion) : null}
         maxWidthClassName="max-w-[820px]"
         onDelete={(version) => void deleteVersion(version.version)}
-        onPublish={(version) => void publish(version.version)}
-        sourceOf={(version) => t(SCRIPT_SOURCE_KEYS[version.source])}
+        onPublish={(version) => {
+          // Use the same draft checks in both the timeline and the full dialog.
+          if (
+            version.status === 'draft' &&
+            (scriptSnapshotKey(version) !== currentSnapshot || !trialHere?.ok || trialFailedHere)
+          ) {
+            setVersionsOpen(false);
+            showVersion(version.version);
+            return;
+          }
+          void publish(version.version);
+        }}
+        sourceOf={(version) =>
+          notes[scriptSnapshotKey(version)] || t(SCRIPT_SOURCE_KEYS[version.source])
+        }
         diffOf={(version) => versionDiff(version)}
         onOpen={(version) => {
-          setViewVersion(version.version);
-          setStep('review');
+          showVersion(version.version);
           setVersionsOpen(false);
         }}
       />

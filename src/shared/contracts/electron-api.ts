@@ -7,6 +7,7 @@ import type {
   ScriptGenerateDraftResult,
   ScriptGenerateProgressEvent,
   ScriptPackageEditorState,
+  ScriptPackageMetaPatch,
   ScriptPackageSummary,
   ScriptPackageVersion,
   ScriptPackageVersionDetail,
@@ -611,10 +612,7 @@ export interface ElectronApi {
       publish: (id: string, version: number) => Promise<ScriptPackageSummary>;
       delete: (id: string) => Promise<{ success: boolean }>;
       deleteVersion: (id: string, version: number) => Promise<void>;
-      setMeta: (
-        id: string,
-        patch: { displayName?: string; editor?: ScriptPackageEditorState }
-      ) => Promise<ScriptPackageSummary>;
+      setMeta: (id: string, patch: ScriptPackageMetaPatch) => Promise<ScriptPackageSummary>;
       editorState: (id: string) => Promise<ScriptPackageEditorState | undefined>;
       lastOutput: (id: string) => Promise<{
         columns: string[];

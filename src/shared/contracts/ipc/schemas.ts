@@ -639,7 +639,13 @@ export const IPC_INPUT_SCHEMAS = {
   'automation.scripts.deleteVersion': [str, num],
   'automation.scripts.setMeta': [
     str,
-    z.looseObject({ displayName: strOpt, editor: z.looseObject({}).optional() }),
+    z.looseObject({
+      displayName: strOpt,
+      editor: z.looseObject({}).optional(),
+      versionNotes: z
+        .record(z.string().regex(/^\d+:\d+:[a-f\d]{7}$/), z.string().max(200))
+        .optional(),
+    }),
   ],
   'automation.scripts.editorState': [str],
   'automation.scripts.lastOutput': [str],

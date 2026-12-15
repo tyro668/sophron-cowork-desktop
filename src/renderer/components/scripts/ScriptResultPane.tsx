@@ -1,10 +1,9 @@
-import { Check, RefreshCw, Wand2, XCircle } from 'lucide-react';
+import { Play, RefreshCw, Wand2, XCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ScriptTestRunResult } from '../../../shared/automation/script-package';
 import type { FixErrorReport } from '../../../shared/fix-error';
 import type { DataRawTablePreview } from '../../types';
 import { GlassDataGridPreview } from '../GlassDataGridPreview';
-import { pillSecondaryClass } from '../ui/pill-styles';
 
 interface ScriptResultPaneProps {
   testing: boolean;
@@ -14,7 +13,7 @@ interface ScriptResultPaneProps {
   trialPreview: DataRawTablePreview | null;
   fixInfoText?: string;
   onOpenTrialFixDialog: () => void;
-  onOpenUserFix: () => void;
+  onRun: () => void;
 }
 
 export function ScriptResultPane({
@@ -25,75 +24,76 @@ export function ScriptResultPane({
   trialPreview,
   fixInfoText,
   onOpenTrialFixDialog,
-  onOpenUserFix,
+  onRun,
 }: ScriptResultPaneProps) {
   const { t } = useTranslation();
 
+  if (!testing && !trial)
+    return (
+      <div
+        className="flex flex-1 items-center justify-center rounded-xl border border-border-muted"
+        data-testid="script-no-trial"
+      >
+        <button
+          type="button"
+          className="inline-flex items-center gap-2 rounded-full bg-accent/10 px-4 py-2 text-accent"
+          onClick={onRun}
+        >
+          <Play size={14} />
+          {t('schedule.script.testRun')}
+        </button>
+      </div>
+    );
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden" data-testid="script-result">
-      <div className="flex h-9 flex-shrink-0 items-center gap-2 border-b border-border-subtle px-2.5 text-[12.5px]">
-        {testing || !trial ? (
-          <span className="inline-flex items-center gap-1.5 text-text-muted">
-            <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-            {t('data.rawTables.editor.resultRunning')}
-          </span>
-        ) : trialFailedHere && trialReport ? (
-          <>
-            <XCircle className="h-3.5 w-3.5 flex-shrink-0 text-error" />
-            <span className="min-w-0 flex-1 truncate text-error" title={trialReport.message}>
-              {t('fixError.trialFailed', { reason: trialReport.message })}
+      {(testing || trialFailedHere || fixInfoText || Boolean(trial?.warnings?.length)) && (
+        <div className="flex h-9 flex-shrink-0 items-center gap-2 border-b border-border-subtle px-2.5 text-[12.5px]">
+          {testing || !trial ? (
+            <span className="inline-flex items-center gap-1.5 text-text-muted">
+              <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+              {t('data.rawTables.editor.resultRunning')}
             </span>
-            <button
-              type="button"
-              onClick={onOpenTrialFixDialog}
-              data-testid="script-result-fix"
-              className="inline-flex h-7 flex-shrink-0 items-center gap-1 rounded-full border border-error/30 bg-surface px-3 text-[12px] font-medium text-error hover:bg-error/10"
-            >
-              <Wand2 className="h-3.5 w-3.5" />
-              {t('data.rawTables.editor.abnormalFix')}
-            </button>
-          </>
-        ) : (
-          <>
-            <Check className="h-3.5 w-3.5 flex-shrink-0 text-success" />
-            <span
-              className="min-w-0 flex-1 truncate text-text-primary"
-              data-testid="script-result-explain"
-              title={trial.warnings?.join('；')}
-            >
-              {fixInfoText ??
-                t('scripts.editor.resultExplain', {
-                  rows: trial.rows ?? 0,
-                  cols: trial.columns?.length ?? 0,
-                  seconds: (trial.durationMs / 1000).toFixed(1),
-                })}
-              {trial.warnings?.length ? (
-                <span className="ml-2 text-warning">⚠ {trial.warnings.join('；')}</span>
-              ) : null}
-            </span>
-            <span className="flex-shrink-0 font-medium text-text-secondary">
-              {t('data.rawTables.editor.resultLooksRight')}
-            </span>
-            <button
-              type="button"
-              onClick={onOpenUserFix}
-              data-testid="script-result-wrong"
-              className={`${pillSecondaryClass} h-7 flex-shrink-0 px-3 text-[12px]`}
-            >
-              <Wand2 className="h-3.5 w-3.5" />
-              {t('data.rawTables.editor.resultWrong')}
-            </button>
-          </>
-        )}
-      </div>
-      <div className="ui-group ui-group-fill flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--data-grid-cell-surface)]">
+          ) : trialFailedHere && trialReport ? (
+            <>
+              <XCircle className="h-3.5 w-3.5 flex-shrink-0 text-error" />
+              <span className="min-w-0 flex-1 truncate text-error" title={trialReport.message}>
+                {t('fixError.trialFailed', { reason: trialReport.message })}
+              </span>
+              <button
+                type="button"
+                onClick={onOpenTrialFixDialog}
+                data-testid="script-result-fix"
+                className="inline-flex h-7 flex-shrink-0 items-center gap-1 rounded-full border border-error/30 bg-surface px-3 text-[12px] font-medium text-error hover:bg-error/10"
+              >
+                <Wand2 className="h-3.5 w-3.5" />
+                {t('data.rawTables.editor.abnormalFix')}
+              </button>
+            </>
+          ) : (
+            <>
+              <span
+                className="truncate"
+                data-testid="script-result-explain"
+                title={trial.warnings?.join('；')}
+              >
+                {fixInfoText}
+                {trial.warnings?.length ? (
+                  <span className="text-warning">⚠ {trial.warnings.join('；')}</span>
+                ) : null}
+              </span>
+            </>
+          )}
+        </div>
+      )}
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--data-grid-cell-surface)]">
         <GlassDataGridPreview
           preview={trialFailedHere ? null : trialPreview}
           isLoading={testing}
           error={null}
-          currentPage={1}
-          onPageChange={() => undefined}
           edgeToEdge
+          rowHeight={42}
+          headerHeight={42}
+          footerClassName="hidden"
           labels={{
             loading: t('data.rawTables.editor.previewLoading'),
             empty: t('scripts.editor.noOutput'),

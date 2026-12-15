@@ -65,6 +65,7 @@ export function useScriptPackageVersions(
     };
   }, [api, packageId, viewVersion, versions, summary?.missing, reportError]);
 
+  const record = versions.find((v) => v.version === viewVersion);
   return {
     summary,
     setSummary,
@@ -72,7 +73,15 @@ export function useScriptPackageVersions(
     versionsLoading,
     viewVersion,
     setViewVersion,
-    detail,
+    detail:
+      detail &&
+      detail.version === viewVersion &&
+      (!record ||
+        (record.commit === detail.commit &&
+          record.createdAt === detail.createdAt &&
+          record.status === detail.status))
+        ? detail
+        : null,
     selectedPath,
     setSelectedPath,
     refresh,
