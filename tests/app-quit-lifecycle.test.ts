@@ -40,6 +40,7 @@ const events: EventEmitter = app;
 beforeEach(() => {
   vi.stubEnv('VITE_DEV_SERVER_URL', undefined);
   appContext.isInstallingUpdate = false;
+  appContext.isQuitting = false;
   const signals = vi.spyOn(process, 'on').mockReturnValue(process);
   registerAppLifecycle();
   signals.mockRestore();
@@ -90,14 +91,29 @@ describe('app quit cleanup', () => {
       expect(LimaSync.cleanupAllSessions).toHaveBeenCalledOnce();
       expect(closeDatabase).toHaveBeenCalledOnce();
       expect(finalQuit.preventDefault).not.toHaveBeenCalled();
+      expect(appContext.isQuitting).toBe(true);
     }
   );
+
+  it('keeps hiding on close while quit cleanup is still running', async () => {
+    let finish!: () => void;
+    vi.mocked(remoteManager.stop).mockReturnValue(
+      new Promise<void>((resolve) => (finish = resolve))
+    );
+    const quit = { preventDefault: vi.fn() };
+    events.emit('before-quit', quit);
+    expect(quit.preventDefault).toHaveBeenCalledOnce();
+    expect(appContext.isQuitting).toBe(false);
+    finish();
+    await Promise.resolve();
+  });
 
   it('allows an update installer to quit after its own preparation', () => {
     appContext.isInstallingUpdate = true;
     const quit = { preventDefault: vi.fn() };
     events.emit('before-quit', quit);
     expect(quit.preventDefault).not.toHaveBeenCalled();
+    expect(appContext.isQuitting).toBe(true);
     expect(remoteManager.stop).not.toHaveBeenCalled();
   });
 });

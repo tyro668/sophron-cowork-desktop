@@ -200,9 +200,11 @@ export function registerAppLifecycle(): void {
   // Handle app quit - before-quit (for macOS Cmd+Q and other quit methods)
   app.on('before-quit', (event) => {
     if (readyToQuit || appContext.isInstallingUpdate || appContext.updateService?.isInstalling()) {
+      appContext.isQuitting = true;
       return;
     }
     if (process.env.VITE_DEV_SERVER_URL && !pendingQuit) {
+      appContext.isQuitting = true;
       stopNavServer();
       try {
         appContext.dataPipelineStore?.close();

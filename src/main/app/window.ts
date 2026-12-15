@@ -5,6 +5,7 @@ import { configStore } from '../config/config-store';
 import { getWindowIconPath } from './brand-icons';
 import { log, logWarn, logError } from '../utils/logger';
 import { appContext } from './context';
+import { hideOnClose } from './window-close';
 import { sendToRenderer } from './events';
 import { revealFileInFolder } from './file-open';
 import { startSandboxBootstrap } from './sandbox-bootstrap';
@@ -95,6 +96,7 @@ export function createWindow() {
   }
 
   appContext.mainWindow = new BrowserWindow(windowOptions);
+  hideOnClose(appContext.mainWindow);
 
   const allowedOrigins = new Set<string>();
   if (process.env.VITE_DEV_SERVER_URL) {

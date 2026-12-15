@@ -431,10 +431,18 @@ export async function bootstrap(): Promise<void> {
   }
 
   app.on('activate', () => {
-    const hasVisibleWindow = BrowserWindow.getAllWindows().some((w) => !w.isDestroyed());
-    if (!hasVisibleWindow) {
+    const existingWindow =
+      appContext.mainWindow && !appContext.mainWindow.isDestroyed()
+        ? appContext.mainWindow
+        : BrowserWindow.getAllWindows().find((window) => !window.isDestroyed());
+    if (!existingWindow) {
       createWindow();
+      return;
     }
+    appContext.mainWindow = existingWindow;
+    if (existingWindow.isMinimized()) existingWindow.restore();
+    existingWindow.show();
+    existingWindow.focus();
   });
 }
 

@@ -41,6 +41,8 @@ export interface AppContext {
   updateService: UpdateService | null;
   /** Set while a downloaded update is being installed — skips quit cleanup. */
   isInstallingUpdate: boolean;
+  /** Set once a real quit is underway; until then the close button only hides the window. */
+  isQuitting: boolean;
   startupUpdateCheckScheduled: boolean;
   /** Tray instance (kept here to prevent GC). */
   tray: Tray | null;
@@ -64,6 +66,7 @@ export const appContext: AppContext = {
   recordDataPipelineLlmUsage: undefined,
   updateService: null,
   isInstallingUpdate: false,
+  isQuitting: false,
   startupUpdateCheckScheduled: false,
   tray: null,
   currentWorkingDir: null,
