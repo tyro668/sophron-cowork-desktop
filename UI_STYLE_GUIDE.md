@@ -132,6 +132,12 @@ macOS 字重使用 400 / 500 / 600；强调和标题优先用 `--mac-emphasis`�
 
 **编辑器底栏**：内容区独立滚动，底栏保持可见。表编辑器、项目内容和脚本工作台复用 [bottomTabBarClass、bottomTabListClass、bottomTabTriggerClass](src/renderer/components/data-view/data-view-styles.ts) 与 `.dw-bottom-tabs`。分段容器内的页签高 32px，选中项用表面色、强调文字和轻阴影。保留 `tablist`、`tab`、`aria-selected` 及键盘焦点。保存、试运行、导出是动作，不是页签。
 
+### 选表菜单
+
+普通字段复用 [TableTreeSelect](src/renderer/components/data-view/table-tree-select.tsx) 的单类型入口；自动化「表更新后执行」用同一浮层，顶部用「原始表 / 结果表」分段切换，搜索互不覆盖。仅叶子可选，按类型和表 ID 进入原关联配置，不能仅按表名或 ID 区分。
+
+浮层 16px 圆角，内置胶囊搜索框。行高 32px、圆角 10px，分组数量用胶囊。去掉直角框和树状连线。单选行使用主题底色、随缩进的「【」和右侧对勾，悬停不等同选中。
+
 ## 工作区约定
 
 ### 任务与对话

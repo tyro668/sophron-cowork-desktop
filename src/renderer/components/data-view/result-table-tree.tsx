@@ -282,7 +282,7 @@ function buildResultPickerNodes(
         kind: 'table' as const,
         tableId: table.id,
         name: table.name,
-        icon: <UploadCloud className="h-4 w-4 text-accent" />,
+        icon: <Table2 className="h-4 w-4" />,
         disabled: isDisabled,
         referenced: isDisabled,
       };

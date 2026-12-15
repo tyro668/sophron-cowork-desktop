@@ -663,6 +663,7 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
             projects={projects}
             actionDefinitions={actionDefinitions}
             dataPipelines={dataPipelines}
+            tableGroups={dataDashboard?.groups}
             rawTables={rawTables}
             resultTables={resultTables}
             appConfig={appConfig}

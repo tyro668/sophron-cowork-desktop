@@ -54,6 +54,9 @@ export function TablePickerTree({
 
   const visible = useMemo(() => flattenVisible(nodes, collapsed), [nodes, collapsed]);
 
+  const tabStop = visible.some((row) => row.node.id === focusedId)
+    ? focusedId
+    : visible[0]?.node.id;
   const toggleCollapsed = (id: string) => {
     setCollapsed((current) => {
       const next = new Set(current);
@@ -87,23 +90,27 @@ export function TablePickerTree({
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>, node: FlatPickerNode) => {
     const index = visible.findIndex((item) => item.node.id === node.node.id);
     if (index < 0) return;
+    const focusRow = (id: string) => {
+      const target = visible.findIndex((row) => row.node.id === id);
+      const row = event.currentTarget.parentElement?.children[target];
+      if (row instanceof HTMLElement) row.focus();
+    };
     if (event.key === 'ArrowDown') {
       event.preventDefault();
       const next = visible[Math.min(visible.length - 1, index + 1)];
-      if (next) setFocusedId(next.node.id);
+      if (next) focusRow(next.node.id);
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
       const next = visible[Math.max(0, index - 1)];
-      if (next) setFocusedId(next.node.id);
+      if (next) focusRow(next.node.id);
     } else if (event.key === 'ArrowRight') {
       event.preventDefault();
       if (hasChildren(node.node) && collapsed.has(node.node.id)) toggleCollapsed(node.node.id);
-      else if (hasChildren(node.node) && visible[index + 1])
-        setFocusedId(visible[index + 1].node.id);
+      else if (hasChildren(node.node) && visible[index + 1]) focusRow(visible[index + 1].node.id);
     } else if (event.key === 'ArrowLeft') {
       event.preventDefault();
       if (hasChildren(node.node) && !collapsed.has(node.node.id)) toggleCollapsed(node.node.id);
-      else if (node.parentId) setFocusedId(node.parentId);
+      else if (node.parentId) focusRow(node.parentId);
     } else if (event.key === ' ' || event.key === 'Enter') {
       event.preventDefault();
       if (node.node.kind === 'table' && node.node.tableId && !node.node.disabled) {
@@ -121,9 +128,13 @@ export function TablePickerTree({
   };
 
   return (
-    <div role="tree" aria-multiselectable={isSingle ? 'false' : 'true'} className="py-1 pb-2">
+    <div
+      role="tree"
+      aria-multiselectable={isSingle ? 'false' : 'true'}
+      className="jade-picker-tree flex flex-col gap-0.5 py-px"
+    >
       {visible.map((item) => {
-        const { node, level, isLastByLevel } = item;
+        const { node, level } = item;
         const childful = hasChildren(node);
         const expanded = childful && !collapsed.has(node.id);
         const selectable = selectableChildIds(node);
@@ -146,14 +157,12 @@ export function TablePickerTree({
             aria-level={level + 1}
             data-testid={testId}
             data-table-id={node.tableId}
-            tabIndex={(focusedId ?? visible[0]?.node.id) === node.id ? 0 : -1}
+            tabIndex={tabStop === node.id ? 0 : -1}
             className={cn(
-              'relative flex h-9 cursor-pointer items-center gap-2 pr-4 text-[13px] outline-none transition-colors',
-              isSelected && !node.disabled && 'bg-accent-muted',
-              !isSelected && 'hover:bg-surface-hover',
-              node.kind === 'group' && !isSelected && 'bg-surface-muted/70',
-              node.disabled && 'cursor-not-allowed',
-              focusedId === node.id && 'ring-1 ring-inset ring-accent/40'
+              'relative flex h-8 cursor-pointer items-center gap-2 rounded-[10px] pr-3 text-[13px] outline-none transition-colors focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-accent',
+              isSelected && !node.disabled && 'bg-[var(--jade-selected-row)]',
+              !isSelected && !node.disabled && 'hover:bg-surface-hover',
+              node.disabled && 'cursor-not-allowed'
             )}
             style={{ paddingLeft: 12 + level * 22 }}
             onClick={() => {
@@ -164,11 +173,8 @@ export function TablePickerTree({
               }
             }}
             onKeyDown={(event) => onKeyDown(event, item)}
-            ref={(el) => {
-              if (focusedId === node.id && el && document.activeElement !== el) el.focus();
-            }}
+            onFocus={() => setFocusedId(node.id)}
           >
-            <TreeGuides level={level} isLastByLevel={isLastByLevel} />
             <span
               className="flex h-4 w-4 flex-shrink-0 items-center justify-center text-text-muted"
               onClick={(event) => {
@@ -204,13 +210,17 @@ export function TablePickerTree({
             <span
               className={cn(
                 'flex flex-shrink-0 items-center justify-center',
-                node.kind === 'group' && 'text-accent',
+                isSingle && !node.disabled && 'jade-row-label',
+                node.kind !== 'table' || (isSelected && !node.disabled)
+                  ? 'text-accent'
+                  : 'text-text-secondary',
                 node.disabled && 'opacity-50'
               )}
             >
               {node.icon}
             </span>
             <div
+              title={node.name}
               className={cn(
                 'min-w-0 flex-1 truncate',
                 node.disabled
@@ -218,13 +228,13 @@ export function TablePickerTree({
                   : isSingle && isSelected
                     ? 'text-accent'
                     : 'text-text-primary',
-                node.kind === 'table' ? 'font-medium' : 'font-semibold'
+                node.kind === 'group' ? 'font-medium' : 'font-normal'
               )}
             >
               {node.name}
             </div>
             {node.referenced && (
-              <span className="flex-shrink-0 border border-border-subtle bg-surface-muted px-1.5 py-0.5 text-[11px] font-medium text-text-secondary">
+              <span className="flex-shrink-0 rounded-full border border-border-subtle bg-surface-muted px-1.5 py-0.5 text-[11px] font-medium text-text-secondary">
                 {node.referencedLabel ?? referencedLabel}
               </span>
             )}
@@ -236,7 +246,7 @@ export function TablePickerTree({
               />
             )}
             {childful && (
-              <span className="inline-flex h-5 min-w-[1.25rem] flex-shrink-0 items-center justify-center bg-background px-1.5 text-[11px] font-medium tabular-nums text-text-secondary">
+              <span className="inline-flex h-5 min-w-7 flex-shrink-0 items-center justify-center rounded-full bg-surface-muted px-1.5 text-[11px] font-medium tabular-nums text-text-secondary">
                 {countLeaves(node)}
               </span>
             )}
@@ -251,7 +261,6 @@ type FlatPickerNode = {
   node: TablePickerTreeNode;
   level: number;
   parentId: string | null;
-  isLastByLevel: boolean[];
 };
 
 function hasChildren(node: TablePickerTreeNode): boolean {
@@ -262,18 +271,13 @@ function flattenVisible(
   nodes: TablePickerTreeNode[],
   collapsed: ReadonlySet<string>,
   level = 0,
-  parentId: string | null = null,
-  ancestorIsLast: boolean[] = []
+  parentId: string | null = null
 ): FlatPickerNode[] {
   const rows: FlatPickerNode[] = [];
-  nodes.forEach((node, index) => {
-    const isLast = index === nodes.length - 1;
-    const isLastByLevel = [...ancestorIsLast, isLast];
-    rows.push({ node, level, parentId, isLastByLevel });
+  nodes.forEach((node) => {
+    rows.push({ node, level, parentId });
     if (hasChildren(node) && !collapsed.has(node.id)) {
-      rows.push(
-        ...flattenVisible(node.children ?? [], collapsed, level + 1, node.id, isLastByLevel)
-      );
+      rows.push(...flattenVisible(node.children ?? [], collapsed, level + 1, node.id));
     }
   });
   return rows;
@@ -298,38 +302,4 @@ function countLeaves(node: TablePickerTreeNode): number {
     count += 1;
   });
   return count;
-}
-
-function TreeGuides({ level, isLastByLevel }: { level: number; isLastByLevel: boolean[] }) {
-  if (level === 0) return null;
-  return (
-    <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0">
-      {Array.from({ length: level }, (_, index) => {
-        const left = 12 + index * 22 + 8;
-        const isDirectParent = index === level - 1;
-        const ancestorIsLast = isLastByLevel[index];
-        const selfIsLast = isLastByLevel[level];
-        return (
-          <span key={index}>
-            {(isDirectParent || !ancestorIsLast) && (
-              <span
-                className="absolute w-px bg-border-subtle"
-                style={{
-                  left,
-                  top: 0,
-                  height: isDirectParent && selfIsLast ? '50%' : '100%',
-                }}
-              />
-            )}
-            {isDirectParent && (
-              <span
-                className="absolute h-px bg-border-subtle"
-                style={{ left, top: '50%', width: 12 }}
-              />
-            )}
-          </span>
-        );
-      })}
-    </span>
-  );
 }

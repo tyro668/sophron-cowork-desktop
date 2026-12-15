@@ -2,13 +2,14 @@ import { AutomationEditor } from '../../../features/automation/ui/AutomationEdit
 import { pillSecondaryClass } from '../../ui/pill-styles';
 import { RawTableAutomations, ResultTableAutomations } from '../../data-view/table-automations';
 import { Dialog } from '../../ui/dialog';
-import { GlassSelect } from '../../GlassSelect';
+import { LinkedTableSelect } from './LinkedTableSelect';
 import { useLayoutEffect, useState, useRef, type RefObject } from 'react';
 import type {
   AppConfig,
   Automation,
   AutomationActionDefinitionSummary,
   DataPipeline,
+  DataGroup,
   DataRawTable,
   DataResultTable,
   Project,
@@ -29,6 +30,7 @@ export interface AutomationDetailViewProps {
   projects: Project[];
   actionDefinitions: AutomationActionDefinitionSummary[];
   dataPipelines: DataPipeline[];
+  tableGroups?: DataGroup[];
   rawTables: DataRawTable[];
   resultTables: DataResultTable[];
   appConfig: AppConfig | null;
@@ -93,6 +95,7 @@ function InlineAutomationDetail({
   projects,
   actionDefinitions,
   dataPipelines,
+  tableGroups,
   rawTables,
   resultTables,
   appConfig,
@@ -195,20 +198,13 @@ function InlineAutomationDetail({
                   {!selectedAutomation || isDraftDirty ? (
                     <span>{tr('schedule.triggerHelp')}</span>
                   ) : (
-                    <GlassSelect
+                    <LinkedTableSelect
                       value={tableKey}
                       ariaLabel={tr('schedule.triggerPolicy')}
                       placeholder={tr('schedule.chooseLinkedTable')}
-                      options={[
-                        ...rawTables.map((table) => ({
-                          value: 'raw/' + table.id,
-                          label: tr('data.tabs.rawTables') + ' · ' + table.name,
-                        })),
-                        ...resultTables.map((table) => ({
-                          value: 'result/' + table.id,
-                          label: tr('data.tabs.resultTables') + ' · ' + table.name,
-                        })),
-                      ]}
+                      groups={tableGroups ?? []}
+                      rawTables={rawTables}
+                      resultTables={resultTables}
                       onValueChange={setTableKey}
                     />
                   )}

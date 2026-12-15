@@ -852,10 +852,10 @@ function renderSourceRow(
 
 function rawPickerIcon(sourceKind: string | undefined) {
   if (sourceKind === 'folder') return <Folder className="h-4 w-4 text-text-secondary" />;
-  if (sourceKind === 'excel') return <FileSpreadsheet className="h-4 w-4 text-accent" />;
-  if (sourceKind === 'csv') return <FileText className="h-4 w-4 text-accent" />;
-  if (sourceKind === 'cloud') return <CloudDownload className="h-4 w-4 text-accent" />;
-  return <Table2 className="h-4 w-4 text-accent" />;
+  if (sourceKind === 'excel') return <FileSpreadsheet className="h-4 w-4" />;
+  if (sourceKind === 'csv') return <FileText className="h-4 w-4" />;
+  if (sourceKind === 'cloud') return <CloudDownload className="h-4 w-4" />;
+  return <Table2 className="h-4 w-4" />;
 }
 
 function rawPickerTableNode(
@@ -899,7 +899,12 @@ function buildRawPickerNodes(
           id: row.id,
           kind: 'source',
           name: row.source.name,
-          icon: rawPickerIcon(sourceKind),
+          icon:
+            sourceKind === 'excel' ? (
+              <ExcelMultiSheetIcon className="h-4 w-4" />
+            ) : (
+              rawPickerIcon(sourceKind)
+            ),
           children: row.members.map((table) =>
             rawPickerTableNode(table, disabled, t, row.source.name)
           ),

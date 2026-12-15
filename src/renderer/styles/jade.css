@@ -61,7 +61,8 @@ body {
 .jade-row-label {
   position: relative;
 }
-:is(tr[aria-selected='true'], .au-task[data-selected='true']) .jade-row-label::before {
+:is(tr[aria-selected='true'], .au-task[data-selected='true']) .jade-row-label::before,
+.jade-picker-tree [aria-selected='true'] .jade-row-label::before {
   content: '';
   position: absolute;
   pointer-events: none;
@@ -73,6 +74,15 @@ body {
   border-right: 0;
   border-radius: 6px 0 0 6px;
 }
+.jade-picker-tree [aria-selected='true'] .jade-row-label::before {
+  left: 0;
+  width: 5px;
+  height: 14px;
+  translate: -10px;
+  border-left-width: 2px;
+  border-radius: 2px 0 0 2px;
+}
+
 .jade-rail {
   background: linear-gradient(178.7deg, var(--jade-rail-start), var(--jade-rail-end));
   color: color-mix(in srgb, white 82%, var(--color-accent));

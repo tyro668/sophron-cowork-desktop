@@ -28,6 +28,7 @@ import {
   ResultTableAutomations,
 } from '../../../components/data-view/table-automations';
 import type { AutomationDetailViewProps } from '../../../components/settings/schedule/AutomationDetailView';
+import { LinkedTableSelect } from '../../../components/settings/schedule/LinkedTableSelect';
 import {
   ExecutionProjectPanel,
   TriggerConditionPanel,
@@ -62,6 +63,7 @@ function BasicPanel({
   projects,
   selectedAutomation,
   isDraftDirty,
+  tableGroups,
   rawTables,
   resultTables,
   onBindingsChange,
@@ -134,21 +136,14 @@ function BasicPanel({
           <Table2 />
           {tr('schedule.triggerPolicy')}
         </h3>
-        <GlassSelect
+        <LinkedTableSelect
           value={table}
           disabled={!canBind}
           ariaLabel={tr('schedule.triggerPolicy')}
           placeholder={tr(canBind ? 'schedule.chooseLinkedTable' : 'automationUI.bind')}
-          options={[
-            ...rawTables.map((t) => ({
-              value: `raw/${t.id}`,
-              label: `${tr('data.tabs.rawTables')} · ${t.name}`,
-            })),
-            ...resultTables.map((t) => ({
-              value: `result/${t.id}`,
-              label: `${tr('data.tabs.resultTables')} · ${t.name}`,
-            })),
-          ]}
+          groups={tableGroups ?? []}
+          rawTables={rawTables}
+          resultTables={resultTables}
           onValueChange={setTable}
         />
       </div>

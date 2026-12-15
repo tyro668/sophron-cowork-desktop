@@ -3,6 +3,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import './i18n-test';
 import { RawTablesPanel } from '../../src/renderer/components/data-view/raw-tables';
+import { TableTreeSelect } from '../../src/renderer/components/data-view/table-tree-select';
+import { ResultTableTreeSelect } from '../../src/renderer/components/data-view/result-table-tree-select';
 import { RawTableTree } from '../../src/renderer/components/data-view/raw-table-tree';
 import { useAppStore } from '../../src/renderer/store';
 import { ResultTablesPanel } from '../../src/renderer/components/data-view/result-tables';
@@ -459,5 +461,85 @@ describe('reusable table trees in existing views', () => {
 
     fireEvent.click(confirmBtn);
     expect(onSubmit).toHaveBeenCalledWith({ name: '复制结果表', sourceRawTableId: 't3' });
+  });
+});
+
+describe('table menu in the automation editor', () => {
+  const options = {
+    placeholder: 'Choose table',
+    value: '',
+    groups: [rawGroup, resultGroup],
+    rawTables: [member('t1', 'East'), member('t2', 'West')],
+    sources: [source],
+    resultTables: [{ ...resultTable, id: 't1' }],
+  };
+  it('keeps workbook hierarchy, searches independently, and distinguishes the same ID across tabs', () => {
+    const select = vi.fn();
+    const view = render(<TableTreeSelect mode="both" {...options} onValueChange={select} />);
+    const trigger = view.getByTestId('both-table-tree-select-trigger');
+    const search = () => view.getByTestId('both-table-tree-select-search') as HTMLInputElement;
+    const leaf = () =>
+      view
+        .getByTestId('both-table-tree-select-list')
+        .querySelector('[data-table-id=t1]') as HTMLElement;
+    fireEvent.click(trigger);
+    expect(leaf().getAttribute('aria-level')).toBe('3');
+    fireEvent.click(view.getByTestId('raw-source-group-row'));
+    expect(leaf()).toBeNull();
+    fireEvent.change(search(), { target: { value: 'East' } });
+    expect(leaf().textContent).toContain('East');
+    const tabs = view.getByTestId('both-table-tree-select-popover').querySelectorAll('[role=tab]');
+    expect(tabs).toHaveLength(2);
+    fireEvent.keyDown(tabs[0], { key: 'ArrowRight' });
+    expect(tabs[1].getAttribute('aria-selected')).toBe('true');
+    expect(search().value).toBe('');
+    expect(leaf().textContent).toContain(resultTable.name);
+    fireEvent.change(search(), { target: { value: resultGroup.name } });
+    fireEvent.click(tabs[0]);
+    expect(search().value).toBe('East');
+    fireEvent.click(leaf());
+    expect(select).toHaveBeenCalledWith('raw/t1');
+    fireEvent.click(trigger);
+    fireEvent.click(
+      view.getByTestId('both-table-tree-select-popover').querySelectorAll('[role=tab]')[1]
+    );
+    fireEvent.click(leaf());
+    expect(select).toHaveBeenLastCalledWith('result/t1');
+    expect(document.activeElement).toBe(trigger);
+    view.unmount();
+  });
+  it('opens the available result tab first and restores focus on escape', () => {
+    const view = render(
+      <TableTreeSelect mode="both" {...options} rawTables={[]} onValueChange={vi.fn()} />
+    );
+    const trigger = view.getByTestId('both-table-tree-select-trigger');
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+    const popover = view.getByTestId('both-table-tree-select-popover');
+    expect(popover.querySelectorAll('[role=tab]')[1].getAttribute('aria-selected')).toBe('true');
+    fireEvent.keyDown(popover, { key: 'Escape' });
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(trigger);
+    view.unmount();
+  });
+  it('keeps the standalone result menu tab-free and respects unavailable IDs', () => {
+    const select = vi.fn();
+    const view = render(
+      <ResultTableTreeSelect
+        value=""
+        placeholder="Output"
+        groups={options.groups}
+        resultTables={[resultTable, ...options.resultTables]}
+        disabledIds={['t1']}
+        onValueChange={select}
+      />
+    );
+    fireEvent.click(view.getByTestId('result-table-tree-select-trigger'));
+    const popup = view.getByTestId('result-table-tree-select-popover');
+    expect(popup.querySelector('[role=tab]')).toBeNull();
+    fireEvent.click(popup.querySelector('[data-table-id=t1]')!);
+    expect(select).not.toHaveBeenCalled();
+    fireEvent.click(popup.querySelector('[data-table-id=out-1]')!);
+    expect(select).toHaveBeenCalledWith('out-1');
+    view.unmount();
   });
 });
