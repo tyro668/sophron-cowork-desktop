@@ -168,7 +168,12 @@ export function GroupHeaderRow({
       )}
     >
       <td colSpan={colSpan} className={isPicker ? 'px-4' : 'px-3'}>
-        <div className={cn('flex items-center gap-1.5', isPicker ? 'h-10' : 'h-8')}>
+        <div
+          className={cn(
+            'group-header-content flex items-center gap-1.5',
+            isPicker ? 'h-10' : 'h-8'
+          )}
+        >
           <button
             type="button"
             onClick={onToggle}
@@ -201,12 +206,6 @@ export function GroupHeaderRow({
               <span className="flex-shrink-0 text-xs text-text-muted">{count}</span>
             )}
           </button>
-          <GroupPager
-            label={group?.name ?? t('data.groups.ungrouped')}
-            page={page}
-            totalPages={totalPages}
-            onPageChange={onPageChange}
-          />
           <div className="ml-auto flex flex-shrink-0 items-center gap-1">
             {group && (onRename || onDelete) && (
               <DropdownMenu>
@@ -236,6 +235,12 @@ export function GroupHeaderRow({
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
+            <GroupPager
+              label={group?.name ?? t('data.groups.ungrouped')}
+              page={page}
+              totalPages={totalPages}
+              onPageChange={onPageChange}
+            />
           </div>
         </div>
       </td>

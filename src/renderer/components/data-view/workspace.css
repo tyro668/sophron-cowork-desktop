@@ -124,6 +124,13 @@
 .dw-list .data-list-table-shell {
   padding: 0 18px;
   overflow: auto;
+  container-type: inline-size;
+}
+/* Keep the whole group bar visible when only the table columns need to scroll. */
+.dw-list .group-header-content {
+  position: sticky;
+  left: 12px;
+  max-width: calc(100cqi - 24px);
 }
 .dw-list .data-list-table-fill {
   min-width: 670px;

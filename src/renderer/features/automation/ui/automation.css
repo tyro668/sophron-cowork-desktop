@@ -362,6 +362,9 @@
   align-items: center;
   gap: 10px;
 }
+.au-list > .au-scroll {
+  container-type: inline-size;
+}
 .au-section {
   min-width: 913px;
 }
@@ -369,14 +372,15 @@
   border-top: 1px solid var(--au-line);
 }
 .au-section > header {
+  position: sticky;
+  left: 0;
+  max-width: 100cqi;
   height: 44px;
   padding: 0 9px 0 12px;
   gap: 14px;
 }
-.au-section > header > .au-icon {
-  margin-left: auto;
-}
 .au-section > header > button:first-child {
+  margin-right: auto;
   display: flex;
   align-items: center;
   gap: 10px;

@@ -383,12 +383,6 @@ export function AutomationList(props: ListProps) {
                       <span className="au-cut">{label}</span>
                       <span className="au-count">{count}</span>
                     </button>
-                    <GroupPager
-                      label={label}
-                      page={page}
-                      totalPages={totalPages}
-                      onPageChange={(next) => setPages((prev) => ({ ...prev, [key]: next }))}
-                    />
                     {group && (
                       <GlassDropdownMenu
                         trigger={
@@ -405,6 +399,12 @@ export function AutomationList(props: ListProps) {
                         </GlassMenuItem>
                       </GlassDropdownMenu>
                     )}
+                    <GroupPager
+                      label={label}
+                      page={page}
+                      totalPages={totalPages}
+                      onPageChange={(next) => setPages((prev) => ({ ...prev, [key]: next }))}
+                    />
                   </header>
                   {!closed &&
                     rows.map((task) => (
