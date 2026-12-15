@@ -8,7 +8,7 @@ describe('pipeline editor layout', () => {
   it('header: ghost pill back button with no divider; 保存并运行 is charcoal pill CTA; canvas tools moved to canvas bar', () => {
     const editor = read(W + 'PipelineEditor.tsx');
     const header = read(W + 'PipelineHeader.tsx');
-    expect(editor).toContain('grid-cols-[232px_minmax(0,1fr)]');
+    expect(editor).toContain('grid-cols-[min(18vw,232px)_minmax(0,1fr)]');
     expect(header).toContain('pillGhostClass');
     expect(header).toContain('pillPrimaryClass');
     expect(header).not.toContain('w-[232px]');
@@ -34,12 +34,17 @@ describe('pipeline editor layout', () => {
     expect(s).toContain('rounded-xl');
     expect(s).toContain('hover:bg-accent-muted hover:text-accent');
   });
-  it('status bar: 48px pager, accent pill preview button, page-size dropdown, pill warning badge', () => {
+  it('step preview: soft table, header stats/preview pill, pager beside the bottom tabs', () => {
     const ui = read(W + 'WorkflowUi.tsx');
-    expect(ui).toContain('footerClassName="h-12"');
+    expect(ui).toContain('data-testid="node-data-table"');
+    expect(ui).toContain('data-testid="node-data-pager"');
+    expect(ui).toContain('data-testid="node-data-page-size"');
+    expect(ui).toContain('highlightColumns');
     const insp = read(W + 'WorkflowInspector.tsx');
     expect(insp).toContain('NODE_PREVIEW_PAGE_SIZES');
     expect(insp).toContain('data-testid="preview-to-here"');
+    expect(insp).toContain('data-testid="node-data-stats"');
+    expect(insp).toContain('WorkflowNodeDataPager');
     expect(insp).toContain('h-5 flex-shrink-0 items-center gap-1 rounded-full');
     const grid = read('src/renderer/components/GlassDataGridPreview.tsx');
     expect(grid).toContain('data-testid="grid-page-size"');

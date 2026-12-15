@@ -124,13 +124,7 @@ export function PipelineExpectFailureBanner({
             </Button>
           </div>
           <div className="min-h-0 flex-1 p-4">
-            <WorkflowNodeDataPreview
-              preview={samplePreview}
-              isLoading={false}
-              error={null}
-              currentPage={1}
-              onPageChange={() => {}}
-            />
+            <WorkflowNodeDataPreview preview={samplePreview} isLoading={false} error={null} />
           </div>
         </Dialog>
       )}

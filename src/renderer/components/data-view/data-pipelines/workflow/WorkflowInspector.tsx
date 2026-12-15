@@ -2,7 +2,17 @@ import { formatIpcError } from '../../../../utils/ipc-error';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, CircleAlert, MousePointerClick, PencilLine, Play } from 'lucide-react';
+import {
+  ArrowRight,
+  ChevronDown,
+  CircleAlert,
+  Clock3,
+  Maximize2,
+  MousePointerClick,
+  PencilLine,
+  Play,
+  X as CloseIcon,
+} from 'lucide-react';
 import type {
   DataRawTable,
   DataRawTablePreview,
@@ -21,17 +31,25 @@ import {
 import type { JflowStepContext } from '../../../../../shared/jflow';
 import type { WorkflowDiagnostic } from '../../../../../shared/workflow-diagnostics';
 import type { DataColumnTypeInfo } from '../../../../../shared/data-field-types';
-import { RAW_TABLE_PREVIEW_PAGE_SIZE, fixedTabWidthClass } from '../../shared';
+import {
+  RAW_TABLE_PREVIEW_PAGE_SIZE,
+  bottomTabBarClass,
+  bottomTabListClass,
+  bottomTabTriggerClass,
+} from '../../shared';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../ui/tabs';
+import { Button } from '../../../ui/button';
+import { Dialog } from '../../../ui/dialog';
+import { roundIconButtonClass } from '../../../ui/pill-styles';
 import { dataClient } from '../../../../features/data/api/data-client';
 import { useWorkflowDataContext } from '../../../../hooks/workflow-data-context';
 import { WorkflowOperatorConfigPanel } from '../../WorkflowOperatorConfigPanel';
 import { getOperatorCatalog } from './operator-catalog';
-import { formatNodeRunStatLine, getWorkflowConfigSummary } from './workflow-summary';
+import { getWorkflowConfigSummary } from './workflow-summary';
 import { WorkflowRunLogsPanel } from './WorkflowRunLogsPanel';
 import { WorkflowInputSourceConfig } from './WorkflowInputSourceConfig';
 import { WorkflowOutputConfig } from './WorkflowOutputConfig';
-import { WorkflowNodeDataPreview, WorkflowSummaryPanel } from './WorkflowUi';
+import { WorkflowNodeDataPager, WorkflowNodeDataPreview, WorkflowSummaryPanel } from './WorkflowUi';
 import { formatWorkflowDiagnosticForUi } from './workflow-diagnostics';
 import { getWorkflowFieldSourceCandidates } from './workflow-field-candidates';
 import type { WorkflowInspectorTab } from './workflow-model';
@@ -109,6 +127,7 @@ export function WorkflowInspector({
     RAW_TABLE_PREVIEW_PAGE_SIZE
   );
   const [nodePreviewFetchedAt, setNodePreviewFetchedAt] = useState<number | null>(null);
+  const [isDataMaximized, setIsDataMaximized] = useState(false);
   const nodeTitleInputRef = useRef<HTMLInputElement | null>(null);
   const nodePreviewRequestSeq = useRef(0);
   const operatorFieldsRequestSeq = useRef(0);
@@ -268,6 +287,7 @@ export function WorkflowInspector({
     setNodePreviewData(null);
     setNodePreviewError(null);
     setNodePreviewFetchedAt(null);
+    setIsDataMaximized(false);
   }, [node?.id]);
 
   useEffect(() => {
@@ -480,72 +500,147 @@ export function WorkflowInspector({
         { id: 'logs', label: t('data.workflow.logs') },
       ];
 
+  const highlightedColumns = getNodeProducedColumns(node);
+  const statInputRows = runStat?.inputRowsByHandle
+    ? Object.values(runStat.inputRowsByHandle).reduce<number>(
+        (sum, count) => sum + (typeof count === 'number' ? count : 0),
+        0
+      )
+    : (runStat?.inputRows ?? null);
+  const statOutputRows = nodePreviewData?.totalRows ?? runStat?.outputRows ?? null;
+  const statColumns = nodePreviewData?.columns.length ?? null;
+  const hasStats = statInputRows != null || statOutputRows != null || statColumns != null;
+  const formatStatCount = (value: number) => value.toLocaleString('en-US');
+
   return (
-    <aside className="flex min-h-0 flex-col overflow-hidden border-t border-border-subtle bg-surface">
+    <aside className="flex min-h-0 flex-col overflow-hidden border-t border-border-subtle bg-background-secondary">
       <Tabs
         value={resolvedTab}
         onValueChange={(v) => onActiveTabChange(v as WorkflowInspectorTab)}
         className="contents"
       >
-        <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border-subtle bg-surface px-3">
-          <div className="flex min-w-0 flex-1 items-center gap-2 pr-2">
-            <span
-              className={`flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg ${catalog.colorClassName}`}
-            >
-              <Icon className="h-4 w-4" />
-            </span>
-            <div className="flex min-w-0 items-center gap-1.5">
-              {isEditingNodeTitle ? (
-                <span className="flex h-7 min-w-0 max-w-[16rem] items-center rounded-xl border border-accent/50 bg-surface px-2.5 shadow-soft ring-2 ring-accent/15">
-                  <input
-                    ref={nodeTitleInputRef}
-                    value={node.label}
-                    maxLength={50}
-                    onChange={(event) => handleNodeTitleChange(event.target.value)}
-                    onBlur={() => setIsEditingNodeTitle(false)}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter' || event.key === 'Escape') {
-                        event.currentTarget.blur();
-                      }
-                    }}
-                    className="min-w-0 flex-1 bg-transparent text-[16px] font-semibold text-text-primary outline-none"
-                  />
-                  <span className="ml-2 text-[11px] text-text-muted">{node.label.length}/50</span>
-                </span>
-              ) : (
-                <div className="min-w-0 truncate text-[16px] font-semibold text-text-primary">
-                  {node.label || t(catalog.labelKey)}
-                </div>
-              )}
-              <button
-                onClick={() => setIsEditingNodeTitle(true)}
-                className="inline-flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
-                title={t('common.edit')}
-              >
-                <PencilLine className="h-3.5 w-3.5" />
-                <span className="sr-only">{t('common.edit')}</span>
-              </button>
-            </div>
-          </div>
-          <div
-            className="flex min-w-0 flex-shrink items-center overflow-x-auto overflow-y-hidden [scrollbar-width:none]"
-            data-testid="inspector-tabs"
+        <header className="flex h-14 shrink-0 items-center gap-2.5 border-b border-border-subtle bg-surface px-4">
+          <span
+            className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-[10px] ${catalog.colorClassName}`}
           >
-            <TabsList className="flex flex-none items-center gap-1 rounded-full border border-border-muted bg-surface-muted p-0.5 text-xs">
-              {inspectorTabs.map((tab) => (
-                <TabsTrigger
-                  key={tab.id}
-                  value={tab.id}
-                  title={tab.label}
-                  data-fixed-tab
-                  className={`${fixedTabWidthClass} h-9 rounded-full border-0 text-[14px] font-medium text-text-secondary shadow-none transition-colors hover:bg-surface-hover hover:text-text-primary data-[state=active]:bg-surface data-[state=active]:text-text-primary data-[state=active]:shadow-soft`}
-                >
-                  <span className="truncate">{tab.label}</span>
-                </TabsTrigger>
-              ))}
-            </TabsList>
+            <Icon className="h-4 w-4" />
+          </span>
+          <div className="flex min-w-0 items-center gap-1">
+            {isEditingNodeTitle ? (
+              <span className="flex h-7 min-w-0 max-w-[16rem] items-center rounded-xl border border-accent/50 bg-surface px-2.5 shadow-soft ring-2 ring-accent/15">
+                <input
+                  ref={nodeTitleInputRef}
+                  value={node.label}
+                  maxLength={50}
+                  onChange={(event) => handleNodeTitleChange(event.target.value)}
+                  onBlur={() => setIsEditingNodeTitle(false)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === 'Escape') {
+                      event.currentTarget.blur();
+                    }
+                  }}
+                  className="min-w-0 flex-1 bg-transparent text-[16px] font-semibold text-text-primary outline-none"
+                />
+                <span className="ml-2 text-[11px] text-text-muted">{node.label.length}/50</span>
+              </span>
+            ) : (
+              <div className="min-w-0 truncate text-[16px] font-semibold text-text-primary">
+                {node.label || t(catalog.labelKey)}
+              </div>
+            )}
+            <button
+              onClick={() => setIsEditingNodeTitle(true)}
+              className="inline-flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
+              title={t('common.edit')}
+            >
+              <PencilLine className="h-3.5 w-3.5" />
+              <span className="sr-only">{t('common.edit')}</span>
+            </button>
           </div>
-        </div>
+          {hasStats && (
+            <div
+              data-testid="node-data-stats"
+              className="hidden min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap text-xs text-text-muted sm:flex"
+            >
+              <span className="mx-1.5 h-4 w-px flex-shrink-0 bg-border-subtle" aria-hidden />
+              <span>{t('data.workflow.input')}</span>
+              <span className="font-medium tabular-nums text-text-primary">
+                {statInputRows != null
+                  ? t('data.workflow.nodeDataRows', { count: formatStatCount(statInputRows) })
+                  : '—'}
+              </span>
+              <ArrowRight className="h-3.5 w-3.5 flex-shrink-0 text-text-muted" aria-hidden />
+              <span>{t('data.workflow.output')}</span>
+              <span className="font-medium tabular-nums text-text-primary">
+                {statOutputRows != null
+                  ? t('data.workflow.nodeDataRows', { count: formatStatCount(statOutputRows) })
+                  : '—'}
+              </span>
+              {statColumns != null && (
+                <>
+                  <span aria-hidden>·</span>
+                  <span className="tabular-nums">
+                    {t('data.workflow.nodeDataColumns', { count: statColumns })}
+                  </span>
+                </>
+              )}
+              {runStat?.droppedRows != null && (
+                <span className="tabular-nums">
+                  · {t('data.workflow.runStatDropped', { count: runStat.droppedRows })}
+                </span>
+              )}
+              {runStat?.rejectedRows != null && (
+                <span className="tabular-nums">
+                  · {t('data.workflow.runStatRejected', { count: runStat.rejectedRows })}
+                </span>
+              )}
+            </div>
+          )}
+          <div className="ml-auto flex min-w-0 flex-shrink-0 items-center gap-2">
+            {nodePreviewStale ? (
+              <span
+                data-testid="node-data-stale"
+                className="inline-flex h-5 flex-shrink-0 items-center gap-1 rounded-full bg-warning/15 px-2.5 text-[11px] font-medium text-warning"
+              >
+                <CircleAlert className="h-3 w-3" />
+                {t('data.workflow.nodeDataStale')}
+              </span>
+            ) : null}
+            {nodePreviewGeneratedAt ? (
+              <span className="hidden items-center gap-1 whitespace-nowrap text-[11.5px] text-text-muted md:inline-flex">
+                <Clock3 className="h-3.5 w-3.5" />
+                {t('data.workflow.nodeDataUpdatedAt', {
+                  time: new Date(nodePreviewGeneratedAt).toLocaleTimeString(),
+                })}
+              </span>
+            ) : null}
+            {onPreviewToHere ? (
+              <button
+                type="button"
+                onClick={onPreviewToHere}
+                disabled={isPreviewRunning}
+                title={t('data.workflow.previewToThisStepHint')}
+                data-testid="preview-to-here"
+                className="inline-flex h-7 flex-shrink-0 items-center gap-1.5 rounded-full bg-accent-muted px-3 text-xs font-medium text-accent transition-colors hover:bg-accent/15 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Play className="h-3.5 w-3.5" />
+                {isPreviewRunning ? t('common.loading') : t('data.workflow.previewToThisStep')}
+              </button>
+            ) : null}
+            {resolvedTab === 'data' && nodePreviewData ? (
+              <button
+                type="button"
+                onClick={() => setIsDataMaximized(true)}
+                aria-label={t('data.workflow.previewMaximize')}
+                title={t('data.workflow.previewMaximize')}
+                data-testid="preview-maximize"
+                className={`${roundIconButtonClass} h-7 w-7`}
+              >
+                <Maximize2 className="h-3.5 w-3.5" />
+              </button>
+            ) : null}
+          </div>
+        </header>
         <TabsContent
           value={resolvedTab}
           forceMount
@@ -569,9 +664,9 @@ export function WorkflowInspector({
               onSelectNode={onSelectNode}
             />
           ) : resolvedTab === 'data' ? (
-            <div className="flex h-full min-h-0 flex-col">
+            <div className="flex h-full min-h-0 flex-col gap-2 p-3">
               {firstZeroOutputNode && nodePreviewData && nodePreviewData.totalRows === 0 ? (
-                <div className="mx-2 mt-2 rounded-lg border border-warning/30 bg-warning/10 px-2.5 py-1.5 text-[11px] text-warning">
+                <div className="rounded-xl border border-warning/30 bg-warning/10 px-2.5 py-1.5 text-[11px] text-warning">
                   {firstZeroOutputNode.id === node?.id
                     ? t('data.workflow.firstZeroOutputHere')
                     : t('data.workflow.firstZeroOutputUpstream', {
@@ -584,51 +679,7 @@ export function WorkflowInspector({
                   preview={nodePreviewData}
                   isLoading={nodePreviewLoading}
                   error={nodePreviewError}
-                  currentPage={nodePreviewPage}
-                  onPageChange={setNodePreviewPage}
-                  pageSizeOptions={NODE_PREVIEW_PAGE_SIZES}
-                  onPageSizeChange={(size) => {
-                    setNodePreviewPageSize(size);
-                    setNodePreviewPage(1);
-                  }}
-                  footerLeading={
-                    <>
-                      <button
-                        type="button"
-                        onClick={onPreviewToHere}
-                        disabled={!onPreviewToHere || isPreviewRunning}
-                        title={t('data.workflow.previewToThisStepHint')}
-                        data-testid="preview-to-here"
-                        className="inline-flex h-7 flex-shrink-0 items-center gap-1.5 rounded-full bg-accent-muted px-3 text-xs font-medium text-accent transition-colors hover:bg-accent/15 disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        <Play className="h-3.5 w-3.5" />
-                        {isPreviewRunning
-                          ? t('common.loading')
-                          : t('data.workflow.previewToThisStep')}
-                      </button>
-                      {runStat ? (
-                        <span className="flex-shrink-0 text-[11.5px] text-text-secondary">
-                          {formatNodeRunStatLine(runStat, t)}
-                        </span>
-                      ) : null}
-                      {nodePreviewGeneratedAt ? (
-                        <span className="flex-shrink-0 text-[11.5px] text-text-muted">
-                          {t('data.workflow.nodeDataUpdatedAt', {
-                            time: new Date(nodePreviewGeneratedAt).toLocaleTimeString(),
-                          })}
-                        </span>
-                      ) : null}
-                      {nodePreviewStale ? (
-                        <span
-                          data-testid="node-data-stale"
-                          className="inline-flex h-5 flex-shrink-0 items-center gap-1 rounded-full bg-warning/15 px-2.5 text-[11px] font-medium text-warning"
-                        >
-                          <CircleAlert className="h-3 w-3" />
-                          {t('data.workflow.nodeDataStale')}
-                        </span>
-                      ) : null}
-                    </>
-                  }
+                  highlightColumns={highlightedColumns}
                 />
               </div>
             </div>
@@ -689,7 +740,7 @@ export function WorkflowInspector({
               onNodeChange={onNodeChange}
             />
           ) : (
-            <div className="grid gap-3 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+            <div className="grid gap-3 p-2.5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
               <div className="grid content-start gap-3 sm:grid-cols-2">
                 <SelectLike
                   label={t('data.workflow.input')}
@@ -705,7 +756,68 @@ export function WorkflowInspector({
             </div>
           )}
         </TabsContent>
+        <div
+          data-testid="inspector-tabs"
+          className={`${bottomTabBarClass} min-h-11 justify-between`}
+        >
+          <TabsList className={bottomTabListClass}>
+            {inspectorTabs.map((tab) => (
+              <TabsTrigger
+                key={tab.id}
+                value={tab.id}
+                title={tab.label}
+                className={bottomTabTriggerClass}
+              >
+                {tab.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+          {resolvedTab === 'data' ? (
+            <div className="flex min-w-0 items-center overflow-x-auto [scrollbar-width:none]">
+              <WorkflowNodeDataPager
+                preview={nodePreviewData}
+                currentPage={nodePreviewPage}
+                onPageChange={setNodePreviewPage}
+                pageSizeOptions={NODE_PREVIEW_PAGE_SIZES}
+                onPageSizeChange={(size) => {
+                  setNodePreviewPageSize(size);
+                  setNodePreviewPage(1);
+                }}
+                isLoading={nodePreviewLoading}
+              />
+            </div>
+          ) : null}
+        </div>
       </Tabs>
+      <Dialog
+        open={isDataMaximized && Boolean(nodePreviewData)}
+        onOpenChange={setIsDataMaximized}
+        ariaLabel={node.label || t(catalog.labelKey)}
+        className="flex h-[38rem] w-[72rem] max-w-[calc(100vw-2rem)] flex-col gap-0 overflow-hidden rounded-[20px] border border-border bg-surface p-0 shadow-elevated"
+      >
+        <div className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border-subtle px-5">
+          <div className="min-w-0 truncate text-[15px] font-semibold text-text-primary">
+            {node.label || t(catalog.labelKey)} · {t('data.workflow.data')}
+          </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setIsDataMaximized(false)}
+            title={t('common.close')}
+            aria-label={t('common.close')}
+          >
+            <CloseIcon className="h-4 w-4" />
+          </Button>
+        </div>
+        <div className="min-h-0 flex-1 p-4">
+          <WorkflowNodeDataPreview
+            preview={nodePreviewData}
+            isLoading={nodePreviewLoading}
+            error={nodePreviewError}
+            highlightColumns={highlightedColumns}
+          />
+        </div>
+      </Dialog>
     </aside>
   );
 }
@@ -749,4 +861,25 @@ function getWorkflowRightSourceNode(
   const edge = edges.find((item) => item.targetNodeId === node.id && item.targetHandle === 'right');
   if (!edge) return null;
   return nodes.find((item) => item.id === edge.sourceNodeId) ?? null;
+}
+
+/** Columns the selected operator adds or rewrites, tinted in the data preview. */
+function getNodeProducedColumns(node: DataWorkflowNode | null): string[] {
+  if (!node) return [];
+  const config = node.config ?? {};
+  const names = (value: unknown, key: string) =>
+    Array.isArray(value)
+      ? value
+          .map((entry) =>
+            entry &&
+            typeof entry === 'object' &&
+            typeof (entry as Record<string, unknown>)[key] === 'string'
+              ? ((entry as Record<string, unknown>)[key] as string)
+              : ''
+          )
+          .filter(Boolean)
+      : [];
+  if (node.type === 'derive') return names(config.calculations, 'field');
+  if (node.type === 'aggregate') return names(config.metrics, 'alias');
+  return [];
 }

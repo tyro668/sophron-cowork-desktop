@@ -64,15 +64,17 @@ describe('automation page tabs', () => {
 });
 
 describe('operator inspector tabs', () => {
-  it('use the fixed tab width, title + truncate, and scroll when narrow', () => {
+  it('sit in the shared bottom bar with the data pager on the right', () => {
     const src = readFileSync(
       'src/renderer/components/data-view/data-pipelines/workflow/WorkflowInspector.tsx',
       'utf8'
     );
-    expect(src).toContain('${fixedTabWidthClass}');
-    expect(src).toContain('title={tab.label}');
-    expect(src).toContain('<span className="truncate">{tab.label}</span>');
-    expect(src).toContain('overflow-x-auto');
-    expect(src).not.toContain('px-3.5 text-[12px]');
+    expect(src).toContain('bottomTabBarClass');
+    expect(src).toContain('<TabsList className={bottomTabListClass}');
+    expect(src).toContain('className={bottomTabTriggerClass}');
+    expect(src).not.toContain('data-fixed-tab');
+    expect(src.indexOf('data-testid="inspector-tabs"')).toBeGreaterThan(
+      src.indexOf('</TabsContent>')
+    );
   });
 });

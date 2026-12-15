@@ -1,4 +1,13 @@
 import { Layers } from 'lucide-react';
+import {
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Hash,
+  Loader2,
+  ToggleLeft,
+} from 'lucide-react';
 import { memo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -19,9 +28,18 @@ import {
   X,
 } from 'lucide-react';
 import type { DataRawTablePreview } from '../../../../types';
-import { GlassDataGridPreview } from '../../../GlassDataGridPreview';
 import { Button } from '../../../ui/button';
 import { Dialog } from '../../../ui/dialog';
+import { InlineBanner } from '../../../ui/inline-banner';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../ui/select';
+import { roundIconButtonClass } from '../../../ui/pill-styles';
+import { getVisiblePageNumbers } from '../../../../utils/pagination';
+import {
+  isDataFieldType,
+  isNumericDataFieldType,
+  normalizeDataFieldType,
+  type DataFieldType,
+} from '../../../../../shared/data-field-types';
 export { WorkflowOperatorPalette } from './WorkflowOperatorPalette';
 import { getOperatorCatalog } from './operator-catalog';
 import { getOperatorDefinition } from '../../../../../shared/operators';
@@ -378,50 +396,299 @@ export function WorkflowAlignmentGuidesOverlay({ guides }: { guides: WorkflowAli
   );
 }
 
+type PreviewCellValue = string | number | boolean | null | undefined;
+
+const decimalPreviewFormatter = new Intl.NumberFormat('en-US', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+const floatPreviewFormatter = new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 });
+
+function formatPreviewValue(value: PreviewCellValue, type?: DataFieldType): string {
+  if (value === null || value === undefined || value === '') return '—';
+  const normalized = type ? normalizeDataFieldType(type) : undefined;
+  const raw = String(value).trim();
+  if (normalized === 'decimal' && raw !== '' && Number.isFinite(Number(raw))) {
+    return decimalPreviewFormatter.format(Number(raw));
+  }
+  if (
+    (normalized === 'float' || (normalized === undefined && typeof value === 'number')) &&
+    Number.isFinite(Number(raw))
+  ) {
+    return floatPreviewFormatter.format(Number(raw));
+  }
+  if (typeof value === 'boolean') return value ? 'true' : 'false';
+  return String(value);
+}
+
+function PreviewTypeGlyph({ type }: { type?: string }) {
+  if (!type || !isDataFieldType(type)) {
+    return (
+      <span aria-hidden className="inline-block w-3.5 text-center text-[10px] text-text-muted">
+        ?
+      </span>
+    );
+  }
+  const normalized = normalizeDataFieldType(type);
+  switch (normalized) {
+    case 'text':
+      return (
+        <span aria-hidden className="inline-block w-3.5 text-center text-[11px] font-semibold">
+          T
+        </span>
+      );
+    case 'integer':
+      return <Hash aria-hidden className="h-3 w-3" />;
+    case 'float':
+      return (
+        <span aria-hidden className="inline-block w-3.5 text-center text-[8px] font-semibold">
+          1.2
+        </span>
+      );
+    case 'decimal':
+      return (
+        <span aria-hidden className="inline-block w-3.5 text-center text-[8px] font-semibold">
+          .00
+        </span>
+      );
+    case 'date':
+      return <Calendar aria-hidden className="h-3 w-3" />;
+    case 'datetime':
+      return <Clock aria-hidden className="h-3 w-3" />;
+    case 'boolean':
+      return <ToggleLeft aria-hidden className="h-3.5 w-3.5" />;
+  }
+}
+
+/**
+ * Read-only step data preview laid out as a soft card table: no dense grid
+ * lines, zoned header, subtle zebra rows, and accent tint on the columns the
+ * selected operator produces.
+ */
 export function WorkflowNodeDataPreview({
   preview,
   isLoading,
   error,
-  currentPage,
-  onPageChange,
-  footerLeading,
-  footerTrailing,
-  pageSizeOptions,
-  onPageSizeChange,
+  highlightColumns,
 }: {
   preview: DataRawTablePreview | null;
   isLoading: boolean;
   error: string | null;
-  currentPage: number;
-  onPageChange: (page: number) => void;
-  footerLeading?: ReactNode;
-  footerTrailing?: ReactNode;
-  pageSizeOptions?: readonly number[];
-  onPageSizeChange?: (size: number) => void;
+  highlightColumns?: readonly string[];
 }) {
   const { t } = useTranslation();
+  const columns = preview?.columns ?? [];
+  const rows = preview?.rows ?? [];
+  const typeByColumn = new Map(
+    (preview?.columnTypes ?? []).map((column) => [column.name, column.type])
+  );
+  const highlighted = new Set(highlightColumns ?? []);
+  const offset = preview?.offset ?? 0;
+
+  if (error) {
+    return (
+      <div className="flex h-full min-h-0 items-center justify-center p-4">
+        <InlineBanner tone="error" title={error} />
+      </div>
+    );
+  }
+  if (isLoading) {
+    return (
+      <div
+        data-testid="node-data-loading"
+        className="flex h-full min-h-0 items-center justify-center gap-2 rounded-2xl border border-border-subtle bg-surface text-xs text-text-muted"
+      >
+        <Loader2 className="h-4 w-4 animate-spin text-accent" />
+        <span>{t('data.workflow.nodeDataLoading')}</span>
+      </div>
+    );
+  }
+  if (columns.length === 0) {
+    return (
+      <div
+        data-testid="node-data-empty"
+        className="flex h-full min-h-0 items-center justify-center rounded-2xl border border-dashed border-border-subtle bg-surface px-4 text-xs text-text-muted"
+      >
+        {t('data.workflow.nodeDataEmpty')}
+      </div>
+    );
+  }
+
   return (
-    <GlassDataGridPreview
-      pageSizeOptions={pageSizeOptions}
-      onPageSizeChange={onPageSizeChange}
-      footerClassName="h-12"
-      preview={preview}
-      isLoading={isLoading}
-      error={error}
-      currentPage={currentPage}
-      onPageChange={onPageChange}
-      footerLeading={footerLeading}
-      footerTrailing={footerTrailing}
-      edgeToEdge
-      labels={{
-        loading: t('data.workflow.nodeDataLoading'),
-        empty: t('data.workflow.nodeDataEmpty'),
-        total: (count) => t('data.workflow.nodeDataTotal', { count }),
-        pageSize: (count) => t('data.workflow.nodeDataPageSize', { count }),
-      }}
-      rowHeight={32}
-      headerHeight={34}
-    />
+    <div
+      data-testid="node-data-table"
+      className="h-full min-h-0 overflow-auto rounded-2xl border border-border-subtle bg-surface"
+    >
+      <table className="w-full min-w-max border-separate border-spacing-0 text-left text-[13px]">
+        <thead>
+          <tr>
+            <th
+              scope="col"
+              className="sticky top-0 z-10 h-9 w-11 border-b border-border-subtle bg-surface-muted pr-3 text-right text-[11px] font-medium text-text-muted"
+            >
+              #
+            </th>
+            {columns.map((column) => {
+              const isNew = highlighted.has(column);
+              return (
+                <th
+                  key={column}
+                  scope="col"
+                  data-highlighted={isNew ? 'true' : undefined}
+                  className={`sticky top-0 z-10 h-9 whitespace-nowrap border-b border-border-subtle px-3 text-[12px] font-medium ${
+                    isNew ? 'bg-accent-muted text-accent' : 'bg-surface-muted text-text-secondary'
+                  }`}
+                >
+                  <span className="flex items-center gap-1.5">
+                    <PreviewTypeGlyph type={typeByColumn.get(column)} />
+                    <span>{column}</span>
+                  </span>
+                </th>
+              );
+            })}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, rowIndex) => {
+            const isLast = rowIndex === rows.length - 1;
+            return (
+              <tr
+                key={rowIndex}
+                data-testid="node-data-row"
+                className={rowIndex % 2 === 1 ? 'bg-background-secondary' : 'bg-surface'}
+              >
+                <td
+                  className={`h-9 pr-3 text-right text-[11px] tabular-nums text-text-muted ${
+                    isLast ? '' : 'border-b border-border-subtle/60'
+                  }`}
+                >
+                  {offset + rowIndex + 1}
+                </td>
+                {columns.map((column) => {
+                  const type = typeByColumn.get(column);
+                  const value = row[column];
+                  const isNew = highlighted.has(column);
+                  const numeric = type
+                    ? isNumericDataFieldType(normalizeDataFieldType(type))
+                    : typeof value === 'number';
+                  const empty = value === null || value === undefined || value === '';
+                  return (
+                    <td
+                      key={column}
+                      data-highlighted={isNew ? 'true' : undefined}
+                      className={`h-9 whitespace-nowrap px-3 tabular-nums ${
+                        isLast ? '' : 'border-b border-border-subtle/60'
+                      } ${numeric ? 'text-right' : 'text-left'} ${
+                        isNew
+                          ? 'bg-accent-muted/45 text-accent'
+                          : empty
+                            ? 'text-text-muted'
+                            : 'text-text-primary'
+                      }`}
+                    >
+                      {formatPreviewValue(value, type)}
+                    </td>
+                  );
+                })}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Page-size and page controls shown on the right of the inspector's bottom tab bar. */
+export function WorkflowNodeDataPager({
+  preview,
+  currentPage,
+  onPageChange,
+  pageSizeOptions,
+  onPageSizeChange,
+  isLoading = false,
+}: {
+  preview: DataRawTablePreview | null;
+  currentPage: number;
+  onPageChange: (page: number) => void;
+  pageSizeOptions?: readonly number[];
+  onPageSizeChange?: (size: number) => void;
+  isLoading?: boolean;
+}) {
+  const { t } = useTranslation();
+  const totalRows = preview?.totalRows ?? 0;
+  const pageSize = preview?.limit ?? pageSizeOptions?.[0] ?? 100;
+  const pageCount = Math.max(1, Math.ceil(totalRows / Math.max(1, pageSize || 1)));
+  const safeCurrentPage = Math.min(Math.max(1, currentPage), pageCount);
+  const pageNumbers = getVisiblePageNumbers(safeCurrentPage, pageCount);
+  return (
+    <div
+      data-testid="node-data-pager"
+      className="flex min-w-0 items-center gap-2 text-xs font-medium text-text-muted"
+    >
+      {preview ? (
+        <span className="whitespace-nowrap">
+          {t('data.workflow.nodeDataTotal', { count: totalRows.toLocaleString('en-US') })}
+        </span>
+      ) : null}
+      {pageSizeOptions && onPageSizeChange ? (
+        <Select
+          value={String(pageSize)}
+          onValueChange={(value) => onPageSizeChange(Number(value))}
+          disabled={isLoading}
+        >
+          <SelectTrigger
+            data-testid="node-data-page-size"
+            className="h-7 w-auto min-w-[100px] flex-shrink-0 rounded-full border border-border-muted bg-surface px-3 text-xs font-medium text-text-primary shadow-soft hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-accent/30"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {pageSizeOptions.map((size) => (
+              <SelectItem key={size} value={String(size)} className="text-xs">
+                {t('data.workflow.nodeDataPageSize', { count: size })}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      ) : null}
+      <div className="flex flex-shrink-0 items-center gap-1">
+        <button
+          type="button"
+          aria-label={t('common.previous')}
+          onClick={() => onPageChange(safeCurrentPage - 1)}
+          disabled={isLoading || safeCurrentPage <= 1}
+          className={`${roundIconButtonClass} h-7 w-7`}
+        >
+          <ChevronLeft className="h-4 w-4" />
+        </button>
+        {pageNumbers.map((pageNumber) => (
+          <button
+            key={pageNumber}
+            type="button"
+            onClick={() => onPageChange(pageNumber)}
+            disabled={isLoading}
+            aria-current={pageNumber === safeCurrentPage ? 'page' : undefined}
+            className={`inline-flex h-7 min-w-[28px] items-center justify-center rounded-full px-2 text-xs font-medium tabular-nums transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+              pageNumber === safeCurrentPage
+                ? 'bg-accent-muted text-accent'
+                : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
+            }`}
+          >
+            {pageNumber}
+          </button>
+        ))}
+        <button
+          type="button"
+          aria-label={t('common.next')}
+          onClick={() => onPageChange(safeCurrentPage + 1)}
+          disabled={isLoading || safeCurrentPage >= pageCount}
+          className={`${roundIconButtonClass} h-7 w-7`}
+        >
+          <ChevronRight className="h-4 w-4" />
+        </button>
+      </div>
+    </div>
   );
 }
 
