@@ -21,9 +21,11 @@
 
 ## UI 开发规范
 
-- 修改或新增渲染层界面时必须遵循 [UI 样式指南](UI_STYLE_GUIDE.md)，确保整体视觉风格一致、对比清晰、简洁克制。
-- **中性灰画布与纯白卡片**：浅色模式以中性灰画布（`#F4F5F7`）托举纯白圆角卡片、面板、弹窗与浮层（`#FFFFFF`），配清晰 `1px` 边框与柔和阴影；深色模式对应冷深灰层次（`#0D0F13` / `#12151B` / `#1B1F28`）。禁止渐变背景、毛玻璃、发光特效与嵌套卡片；所有颜色必须使用语义 Token，严禁硬编码色值。
-- **高对比度文字与交互态**：主文字使用炭黑（`text-text-primary`），次文字使用中性深灰（`text-text-secondary`，neutral-600+ 级别），弱文字与占位保持清晰可读（`text-text-muted`）；**严禁在灰底上放置浅灰低对比度文字**。
-- **圆角控件、弹窗与图标约定**：模态弹窗统一 `20px` 圆角（`Dialog` 默认 `rounded-[20px]`）；按钮统一胶囊形（`rounded-full`），主 CTA 采用炭黑实底（`bg-cta text-cta-foreground`，深色模式自动反转）；弹窗底栏统一右对齐胶囊按钮组（`DialogFooter` / `pillFooterClass`，**严禁** 50/50 均分贴边直角底栏）；卡片、输入框、下拉菜单、页签与代码补全浮层均采用圆角纯白表面，悬停提示统一使用深色胶囊 Tooltip（`darkPillTooltipClass`）；所有「更多」菜单触发图标统一使用竖向 `⋮`（`MoreVertical`）。公共胶囊/卡片样式优先复用 `src/renderer/components/ui/pill-styles.ts`（`pillPrimaryClass`、`pillSecondaryClass`、`pillGhostClass`、`pillAccentClass`、`pillDangerClass`、`roundIconButtonClass`、`pillFooterClass`、`darkPillTooltipClass`、`configCardClass`、`configSectionTitleClass`）。
-- **去网格噪点与对齐约束**：配置表单与代码/SQL 配置面板采用中性画布上的纯白圆角卡片，**严禁**在配置属性行之间添加逐行横分隔线；工具栏与顶栏按钮使用独立胶囊加间距，相邻分栏的工具栏/搜索栏保持等高对齐（如 `h-11`），**严禁**全高贴边竖线切分单元（`h-full border-l`）；列表与侧栏选中行采用圆角浅底高亮（`bg-accent-muted text-accent`），**严禁**在选中行左侧放置强调竖条。
-- **强调色系与专项规则**：全局底色与边框保持高对比度中性灰，仅强调色系通过 `data-accent-theme` 运行时切换（新安装默认 `mint` 薄荷绿，可选 `lake`、`lavender`、`orange`、`rose`）；自动化云端资源加载报错收敛为顶栏标题紧后的紧凑去重红底胶囊（带重试）；数据加工编辑器使用圆角工具栏、纯白圆角浮层、「返回加工列表」幽灵胶囊按钮（无右侧竖分隔线）与留白舒朗的 AI 生成弹窗。
+修改渲染层前，先读 [UI 样式开发指南](UI_STYLE_GUIDE.md) 对应章节。工作区职责见 [设计说明](design.md)。以下是代码审查时必查的约束：
+
+- **主题与复用**：青绿山水是默认外观，不是固定配色。使用 [语义变量](src/renderer/styles/globals.css)、[工作台样式](src/renderer/styles/jade.css)、[基础控件](src/renderer/components/ui/index.ts) 和 [pill-styles.ts](src/renderer/components/ui/pill-styles.ts)。主操作用 `bg-cta text-cta-foreground`；导航渐变和首页山水由工作台统一绘制，不在业务组件中写死颜色、复制插画或添加毛玻璃。
+- **平台与密度**：各平台共用紧凑间距、行高和点击区域。macOS 窗口按钮放在导航顶部，不加全局顶栏；Windows / Linux 保留顶栏。字号用 [mac-typography.css](src/renderer/styles/mac-typography.css) 和组件回退值适配，不缩放整个页面。
+- **树形列表**：原始表、结果表、自动化选中时使用 `--jade-selected-row` 底色及 `.jade-row-label::before` 的「【」标记。标记跟随缩进，距图标外框 5px，不贴列表边；不改变字重、内边距或列宽。多 Sheet 工作簿和合并表未选中时只用图标与标签区分，不铺底色。这三类列表及数据加工列表均不加前置复选框。
+- **分组分页**：左侧名称和数量，右侧菜单、`GroupPager`，页控件对齐可见区域最右端。仅超量组显示，含未分组；各组独立翻页，不重置其他组、不卸载右侧摘要。列表底部只统计，不加全局翻页。只读数据预览的行分页是另一种场景。
+- **工作区边界**：任务列表与右侧上下文独立开合；项目选择不混入项目配置。详情使用固定分段式底部页签，切换视图与保存、运行分开。表单用留白分区，不画逐行分隔线。设置内容区不重复导航标题。
+- **提交前**：按指南验收改动涉及的页面，检查明暗和跟随系统、五色系、文字对比度、键盘焦点、中英文长文案及窄窗。涉及布局时，在 Electron 中比较交互前后的位置；注明平台模拟和未实测范围。变更公共样式约定时，同步更新这两份文档及相关测试。

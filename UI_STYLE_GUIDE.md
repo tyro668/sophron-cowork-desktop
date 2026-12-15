@@ -1,266 +1,172 @@
-# 九思助理 UI 风格规范
+# 九思助理 UI 样式开发指南
 
-> **青绿山水工作台**：四个工作区的布局、画布和页签以[当前设计说明](design.md)与[中文版实机流程](README_zh.md)为准。下文是基础控件规范；涉及主按钮颜色、导航渐变、首页插画和平台字号时，以当前主题变量、[工作台样式](src/renderer/styles/jade.css)和 [macOS 字号](src/renderer/styles/mac-typography.css)为准，不要把示例颜色固定到组件上。
+[开发约定](AGENTS.md) · [工作台设计说明](design.md) · [中文操作示例](README_zh.md) · [English walkthrough](readme.md)
 
-本项目面向长时间使用的桌面工作台，统一采用**高对比度中性灰 + 圆角卡片风格**的现代桌面视觉体系：以清爽的中性灰画布托举纯白卡片、面板、弹窗与浮层，用清晰的 `1px` 边框、克制的柔和阴影、圆角胶囊控件与明确的高对比度文字层级替代沉闷发灰的旧式贴边网格。所有新增页面、组件开发与界面改造均须遵循本规范。
+九思助理是连接云端与本地的桌面工作台。**导航和首页承载山水风格，工作区让用户看清数据、当前选择与操作结果。** 从任务切到数据、从列表进入编辑器，用户应能判断正在处理哪个对象、下一步在哪里操作、如何回到原来的位置。
 
----
+- 改颜色、尺寸或平台样式：[主题](#主题与颜色) · [布局](#窗口与排版)
+- 改树、列表或预览：[选中与分页](#树形列表与分页)
+- 改表单、编辑器或页面：[控件](#控件与表单) · [工作区](#工作区约定)
+- 提交前：[验收清单](#验收清单)
 
-## 1. 设计原则
+## 主题与颜色
 
-- **清晰图底与高对比度**：浅色模式以中性灰画布（`#F4F5F7`）与纯白抬升表面（`#FFFFFF`）建立明确的层次，深色模式以冷深灰画布（`#0D0F13` / `#12151B`）与抬升表面（`#1B1F28`）拉开层次；文字保持高对比度（主字炭黑、次字中性深灰、弱字清晰可读），彻底杜绝「发灰、发糊、灰底浅灰字」的观感。
-- **圆润克制形态**：弹窗统一 `20px` 大圆角，按钮与页签统一胶囊形（`rounded-full`），主 CTA 使用炭黑实底（深色模式自动反转），卡片、输入框、下拉菜单与工具栏控件使用协调圆角 + `1px` 细边框 + 轻阴影；避免尖锐直角切分与过度拥挤的表格线。
-- **零重特效与快响应**：禁止毛玻璃（`backdrop-filter` 在全局已被强制关闭）、渐变背景、发光、霓虹描边、大面积半透明叠层与背景纹理；全局过渡与动画收紧至 `120ms`，并遵循 `prefers-reduced-motion`（Radix 弹层禁用动画以避免闪烁）。
-- **去噪与去解释化配置**：配置界面只展示**配置项、当前值和必要状态**，不在配置项下方增加大段解释性小字；配置卡片内不画逐行横分隔线，工具栏不画贴边竖线切分单元，选中行不画左侧强调竖条。
-- **结构稳定优先**：未明确要求布局改版时，保持既有页面分栏、信息顺序与交互路径不变。
+### 按职责选择样式入口
 
----
+| 修改内容             | 入口                                                                                                                                                                                    | 开发约束                                                                         |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| 基础颜色、表面、阴影 | [globals.css](src/renderer/styles/globals.css) · [Tailwind 映射](tailwind.config.js)                                                                                                    | 颜色用语义变量；需要透明度时同步维护对应的 `-rgb` 分量。                         |
+| 品牌、密度、选中标记 | [jade.css](src/renderer/styles/jade.css)                                                                                                                                                | 复用 `--jade-*` 和 `.jade-*`，不在页面重建色板。                                 |
+| 平台字号与编辑器页签 | [mac-typography.css](src/renderer/styles/mac-typography.css) · [bottom-tabs.css](src/renderer/styles/bottom-tabs.css)                                                                   | 保持在[渲染层入口](src/renderer/main.tsx)加载，不能依赖先打开某个工作区。        |
+| 页面特有布局         | [数据](src/renderer/components/data-view/workspace.css) · [自动化](src/renderer/features/automation/ui/automation.css) · [设置](src/renderer/components/settings/personal-settings.css) | 用模块选择器限定范围。不要为修一个列表改全局 `tr`、`button` 或 `aria-selected`。 |
 
-## 2. 主题体系、高对比度色板与语义 Token
+### 让同一套组件适配五种色系
 
-所有颜色、表面、边框与阴影均定义在 `src/renderer/styles/globals.css` 并通过 `tailwind.config.js` 映射为语义类（支持 Tailwind 透明度修饰符，如 `bg-accent/15`）。**严禁在组件中硬编码色值或为单一主题编写条件样式。**
+[App.tsx](src/renderer/App.tsx) 将外观应用到根元素。浅色为 `:root.light`，深色为没有 `.light` 的根元素。`system` 跟随系统实际明暗，不是第三套色板。不要在子树依据 `.light` 判断整页外观。
 
-### 2.1 明暗模式与五套强调色系（运行时切换）
+默认 `mint` 不设 `data-accent-theme`；`lake`、`lavender`、`orange`、`rose` 设置同名属性。导航、山水、按钮、开关、选中行和画布连线都要响应换色。不要在业务组件中判断色系、硬编码青绿或用反色滤镜处理整页。
 
-- **明暗切换**：`:root` 默认定义深色变量，`:root.light` 定义浅色变量（限定在 `:root` 上，避免 React Flow 等子树的 `.light` 类污染变量）。用户可在「设置 → 通用 → 外观」选择 `light` / `dark` / `system`（新用户默认 `light`）。
-- **中性铬件不变色，仅切换强调色系**：应用主画布、纯白卡片、边框、文字与阴影在浅/深模式下始终保持纯净的高对比度中性灰阶，**不随强调色相整体染色**，确保换色后界面依旧干净锐利、不发脏发灰。
-- **五套强调色系运行时切换**：通过 `document.documentElement` 上的 `data-accent-theme` 属性实时切换，持久化于 `AppConfig.accentTheme`。**新安装默认值为 `mint`（薄荷绿）**（同时定义在 `src/main/config/config-store.ts` 与 `src/renderer/store/slices/config-slice.ts`）；选中 `mint` 时移除 `data-accent-theme` 属性并回退样式表默认基准，选中 `lake` / `lavender` / `orange` / `rose` 时设置对应属性，分别由 `:root.light[data-accent-theme='...']` 与 `:root:not(.light)[data-accent-theme='...']` 生效：
+| 用途                 | 推荐写法                                                                                                             | 避免                                           |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| 画布、卡片、浮层     | `bg-background-secondary`、`bg-surface`、`border-border-muted`                                                       | 全部写成白底；卡片内再套有边框和阴影的卡片     |
+| 主值、字段、辅助信息 | `text-text-primary`（`--color-text-primary`）、`text-text-secondary`（`--color-text-secondary`）、`text-text-muted`  | 在浅底上再次降低弱文字透明度；用占位符代替标签 |
+| 主操作               | `bg-cta text-cta-foreground hover:bg-cta-hover`，由 `--color-cta` 系列决定                                           | 固定炭黑、固定绿色、硬编码白字                 |
+| 强调、危险与状态     | `text-accent`、`bg-accent-muted`；实底用 `bg-accent text-accent-foreground`、`bg-error text-error-foreground` 等配对 | 用颜色作为唯一的成功、错误或选中提示           |
+| 交互反馈             | 悬停 `bg-surface-hover`，按下或打开 `bg-surface-active`，键盘聚焦保留 `focus-visible` 轮廓                           | 用悬停代替选中，聚焦时改变边框宽度使内容跳动   |
 
-| 色系标识              | 名称     | 主色 `--color-accent` | 悬停 `--color-accent-hover` | 前景 `--color-accent-foreground` | 浅色文字 / 浅底（`text` / `muted`） | 深色文字 / 浅底（`text` / `muted`） |
-| --------------------- | -------- | --------------------- | --------------------------- | -------------------------------- | ----------------------------------- | ----------------------------------- |
-| `mint`（默认/无属性） | 薄荷绿   | `#198758`             | `#147049`                   | `#FFFFFF`                        | `#15734B` / `#E6F6EE`               | `#7CE0B0` / `#17382A`               |
-| `lake`                | 湖蓝     | `#1978A8`             | `#13648D`                   | `#FFFFFF`                        | `#166894` / `#E6F4FB`               | `#7DD3FC` / `#163344`               |
-| `lavender`            | 薰衣草紫 | `#6C4CE0`             | `#5A3CC7`                   | `#FFFFFF`                        | `#5B3CC4` / `#EFEBFF`               | `#C4B5FD` / `#2E2552`               |
-| `orange`              | 暖橙     | `#BA5810`             | `#9E490C`                   | `#FFFFFF`                        | `#A34B0D` / `#FFF0E5`               | `#FDBA74` / `#422A18`               |
-| `rose`                | 玫红     | `#C73866`             | `#AB2C55`                   | `#FFFFFF`                        | `#AE2D57` / `#FCEBF1`               | `#F9A8C4` / `#452030`               |
+**装饰的边界**：`.jade-rail` 使用 `--jade-rail-start` / `--jade-rail-end` 渐变；首页复用 `--jade-art`、`--jade-hero`、`--jade-blend` 与 `--jade-tint`。只对插画层调色，文字和交互控件保持清晰。表单、菜单、表格和浮层使用实色表面，不加渐变、毛玻璃、发光或纹理。阴影按控件、卡片、浮层使用 `shadow-soft`、`shadow-card`、`shadow-elevated`。动效尊重 `prefers-reduced-motion`。
 
-- **品牌标识与连接器**：`BrandMark`（支持 `mark` / `fold` 变体）跟随 `--color-brand-mark`；MCP 状态徽章跟随 `--color-mcp`（随色系切换）。新增色系必须同时在 `:root.light` 与 `:root:not(.light)` 下提供完整变量及对应 `-rgb` 分量。
+检查对比度时取实际渲染的前景和背景，包括混色与悬停状态。普通文字至少 4.5:1，重要控件边界与焦点标识至少 3:1；已有更高的回归门槛不降低。解析不了 `rgb(var(...))` 时，检查计算样式，不把空值当颜色。
 
-### 2.2 核心语义 Token 对照表
+## 窗口与排版
 
-下表列出高对比度中性灰体系与 `mint` 基准强调色在浅色 / 深色模式下的实际 Token 值：
+**同一套紧凑布局，分别处理窗口控件和字体。** macOS 的红黄绿按钮在[左侧导航](src/renderer/components/sidebar/SidebarActivityRail.tsx)顶部，不再加全局顶栏。Windows / Linux 保留全局顶栏。页面自己的工具栏不随全局顶栏一起移除。标题留拖拽区域，按钮和输入区设 `titlebar-no-drag`。
 
-| 语义用途                       | CSS 变量                                          | Tailwind 类                                         | 浅色值（`:root.light`）           | 深色值（`:root`）                 |
-| ------------------------------ | ------------------------------------------------- | --------------------------------------------------- | --------------------------------- | --------------------------------- |
-| 应用画布底色                   | `--app-backdrop`                                  | —                                                   | `#F4F5F7`                         | `#0D0F13`                         |
-| 主工作区背景                   | `--color-background`                              | `bg-background`                                     | `#FFFFFF`                         | `#12151B`                         |
-| 次级画布背景（侧栏/配置底）    | `--color-background-secondary`                    | `bg-background-secondary`                           | `#F4F5F7`                         | `#0F1116`                         |
-| 抬升表面（卡片/弹窗/菜单）     | `--color-surface`                                 | `bg-surface`                                        | `#FFFFFF`                         | `#1B1F28`                         |
-| 弱化表面（表头/分组底/页签槽） | `--color-surface-muted`                           | `bg-surface-muted`                                  | `#F4F5F7`                         | `#161A22`                         |
-| 悬停表面                       | `--color-surface-hover`                           | `bg-surface-hover`                                  | `#EBEEF3`                         | `#262C38`                         |
-| 激活 / 展开表面                | `--color-surface-active`                          | `bg-surface-active`                                 | `#E1E5ED`                         | `#313847`                         |
-| 常规 / 强调边框                | `--color-border`                                  | `border-border`                                     | `#D5D9E2`                         | `#384052`                         |
-| 卡片 / 控件边框                | `--color-border-muted`                            | `border-border-muted`                               | `#E2E5EC`                         | `#2C3342`                         |
-| 细分隔线                       | `--color-border-subtle`                           | `border-border-subtle`                              | `#ECEEF2`                         | `#232835`                         |
-| 主要文字（炭黑 / 亮白）        | `--color-text-primary`                            | `text-text-primary`                                 | `#111318`                         | `#F3F5F8`                         |
-| 次要文字（neutral-600+）       | `--color-text-secondary`                          | `text-text-secondary`                               | `#4B5059`                         | `#B4BCC9`                         |
-| 弱文字 / 占位符                | `--color-text-muted`                              | `text-text-muted`                                   | `#6A707C`                         | `#848D9E`                         |
-| 主 CTA 实底（炭黑 / 反转白）   | `--color-cta`                                     | `bg-cta`                                            | `#181B20`                         | `#F3F5F8`                         |
-| 主 CTA 悬停                    | `--color-cta-hover`                               | `bg-cta-hover`                                      | `#2C313A`                         | `#DDE2EA`                         |
-| 主 CTA 前景                    | `--color-cta-foreground`                          | `text-cta-foreground`                               | `#FFFFFF`                         | `#111318`                         |
-| 深色胶囊 Tooltip 背景 / 文字   | `--color-tooltip-bg` / `tooltip-text`             | `bg-tooltip` / `text-tooltip-foreground`            | `#181B20` / `#FFFFFF`             | `#262C38` / `#F3F5F8`             |
-| 强调主色 / 悬停                | `--color-accent` / `accent-hover`                 | `bg-accent` / `bg-accent-hover`                     | `#198758` / `#147049`             | `#198758` / `#147049`             |
-| 强调浅底                       | `--color-accent-muted`                            | `bg-accent-muted`                                   | `#E6F6EE`                         | `#17382A`                         |
-| 强调文字 / 悬停 / 柔文字       | `--color-accent-text` / `hover` / `muted`         | `text-accent` / `text-accent-text`                  | `#15734B` / `#0F5C3B` / `#1A7A51` | `#7CE0B0` / `#A7F0CD` / `#92E8BF` |
-| 强调实底前景                   | `--color-accent-foreground`                       | `text-accent-foreground`                            | `#FFFFFF`                         | `#FFFFFF`                         |
-| 成功 / 警告 / 错误             | `--color-success` / `warning` / `error`           | `text-success` / `warning` / `error`                | `#168053` / `#B4690E` / `#D1344B` | `#34C77B` / `#E5A93C` / `#F06472` |
-| 成功 / 错误实底前景            | `--color-success-foreground` / `error-foreground` | `text-success-foreground` / `text-error-foreground` | `#FFFFFF` / `#FFFFFF`             | `#09130D` / `#17090B`             |
+| 工作台变量        | 基准值 | 适用场景                                           |
+| ----------------- | -----: | -------------------------------------------------- |
+| `--jade-gutter`   |   20px | 工作区左右留白，窄窗按模块收紧                     |
+| `--jade-card-gap` |   16px | 分栏与卡片间距                                     |
+| `--jade-toolbar`  |   56px | 工作区主工具栏，不是每一层子工具栏                 |
+| `--jade-control`  |   36px | 常规输入和选择控件                                 |
+| `--jade-row`      |   48px | 资源列表、自动化任务行；不套用到预览网格或算子表格 |
+| `--jade-footer`   |   52px | 固定的编辑器分段页签栏                             |
 
-> 阴影 Token：`--shadow-soft`（控件与卡片轻托举）、`--shadow-card`（独立卡片与输入壳）、`--shadow-elevated`（弹窗、下拉浮层、Tooltip），均通过 `shadow-soft` / `shadow-card` / `shadow-elevated` 消费。  
-> 专项领域 Token 同样定义在 `globals.css`：`--data-grid-*`（数据表）、`--workflow-*`（画布点阵/连线/小地图）、`--code-preview-*` / `--code-token-*` / `--color-syntax-*`（代码预览与表达式高亮）。
+同一水平线上的搜索栏与工具栏等高。实际数据列可以横滚；页面外壳不横滚。可收缩列用 `min-width: 0`，内容滚动区用 `min-height: 0`，长名称单行截断并提供查看全名的方式。分栏宽度不足时先收紧留白、折行工具或改为单列，不缩小整个窗口内容。
 
-### 2.3 对比度与交互状态强制规则
+### macOS 字号
 
-- **画布与抬升面分离**：浅色模式下，独立卡片、配置面板、模态弹窗与下拉菜单必须使用纯白 `bg-surface`（`#FFFFFF`），配合清晰 `1px` 边框（`border-border` / `border-border-muted`）与轻阴影（`shadow-soft` / `shadow-card` / `shadow-elevated`），落在中性灰画布（`bg-background-secondary` `#F4F5F7`）之上；深色模式下由 `#1B1F28` 卡片与 `#2C3342`/`#384052` 边框在 `#0D0F13`/`#12151B` 画布上清晰浮起。
-- **高对比度文字层级，严禁「灰底浅灰字」**：
-  - 标题与正文主值统一使用炭黑 `text-text-primary`（浅色 `#111318`，白底对比度 >18:1；深色 `#F3F5F8`）。
-  - 字段标签、次级文案、未激活按钮/页签文字统一使用 `text-text-secondary`（浅色 `#4B5059`，相当于 neutral-600+，在 `#FFFFFF` 上对比度约 7.9:1、在 `#F4F5F7` 上约 7.2:1；深色 `#B4BCC9`）。
-  - 占位符、时间戳与弱状态信息使用 `text-text-muted`（浅色 `#6A707C`，白底对比度 ≥4.9:1；深色 `#848D9E`）。
-  - **严禁在 `bg-surface-muted` / `bg-background-secondary` / `bg-surface-hover` 等灰色填充上使用浅灰或降透明度的低对比度文字**（如 `text-text-muted/60`）；灰底上的标签与常规内容必须使用 `text-text-secondary` 或 `text-text-primary`。
-- **实心按钮前景严禁硬编码 `text-white`**：使用 `bg-cta`、`bg-accent`、`bg-error`、`bg-success` 时，必须成对使用 `text-cta-foreground`、`text-accent-foreground`、`text-error-foreground`、`text-success-foreground`，保证明暗模式与五套色系下均 ≥4.5:1。
-- **强调文字统一使用 `text-accent`**：Tailwind 的 `text-accent` 已映射为 `--color-accent-text`，在浅色与深色背景下均经过可读性校准。
-- **明暗模式交互状态统一标准**：
+`[data-platform='darwin']` 下使用下表。非 Mac 使用组件已有回退值，例如表格正文 `font-size: var(--mac-body, 14px)`。禁止用根字号、`zoom` 或 `transform: scale()` 同时缩小控件和点击区域。
 
-| 状态          | 浅色表现                                                      | 深色表现                                                      | 约束要点                                                        |
-| ------------- | ------------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------- |
-| Hover（悬停） | `bg-surface-hover`（`#EBEEF3`），文字升为 `text-text-primary` | `bg-surface-hover`（`#262C38`），文字升为 `text-text-primary` | 悬停底色必须肉眼清晰可辨，不可近乎透明                          |
-| Active / Open | `bg-surface-active`（`#E1E5ED`）                              | `bg-surface-active`（`#313847`）                              | 下拉触发器 `data-[state=open]` 与按压态使用此层级               |
-| Selected      | `bg-accent-muted` + `text-accent` + `font-medium`             | `bg-accent-muted` + `text-accent` + `font-medium`             | 圆角填充高亮（`rounded-xl` / `rounded-full`），**禁用左侧竖条** |
-| Focus-visible | `ring-2 ring-accent/25`～`ring-accent/40` + `border-accent`   | 同左                                                          | 键盘聚焦轮廓清晰可见                                            |
-| Disabled      | `disabled:pointer-events-none disabled:opacity-45`（或 `50`） | 同左                                                          | 禁用态保留边框与标签轮廓，不可与背景融为一体                    |
+| 角色           | 变量            | macOS |
+| -------------- | --------------- | ----: |
+| 导航           | `--mac-rail`    |  11px |
+| 表头、辅助信息 | `--mac-caption` |  12px |
+| 正文、按钮     | `--mac-body`    |  13px |
+| 区块标题       | `--mac-section` |  14px |
+| 阅读、输入     | `--mac-reading` |  15px |
+| 详情标题       | `--mac-title`   |  16px |
+| 首页主标题     | `--mac-hero`    |  22px |
 
----
+macOS 字重使用 400 / 500 / 600；强调和标题优先用 `--mac-emphasis`、`--mac-heading-weight`。数字列和页码使用等宽数字 `tabular-nums`，代码与表达式使用等宽字体。不得靠选中后加粗来区分当前行。
 
-## 3. 容器、阴影与配置表单体系
+## 树形列表与分页
 
-### 3.1 表面层级、圆角梯度与间距 Token
+以下选中和分页规则适用于**原始表、结果表、自动化的主列表**。任务侧栏、普通下拉选项、表选择器和只读预览网格有各自的交互，不要套用全局选择器。上述三个列表和数据加工列表都不放前置复选框。
 
-- **禁止嵌套卡片**：一个区域已是独立圆角卡片时，内部通过留白与分区标题组织，禁止再套一层带边框阴影的卡片。
-- **圆角梯度**：
-  - 模态弹窗外壳与对话输入壳：`20px`（`rounded-[20px]`）
-  - 独立卡片、配置分组与下拉浮层容器：`16px`（`--radius-group: 16px` / `rounded-2xl`）
-  - 输入框、选择器触发器、下拉选项行、列表选中行：`rounded-xl`（`10px–12px`）
-  - 按钮、页签、徽章、深色 Tooltip、开关与头像：`rounded-full`（全胶囊/圆形）
-  - 用户聊天气泡：`18px`
-- **阴影克制**：仅使用三档语义阴影——`shadow-soft`（按钮、输入框、配置卡片）、`shadow-card`（独立内容卡片、对话输入壳）、`shadow-elevated`（模态弹窗、下拉浮层、Tooltip）。
-- **间距 Token**（定义于 `globals.css`）：`--space-inset: 16px`、`--space-inset-lg: 20px`、`--space-group: 12px`、`--radius-group: 16px`。
+### 选中行跟随内容缩进
 
-### 3.2 圆角卡片配置表单（禁止逐行横分隔线）
+![浅色与深色下，普通表、工作簿、子表、结果表及自动化选中时的底色和括号位置](docs/images/ui/selection.png)
 
-配置页与详情编辑器（设置页、原始表编辑器、结果表编辑器、自动化编辑器、云端连接数据源、向导页与常规表单弹窗）统一采用**中性灰画布上的纯白圆角卡片**：
+1. **底色与标记同时出现**。选中行背景用 `--jade-selected-row`，由强调色与表面色混合。悬停只影响未选中行。不要用贴列表左边的直线替代「【」。
+2. **标记相对图标定位**。在包住图标与名称的行内布局容器上加 `.jade-row-label`。共享 `::before` 绝对定位，宽 7px、高 30px，向左偏移 12px，距图标外框 5px，且不拦截点击。子表缩进时标记一起移动，不插入文本字符或新增一列。
+3. **位置不变**。选中不改 `padding`、字重、行高、边框占位或列宽。保留 `scrollbar-gutter: stable`，避免展开工作簿后因出现滚动条而挤动列。
+4. **类型与选中分开**。多 Sheet 工作簿、合并表复用[叠页图标](src/renderer/components/data-view/excel-multi-sheet-icon.tsx)，可显示工作表数量或合并标签。未选中不加特殊整行底色；选中子表时不连带高亮父行。
 
-- **画布与卡片容器**：滚动容器挂 `.ui-config-flush`（底色 `bg-background-secondary`，内边距 `16px`），内部每个分组使用 `.ui-group`、`configCardClass` 或 `SettingsSection`（`rounded-2xl border border-border-muted bg-surface shadow-soft`，组间距 `12px`）。
-- **无逐行横分隔线，无标签竖线**：
-  - 分组标题 `.ui-group-title`（或 `configSectionTitleClass`）：透明底、`13px` 半粗 `text-text-primary`，**`border-bottom: 0`**。
-  - 属性行 `.ui-form-row`（或 `SettingsItemRow`）：两列网格（默认 `124px minmax(0, 1fr)`，宽标签 `.ui-form-row-wide` 为 `200px`，设置页 `164px`），最小行高 `44px`，**`border-bottom: 0`**；标签列 `.ui-form-label` 透明底、`text-text-secondary`、**`border-right: 0`**。
-  - **严禁在配置属性行之间添加逐行 `1px` 横分隔线**，也禁止用贴边网格竖线把表单切成格子；区块之间通过卡片间距自然隔离，卡内通过行间距与清晰圆角控件建立节奏。
-- **圆角独立控件**：表单内的输入框、下拉触发器（`button[role="combobox"]`）、日期选择器与 `.ui-flush-control` 均呈现清晰的圆角控件边界（`min-height: 36px; border: 1px solid var(--color-border-muted); border-radius: 10px; background: var(--color-surface)`），悬停切换 `border-border` + `bg-surface-hover`；内嵌提示词框（`.ui-composer-flush`）采用 `rounded-[14px]` 边框与聚焦外环。
-- **胶囊强调操作**：卡片内与顶栏的「+ 添加…」「立即运行」「更改数据源」等强调操作使用 `.ui-accent-cell` 或 `pillAccentClass`（圆角胶囊、`text-accent`、悬停 `bg-accent-muted`）。
-- **卡片底栏**：需要组级操作或状态提示时（如 `SettingsCardFooter`），仅在卡片底部使用单条 `border-t border-border-subtle` 分隔，左侧状态提示、右侧右对齐胶囊按钮组。
+[原始表](src/renderer/components/data-view/raw-table-tree.tsx)和[结果表](src/renderer/components/data-view/result-table-tree.tsx)用 `tr[aria-selected]`；[自动化](src/renderer/features/automation/ui/AutomationList.tsx)用 `.au-task[data-selected]`，名称容器保留 `au-name jade-row-label`。以下为表格名称列的最小结构，实际缩进仍由树层级决定：
 
-### 3.3 高密度数据表与算子参数栅格（特例边界）
+```tsx
+<tr aria-selected={selected}>
+  <td className={indentClass}>
+    <div className="jade-row-label flex min-w-0 items-center gap-3">
+      {icon}
+      <span className="truncate">{name}</span>
+    </div>
+  </td>
+</tr>
+```
 
-仅以下两类**强结构化二维数据界面**保留紧凑网格与 `36px` 行高：
+### 分页对齐可见分组行的右端
 
-- **数据列表与数据预览表（`.data-list-table` / `GlassDataGridPreview`）**：粘性表头与数据行统一 `36px` 高、`1px` 细列分隔线，外层坐落在纯白表面中。
-- **算子多列参数表（`.opg-frame` / `workflow-forms/shared/form-grid.css`）**：数据加工算子内部的复杂字段映射、条件过滤与聚合配置仍共享 `FormGrid` 单 Grid 列对齐（`36px` 数据行、错误单元格 `.err` + 整行错误条 `.erow`、常显行操作按钮），但其中弹出的所有下拉菜单、字段选择器与主确认按钮均遵循纯白圆角浮层与炭黑主 CTA 规范。
+![三个工作区的分组名称和数量在左，菜单与分页在右，各组独立切页](docs/images/ui/group-paging.png)
 
----
+- **从左到右**：展开按钮、文件夹、组名、数量 → 弹性空白 → 分组菜单（如有）、上一页、页码、下一页。长组名优先截断，分页不收缩。不能紧跟在名称后面或挪到列表底部。
+- **只给超量组显示**：复用 [GroupHeaderRow / GroupPager](src/renderer/components/data-view/group-ui.tsx)。`totalPages <= 1` 或没有翻页回调时不渲染。当前[原始表与结果表](src/renderer/components/data-view/data-pagination.tsx)每组 10 项，自动化每组 20 项，使用已有常量，不在样式或按钮里再写一份阈值。
+- **每组独立**：先分组再分页，用稳定组键保存页码，`ungrouped` 也独立。翻页只更新目标组，保留其他组的页码、开合与选择。首尾禁用相应按钮。分组展开用 `aria-expanded`，分页控件有分组名称和本地化按钮标签，点击分页不切换折叠。
+- **按可见宽度定位**：数据表滚动区 `.data-list-table-shell` 提供 `inline-size` 容器，`.group-header-content` 使用 `sticky`、`left: 12px` 与 `max-width: calc(100cqi - 24px)`；自动化 `.au-scroll` 内的 `.au-section > header` 使用 `left: 0` 与 `max-width: 100cqi`。不要按整张宽表或窗口宽度定位，否则窄窗横滚会遮住下一页。
+- **右侧摘要保持挂载**：局部加载不替换整个列表与[摘要面板](src/renderer/components/data-view/table-inspector.tsx)。原始表选中项离开当前页时，摘要切换到该组新页第一张可用表；多 Sheet 工作簿收起保留最近子表。跨组请求乱序返回时，不覆盖其他组的内容。
 
-## 4. 导航、工具栏、弹窗外壳与 `pill-styles.ts`
+**分清两种分页**：资源树底部只统计，组内翻的是对象；[GlassDataGridPreview](src/renderer/components/GlassDataGridPreview.tsx) 底部的 `grid-pager` 翻的是当前表的数据行，保留。不要把「移除列表底部分页」应用到只读预览。
 
-### 4.1 公共胶囊与卡片样式助手（`src/renderer/components/ui/pill-styles.ts`）
+## 控件与表单
 
-所有胶囊按钮、圆形图标按钮、弹窗底栏、深色 Tooltip 与配置卡片均应优先复用 `src/renderer/components/ui/pill-styles.ts`（同时由 `src/renderer/components/ui` 统一导出），禁止在业务组件中重复拼写长串样式：
+优先从 [components/ui](src/renderer/components/ui/index.ts) 导入基础控件，用 `cn()` 合并样式。已有业务控件继续复用；新控件不复制整串 Tailwind 类，不把业务数据或 IPC 放入基础层。下表中的样式助手来自 [pill-styles.ts](src/renderer/components/ui/pill-styles.ts)。
 
-| 导出助手名称              | 用途与视觉约定                                                                                                                                         |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `pillPrimaryClass`        | 主 CTA 胶囊按钮：`h-9 rounded-full bg-cta text-cta-foreground shadow-soft hover:bg-cta-hover`                                                          |
-| `pillSecondaryClass`      | 次级描边胶囊按钮：`h-9 rounded-full border border-border bg-surface text-text-primary shadow-soft hover:bg-surface-hover`                              |
-| `pillGhostClass`          | 透明幽灵胶囊按钮：`h-9 rounded-full text-text-secondary hover:bg-surface-hover hover:text-text-primary`（如「返回加工列表」）                          |
-| `pillAccentClass`         | 强调浅底胶囊按钮：`h-9 rounded-full bg-accent-muted text-accent hover:bg-accent/15`（如「AI 生成」）                                                   |
-| `pillDangerClass`         | 危险主操作胶囊按钮：`h-9 rounded-full bg-error text-error-foreground shadow-soft hover:bg-error/90`                                                    |
-| `roundIconButtonClass`    | 圆形图标按钮：`h-8 w-8 rounded-full text-text-secondary hover:bg-surface-hover hover:text-text-primary`（关闭、`⋮`、编辑标题等）                       |
-| `pillFooterClass`         | 弹窗右对齐胶囊底栏：`flex items-center justify-end gap-2.5 pt-3`                                                                                       |
-| `darkPillTooltipClass`    | 深色胶囊悬浮提示：`rounded-full bg-tooltip px-3 py-1.5 text-[12px] font-medium text-tooltip-foreground shadow-elevated dark:border dark:border-border` |
-| `configCardClass`         | 配置分组卡片外壳：`rounded-2xl border border-border-muted bg-surface shadow-soft`                                                                      |
-| `configSectionTitleClass` | 配置卡片标题：`text-[13px] font-semibold text-text-primary`                                                                                            |
+| 场景       | 组件与用法                                                                                                                                                                                                                                                            |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 操作按钮   | `Button` 支持 `primary`、`secondary`、`ghost`、`danger`、`danger-outline`。需要样式类时用 `pillPrimaryClass`、`pillSecondaryClass`、`pillGhostClass`、`pillAccentClass`、`pillDangerClass`。主次分明，运行中显示忙碌并阻止重复提交。                                  |
+| 图标和提示 | 使用 `lucide-react` 与 `roundIconButtonClass`。提供本地化可访问名称，悬停和键盘聚焦时可读提示，复用 `darkPillTooltipClass`。分组菜单跟随现有组件，不用字符拼图标。                                                                                                    |
+| 输入与菜单 | `Input`、`Select`、`DropdownMenu` 保留圆角边界、错误态、键盘导航与弹层定位。菜单在滚动容器外显示，不能被表格裁切。                                                                                                                                                    |
+| 分段与多选 | 2–3 个短互斥值可用分段控件；实体、长文案、频率、逐行选择或 4 项以上的表单选项用下拉框。少量星期可多选切换；多字段用 [GlassOptionMultiSelect](src/renderer/components/workflow-forms/shared/GlassOptionMultiSelect.tsx) 和现有溢出标签。这个数量限制不适用于页面导航。 |
+| 开关与状态 | `Switch` 的按钮轨道与说明文字分开，滑块位移只计算一次，不叠加 `translate` 和 `transform`。用 `Badge` 配合状态文字；可恢复问题使用 `InlineBanner` 或所在模块的错误区。                                                                                                 |
+| 弹窗       | `Dialog` 默认 `rounded-[20px]`，`DialogHeader`、`DialogBody`、`DialogFooter` 分区。`pillFooterClass` 右对齐，取消在前、主操作在后，不做各占一半的贴边按钮。保留焦点管理、Esc、忙碌防误关和未保存确认。                                                                |
 
-### 4.2 工具栏、顶栏与页签（禁止 `h-full border-l` 贴边切分单元）
+**配置表单**：滚动区域用 `.ui-config-flush`，分组用 `.ui-group`、`configCardClass` 或 `SettingsSection`，标题用 `configSectionTitleClass`。`.ui-form-row` 或 `SettingsItemRow` 对齐标签与控件。用间距分区，不给每行加横线，不用全高竖线切割工具栏。只有需要列对齐的数据表与[算子参数网格](src/renderer/components/workflow-forms/shared/form-grid.css)保留必要的行列边界。空状态给出简短结论和至多一个主操作。
 
-- **顶栏高度一致**：主工作区页签栏与编辑器顶栏统一为 `h-12`（`48px`），确保列表与编辑器切换时无纵向跳动。
-- **独立胶囊操作，禁止贴边竖线格**：工具栏与编辑器顶栏按钮一律使用胶囊按钮（`pillPrimaryClass` / `pillSecondaryClass` / `pillGhostClass` / `pillAccentClass` / `roundIconButtonClass`）加 `gap-1.5`～`gap-2.5` 排布；**严禁使用 `h-full rounded-none border-l` / `border-r` 全高贴边竖线切分单元格**。
-- **圆角胶囊页签**：`TabsList` 采用 `rounded-full border border-border-muted bg-surface-muted p-1`，`TabsTrigger` 采用 `rounded-full`（激活态 `bg-accent-muted text-accent shadow-soft`，未激活 `text-text-secondary hover:bg-surface-hover hover:text-text-primary`）。
-- **深色胶囊 Tooltip**：图标按钮、侧栏活动轨入口与标题栏辅助控件统一采用 `darkPillTooltipClass`（或 `.dark-pill-tooltip`）呈现高对比度深色胶囊提示，不使用浅色方框 tooltip。
+**编辑器底栏**：内容区独立滚动，底栏保持可见。表编辑器、项目内容和脚本工作台复用 [bottomTabBarClass、bottomTabListClass、bottomTabTriggerClass](src/renderer/components/data-view/data-view-styles.ts) 与 `.dw-bottom-tabs`。分段容器内的页签高 32px，选中项用表面色、强调文字和轻阴影。保留 `tablist`、`tab`、`aria-selected` 及键盘焦点。保存、试运行、导出是动作，不是页签。
 
-### 4.3 左侧活动轨与任务侧栏（禁止左侧强调竖条）
+## 工作区约定
 
-- **左侧活动轨（`SidebarActivityRail`）**：采用画布底色 `bg-background-secondary`，右侧单条 `1px border-border-muted` 分隔主舞台；macOS 顶部保留 `48px` 拖拽区（`trafficLightPosition { x: 16, y: 17 }`，不显示 Logo）。激活导航图标为圆形主色徽标（`bg-accent text-accent-foreground shadow-soft`），悬停通过 `darkPillTooltipClass` 显示名称。
-- **无横向分隔线与无左侧竖条**：
-  - 导航、搜索、置顶、项目与任务列表均不使用横向分隔线，仅底栏上方保留 `1px` 分隔线。
-  - 任务行采用圆角选中态（`rounded-xl`，当前选中为 `bg-accent-muted text-accent font-medium`，多选态追加 `ring-1 ring-inset ring-accent/25`，悬停 `bg-surface-hover`）；**严禁在选中行左侧绘制 `2px` 强调竖条**。
-  - 项目分组标题为静态弱字 `11.5px` 半粗（`text-text-muted`）；项目头用 `Folder` / `FolderOpen` 单图标位区分展开折叠，不显示真实路径或任务数。
+### 任务与对话
 
-### 4.4 弹窗外壳与底栏规范（`20px` 圆角 + 右对齐胶囊底栏）
+- 左侧任务列表的展开与搜索在「新建任务」上方。侧栏用圆角高亮，不用数据树的括号。首页入口沿用 `ListTodo`、`Clock3`、`Layers`。
+- [对话标题栏](src/renderer/components/chat/ChatHeader.tsx)紧凑居中。标题同行只用一个随开合状态换图标的按钮控制右侧上下文，更新 `aria-expanded` 和提示，不加省略号、文字按钮或开关。左侧任务列表和右侧上下文互不联动。
+- 消息流与输入区对齐。用户消息右对齐浅底，助手回复按正文排版。输入区的项目入口只负责选择当前项目，不放项目配置；权限和模型选择保持独立。
 
-- **统一 `20px` 圆角外壳**：所有模态弹窗基于 `ui/Dialog`（内置 Portal、焦点陷阱、多弹窗栈管理、Esc 与 `busy` 防误关），外壳默认 `rounded-[20px] border border-border bg-surface p-6 shadow-elevated`。自定义分区域弹窗（`p-0`）须保留 `rounded-[20px] border border-border bg-surface shadow-elevated`，并配充裕内边距（顶栏与底栏 `px-6`，正文区 `px-6`）。
-- **右对齐胶囊底栏（禁止 50/50 均分贴边底栏）**：所有弹窗底部按钮统一使用 `DialogFooter`、`pillFooterClass` 或 `.ui-footer-split`（均已统一为 `flex items-center justify-end gap-2.5`），次级/取消按钮（`pillSecondaryClass` / `Button variant="secondary"`）居左，主操作按钮（`pillPrimaryClass` 炭黑主 CTA 或 `pillDangerClass`）居右。**严禁使用旧版 50/50 均分贴边直角底栏。**
+### 数据与云空间
 
----
+保持「原始表 / 结果表 / 数据加工 / 云空间」四个入口。列表中先看摘要，再进入详情；从编辑器返回时保留原来的列表位置与选择。涉及云端时明确取数方向、操作对象和写入位置，不能把本地文件、云端表与网盘文件混为一个选择器。
 
-## 5. 字体与信息层级
+- **导入**：新建原始表按「选择来源 → 构建方式 → 选择与配置」组织。选文件后路径单行显示；宽表推断允许滚动，字段名、类型与样例值保持对齐。
+- **表详情**：[原始表](src/renderer/components/data-view/raw-table-editor-workbench.tsx)、[多文件来源](src/renderer/components/data-view/raw-source-detail.tsx)和[结果表](src/renderer/components/data-view/result-tables/ResultTableEditor.tsx)保持底部「配置 / 数据 / 自动化」。数据页只读预览，不加搜索、筛选、列管理或行编辑工具条。
+- **分析空间**：左侧项目树，右侧内容区底部切换「分析表 / 网盘文件」，列表使用正常行高。区分从云端同步表到本地、将结果写入网盘 CSV，以及云端按需读取已关联本地表这三种操作。
 
-- **字体栈**：
-  - 无衬线：`'PingFang SC', 'Inter', 'SF Pro Text', 'Microsoft YaHei UI', 'Noto Sans SC', sans-serif`
-  - 等宽：`'JetBrains Mono', 'SF Mono', 'Menlo', monospace`（代码预览、表达式、版本号、日志与数值列）
-- **字号梯度**：
-  - 页面与弹窗主标题：`15px–18px`，`font-weight: 600`
-  - 正文、对话内容与常规表单控件：`13px–14px`，`font-weight: 400`
-  - 紧凑工具栏、列表与算子控件：`12px–12.5px`
-  - 分组标题、表头、徽章与辅助标签：`11.5px–12px`
-- **字重克制**：正文 `400`，按钮/导航/标签/强调 `500`，标题 `600`；正文不使用 `700+` 粗黑。
-- **信息色阶**：主值 `text-text-primary`，标签与辅助说明 `text-text-secondary`，占位符与时间戳 `text-text-muted`；列表数字与计数列统一使用 `tabular-nums`。
+### 数据加工
 
----
+- 返回列表、流程名、保存与运行放在顶栏，返回用幽灵按钮，不加贴边竖线。算子搜索与画布工具栏等高。节点只显示名称和类型；用低对比点阵和连线衬托内容，选中节点与连线跟随强调色。
+- 保留「可视化配置 / 结构化表达式 / 数据 / 日志」。计算字段按行显示字段操作、目标字段、计算公式，允许添加多行，不重复放置计算表达式区。复杂映射、筛选、聚合复用 `FormGrid`，错误定位到对应字段。
+- 自定义处理按「描述规则 → 生成 → 确认结果」组织，提供版本记录。生成失败在日志中保留原因与重试入口，不清空输入。AI 生成弹窗沿用 `Dialog` 和右对齐底栏。
 
-## 6. 通用控件原语与选型规则
+### 自动化与设置
 
-### 6.1 基础原语层（`src/renderer/components/ui/`）
+- [自动化列表](src/renderer/features/automation/ui/AutomationList.tsx)保留分组与独立分页。任务开关、立即运行、菜单和选中行是独立操作，不能因点击开关误入编辑器。
+- [自动化编辑器](src/renderer/features/automation/ui/AutomationEditor.tsx)底部「配置 / 日志」分开将来如何执行和过去实际执行的记录。项目、触发条件与动作链分区。云端资源加载错误去重合并，复用 `automation-cloud-error-pill` 和重试按钮，不在多个字段下重复报错。切换页面要保护未保存配置。
+- 设置页铺满可用空间，右侧不重复左侧导航标题，窄窗改为单列。模型与推理区域左侧选模型，右侧放「自定义模型」；MCP 输入框与类型选择器两端对齐。[云空间设置](src/renderer/components/settings/SettingsCloudSpace.tsx)将分析空间与云数据源作为并列连接。后台环境准备显示进度与结果，不弹阻塞式安装窗口。
 
-新代码一律优先从 `src/renderer/components/ui` 导入基础原语与 `pill-styles.ts` 助手，禁止裸写重复样式；样式合并统一使用 `cn()`（`tailwind-merge`）。`components/Glass*` 仅作既有调用点的兼容封装，不再用于新代码。
+## 验收清单
 
-| 原语                      | 关键能力与样式约定                                                                                                                                                                                                                                                                                                                                                                                        |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Button`                  | 全胶囊圆角（`rounded-full`）；`variant`: `primary`（炭黑主 CTA `bg-cta text-cta-foreground`）/ `secondary`（纯白描边）/ `ghost` / `danger` / `danger-outline`；`size`: `sm(28px)` / `md(32px)` / `lg(36px)` / `icon(32×32)`；内置 `loading` 态与 `focus-visible` 环。                                                                                                                                     |
-| `Input`                   | 默认 `h-9 rounded-xl border border-border bg-surface px-3 text-ui-body text-text-primary placeholder:text-text-muted`，支持 `error` 态自动切换错误边框与 focus ring。                                                                                                                                                                                                                                     |
-| `Select` / `DropdownMenu` | 基于 Radix；触发器 `h-9 rounded-xl border border-border bg-surface`；弹层统一为**纯白圆角浮层**（`rounded-2xl border border-border bg-surface p-1.5 shadow-elevated`）与圆角选项行（`rounded-xl`，悬停 `bg-surface-hover`，选中 `bg-accent-muted text-accent font-medium` + `Check`）；导出标准类（`selectTriggerClass`、`selectContentClass`、`selectItemClass`、`menuContentClass`、`menuItemClass`）。 |
-| `Switch`                  | 基于 Radix，支持 `md` / `sm`，开启为 `bg-accent`，关闭为 `bg-surface-active`。                                                                                                                                                                                                                                                                                                                            |
-| `Dialog`                  | 默认 `rounded-[20px] border border-border bg-surface p-6 shadow-elevated`，含 `DialogHeader` / `DialogTitle` / `DialogDescription` / `DialogBody` / `DialogFooter`（右对齐胶囊底栏），默认不点击遮罩关闭（`closeOnOverlayClick={false}`）。                                                                                                                                                               |
-| `Badge`                   | `tone`: `default` / `accent` / `success` / `warning` / `error`，`rounded-full` 紧凑胶囊标签。                                                                                                                                                                                                                                                                                                             |
-| `Tabs`                    | 语义化 Radix Tabs，`TabsList` 为 `rounded-full bg-surface-muted p-1`，`TabsTrigger` 为 `rounded-full` 胶囊页签。                                                                                                                                                                                                                                                                                          |
-| `InlineBanner`            | `tone`: `info` / `success` / `warning` / `error`，`rounded-2xl` 圆角容器；用于页内持久提示（优先替代瞬时 Toast），支持 `detail` 折叠原始技术报错和 `actions` 操作区。                                                                                                                                                                                                                                     |
-| `Kbd`                     | 快捷键徽章（`xs` / `sm`），`bg-surface` + 细边框。                                                                                                                                                                                                                                                                                                                                                        |
+按改动范围选择下列场景。公共样式变更要跨工作区检查，不能只看组件预览。截图使用隔离示例数据，不包含账号、密钥或真实路径。
 
-### 6.2 控件选型强制约定
+- [ ] **主题与语言**：五色系分别检查浅色、深色与跟随系统。切换系统明暗并重启，确认导航、插画、文字、按钮、选中底色和弹层同步变化。中英文各看一次长标题、空状态、报错和禁用态。
+- [ ] **窗口**：在 1440 × 900 和 1070 × 760 检查 macOS 与非 Mac 布局；自动化再试 800px 宽。检查拖拽、窗口按钮、焦点、Esc、横滚和固定底栏。模拟布局不能替代原生窗口测试。
+- [ ] **选中**：依次选择普通表、工作簿、子表、合并表、结果表和自动化。指针移开后比较同一行选中前后图标与文字的 `getBoundingClientRect()`，位置、列宽和字重不变；只给选中行加底色和括号。
+- [ ] **分页**：表分组分别准备 10、11、12 项，自动化准备 20、21、22 项，包含未分组。恰好一页不显示按钮；连续切换两个超量组，检查页码独立、折叠状态、摘要宽度和内容，模拟请求乱序。横滚到两端仍能点击下一页，底部不出现第二套页码。
+- [ ] **编辑器**：从列表进入再返回；滚动长内容、切换页签、运行后查看日志，确认底栏可见、未保存配置受保护。只读预览有多页时能正常翻行。
 
-- **分段控件 vs 下拉框**：
-  - 分段控件（胶囊页签）**仅用于** 2–3 个简短、互斥且值得同时看到的选项（如 复用 / AI 生成、浅色 / 深色 / 跟随系统）。
-  - 以下场景**一律使用圆角下拉框（`Select` / `GlassSelect`）**：≥4 个选项；文案较长；实体列表（表、数据加工、模型、空间/项目）；超过 3 个值的频率/类型/模式；非多选的星期选择；自动化「触发方式」「执行频率」「处理方式」「失败时」「写入方式」；排序方式 / 状态筛选；表格中逐行重复的选择。
-- **多选控件**：
-  - 少量开关型多选（如执行星期）使用多选切换按钮。
-  - 字段/选项多选统一复用 `workflow-forms/shared/GlassOptionMultiSelect`，已选标签统一通过 `GlassValueChip` / `GlassOverflowTagList` 渲染，禁止手写内联 chip 复刻。
-- **图标**：统一使用 `lucide-react`，尺寸常规为 `h-3.5 w-3.5`（紧凑行/工具栏）或 `h-4 w-4`（导航/弹窗），所有「更多」菜单触发图标统一使用竖向 `⋮`（`MoreVertical`），禁止用字符符号代替图标。
+### 本地检查
 
----
+在仓库根目录安装好项目依赖后运行。样式测试检查主题变量与文档约定；树形列表、数据请求和自动化测试覆盖交互逻辑。实际像素、遮挡和原生窗口行为仍需在 Electron 中确认。
 
-## 7. 重点页面专项规则
-
-### 7.1 对话页（ChatView）
-
-- **静默标题栏**：高 `h-12`，采用 `glass-panel-header titlebar-drag` 网格居中显示会话标题，右侧仅展示必要状态（如 MCP 连接数胶囊）与上下文面板切换圆形按钮（悬停使用 `darkPillTooltipClass`）；滚动后浮现「回到顶部」胶囊按钮。
-- **阅读宽度**：消息流与底部输入栏统一最大宽度 `max-w-[980px]`。
-- **消息呈现**：用户消息为右对齐、无边框圆角浅底气泡（`.message-user`，`18px` 圆角、`bg-accent-muted`）；助手回复直接平铺排版（`.prose-chat`，`14px / 1.72` 行高），强调词与链接使用 `--color-accent-text` 系色值。
-- **底部输入壳**：`.chat-composer-panel`（`20px` 圆角、纯白 `bg-surface`、`border-border-muted` + `shadow-card`，聚焦时主色边框 + `3px` 柔光环）；底栏工具按钮使用胶囊态 `.composer-flat-button` / `.composer-flat-pill`（`rounded-full`）；权限策略、工作目录、模型选择器与技能提示浮层统一采用**纯白圆角浮层**（`rounded-2xl bg-surface p-1.5 shadow-elevated`）与 `rounded-xl` 选项行。
-
-### 7.2 数据加工编辑器（PipelineEditor / WorkflowCanvas / AI 生成弹窗）
-
-- **顶栏与「返回加工列表」按钮（`PipelineHeader`）**：
-  - 顶栏为 `h-12 border-b border-border-subtle bg-surface px-3`，左右两端通过 `gap` 自然留白，不设贴边竖线分隔单元。
-  - 左侧「返回加工列表」按钮采用**幽灵胶囊按钮**（`pillGhostClass`，`h-8 px-3 text-xs`），**严禁在右侧加竖分隔线（无 `border-r`）或固定宽度贴边格**；紧随其后展示可内联编辑的流程标题与 `roundIconButtonClass` 编辑按钮。
-  - 右侧操作区全部使用独立胶囊按钮：AI 生成（`pillAccentClass`）、保存（`pillSecondaryClass`）、试运行（`pillSecondaryClass`，运行中切换 `pillAccentClass`）、保存并运行（`pillPrimaryClass` 炭黑主 CTA）与更多菜单（`roundIconButtonClass`）。
-- **画布工具栏与算子面板（`WorkflowCanvas` / `WorkflowOperatorPalette`）**：
-  - 画布顶栏与左侧算子搜索栏保持 `h-11`（`44px`，与 `flatToolbarRowClass` 一致）等高对齐；画布顶栏采用圆角胶囊节点操作按钮（复制/禁用/删除）与右侧 `rounded-full border border-border-muted bg-surface-muted/60 p-0.5` 胶囊图标分组条（撤销/重做、自动整理、缩放/适配/小地图）。
-  - 左侧算子面板顶部使用 `rounded-xl` 搜索框，分组与算子条目使用 `rounded-xl` 柔和圆角行（悬停 `bg-accent-muted text-accent`，**严禁左侧 `2px` 强调竖条**）。
-  - 画布与算子配置中的全部下拉选择、更多菜单、代码补全与弹层统一为**纯白圆角浮层**（`rounded-2xl` / `12px` 圆角 + `border-border-muted` + `shadow-elevated`）；SQL 算子与结构化表达式页签均以中性灰画布托举单张满高纯白圆角卡片（`rounded-2xl`）。
-- **工作流画布视觉**：基于 React Flow（`.workflow-react-flow`），使用 `--workflow-canvas-dot` 低对比度点阵、`--workflow-edge` 中性连线；算子节点采用 `rounded-xl border bg-surface shadow-soft` 卡片，选中边与节点使用 `--color-accent`（禁止写死蓝色）；小地图采用 `12px` 圆角（`borderRadius: 12`）。
-- **AI 生成弹窗（`DataPipelineAiGenerateDialog`）**：
-  - 外壳为 `rounded-[20px]` `Dialog`（`max-w-[560px] p-0 border border-border bg-surface shadow-elevated`）。
-  - 留白舒朗：顶栏 `px-6 pb-3 pt-5` 配 `roundIconButtonClass` 关闭按钮；正文 `DialogBody` 为 `px-6 py-2`，字段块之间 `space-y-3.5`，标签与控件之间 `space-y-1.5`；输入/选择器采用 `h-9 rounded-xl border border-border bg-surface shadow-soft`，需求提示词框采用 `rounded-2xl border border-border bg-surface shadow-soft`。
-  - 底栏 `px-6 pb-5 pt-4` 采用右对齐胶囊按钮组（`pillSecondaryClass` 取消 + `pillPrimaryClass` 炭黑主 CTA 提交）。
-
-### 7.3 自动化编辑器与云端资源加载报错
-
-- **配置卡片布局**：执行项目、触发条件与动作链分组均置于中性灰画布上的纯白圆角卡片中，属性行之间不加逐行横分隔线。
-- **云端资源加载报错收敛（紧凑去重红底胶囊）**：
-  - 当自动化编辑器加载云端空间、项目、表或网盘文件列表失败时，**不得**在表单多个字段下方重复渲染全宽报错行或红底横幅；
-  - 所有云端资源加载错误应**去重合并**，以一枚**紧凑红底胶囊（含报错摘要与一键重试按钮）紧跟在顶栏标题之后**呈现，保持配置区域整洁且用户可随时重试恢复。
-
-### 7.4 列表页、原始表 / 结果表编辑器与空状态
-
-- **数据列表与数据预览网格（`GlassDataGridPreview`）**：用于列表与原始表/结果表的「数据」页签，保持简洁底部分页栏（`data-testid="grid-pager"`），上方不额外堆叠冗余操作条。
-- **原始表页签**：底部保留「配置 / 数据 / 自动化」三个页签，不设「关联设置」页签。
-- **AI 自定义规则 / 脚本工作台**：步骤条采用 `›` 文本面包屑（无冗余 chip 背景）；生成阶段错误保留在日志流中并提供清晰重试入口。
-- **空状态**：只保留图标、简短结论与最多一个主要胶囊操作，不写长段说明。
-
----
-
-## 8. 工程实现与验收清单
-
-- **优先沉淀公共层**：优先修改 `globals.css` Token、`components/ui` 原语与 `pill-styles.ts` 公共类，避免在业务页面复制大段样式。
-- **本地组件预览**：运行 `vite dev` 并访问 `/preview-ui.html`，可一次性核验所有基础原语在浅色/深色与 5 套强调色系下的状态。
-- **必查验收项**：
-  1. **高对比度校验**：浅色（`#F4F5F7` 画布 / `#FFFFFF` 表面 / `#111318` 主字 / `#4B5059` 次字 / `#6A707C` 弱字）与深色（`#0D0F13` / `#12151B` / `#1B1F28` / `#F3F5F8` / `#B4BCC9` / `#848D9E`）以及 `mint`（默认）/ `lake` / `lavender` / `orange` / `rose` 五套色系下，文字与实心按钮对比度均 ≥4.5:1，无「灰底浅灰字」。
-  2. **圆角控件与弹窗形态校验**：弹窗 `20px` 圆角、按钮胶囊形 + 炭黑主 CTA、弹窗底栏右对齐胶囊（无 50/50 均分贴边底栏）、卡片/输入框/菜单/页签圆角纯白、Tooltip 为深色胶囊、「更多」菜单统一使用竖向 `⋮`（`MoreVertical`）。
-  3. **去噪规则校验**：配置表单无逐行横分隔线、工具栏与顶栏无 `h-full border-l` 贴边竖线切分单元、选中行无左侧强调竖条、无硬编码主题色、无毛玻璃/渐变/发光/嵌套卡片。
-  4. **专项页面校验**：自动化云端资源加载报错收敛为顶栏标题后的紧凑去重红底重试胶囊；数据加工编辑器为圆角工具栏、纯白圆角弹层、「返回加工列表」无右侧竖线的幽灵胶囊与留白舒朗的 AI 生成弹窗。
-  5. **回归测试**：运行 `tests/renderer/crisp-contrast-design-system.test.ts` 及相关渲染层样式回归测试，确保高对比度 Token、默认 `mint` 强调色、`pill-styles.ts` 导出与规范约束不被破坏。
+```sh
+npx prettier --check AGENTS.md UI_STYLE_GUIDE.md
+node scripts/run-vitest-with-electron.js run tests/renderer/crisp-contrast-design-system.test.ts tests/renderer/table-tree-views.test.tsx tests/renderer/data-view-hooks.test.tsx src/renderer/features/automation/ui/automation-smoke.test.tsx
+```
