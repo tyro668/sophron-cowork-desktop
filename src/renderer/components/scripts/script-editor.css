@@ -405,12 +405,33 @@ button.se-event:hover {
 }
 .se-changes {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 14px;
   background: var(--se-tint);
   border-radius: 12px;
   padding: 14px 16px;
   font-size: 13px;
+}
+.se-review-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.se-trial-log {
+  flex: 0 0 100%;
+  min-width: 0;
+  max-height: 180px;
+  overflow: auto;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  font-size: 12px;
+  line-height: 1.7;
 }
 .se-result {
   flex: 0 0 auto;
@@ -528,8 +549,9 @@ button.se-event:hover {
   .se-steps button {
     flex-shrink: 0;
   }
-  .se-changes {
-    flex-wrap: wrap;
+  .se-review-actions {
+    flex-basis: 100%;
+    justify-content: flex-end;
   }
 }
 @container editor (max-width:650px) {

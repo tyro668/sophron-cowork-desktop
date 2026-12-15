@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { CircleCheck, CodeXml, GitCompareArrows, XCircle, Wand2 } from 'lucide-react';
+import { useId, useState, type ReactNode } from 'react';
+import { CircleCheck, CodeXml, ScrollText, GitCompareArrows, XCircle, Wand2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type {
   ScriptTestRunResult,
@@ -36,6 +36,9 @@ export function ScriptReview({
 }: Props) {
   const { t } = useTranslation();
   const result = testing ? null : trial;
+  const logId = useId();
+  const [expandedTrial, setExpandedTrial] = useState<ScriptTestRunResult | null>(null);
+  const logOpen = result != null && expandedTrial === result;
   const passed = result?.ok && !failed;
   const rows = result?.previewRows?.length ?? 0;
   const message = version?.rulePrompt || (version && t(SCRIPT_SOURCE_KEYS[version.source]));
@@ -92,15 +95,43 @@ export function ScriptReview({
               {message}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onCode}
-            className={`${pillSecondaryClass} h-8 px-3 text-xs`}
-            data-testid="script-view-code"
-          >
-            <CodeXml size={15} />
-            {t('scripts.editor.viewCode')}
-          </button>
+          <div className="se-review-actions">
+            <button
+              type="button"
+              onClick={onCode}
+              className={`${pillSecondaryClass} h-8 px-3 text-xs`}
+              data-testid="script-view-code"
+            >
+              <CodeXml size={15} />
+              {t('scripts.editor.viewCode')}
+            </button>
+            {result && (
+              <button
+                type="button"
+                aria-expanded={logOpen}
+                aria-controls={logId}
+                onClick={() => setExpandedTrial(logOpen ? null : result)}
+                className={`${pillSecondaryClass} h-8 px-3 text-xs aria-expanded:text-accent`}
+                data-testid="script-view-log"
+              >
+                <ScrollText size={15} />
+                {t(logOpen ? 'scripts.editor.hideLog' : 'scripts.editor.viewLog')}
+              </button>
+            )}
+          </div>
+          {result && (
+            <pre
+              id={logId}
+              hidden={!logOpen}
+              tabIndex={0}
+              aria-label={t('scripts.editor.viewLog')}
+              className="se-trial-log"
+            >
+              {logOpen &&
+                ([result.error, result.log].filter(Boolean).join('\n').trim() ||
+                  t('scripts.editor.noLogs'))}
+            </pre>
+          )}
         </div>
       )}
       <div
