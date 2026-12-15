@@ -700,13 +700,13 @@
   font-size: var(--mac-body, 14px);
   color: var(--ps-dim);
 }
-.ps-appearance .ps-accent {
+.ps-appearance :is(.ps-accent, .ps-dock) {
   grid-column: 1/-1;
 }
-.personal-settings .ps-appearance .ps-accent {
+.personal-settings .ps-appearance :is(.ps-accent, .ps-dock) {
   grid-template-columns: minmax(75px, 8.5%) minmax(0, 1fr) !important;
 }
-.ps-accent .ui-form-value {
+:is(.ps-accent, .ps-dock) .ui-form-value {
   justify-content: flex-start;
 }
 .ps-appearance [role='radiogroup'] {

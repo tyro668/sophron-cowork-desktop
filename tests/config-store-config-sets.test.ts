@@ -316,6 +316,19 @@ describe('ConfigStore config sets', () => {
     expect(invalidStore.get('logoVariant')).toBe('mark');
   });
 
+  it('keeps the Dock icon by default and persists turning it off, including cloned sets', () => {
+    const store = new ConfigStore();
+    expect(store.get('keepDockIconOnClose')).toBe(true);
+    store.update({ keepDockIconOnClose: false });
+    expect(store.get('keepDockIconOnClose')).toBe(false);
+    expect(store.createSet({ name: 'No Dock carry', mode: 'clone' }).keepDockIconOnClose).toBe(
+      false
+    );
+
+    mocks.seed = { keepDockIconOnClose: 'no' };
+    expect(new ConfigStore().get('keepDockIconOnClose')).toBe(true);
+  });
+
   it('persists the selected permission policy across reopen and config-set changes', () => {
     const store = new ConfigStore();
     expect(store.get('permissionPolicy')).toBe('auto_review');

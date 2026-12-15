@@ -132,6 +132,7 @@ export interface AppConfig {
   theme: AppTheme;
   accentTheme: AppAccentTheme;
   logoVariant: AppLogoVariant;
+  keepDockIconOnClose: boolean;
   permissionPolicy: PermissionPolicyId;
   sandboxEnabled: boolean;
   memoryEnabled: boolean;

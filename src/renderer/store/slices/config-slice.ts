@@ -6,6 +6,7 @@ const defaultSettings: Settings = {
   theme: 'light',
   accentTheme: 'mint',
   logoVariant: 'mark',
+  keepDockIconOnClose: true,
   defaultTools: [
     'askuserquestion',
     'todowrite',

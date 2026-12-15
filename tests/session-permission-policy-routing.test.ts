@@ -15,7 +15,8 @@ const mocks = vi.hoisted(() => ({
     permissionPolicy: 'auto_review',
     logoVariant: 'fold',
     accentTheme: 'lavender',
-  } as Pick<AppConfig, 'permissionPolicy' | 'logoVariant' | 'accentTheme'>,
+    keepDockIconOnClose: true,
+  } as Pick<AppConfig, 'permissionPolicy' | 'logoVariant' | 'accentTheme' | 'keepDockIconOnClose'>,
 }));
 
 vi.mock('electron', () => ({
@@ -63,6 +64,8 @@ vi.mock('../src/main/config/config-store', () => ({
       if (updates.permissionPolicy) mocks.config.permissionPolicy = updates.permissionPolicy;
       if (updates.logoVariant) mocks.config.logoVariant = updates.logoVariant;
       if (updates.accentTheme) mocks.config.accentTheme = updates.accentTheme;
+      if (updates.keepDockIconOnClose !== undefined)
+        mocks.config.keepDockIconOnClose = updates.keepDockIconOnClose;
     },
     hasUsableCredentialsForActiveSet: () => true,
     isConfigured: () => true,
@@ -84,6 +87,7 @@ describe('session settings and permission policy routing', () => {
       permissionPolicy: 'auto_review',
       logoVariant: 'fold',
       accentTheme: 'lavender',
+      keepDockIconOnClose: true,
     };
     mocks.startSession.mockResolvedValue({ session: { id: 'session-a' } });
     mocks.continueSession.mockResolvedValue(undefined);
@@ -115,6 +119,16 @@ describe('session settings and permission policy routing', () => {
     );
     expect(mocks.continueSession.mock.calls[0][3].permissionPolicy).toBe('full_access');
     expect(mocks.setPermissionRules).not.toHaveBeenCalled();
+  });
+
+  it('persists the Dock preference without touching the logo', async () => {
+    await invoke({ type: 'settings.update', payload: { keepDockIconOnClose: false } });
+    expect(mocks.updateConfig).toHaveBeenCalledWith(
+      expect.objectContaining({ keepDockIconOnClose: false })
+    );
+    expect(mocks.config.keepDockIconOnClose).toBe(false);
+    expect(mocks.setDockIcon).not.toHaveBeenCalled();
+    expect(mocks.setTrayImage).not.toHaveBeenCalled();
   });
 
   it('uses the saved policy when the caller omits one', async () => {

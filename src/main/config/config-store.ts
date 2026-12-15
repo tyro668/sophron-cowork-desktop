@@ -102,6 +102,7 @@ const DIRECT_READ_KEYS = new Set<keyof AppConfig>([
   'theme',
   'accentTheme',
   'logoVariant',
+  'keepDockIconOnClose',
   'permissionPolicy',
   'sandboxEnabled',
   'memoryEnabled',
@@ -210,6 +211,7 @@ const defaultConfig: AppConfig = {
   theme: 'light',
   accentTheme: 'mint',
   logoVariant: 'mark',
+  keepDockIconOnClose: true,
   permissionPolicy: DEFAULT_PERMISSION_POLICY,
   sandboxEnabled: false,
   memoryEnabled: true,
@@ -1142,6 +1144,7 @@ export class ConfigStore {
       theme: isAppTheme(raw.theme) ? raw.theme : defaultConfig.theme,
       accentTheme: isAppAccentTheme(raw.accentTheme) ? raw.accentTheme : defaultConfig.accentTheme,
       logoVariant: isAppLogoVariant(raw.logoVariant) ? raw.logoVariant : defaultConfig.logoVariant,
+      keepDockIconOnClose: toBoolean(raw.keepDockIconOnClose, defaultConfig.keepDockIconOnClose),
       permissionPolicy: normalizePermissionPolicy(raw.permissionPolicy),
       sandboxEnabled: toBoolean(raw.sandboxEnabled, defaultConfig.sandboxEnabled),
       memoryEnabled: toBoolean(raw.memoryEnabled, defaultConfig.memoryEnabled),
@@ -1288,6 +1291,7 @@ export class ConfigStore {
         }
         if (
           (key === 'enableDevLogs' ||
+            key === 'keepDockIconOnClose' ||
             key === 'sandboxEnabled' ||
             key === 'memoryEnabled' ||
             key === 'enableThinking' ||
@@ -1618,6 +1622,7 @@ export class ConfigStore {
       theme: updates.theme !== undefined ? updates.theme : current.theme,
       accentTheme: updates.accentTheme !== undefined ? updates.accentTheme : current.accentTheme,
       logoVariant: updates.logoVariant !== undefined ? updates.logoVariant : current.logoVariant,
+      keepDockIconOnClose: updates.keepDockIconOnClose ?? current.keepDockIconOnClose,
       permissionPolicy:
         updates.permissionPolicy !== undefined
           ? normalizePermissionPolicy(updates.permissionPolicy)

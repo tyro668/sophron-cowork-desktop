@@ -181,6 +181,7 @@ function createConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     theme: 'light',
     accentTheme: 'mint',
     logoVariant: 'mark',
+  keepDockIconOnClose: true,
     permissionPolicy: 'auto_review',
     sandboxEnabled: false,
     memoryEnabled: false,

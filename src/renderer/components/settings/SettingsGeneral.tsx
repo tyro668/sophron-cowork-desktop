@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from '../ui/select';
 import { SettingsFlushButton, SettingsItemRow, SettingsSection } from './SettingsSectionPrimitives';
 import { useAppStore } from '../../store';
 import { BrandMark } from '../BrandMark';
+import { Switch } from '../ui/switch';
 
 export function SettingsGeneral() {
   const { i18n, t } = useTranslation();
@@ -146,6 +147,25 @@ export function SettingsGeneral() {
             <span>{activeAccent.label}</span>
           </div>
         </SettingsItemRow>
+        {typeof window !== 'undefined' && window.electronAPI?.platform === 'darwin' && (
+          <SettingsItemRow label={t('general.dock')} className="ps-dock">
+            <Switch
+              id="keep-dock-icon"
+              size="sm"
+              checked={settings.keepDockIconOnClose}
+              aria-describedby="dock-reopen-hint"
+              onCheckedChange={(keepDockIconOnClose) => updateSettings({ keepDockIconOnClose })}
+            />
+            <div className="min-w-0 text-text-primary">
+              <label htmlFor="keep-dock-icon" className="cursor-pointer">
+                {t('general.keepDockIconOnClose')}
+              </label>
+              <p id="dock-reopen-hint" className="text-xs text-text-secondary">
+                {t('general.dockReopenHint')}
+              </p>
+            </div>
+          </SettingsItemRow>
+        )}
       </SettingsSection>
 
       <SettingsSection

@@ -1,4 +1,4 @@
-import { Menu, Tray } from 'electron';
+import { app, Menu, Tray } from 'electron';
 import * as fs from 'fs';
 import { log } from '../utils/logger';
 import { appContext } from './context';
@@ -6,6 +6,34 @@ import { getRuntimeAppName } from './notifications';
 import { createWindow } from './window';
 import { getTrayIconPath } from './brand-icons';
 import { configStore } from '../config/config-store';
+import en from '../../shared/i18n/locales/en.json';
+import zh from '../../shared/i18n/locales/zh.json';
+
+function openMainWindow(): void {
+  if (appContext.isQuitting) return;
+  const window = appContext.mainWindow;
+  if (!window || window.isDestroyed()) {
+    createWindow();
+    return;
+  }
+  if (window.isMinimized()) window.restore();
+  window.show();
+  window.focus();
+}
+
+let trayMenu: Menu;
+
+export function refreshTrayMenu(locale: string): void {
+  const tray = appContext.tray;
+  if (!tray || tray.isDestroyed()) return;
+  const labels = locale.startsWith('zh') ? zh.tray : en.tray;
+  trayMenu = Menu.buildFromTemplate([
+    { label: labels.open, click: openMainWindow },
+    { label: labels.quit, click: () => app.quit() },
+  ]);
+  // On macOS setContextMenu consumes the primary click as well as the secondary click.
+  if (process.platform !== 'darwin') tray.setContextMenu(trayMenu);
+}
 
 export function setupTray() {
   if (appContext.tray) return;
@@ -28,56 +56,9 @@ export function setupTray() {
   appContext.tray = new Tray(resolvedIconPath);
   appContext.tray.setToolTip(getRuntimeAppName());
 
-  const contextMenu = Menu.buildFromTemplate([
-    {
-      label: 'Show / Hide Window',
-      click: () => {
-        if (!appContext.mainWindow || appContext.mainWindow.isDestroyed()) {
-          createWindow();
-        } else if (appContext.mainWindow.isVisible()) {
-          appContext.mainWindow.hide();
-        } else {
-          appContext.mainWindow.show();
-          appContext.mainWindow.focus();
-        }
-      },
-    },
-    {
-      label: 'New Session',
-      click: () => {
-        if (appContext.mainWindow && !appContext.mainWindow.isDestroyed()) {
-          appContext.mainWindow.show();
-          appContext.mainWindow.focus();
-          appContext.mainWindow.webContents.send('server-event', { type: 'new-session' });
-        }
-      },
-    },
-    {
-      label: 'Settings',
-      click: () => {
-        if (appContext.mainWindow && !appContext.mainWindow.isDestroyed()) {
-          appContext.mainWindow.show();
-          appContext.mainWindow.focus();
-          appContext.mainWindow.webContents.send('server-event', {
-            type: 'navigate',
-            payload: 'settings',
-          });
-        }
-      },
-    },
-    { type: 'separator' },
-    { label: 'Quit', role: 'quit' },
-  ]);
-  appContext.tray.setContextMenu(contextMenu);
-
-  appContext.tray.on('click', () => {
-    if (!appContext.mainWindow || appContext.mainWindow.isDestroyed()) {
-      createWindow();
-    } else if (appContext.mainWindow.isVisible()) {
-      appContext.mainWindow.hide();
-    } else {
-      appContext.mainWindow.show();
-      appContext.mainWindow.focus();
-    }
-  });
+  refreshTrayMenu(app.getLocale());
+  appContext.tray.on('click', openMainWindow);
+  if (process.platform === 'darwin') {
+    appContext.tray.on('right-click', () => appContext.tray?.popUpContextMenu(trayMenu));
+  }
 }

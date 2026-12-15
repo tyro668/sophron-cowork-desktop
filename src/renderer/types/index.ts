@@ -13,6 +13,7 @@ export interface Settings {
   theme: AppTheme;
   accentTheme: AppAccentTheme;
   logoVariant: AppLogoVariant;
+  keepDockIconOnClose: boolean;
   apiKey?: string;
   defaultTools: string[];
   permissionPolicy: PermissionPolicyId;

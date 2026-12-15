@@ -1,3 +1,4 @@
+import { refreshTrayMenu } from '../../app/tray';
 import { setAppLocale } from '../../utils/harness-messages';
 import { app, ipcMain, nativeTheme } from 'electron';
 import { appContext } from '../../app/context';
@@ -5,7 +6,10 @@ import { handleIpc } from '../../ipc-handle';
 import { logError } from '../../utils/logger';
 
 export function registerSystemIpc(): void {
-  handleIpc('system.setLocale', (_event, locale: 'en' | 'zh') => setAppLocale(locale));
+  handleIpc('system.setLocale', (_event, locale: 'en' | 'zh') => {
+    setAppLocale(locale);
+    refreshTrayMenu(locale);
+  });
   handleIpc('get-version', () => {
     try {
       return app.getVersion();

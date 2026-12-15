@@ -2736,7 +2736,14 @@
     "oneClick": "点击后自动安装并重启",
     "busy": "已暂停安装。请保存未完成的编辑、处理未发送的消息或等待任务结束，再点「更新」。已校验的安装包可以复用。"
   },
+  "tray": {
+    "open": "打开",
+    "quit": "退出"
+  },
   "general": {
+    "dock": "Dock",
+    "keepDockIconOnClose": "关闭窗口后保留 Dock 图标",
+    "dockReopenHint": "关闭此选项后，点击菜单栏图标可重新打开窗口。",
     "appearance": "外观",
     "theme": "主题",
     "themeLight": "浅色",

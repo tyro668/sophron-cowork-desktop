@@ -354,7 +354,17 @@ export function registerSessionIpc(context: SessionIpcContext): void {
             ? (event.payload.logoVariant as AppLogoVariant)
             : undefined;
 
-        if (nextTheme || nextAccentTheme || nextPolicy || nextLogoVariant) {
+        const keepDockIconOnClose =
+          typeof event.payload.keepDockIconOnClose === 'boolean'
+            ? event.payload.keepDockIconOnClose
+            : undefined;
+        if (
+          nextTheme ||
+          nextAccentTheme ||
+          nextPolicy ||
+          nextLogoVariant ||
+          keepDockIconOnClose !== undefined
+        ) {
           const previousLogo = {
             logoVariant: configStore.get('logoVariant'),
             accentTheme: configStore.get('accentTheme'),
@@ -364,6 +374,7 @@ export function registerSessionIpc(context: SessionIpcContext): void {
             accentTheme: nextAccentTheme,
             permissionPolicy: nextPolicy,
             logoVariant: nextLogoVariant,
+            ...(keepDockIconOnClose !== undefined ? { keepDockIconOnClose } : {}),
           });
           const config = configStore.getAll();
           applyRuntimeLogo(config, previousLogo);

@@ -126,6 +126,7 @@ const applyConfigSnapshot = (config: AppConfig, isConfigured: boolean) => {
     theme: config.theme || 'light',
     accentTheme: config.accentTheme || 'mint',
     logoVariant: config.logoVariant || 'mark',
+    keepDockIconOnClose: config.keepDockIconOnClose ?? true,
     permissionPolicy: normalizePermissionPolicy(config.permissionPolicy),
   });
   if (isInitialConfigStatus) {

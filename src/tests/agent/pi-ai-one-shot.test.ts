@@ -42,6 +42,7 @@ function makeConfig(): AppConfig {
     theme: 'light',
     accentTheme: 'mint',
     logoVariant: 'mark',
+  keepDockIconOnClose: true,
     permissionPolicy: 'auto_review',
     sandboxEnabled: false,
     memoryEnabled: true,

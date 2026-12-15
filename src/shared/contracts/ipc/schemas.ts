@@ -232,6 +232,7 @@ const appConfigUpdate = z.looseObject({
   theme: z.enum(['dark', 'light', 'system']).optional(),
   accentTheme: z.enum(['mint', 'lake', 'lavender', 'orange', 'rose']).optional(),
   logoVariant: z.enum(['mark', 'fold']).optional(),
+  keepDockIconOnClose: boolOpt,
   permissionPolicy: z.enum(['default', 'auto_review', 'full_access']).optional(),
   sandboxEnabled: boolOpt,
   memoryEnabled: boolOpt,

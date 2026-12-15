@@ -162,6 +162,7 @@ const appConfig: AppConfig = {
   theme: 'dark',
   accentTheme: 'mint',
   logoVariant: 'mark',
+  keepDockIconOnClose: true,
   permissionPolicy: 'auto_review',
   sandboxEnabled: false,
   memoryEnabled: false,
