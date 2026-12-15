@@ -18,13 +18,15 @@ describe('dark theme palette', () => {
     expect(source).toContain('--color-background: #ffffff;');
     expect(source).toContain('--color-surface: #ffffff;');
     expect(source).toContain('--color-text-primary: #18221f;');
-    expect(source).toContain('--color-text-secondary: #515e5c;');
+    expect(source).toContain('--color-text-secondary: #4e5a58;');
   });
 
   it('keeps the accent replaceable through semantic palettes', () => {
     const source = fs.readFileSync(stylesPath, 'utf8');
-    expect(source).toContain('--color-accent: #198758;');
-    expect(source).toContain('--color-accent-hover: #147049;');
+    expect(source).toContain('--color-accent: #00d5c3;');
+    expect(source).toContain('--color-accent-hover: #39e6d1;');
+    expect(source).toContain('--color-accent: #00796f;');
+    expect(source).toContain('--color-cta: #38edd6;');
     for (const theme of ['lake', 'lavender', 'orange', 'rose']) {
       expect(source).toContain(`:root:not(.light)[data-accent-theme='${theme}']`);
       expect(source).toContain(`:root.light[data-accent-theme='${theme}']`);

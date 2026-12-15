@@ -34,10 +34,27 @@ body {
   --jade-rail-end: color-mix(in srgb, var(--color-accent) 35%, #10131a);
 }
 :root.light:not([data-accent-theme]) {
-  --jade-blend: normal;
-  --jade-tint: #faf9f3;
-  --jade-rail-start: #124638;
-  --jade-rail-end: #0c332d;
+  /* FineBI Cloud primary gradient, oriented vertically for the activity rail. */
+  --jade-tint: #e3fcf5;
+  --jade-rail-start: #00c5ca;
+  --jade-rail-end: #78f794;
+}
+:root.light:not([data-accent-theme]) .jade-rail {
+  background: linear-gradient(178.7deg, var(--jade-rail-start), #00d5c3 64%, var(--jade-rail-end));
+  color: #063d3b;
+}
+:root.light:not([data-accent-theme]) .jade-rail button:is(:hover, [aria-current='page']) {
+  color: #022927;
+}
+:root.light:not([data-accent-theme]) .jade-rail button:hover span:first-child {
+  background-color: #ffffff66;
+}
+:root:not([data-accent-theme]) .jade-rail button[aria-current='page'] span:first-child {
+  background-color: var(--color-accent);
+  color: var(--color-accent-foreground);
+}
+:root:not([data-accent-theme]) .jade-landscape {
+  color: var(--color-accent-text);
 }
 /* The flex label's content edge follows each tree level, including nested sheets.
    An absolutely positioned bracket leaves the icon, text and columns in place. */
