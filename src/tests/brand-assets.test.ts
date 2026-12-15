@@ -180,6 +180,44 @@ describe('approved Jiusi brand assets', () => {
     expect(asset('resources/icon.icns').toString('ascii', 0, 4)).toBe('icns');
   });
 
+  it('uses the same desktop artwork for installers and installed applications', () => {
+    const load = createRequire(path.join(projectRoot, 'package.json'));
+    const configs = [
+      load('./electron-builder.config.cjs'),
+      load('yaml').parse(asset('electron-builder.yml').toString('utf8')),
+    ];
+    for (const { mac, dmg, win, nsis, linux } of configs) {
+      expect(mac.icon).toBe('resources/icon.icns');
+      expect(dmg.icon).toBe(mac.icon);
+      expect(win.icon).toBe('resources/icon.ico');
+      expect(win.signAndEditExecutable).not.toBe(false);
+      expect(nsis.installerIcon).toBe(win.icon);
+      expect(nsis.uninstallerIcon).toBe(win.icon);
+      expect(linux.icon).toBe('resources/icon.png');
+    }
+  });
+
+  it('embeds both Cloud ribbons in the Finder icon at every resolution', () => {
+    const icns = asset('resources/icon.icns');
+    const sizes = new Set<number>();
+    for (let offset = 8; offset < icns.length;) {
+      const type = icns.toString('ascii', offset, offset + 4);
+      const length = icns.readUInt32BE(offset + 4);
+      expect(length).toBeGreaterThan(8);
+      const data = icns.subarray(offset + 8, offset + length);
+      offset += length;
+      if (type === 'TOC ') continue;
+      const [size, height] = pngSize(data);
+      expect(height).toBe(size);
+      sizes.add(size);
+      const [, green, leftBlue] = pngPixel(data, size / 4, size / 2);
+      const [, rightGreen, blue] = pngPixel(data, (3 * size) / 4, size / 2);
+      expect(green).toBeGreaterThan(leftBlue);
+      expect(blue).toBeGreaterThan(rightGreen);
+    }
+    expect(sizes).toEqual(new Set([32, 64, 128, 256, 512, 1024]));
+  });
+
   it('keeps the main-process tray paths aligned with exported assets', () => {
     const traySource = fs.readFileSync(path.join(projectRoot, 'src/main/app/tray.ts'), 'utf8');
     const runtimeIcons = fs.readFileSync(

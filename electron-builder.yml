@@ -83,7 +83,7 @@ win:
       arch:
         - x64
   artifactName: sophron-${version}-win-${arch}.${ext}
-  signAndEditExecutable: false
+  signExecutable: false
   extraResources:
     - from: resources/icon.ico
       to: icon.ico
@@ -188,6 +188,8 @@ linux:
       to: skills
 
 nsis:
+  installerIcon: resources/icon.ico
+  uninstallerIcon: resources/icon.ico
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
@@ -197,6 +199,7 @@ nsis:
   deleteAppDataOnUninstall: false
 
 dmg:
+  icon: resources/icon.icns
   # Explicit size to avoid dmgbuild "No space left on device" for large apps.
   # The temporary writable DMG is auto-shrunk after copying, so this doesn't
   # affect final DMG size. Our ULMO compression hook further reduces it.

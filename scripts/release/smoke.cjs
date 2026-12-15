@@ -1,7 +1,7 @@
 // Launch the *delivered* binaries on disposable CI runners. No account or model is required.
 const assert = require('node:assert/strict');
 const { execFileSync, spawn } = require('node:child_process');
-const { mkdtempSync, readdirSync, chmodSync } = require('node:fs');
+const { mkdtempSync, readdirSync, chmodSync, readFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join, resolve } = require('node:path');
 const { setTimeout: sleep } = require('node:timers/promises');
@@ -86,6 +86,21 @@ async function launch(exe) {
     if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
   }
 }
+// Check what Finder actually reads, not just the extra icon shipped for the Dock.
+function checkMacIcons(mount, app) {
+  const contents = join(mount, app, 'Contents');
+  const iconFile = execFileSync(
+    'plutil',
+    ['-extract', 'CFBundleIconFile', 'raw', '-o', '-', join(contents, 'Info.plist')],
+    { encoding: 'utf8' }
+  ).trim();
+  const expected = readFileSync(resolve('resources/icon.icns'));
+  for (const file of [join(contents, 'Resources', iconFile), join(mount, '.VolumeIcon.icns')]) {
+    assert.ok(readFileSync(file).equals(expected), `Unexpected packaged icon: ${file}`);
+  }
+  console.log('PASS: Finder app and DMG volume icons match the desktop artwork');
+}
+
 async function main() {
   delete process.env.NODE_OPTIONS;
   const files = readdirSync('installers');
@@ -98,6 +113,7 @@ async function main() {
       const app = `${productName}.app`;
       run('hdiutil', 'attach', '-readonly', '-nobrowse', '-mountpoint', mount, pkg);
       try {
+        checkMacIcons(mount, app);
         run('ditto', join(mount, app), join(tmp, app));
       } finally {
         run('hdiutil', 'detach', mount);

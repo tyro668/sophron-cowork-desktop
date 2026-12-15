@@ -1,6 +1,8 @@
 const { getBrand } = require('./scripts/sophron-brand.cjs');
 
 const brand = getBrand();
+const macIcon = 'resources/icon.icns';
+const winIcon = 'resources/icon.ico';
 
 const artifactPattern = `${brand.artifactName}-\${version}`;
 const updatePublishUrl =
@@ -84,7 +86,7 @@ module.exports = {
   ],
 
   win: {
-    icon: 'resources/icon.ico',
+    icon: winIcon,
     target: [
       {
         target: 'nsis',
@@ -92,9 +94,10 @@ module.exports = {
       },
     ],
     artifactName: `${artifactPattern}-win-\${arch}.\${ext}`,
-    signAndEditExecutable: false,
+    // Skip signing without disabling the executable icon and version resources.
+    signExecutable: false,
     extraResources: [
-      { from: 'resources/icon.ico', to: 'icon.ico' },
+      { from: winIcon, to: 'icon.ico' },
       { from: 'resources/icon-fold.ico', to: 'icon-fold.ico' },
       { from: 'resources/tray-icon.ico', to: 'tray-icon.ico' },
       { from: 'resources/tray-icon-fold.ico', to: 'tray-icon-fold.ico' },
@@ -110,7 +113,7 @@ module.exports = {
 
   mac: {
     minimumSystemVersion: '13.5',
-    icon: 'resources/icon.icns',
+    icon: macIcon,
     target: [
       {
         target: 'dmg',
@@ -133,7 +136,7 @@ module.exports = {
       NSAccessibilityUsageDescription: `${brand.productName} needs accessibility access for GUI automation.`,
     },
     extraResources: [
-      { from: 'resources/icon.icns', to: 'icon.icns' },
+      { from: macIcon, to: 'icon.icns' },
       { from: 'resources/icon-fold.icns', to: 'icon-fold.icns' },
       { from: 'resources/icon-mac.png', to: 'icon-mac.png' },
       { from: 'resources/icon-fold-mac.png', to: 'icon-fold-mac.png' },
@@ -176,6 +179,8 @@ module.exports = {
   },
 
   nsis: {
+    installerIcon: winIcon,
+    uninstallerIcon: winIcon,
     oneClick: false,
     perMachine: false,
     allowToChangeInstallationDirectory: true,
@@ -185,6 +190,7 @@ module.exports = {
   },
 
   dmg: {
+    icon: macIcon,
     size: '3g',
     window: {
       width: 600,
