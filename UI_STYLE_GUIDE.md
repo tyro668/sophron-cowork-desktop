@@ -42,7 +42,7 @@
 
 ### 产品标志
 
-应用内统一使用 [BrandMark](src/renderer/components/BrandMark.tsx)。默认 `mark` 直接显示 [FineBI Cloud 彩色双环](src/renderer/assets/jade-mark.svg)，保留原比例、透明底和两条色带之间的留白。不要裁成正方形、加白描边或用 CSS 遮罩改色。侧栏底板跟随主题；可选 `fold` 继续使用 `--color-brand-mark`。
+应用内统一使用 [BrandMark](src/renderer/components/BrandMark.tsx)。默认 `mark` 直接显示 [FineBI Cloud 彩色双环](src/renderer/assets/jade-mark.svg)，保留原比例、透明底和两条色带之间的留白。不要裁成正方形、加白描边或用 CSS 遮罩改色。侧栏底板跟随主题；可选 `fold` 继续使用 `--color-brand-mark`。通用设置中并排展示两个标志，点击即切换；名称仅作无障碍标签，不显示文字、悬浮提示或下拉菜单。
 
 修改 SVG 后运行 `uv run --with pillow --with cairosvg scripts/generate-brand-icons.py`。桌面图标使用独立圆角底板，macOS Dock 只改变底板色调，菜单栏使用单色 Template。检查 16、32、44 px 下的间隙，运行 [品牌资源测试](src/tests/brand-assets.test.ts)，同步提交 PNG、ICO、ICNS 及网页预览。
 

@@ -111,29 +111,21 @@ export function SettingsGeneral() {
           </div>
         </SettingsItemRow>
         <SettingsItemRow label={t('general.logo')}>
-          <Select
-            value={settings.logoVariant}
-            onValueChange={(value) =>
-              updateSettings({ logoVariant: value as (typeof logoOptions)[number]['value'] })
-            }
-          >
-            <SelectTrigger aria-label={t('general.logo')} className="focus-visible:ring-0">
-              <span className="inline-flex min-w-0 items-center gap-2">
-                <BrandMark variant={activeLogo.value} className="h-4 w-4 shrink-0" />
-                <span className="truncate">{activeLogo.label}</span>
-              </span>
-            </SelectTrigger>
-            <SelectContent sideOffset={2}>
-              {logoOptions.map((opt) => (
-                <SelectItem key={opt.value} value={opt.value}>
-                  <span className="inline-flex items-center gap-2">
-                    <BrandMark variant={opt.value} className="h-4 w-4 shrink-0" />
-                    <span>{opt.label}</span>
-                  </span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className="ps-logo-options" role="radiogroup" aria-label={t('general.logo')}>
+            {logoOptions.map((opt) => (
+              <label key={opt.value}>
+                <input
+                  type="radio"
+                  name="logoVariant"
+                  value={opt.value}
+                  aria-label={opt.label}
+                  checked={opt.value === activeLogo.value}
+                  onChange={() => updateSettings({ logoVariant: opt.value })}
+                />
+                <BrandMark variant={opt.value} className="pointer-events-none h-7 w-8" />
+              </label>
+            ))}
+          </div>
         </SettingsItemRow>
         <SettingsItemRow label={t('general.accentTheme')} className="ps-accent">
           <div className="flex flex-wrap items-center gap-4">
