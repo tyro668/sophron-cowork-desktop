@@ -12,6 +12,7 @@ import {
   type ReleaseAsset,
 } from './github-release';
 import { applyRelease } from './install-release';
+import { systemFetch } from './system-fetch';
 
 function usesGitHubReleases(): boolean {
   try {
@@ -201,7 +202,7 @@ export class UpdateService {
     this.checkingGitHub = true;
     if (!this.asset) this.setState({ status: 'checking', error: null });
     try {
-      const next = await latestRelease(this.state.currentVersion, suffix);
+      const next = await latestRelease(this.state.currentVersion, suffix, systemFetch);
       // The user may have started a download while the periodic check was running.
       if (['checking', 'available', 'error'].includes(this.state.status)) {
         this.asset = next;
@@ -226,8 +227,11 @@ export class UpdateService {
     if (!asset || !['available', 'error'].includes(this.state.status)) return this.getState();
     this.setState({ status: 'downloading', transferred: 0, percent: 0, total: null, error: null });
     try {
-      this.file = await downloadRelease(asset, join(app.getPath('userData'), 'updates'), (patch) =>
-        this.setState(patch)
+      this.file = await downloadRelease(
+        asset,
+        join(app.getPath('userData'), 'updates'),
+        (patch) => this.setState(patch),
+        systemFetch
       );
       this.setState({ status: 'downloaded', percent: 100 });
     } catch {

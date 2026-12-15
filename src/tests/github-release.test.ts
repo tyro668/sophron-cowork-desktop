@@ -10,6 +10,7 @@ import {
   newerStable,
   replaceAppImage,
   verifyFile,
+  type ReleaseFetch,
 } from '../main/update/github-release';
 
 const base = 'https://github.com/tyro668/sophron-cowork-desktop/releases';
@@ -87,6 +88,28 @@ it('removes incomplete and corrupted files and allows a clean retry; revalidates
   expect(request).toHaveBeenCalledTimes(3);
   await writeFile(file, 'changed after download');
   await expect(verifyFile(file, asset.sha256)).rejects.toThrow();
+});
+it('uses the supplied transport for checks and downloads', async () => {
+  const transport = vi.fn<ReleaseFetch>();
+  transport
+    .mockResolvedValueOnce(redirect(`${base}/tag/v1.10.0`))
+    .mockResolvedValueOnce(redirect('https://release-assets.githubusercontent.com/path'))
+    .mockResolvedValueOnce(new Response(`${asset.sha256}  ${asset.name}\r\n`))
+    .mockResolvedValueOnce(redirect('https://release-assets.githubusercontent.com/installer'))
+    .mockResolvedValueOnce(
+      new Response(payload, { headers: { 'content-length': String(payload.length) } })
+    );
+  await expect(latestRelease('1.9.0', 'linux-x64.deb', transport)).resolves.toEqual(asset);
+  const file = await downloadRelease(asset, dir, vi.fn(), transport);
+  expect(await readFile(file, 'utf8')).toBe(payload);
+  expect(transport.mock.calls.map(([url, init]) => [url, init.redirect])).toEqual([
+    [`${base}/latest`, 'manual'],
+    [`${base}/download/v1.10.0/SHA256SUMS.txt`, 'manual'],
+    ['https://release-assets.githubusercontent.com/path', 'error'],
+    [`${base}/download/v1.10.0/${asset.name}`, 'manual'],
+    ['https://release-assets.githubusercontent.com/installer', 'error'],
+  ]);
+  expect(request).not.toHaveBeenCalled();
 });
 it('only replaces an AppImage after verifying the staged copy', async () => {
   const target = join(dir, 'Original.AppImage');

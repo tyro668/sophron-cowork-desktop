@@ -9,6 +9,13 @@ const releases = 'https://github.com/tyro668/sophron-cowork-desktop/releases';
 const maxBytes = 2 * 1024 ** 3;
 const stable = /^(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})$/;
 
+export interface ReleaseFetchInit {
+  redirect: 'manual' | 'error';
+  signal?: AbortSignal;
+  cache?: RequestCache;
+}
+export type ReleaseFetch = (url: string, init: ReleaseFetchInit) => Promise<Response>;
+
 export interface ReleaseAsset {
   version: string;
   name: string;
@@ -33,9 +40,9 @@ export function newerStable(version: string, current: string) {
 
 // Use the public latest redirect, not the API (shared IPs can exhaust its anonymous quota).
 // Neither URLs nor paths come from IPC or release descriptions.
-async function releaseFile(version: string, name: string, timeout: number) {
+async function releaseFile(version: string, name: string, timeout: number, fetcher: ReleaseFetch) {
   const options = { redirect: 'manual' as const, signal: AbortSignal.timeout(timeout) };
-  const response = await fetch(`${releases}/download/v${version}/${name}`, options);
+  const response = await fetcher(`${releases}/download/v${version}/${name}`, options);
   if (response.status === 200) return response;
   await response.body?.cancel();
   const location = response.headers.get('location');
@@ -45,7 +52,7 @@ async function releaseFile(version: string, name: string, timeout: number) {
     new URL(location).origin !== 'https://release-assets.githubusercontent.com'
   )
     throw new Error('Unexpected asset response');
-  const asset = await fetch(location, { ...options, redirect: 'error' });
+  const asset = await fetcher(location, { ...options, redirect: 'error' });
   if (asset.status !== 200) {
     await asset.body?.cancel();
     throw new Error('Asset unavailable');
@@ -53,8 +60,12 @@ async function releaseFile(version: string, name: string, timeout: number) {
   return asset;
 }
 
-export async function latestRelease(current: string, suffix: string): Promise<ReleaseAsset | null> {
-  const response = await fetch(`${releases}/latest`, {
+export async function latestRelease(
+  current: string,
+  suffix: string,
+  fetcher: ReleaseFetch = fetch
+): Promise<ReleaseAsset | null> {
+  const response = await fetcher(`${releases}/latest`, {
     redirect: 'manual',
     signal: AbortSignal.timeout(15000),
     cache: 'no-store',
@@ -66,7 +77,7 @@ export async function latestRelease(current: string, suffix: string): Promise<Re
   const version = tag.slice(prefix.length);
   if (!newerStable(version, current)) return null;
   const name = `sophron-cn-${version}-${suffix}`;
-  const sums = await releaseFile(version, 'SHA256SUMS.txt', 20000);
+  const sums = await releaseFile(version, 'SHA256SUMS.txt', 20000, fetcher);
   const lines = (await sums.text()).split(/\r?\n/).filter((line) => line.slice(64) === `  ${name}`);
   if (lines.length !== 1 || !/^[a-f0-9]{64}$/.test(lines[0].slice(0, 64)))
     throw new Error('Missing installer checksum');
@@ -107,12 +118,13 @@ async function prepareCache(directory: string, asset: ReleaseAsset) {
 export async function downloadRelease(
   asset: ReleaseAsset,
   directory: string,
-  progress: (patch: Partial<AppUpdateState>) => void
+  progress: (patch: Partial<AppUpdateState>) => void,
+  fetcher: ReleaseFetch = fetch
 ) {
   const dest = join(directory, asset.name);
   if (await prepareCache(directory, asset)) return dest;
   const temp = join(directory, `${randomUUID()}.part`);
-  const response = await releaseFile(asset.version, asset.name, 30 * 60 * 1000);
+  const response = await releaseFile(asset.version, asset.name, 30 * 60 * 1000, fetcher);
   const total = Number(response.headers.get('content-length'));
   if (!response.body || total > maxBytes) {
     await response.body?.cancel();
