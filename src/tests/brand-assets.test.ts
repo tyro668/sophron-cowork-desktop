@@ -156,17 +156,27 @@ describe('approved Jiusi brand assets', () => {
     expect(pngPixel(ui, 250, 500)[3]).toBeGreaterThan(240);
     expect(pngPixel(mac, 512, 80)[3]).toBe(0);
     expect(pngSize(asset('resources/tray-icon-fold.png'))).toEqual([32, 32]);
-    expect(pngSize(asset('resources/tray-icon-foldTemplate.png'))).toEqual([32, 32]);
     for (const name of ['icon-fold.ico', 'tray-icon-fold.ico']) {
       expect(asset(`resources/${name}`).readUInt16LE(4)).toBeGreaterThanOrEqual(5);
     }
     expect(asset('resources/icon-fold.icns').toString('ascii', 0, 4)).toBe('icns');
   });
 
+  it.each(['tray-icon', 'tray-icon-fold'])('sizes %s for the macOS menu bar and Retina', (name) => {
+    for (const [suffix, size] of [
+      ['', 18],
+      ['@2x', 36],
+    ] as const) {
+      const template = asset(`resources/${name}Template${suffix}.png`);
+      expect(pngSize(template)).toEqual([size, size]);
+      expect(pngPixel(template, size / 2, 0)[3]).toBe(0);
+      expect(pngPixel(template, Math.floor(size / 4), size / 2)[3]).toBeGreaterThan(128);
+    }
+  });
+
   it('provides small web and tray sizes and a full social preview', () => {
     expect(pngSize(asset('public/favicon.png'))).toEqual([32, 32]);
     expect(pngSize(asset('resources/tray-icon.png'))).toEqual([32, 32]);
-    expect(pngSize(asset('resources/tray-iconTemplate.png'))).toEqual([32, 32]);
     expect(pngSize(asset('website/public/og-image.png'))).toEqual([1280, 640]);
   });
 
@@ -244,7 +254,9 @@ describe('approved Jiusi brand assets', () => {
         'icon-fold-mac.png',
         'dock-icons',
         'tray-iconTemplate.png',
+        'tray-iconTemplate@2x.png',
         'tray-icon-foldTemplate.png',
+        'tray-icon-foldTemplate@2x.png',
       ],
       win: [
         'icon.ico',

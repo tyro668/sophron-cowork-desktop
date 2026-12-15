@@ -105,14 +105,19 @@ function buildCheckList(platform, arch) {
         type: 'file',
         severity: 'fatal',
       },
-      ...['icon-mac.png', 'icon-fold-mac.png', 'icon-fold.icns', 'tray-icon-foldTemplate.png'].map(
-        (name) => ({
-          label: `Selectable macOS icon (${name})`,
-          relPath: `resources/${name}`,
-          type: 'file',
-          severity: 'fatal',
-        })
-      ),
+      ...[
+        'icon-mac.png',
+        'icon-fold-mac.png',
+        'icon-fold.icns',
+        'tray-iconTemplate@2x.png',
+        'tray-icon-foldTemplate.png',
+        'tray-icon-foldTemplate@2x.png',
+      ].map((name) => ({
+        label: `Selectable macOS icon (${name})`,
+        relPath: `resources/${name}`,
+        type: 'file',
+        severity: 'fatal',
+      })),
       ...['lake', 'lavender', 'orange', 'rose'].flatMap((accent) =>
         ['mark', 'fold'].map((variant) => ({
           label: `macOS Dock icon (${variant}, ${accent})`,

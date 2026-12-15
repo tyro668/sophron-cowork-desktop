@@ -120,6 +120,22 @@ def render_fold_source(mark_only: bool = False) -> Image.Image:
     return render_svg(svg).resize((APP_ICON_SIZE, APP_ICON_SIZE), RESAMPLE)
 
 
+def save_mac_tray(mark: Image.Image, name: str, width: int) -> None:
+    # Electron takes the base filename's pixel size as points, and discovers
+    # the @2x sibling for Retina. Both variants occupy the same menu bar slot.
+    alpha = mark.getchannel("A")
+    alpha = alpha.crop(alpha.getbbox())
+    for scale, suffix in ((1, ""), (2, "@2x")):
+        size = 18 * scale
+        w = width * scale
+        h = round(w * alpha.height / alpha.width)
+        mask = Image.new("L", (size, size))
+        mask.paste(alpha.resize((w, h), RESAMPLE), ((size - w) // 2, (size - h) // 2))
+        template = Image.new("RGBA", mask.size)
+        template.putalpha(mask)
+        template.save(ROOT / f"resources/{name}Template{suffix}.png", optimize=True)
+
+
 def save_fold_icons() -> None:
     icon = render_fold_source()
     mark = render_fold_source(mark_only=True)
@@ -135,9 +151,7 @@ def save_fold_icons() -> None:
         sizes=[(size, size) for size in (16, 24, 32, 48, 64, 128, 256)],
     )
 
-    tray_mark = Image.new("RGBA", mark.size, (0, 0, 0, 0))
-    tray_mark.putalpha(mark.getchannel("A"))
-    save_png(tray_mark, "resources/tray-icon-foldTemplate.png", 32)
+    save_mac_tray(mark, "tray-icon-fold", 16)
     save_png(icon, "resources/tray-icon-fold.png", 32)
     icon.save(
         ROOT / "resources/tray-icon-fold.ico",
@@ -213,9 +227,7 @@ def main() -> None:
 
     # macOS will tint a Template image to match light/dark menu bars. Windows
     # and Linux use the colored app tile at their notification-area sizes.
-    tray_mark = Image.new("RGBA", ui_mark.size)
-    tray_mark.putalpha(ui_mark.getchannel("A"))
-    save_png(tray_mark, "resources/tray-iconTemplate.png", 32)
+    save_mac_tray(ui_mark, "tray-icon", 18)
     save_png(icon, "resources/tray-icon.png", 32)
     icon.save(
         ROOT / "resources/tray-icon.ico",

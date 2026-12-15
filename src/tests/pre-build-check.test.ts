@@ -47,7 +47,9 @@ function populateDarwinArtifacts(root: string, arch: string = 'arm64'): void {
     'icon-mac.png',
     'icon-fold-mac.png',
     'icon-fold.icns',
+    'tray-iconTemplate@2x.png',
     'tray-icon-foldTemplate.png',
+    'tray-icon-foldTemplate@2x.png',
   ]) {
     makeFile(path.join(root, 'resources', name));
   }
