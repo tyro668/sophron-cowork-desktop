@@ -3,8 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FileSearch, FolderOpen, PencilLine, Play } from 'lucide-react';
 import type { AutomationActionNode, DataRawTable } from '../../../types';
-import { isRawTableUnavailable } from '../../../../shared/contracts';
-import type { GlassSelectOption } from '../../GlassSelect';
+import { ActionRawTableSelect } from './LinkedTableSelect';
 import {
   DEFAULT_SCRIPT_TIMEOUT_MS,
   SCRIPT_TIMEOUT_OPTIONS_MS,
@@ -17,7 +16,6 @@ import { useAppStore } from '../../../store';
 import { formatDateTime } from '../../data-view/shared';
 import { SCRIPT_SOURCE_KEYS } from '../../scripts/labels';
 
-const CREATE_TABLE = '__create__';
 const NEW_PACKAGE = '__new_package__';
 
 function timeoutLabel(ms: number, t: (key: string, options?: Record<string, unknown>) => string) {
@@ -94,33 +92,6 @@ export function ScriptRunEditor({
   const timeoutOptions = SCRIPT_TIMEOUT_OPTIONS_MS.includes(timeoutMs)
     ? SCRIPT_TIMEOUT_OPTIONS_MS
     : [...SCRIPT_TIMEOUT_OPTIONS_MS, timeoutMs].sort((a, b) => a - b);
-
-  const tableOptions: GlassSelectOption[] = [
-    {
-      value: CREATE_TABLE,
-      label: t('schedule.script.createTable', {
-        name: selected?.name ?? t('schedule.script.package'),
-      }),
-    },
-    ...rawTables.map((table) => {
-      const unavailable = isRawTableUnavailable(table);
-      return {
-        value: table.id,
-        label: t('schedule.script.rawTableOption', { name: table.name }),
-        disabled: unavailable,
-        muted: unavailable,
-        hint: unavailable ? t('data.rawTables.status.unavailable') : undefined,
-      };
-    }),
-  ];
-  if (rawTableId && !rawTables.some((table) => table.id === rawTableId)) {
-    tableOptions.push({
-      value: rawTableId,
-      label: t('schedule.script.rawTableOption', {
-        name: String(config.rawTableName ?? rawTableId),
-      }),
-    });
-  }
 
   const runTest = async () => {
     if (!packageId || testing) return;
@@ -274,20 +245,17 @@ export function ScriptRunEditor({
         />
       </FormRow>
       <FormRow label={t('schedule.script.output')}>
-        <FlushSelect
+        <ActionRawTableSelect
           ariaLabel={t('schedule.script.output')}
-          value={rawTableId || CREATE_TABLE}
-          placeholder={t('schedule.rawTablePlaceholder')}
-          options={tableOptions}
-          onChange={(value) => {
-            if (!value) return;
+          rawTables={rawTables}
+          value={rawTableId}
+          createLabel={t('schedule.script.createTable', {
+            name: selected?.name ?? t('schedule.script.package'),
+          })}
+          fallbackLabel={String(config.rawTableName || rawTableId)}
+          onValueChange={(value) => {
             const table = rawTables.find((item) => item.id === value);
-            if (table && isRawTableUnavailable(table)) return;
-            update(
-              value === CREATE_TABLE
-                ? { rawTableId: undefined, rawTableName: undefined }
-                : { rawTableId: value, rawTableName: table?.name }
-            );
+            update({ rawTableId: table?.id, rawTableName: table?.name });
           }}
         />
       </FormRow>

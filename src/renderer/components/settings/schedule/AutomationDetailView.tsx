@@ -2,7 +2,7 @@ import { AutomationEditor } from '../../../features/automation/ui/AutomationEdit
 import { pillSecondaryClass } from '../../ui/pill-styles';
 import { RawTableAutomations, ResultTableAutomations } from '../../data-view/table-automations';
 import { Dialog } from '../../ui/dialog';
-import { LinkedTableSelect } from './LinkedTableSelect';
+import { AutomationTableProvider, LinkedTableSelect } from './LinkedTableSelect';
 import { useLayoutEffect, useState, useRef, type RefObject } from 'react';
 import type {
   AppConfig,
@@ -86,7 +86,11 @@ export function AutomationDetailView(
   props: AutomationDetailViewProps & (PickerControls | { picking?: never })
 ) {
   if (props.picking !== undefined) return <AutomationEditor {...props} />;
-  return <InlineAutomationDetail {...props} />;
+  return (
+    <AutomationTableProvider groups={props.tableGroups} rawTables={props.rawTables}>
+      <InlineAutomationDetail {...props} />
+    </AutomationTableProvider>
+  );
 }
 
 function InlineAutomationDetail({
@@ -95,7 +99,6 @@ function InlineAutomationDetail({
   projects,
   actionDefinitions,
   dataPipelines,
-  tableGroups,
   rawTables,
   resultTables,
   appConfig,
@@ -202,7 +205,6 @@ function InlineAutomationDetail({
                       value={tableKey}
                       ariaLabel={tr('schedule.triggerPolicy')}
                       placeholder={tr('schedule.chooseLinkedTable')}
-                      groups={tableGroups ?? []}
                       rawTables={rawTables}
                       resultTables={resultTables}
                       onValueChange={setTableKey}

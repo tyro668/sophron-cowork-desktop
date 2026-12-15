@@ -103,29 +103,6 @@ export function ConfigSection({
   );
 }
 
-export function SelectLine({
-  value,
-  options,
-  placeholder,
-  onChange,
-}: {
-  value: string;
-  options: GlassSelectOption[];
-  placeholder: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <GlassSelect
-      value={value}
-      options={[{ value: '', label: placeholder }, ...options]}
-      onValueChange={onChange}
-      placeholder={placeholder}
-      triggerClassName="h-9 w-full justify-between"
-      contentClassName="w-[var(--radix-select-trigger-width)]"
-    />
-  );
-}
-
 /** Dropdown that fills a `.ui-form-flush` value cell (no border / radius). */
 export function FlushSelect({
   value,
@@ -187,9 +164,7 @@ export function SubGroupRow({ children }: { children: ReactNode }) {
   );
 }
 
-// A searchable dropdown for long local lists (data pipelines, input/output tables);
-// the filter input lives at the top of the dropdown itself.
-export function LocalTableSelect({
+export function PipelineSelect({
   value,
   tables,
   placeholder,

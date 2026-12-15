@@ -1,13 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import { CircleAlert, CloudDownload, CloudUpload, Database } from 'lucide-react';
+import { CircleAlert, CloudDownload, CloudUpload } from 'lucide-react';
 import type { AutomationActionNode, DataRawTable, DataResultTable } from '../../../types';
-import { isRawTableUnavailable } from '../../../../shared/contracts';
+import { ActionRawTableSelect, ActionResultTableSelect } from './LinkedTableSelect';
 import { FlushSelect, FormRow, RequiredLabel, SubGroupRow } from './editor-controls';
-import {
-  CloudConnectionRow,
-  CloudResourceSelector,
-  withSavedOption,
-} from './cloud-resource-selector';
+import { CloudConnectionRow, CloudResourceSelector } from './cloud-resource-selector';
 
 export function CloudSyncEditor({
   node,
@@ -108,34 +104,18 @@ export function CloudSyncEditor({
           <CloudResourceSelector config={config} resource={kind} onChange={update} />
           <SubGroupRow>{t('schedule.cloudInput.targetSection')}</SubGroupRow>
           <FormRow label={<RequiredLabel>{t('schedule.cloudInput.target')}</RequiredLabel>}>
-            <FlushSelect
+            <ActionRawTableSelect
               ariaLabel={t('schedule.cloudInput.target')}
+              rawTables={rawTables}
               value={String(config.rawTableId ?? '')}
-              options={[
-                { value: '__create__', label: t('schedule.cloudInput.create') },
-                ...withSavedOption(
-                  rawTables.map((table) => {
-                    const unavailable = isRawTableUnavailable(table);
-                    return {
-                      value: table.id,
-                      label: table.name,
-                      disabled: unavailable,
-                      muted: unavailable,
-                      hint: unavailable ? t('data.rawTables.status.unavailable') : undefined,
-                    };
-                  }),
-                  String(config.rawTableId ?? ''),
-                  String(config.rawTableName ?? '')
-                ),
-              ]}
-              placeholder={t('schedule.rawTablePlaceholder')}
-              onChange={(value) => {
-                const table = rawTables.find((table) => table.id === value);
-                if (table && isRawTableUnavailable(table)) return;
+              createLabel={t('schedule.cloudInput.create')}
+              fallbackLabel={String(config.rawTableName || config.rawTableId || '')}
+              onValueChange={(value) => {
+                const table = rawTables.find((item) => item.id === value);
                 update({
-                  rawTableId: value === '__create__' ? undefined : value,
+                  rawTableId: table?.id,
                   rawTableName: table?.name,
-                  ...(value === '__create__' ? { syncKey: crypto.randomUUID() } : {}),
+                  ...(!value ? { syncKey: crypto.randomUUID() } : {}),
                 });
               }}
             />
@@ -156,16 +136,11 @@ export function CloudSyncEditor({
         <>
           <SubGroupRow>{t('schedule.cloudSync.outputSection')}</SubGroupRow>
           <FormRow label={<RequiredLabel>{t('schedule.outputDataLabel')}</RequiredLabel>}>
-            <FlushSelect
+            <ActionResultTableSelect
               ariaLabel={t('schedule.outputDataLabel')}
+              resultTables={resultTables}
               value={String(config.resultTableId ?? '')}
-              options={withSavedOption(
-                resultTables.map((table) => ({ value: table.id, label: table.name })),
-                String(config.resultTableId ?? '')
-              )}
-              placeholder={t('schedule.resultTablePlaceholder')}
-              triggerIcon={<Database className="h-3.5 w-3.5 flex-shrink-0 text-text-muted" />}
-              onChange={(resultTableId) => update({ resultTableId })}
+              onValueChange={(resultTableId) => update({ resultTableId })}
             />
           </FormRow>
           <FormRow label={<RequiredLabel>{t('schedule.cloudSync.writeMode')}</RequiredLabel>}>

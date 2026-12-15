@@ -4310,7 +4310,6 @@
       "minutes": "{{count}} 分钟",
       "output": "输出到",
       "createTable": "新建原始表 · {{name}}",
-      "rawTableOption": "原始表 · {{name}}",
       "onError": "脚本出错",
       "notify": "仅通知",
       "aiRepair": "交给 AI 修复",

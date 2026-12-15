@@ -203,12 +203,22 @@ describe('shared data-pipeline authoring', () => {
   it('loads all input pages when no table is preselected', async () => {
     getDashboard
       .mockResolvedValueOnce({
+        groups: [{ id: 'g', name: 'Second page', scope: 'raw' }],
         rawTables: Array.from({ length: 200 }, (_, i) => ({ id: `i${i}`, name: `Input ${i}` })),
       })
-      .mockResolvedValueOnce({ rawTables: [{ id: 'last', name: 'Last' }] });
+      .mockResolvedValueOnce({ rawTables: [{ id: 'last', groupId: 'g', name: 'Last' }] });
     render(<DataPipelineAiGenerateDialog open onOpenChange={vi.fn()} />);
     await waitFor(() => expect(getDashboard).toHaveBeenCalledTimes(2));
     expect(getDashboard.mock.calls[1][0].rawTableOffset).toBe(200);
+    const trigger = screen.getByTestId('raw-table-tree-select-trigger') as HTMLButtonElement;
+    await waitFor(() => expect(trigger.disabled).toBe(false));
+    fireEvent.click(trigger);
+    fireEvent.change(await screen.findByTestId('raw-table-tree-select-search'), {
+      target: { value: 'Last' },
+    });
+    expect(screen.getByRole('tree').textContent).toContain('Second page');
+    fireEvent.click(screen.getByText('Last'));
+    expect(trigger.textContent).toContain('Last');
     expect((screen.getByText('发送') as HTMLButtonElement).disabled).toBe(true);
   });
 });
@@ -371,18 +381,15 @@ describe('automation pipeline references', () => {
       ],
     });
     render(<DataPipelineAiGenerateDialog open onOpenChange={vi.fn()} />);
-    const brokenOption = (await screen.findByRole('option', {
-      name: /Broken table/,
-    })) as HTMLOptionElement;
-    const healthyOption = screen.getByRole('option', {
-      name: 'Healthy table',
-    }) as HTMLOptionElement;
-    expect(brokenOption.disabled).toBe(true);
-    expect(brokenOption.textContent).toContain('不可用');
-    expect(healthyOption.disabled).toBe(false);
-
-    // Even if onChange fires with the unavailable id, selection is ignored and composer stays disabled.
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'broken' } });
+    const trigger = screen.getByTestId('raw-table-tree-select-trigger') as HTMLButtonElement;
+    await waitFor(() => expect(trigger.disabled).toBe(false));
+    fireEvent.click(trigger);
+    const tree = await screen.findByRole('tree');
+    const broken = tree.querySelector('[data-table-id="broken"]')!;
+    expect(broken.getAttribute('aria-disabled')).toBe('true');
+    expect(broken.textContent).toContain('不可用');
+    expect(tree.querySelector('[data-table-id="ok"]')!.hasAttribute('aria-disabled')).toBe(false);
+    fireEvent.click(broken);
     expect((screen.getByLabelText('requirement') as HTMLTextAreaElement).disabled).toBe(true);
     expect((screen.getByText('发送') as HTMLButtonElement).disabled).toBe(true);
 

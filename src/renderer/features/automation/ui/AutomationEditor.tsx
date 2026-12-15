@@ -28,7 +28,10 @@ import {
   ResultTableAutomations,
 } from '../../../components/data-view/table-automations';
 import type { AutomationDetailViewProps } from '../../../components/settings/schedule/AutomationDetailView';
-import { LinkedTableSelect } from '../../../components/settings/schedule/LinkedTableSelect';
+import {
+  AutomationTableProvider,
+  LinkedTableSelect,
+} from '../../../components/settings/schedule/LinkedTableSelect';
 import {
   ExecutionProjectPanel,
   TriggerConditionPanel,
@@ -63,7 +66,6 @@ function BasicPanel({
   projects,
   selectedAutomation,
   isDraftDirty,
-  tableGroups,
   rawTables,
   resultTables,
   onBindingsChange,
@@ -141,7 +143,6 @@ function BasicPanel({
           disabled={!canBind}
           ariaLabel={tr('schedule.triggerPolicy')}
           placeholder={tr(canBind ? 'schedule.chooseLinkedTable' : 'automationUI.bind')}
-          groups={tableGroups ?? []}
           rawTables={rawTables}
           resultTables={resultTables}
           onValueChange={setTable}
@@ -483,8 +484,10 @@ export function AutomationEditor(props: EditorProps) {
         </div>
       )}
       <div className="au-editor">
-        <BasicPanel {...props} />
-        <ActionsPanel {...props} />
+        <AutomationTableProvider groups={props.tableGroups} rawTables={props.rawTables}>
+          <BasicPanel {...props} />
+          <ActionsPanel {...props} />
+        </AutomationTableProvider>
       </div>
     </CloudResourceErrorContext.Provider>
   );

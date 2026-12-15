@@ -25,7 +25,7 @@ import { useAppStore } from '../../../store';
 import { AgentModelSelector } from '../../AgentModelSelector';
 import { Dialog, DialogBody, DialogTitle } from '../../ui/dialog';
 import { pillPrimaryClass, pillSecondaryClass, roundIconButtonClass } from '../../ui/pill-styles';
-import { GlassSelect } from '../../GlassSelect';
+import { RawTableTreeSelect } from '../raw-table-tree-select';
 import { LlmPromptComposer } from '../../LlmPromptComposer';
 import { useDataPipelineAuthoring } from '../../../features/data/hooks/use-data-pipeline-authoring';
 import { usePipelineGenerationInputs } from '../../../features/data/hooks/use-pipeline-generation-inputs';
@@ -77,6 +77,7 @@ export function DataPipelineAiGenerateDialog({
   const [chosenInputId, setChosenInputId] = useState('');
   const [outputName, setOutputName] = useState('');
   const [selectedModelConfigSetId, setSelectedModelConfigSetId] = useState('');
+  const [tableMenuOpen, setTableMenuOpen] = useState(false);
   const [modelMenuOpen, setModelMenuOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -169,7 +170,7 @@ export function DataPipelineAiGenerateDialog({
       open={open}
       onOpenChange={onOpenChange}
       busy={busy}
-      closeOnEscape={!modelMenuOpen}
+      closeOnEscape={!modelMenuOpen && !tableMenuOpen}
       ariaLabel={title}
       overlayClassName="bg-black/35 px-4 py-6 dark:bg-black/55"
       className="flex w-full max-w-[560px] flex-col gap-0 overflow-hidden rounded-[20px] border border-border bg-surface p-0 shadow-elevated"
@@ -228,31 +229,20 @@ export function DataPipelineAiGenerateDialog({
                   )}
                 </div>
               ) : (
-                <GlassSelect
+                <RawTableTreeSelect
                   value={chosenInputId}
-                  disabled={busy || inputs.loading || !hasAvailableInputs}
-                  onValueChange={(nextId) => {
-                    const picked = inputs.tables.find((table) => table.id === nextId);
-                    if (picked && isRawTableUnavailable(picked)) return;
-                    setChosenInputId(nextId);
-                  }}
-                  options={inputs.tables.map((table) => {
-                    const unavailable = isRawTableUnavailable(table);
-                    return {
-                      value: table.id,
-                      label: table.name,
-                      disabled: unavailable,
-                      muted: unavailable,
-                      hint: unavailable ? t('data.rawTables.status.unavailable') : undefined,
-                    };
-                  })}
+                  rawTables={inputs.tables}
+                  groups={inputs.groups}
+                  sources={inputs.sources}
+                  disabled={busy || !hasAvailableInputs}
+                  triggerIcon={<Database size={15} className="shrink-0 text-text-secondary" />}
+                  loading={inputs.loading}
+                  loadingLabel={t('common.loading')}
+                  onValueChange={setChosenInputId}
+                  onOpenChange={setTableMenuOpen}
                   ariaLabel={t('data.aiPipelineRawTable')}
-                  placeholder={t(inputs.loading ? 'common.loading' : 'data.aiPipelineRawTable')}
-                  searchable
-                  searchPlaceholder={t('data.aiPipelineInputSearch')}
-                  searchEmptyText={t('common.noResults')}
+                  placeholder={t('data.aiPipelineRawTable')}
                   triggerClassName="h-9 w-full justify-between rounded-xl border border-border bg-surface px-3.5 text-[13px] text-text-primary shadow-soft disabled:opacity-60"
-                  contentClassName="w-[var(--radix-select-trigger-width)]"
                 />
               )}
             </div>

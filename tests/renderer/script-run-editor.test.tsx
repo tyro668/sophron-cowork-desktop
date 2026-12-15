@@ -4,7 +4,9 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from 'i18next';
 import './i18n-test';
+import { AutomationTableProvider } from '../../src/renderer/components/settings/schedule/LinkedTableSelect';
 import { ScriptRunEditor } from '../../src/renderer/components/settings/schedule/script-run-editor';
+import type { DataRawTable } from '../../src/shared/contracts';
 import type { AutomationActionNode } from '../../src/shared/automation/types';
 import type { ScriptPackageSummary } from '../../src/shared/automation/script-package';
 import { useAppStore } from '../../src/renderer/store';
@@ -101,7 +103,7 @@ describe('ScriptRunEditor', () => {
     expect(screen.getByText('依赖已就绪 · 上次成功 126 行')).toBeTruthy();
     expect((screen.getByLabelText('超时') as HTMLSelectElement).value).toBe('120000');
     expect(screen.getByText('2 分钟')).toBeTruthy();
-    expect(screen.getByText('原始表 · 竞品价格_厨具')).toBeTruthy();
+    expect(screen.getByText('竞品价格_厨具')).toBeTruthy();
     expect(screen.getByText('仅通知')).toBeTruthy();
     expect(screen.getByText('交给 AI 修复')).toBeTruthy();
   });
@@ -113,10 +115,48 @@ describe('ScriptRunEditor', () => {
     expect(onChange.mock.calls.at(-1)?.[0].config.packageId).toBe('fx');
     fireEvent.change(screen.getByLabelText('脚本出错'), { target: { value: 'ai_repair' } });
     expect(onChange.mock.calls.at(-1)?.[0].config.onScriptError).toBe('ai_repair');
-    fireEvent.change(screen.getByLabelText('输出到'), { target: { value: 'raw-1' } });
+    fireEvent.click(screen.getByTestId('raw-table-tree-select-trigger'));
+    fireEvent.click(await screen.findByText('竞品价格_厨具'));
     expect(onChange.mock.calls.at(-1)?.[0].config).toMatchObject({
       rawTableId: 'raw-1',
       rawTableName: '竞品价格_厨具',
+    });
+  });
+
+  it('groups output tables, blocks unavailable members and clears both fields for creation', async () => {
+    const onChange = vi.fn();
+    const tables = [
+      { id: 'r', name: '现有表', groupId: 'rg' },
+      { id: 'bad', name: '失效表', groupId: 'rg', memberStatus: 'missing' },
+    ] as DataRawTable[];
+    render(
+      <AutomationTableProvider
+        groups={[{ id: 'rg', name: '经营数据', scope: 'raw', createdAt: 1 }]}
+        rawTables={tables}
+      >
+        <ScriptRunEditor
+          node={{
+            id: 'n',
+            type: 'script.run',
+            enabled: true,
+            config: { packageId: 'fx', rawTableId: 'r', rawTableName: '现有表' },
+          }}
+          rawTables={tables}
+          onChange={onChange}
+        />
+      </AutomationTableProvider>
+    );
+    await screen.findByText('main.py · Python 3.12');
+    fireEvent.click(screen.getByTestId('raw-table-tree-select-trigger'));
+    const tree = await screen.findByRole('tree');
+    expect(tree.textContent).toContain('经营数据');
+    expect(tree.querySelector('[data-table-id="r"]')?.getAttribute('aria-selected')).toBe('true');
+    fireEvent.click(screen.getByText('失效表'));
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('raw-table-tree-select-clear'));
+    expect(onChange.mock.calls[0][0].config).toMatchObject({
+      rawTableId: undefined,
+      rawTableName: undefined,
     });
   });
 

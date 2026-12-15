@@ -22,6 +22,7 @@ import {
   RawTableAutomations,
   ResultTableAutomations,
 } from '../../src/renderer/components/data-view/table-automations';
+import type { DataRawTable, DataResultTable } from '../../src/shared/contracts';
 import type { AutomationActionNode } from '../../src/shared/automation/types';
 
 // Keep the tests focused on resource selection; native Radix controls are covered
@@ -86,26 +87,6 @@ vi.mock('../../src/renderer/components/settings/schedule/editor-controls', () =>
       {title}
       {children}
     </section>
-  ),
-  SelectLine: ({
-    value,
-    options,
-    placeholder,
-    onChange,
-  }: {
-    value: string;
-    options: Array<{ value: string; label: string }>;
-    placeholder: string;
-    onChange: (value: string) => void;
-  }) => (
-    <select value={value} onChange={(event) => onChange(event.target.value)}>
-      <option value="">{placeholder}</option>
-      {options.map((option) => (
-        <option key={option.value} value={option.value}>
-          {option.label}
-        </option>
-      ))}
-    </select>
   ),
 }));
 const listTables = vi.fn();
@@ -261,6 +242,67 @@ describe('cloud automation resource directions', () => {
     });
     expect(listTables).not.toHaveBeenCalled();
   });
+  it('clears the previous raw target and creates a sync key only when requested', async () => {
+    const onChange = vi.fn();
+    render(
+      <CloudSyncEditor
+        node={{
+          id: 'in',
+          type: 'cloud.sync',
+          enabled: true,
+          config: {
+            direction: 'input',
+            rawTableId: 'old',
+            rawTableName: 'Existing',
+            syncKey: 'old-key',
+          },
+        }}
+        rawTables={
+          [
+            { id: 'old', name: 'Existing' },
+            { id: 'new', name: 'Orders' },
+          ] as DataRawTable[]
+        }
+        resultTables={[]}
+        onChange={onChange}
+      />
+    );
+    const open = screen.getByTestId('raw-table-tree-select-trigger');
+    fireEvent.click(open);
+    fireEvent.click(await screen.findByText('Orders'));
+    expect(onChange.mock.calls.at(-1)?.[0].config).toMatchObject({
+      rawTableId: 'new',
+      rawTableName: 'Orders',
+      syncKey: 'old-key',
+    });
+    fireEvent.click(open);
+    fireEvent.click(await screen.findByTestId('raw-table-tree-select-clear'));
+    const config = onChange.mock.calls.at(-1)?.[0].config;
+    expect(config).toMatchObject({
+      rawTableId: undefined,
+      rawTableName: undefined,
+      syncKey: expect.any(String),
+    });
+    expect(config.syncKey).not.toBe('old-key');
+  });
+
+  it('uses the result tree for the local upload source without offering raw tables', async () => {
+    const onChange = vi.fn();
+    render(
+      <CloudSyncEditor
+        node={{ id: 'out', type: 'cloud.sync', enabled: true, config: { direction: 'output' } }}
+        rawTables={[{ id: 'same', name: 'Raw inventory' }] as DataRawTable[]}
+        resultTables={[{ id: 'same', name: 'Inventory result' }] as DataResultTable[]}
+        onChange={onChange}
+      />
+    );
+    fireEvent.click(screen.getByTestId('result-table-tree-select-trigger'));
+    const tree = await screen.findByRole('tree');
+    expect(tree.textContent).not.toContain('Raw inventory');
+    fireEvent.click(screen.getByText('Inventory result'));
+    expect(onChange.mock.calls.at(-1)?.[0].config.resultTableId).toBe('same');
+  });
+
   it('finds input associations from actions and opens the existing automation', async () => {
     render(<RawTableAutomations rawTable={{ id: 'in', name: 'Input' } as never} />);
     const item = await screen.findByRole('listitem', { name: 'Scheduled import' });

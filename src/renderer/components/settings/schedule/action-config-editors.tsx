@@ -2,6 +2,7 @@ import { useDataPipelineAuthoringCompletion } from '../../../features/data/hooks
 import { Button } from '../../ui/button';
 import { pillAccentClass, roundIconButtonClass } from '../../ui/pill-styles';
 import { CloudSyncEditor } from './cloud-sync-editor';
+import { ActionRawTableSelect, ActionResultTableSelect } from './LinkedTableSelect';
 import { ScriptRunEditor } from './script-run-editor';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type Ref } from 'react';
 import {
@@ -45,8 +46,7 @@ import {
   AutomationPromptPermissionFields,
   ConfigRow,
   FormRow,
-  LocalTableSelect,
-  SelectLine,
+  PipelineSelect,
 } from './editor-controls';
 import { DataPipelineAiGenerateDialog } from '../../data-view/data-pipelines/DataPipelineAiGenerateDialog';
 import { dataClient } from '../../../features/data/api/data-client';
@@ -527,7 +527,7 @@ export function DataProcessActionEditor({
         </FormRow>
       ) : (
         <FormRow label={tr('schedule.dataPipelineLabel')}>
-          <LocalTableSelect
+          <PipelineSelect
             value={selectedPipelineId}
             tables={pipelineOptions}
             placeholder={tr('schedule.dataPipelinePlaceholder')}
@@ -810,34 +810,23 @@ export function ActionConfigEditor({
       )}
       {node.type === 'data.raw.preview' && (
         <ConfigRow label={tr('schedule.inputDataLabel')}>
-          <SelectLine
+          <ActionRawTableSelect
+            ariaLabel={tr('schedule.inputDataLabel')}
             value={String(node.config.rawTableId ?? '')}
-            options={rawTables.map((table) => {
-              const unavailable = isRawTableUnavailable(table);
-              return {
-                value: table.id,
-                label: table.name,
-                disabled: unavailable,
-                muted: unavailable,
-                hint: unavailable ? tr('data.rawTables.status.unavailable') : undefined,
-              };
-            })}
-            placeholder={tr('schedule.rawTablePlaceholder')}
-            onChange={(value) => {
-              const picked = rawTables.find((table) => table.id === value);
-              if (picked && isRawTableUnavailable(picked)) return;
-              setConfig({ ...node.config, rawTableId: value, limit: 20 });
-            }}
+            rawTables={rawTables}
+            onValueChange={(value) => setConfig({ ...node.config, rawTableId: value, limit: 20 })}
           />
         </ConfigRow>
       )}
       {node.type === 'data.result.preview' && (
         <ConfigRow label={tr('schedule.outputDataLabel')}>
-          <SelectLine
+          <ActionResultTableSelect
+            ariaLabel={tr('schedule.outputDataLabel')}
             value={String(node.config.resultTableId ?? '')}
-            options={resultTables.map((table) => ({ value: table.id, label: table.name }))}
-            placeholder={tr('schedule.resultTablePlaceholder')}
-            onChange={(value) => setConfig({ ...node.config, resultTableId: value, limit: 20 })}
+            resultTables={resultTables}
+            onValueChange={(value) =>
+              setConfig({ ...node.config, resultTableId: value, limit: 20 })
+            }
           />
         </ConfigRow>
       )}

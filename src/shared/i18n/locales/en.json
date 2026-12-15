@@ -4310,7 +4310,6 @@
       "minutes": "{{count}} min",
       "output": "Output to",
       "createTable": "New raw table · {{name}}",
-      "rawTableOption": "Raw table · {{name}}",
       "onError": "On script error",
       "notify": "Notify only",
       "aiRepair": "Let AI fix it",

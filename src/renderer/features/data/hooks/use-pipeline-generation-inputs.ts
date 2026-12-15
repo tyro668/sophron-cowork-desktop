@@ -1,13 +1,14 @@
 import { formatIpcError } from '../../../utils/ipc-error';
 import { useEffect, useState } from 'react';
-import type { DataRawTable } from '../../../types';
+import { useRawTableSources } from './use-raw-table-sources';
+import type { DataGroup, DataRawTable } from '../../../types';
 import { dataClient } from '../api/data-client';
-
-export type PipelineGenerationInputTable = Pick<DataRawTable, 'id' | 'name' | 'memberStatus'>;
 
 /** Load all selectable input tables, independently of workspace filters/pages. */
 export function usePipelineGenerationInputs(enabled: boolean) {
-  const [tables, setTables] = useState<PipelineGenerationInputTable[]>([]);
+  const [tables, setTables] = useState<DataRawTable[]>([]);
+  const [groups, setGroups] = useState<DataGroup[]>([]);
+  const sources = useRawTableSources(tables);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -16,7 +17,7 @@ export function usePipelineGenerationInputs(enabled: boolean) {
     setLoading(true);
     setError(null);
     const load = async () => {
-      const result: PipelineGenerationInputTable[] = [];
+      const result: DataRawTable[] = [];
       for (;;) {
         const page = await dataClient.getDashboard({
           includeSummary: false,
@@ -27,6 +28,7 @@ export function usePipelineGenerationInputs(enabled: boolean) {
           rawTableOffset: result.length,
         });
         if (cancelled) return;
+        if (!result.length) setGroups(page.groups ?? []);
         result.push(...page.rawTables);
         if (page.rawTables.length < 200) break;
       }
@@ -43,5 +45,5 @@ export function usePipelineGenerationInputs(enabled: boolean) {
       cancelled = true;
     };
   }, [enabled]);
-  return { tables, loading, error };
+  return { tables, groups, sources, loading, error };
 }
