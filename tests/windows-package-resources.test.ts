@@ -21,6 +21,7 @@ it('ships the Windows Node runtime, WSL agent and unpacked native binaries', () 
     expect.arrayContaining([
       { from: 'resources/node/win32-x64', to: 'node' },
       { from: 'dist-wsl-agent', to: 'wsl-agent' },
+      { from: 'scripts/release/win-update-helper.cjs', to: 'update-helper.cjs' },
     ])
   );
   expect(config.asarUnpack).toEqual(

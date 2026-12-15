@@ -1,12 +1,12 @@
 // Launch the *delivered* binaries on disposable CI runners. No account or model is required.
 const assert = require('node:assert/strict');
 const { execFileSync, spawn } = require('node:child_process');
-const { mkdtempSync, readdirSync, chmodSync, readFileSync } = require('node:fs');
+const { mkdtempSync, readdirSync, chmodSync, readFileSync, statSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join, resolve } = require('node:path');
 const { setTimeout: sleep } = require('node:timers/promises');
 const { version } = require('../../package.json');
-const { productName } = require('../sophron-brand.cjs').getBrand();
+const { artifactName, productName } = require('../sophron-brand.cjs').getBrand();
 const tmp = mkdtempSync(join(tmpdir(), 'desktop-smoke-'));
 const run = (cmd, ...args) =>
   execFileSync(cmd, args, { cwd: tmp, stdio: 'inherit', timeout: 240000 });
@@ -103,8 +103,17 @@ function checkMacIcons(mount, app) {
 
 async function main() {
   delete process.env.NODE_OPTIONS;
-  const files = readdirSync('installers');
+  const allFiles = readdirSync('installers');
+  const files = allFiles.filter((file) => /\.(?:dmg|exe|deb|AppImage)$/.test(file));
   assert.equal(files.length, process.platform === 'linux' ? 2 : 1);
+  if (process.platform === 'darwin' || process.platform === 'win32') {
+    const key = `${process.platform === 'darwin' ? 'mac' : 'win'}-${process.arch}`;
+    for (const ext of ['delta.json.gz', 'delta.pack']) {
+      const name = `${artifactName}-${version}-${key}.${ext}`;
+      assert.ok(allFiles.includes(name), `Missing delta asset: ${name}`);
+      assert.ok(statSync(join('installers', name)).size > 0, `Empty delta asset: ${name}`);
+    }
+  }
   for (const file of files) {
     const pkg = resolve('installers', file);
     console.log('Testing', file);

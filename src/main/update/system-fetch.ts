@@ -35,6 +35,7 @@ export function createSystemFetch(createRequest: RequestFactory): ReleaseFetch {
         redirect: 'manual',
         cache: init.cache === 'no-store' ? 'no-store' : 'default',
         useSessionCookies: false,
+        ...(init.headers ? { headers: init.headers } : {}),
       });
       let settled = false;
       let controller: ReadableStreamDefaultController<Uint8Array> | undefined;

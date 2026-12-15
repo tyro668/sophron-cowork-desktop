@@ -89,3 +89,14 @@ it('does not start a request when the signal is already aborted', async () => {
   ).rejects.toMatchObject({ name: 'AbortError' });
   expect(requests).toHaveLength(0);
 });
+
+it('forwards request headers such as byte ranges', async () => {
+  const { requests, fetcher, options } = setup();
+  const pending = fetcher('https://example.test/pack', {
+    redirect: 'error',
+    headers: { Range: 'bytes=10-19' },
+  });
+  expect(options()).toMatchObject({ headers: { Range: 'bytes=10-19' } });
+  requests[0].emit('response', new FakeMessage());
+  await (await pending).body?.cancel();
+});

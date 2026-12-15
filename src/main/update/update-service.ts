@@ -1,16 +1,27 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import { app, shell, type BrowserWindow } from 'electron';
 import { autoUpdater } from 'electron-updater';
 import type { ProgressInfo, UpdateDownloadedEvent } from 'electron-updater';
 import type { AppUpdateState } from '../../shared/contracts';
 import {
   downloadRelease,
+  fetchReleaseBytes,
   installerSuffix,
   latestRelease,
   verifyFile,
   type ReleaseAsset,
 } from './github-release';
+import { parseDeltaManifest } from './delta-format';
+import {
+  DeltaUnavailable,
+  prepareDeltaUpdate,
+  resolveInstalledRoot,
+  verifyPreparedDelta,
+  type PreparedDelta,
+} from './delta-client';
+import { applyPreparedDelta, deltaPrerequisites } from './delta-install';
 import { applyRelease } from './install-release';
 import { systemFetch } from './system-fetch';
 
@@ -48,6 +59,7 @@ export class UpdateService {
   private readonly githubSuffix: string | null;
   private asset: ReleaseAsset | null = null;
   private file?: string;
+  private delta?: PreparedDelta;
   private checkingGitHub = false;
   private initialized = false;
   private installing = false;
@@ -225,14 +237,31 @@ export class UpdateService {
   private async downloadGitHub(): Promise<AppUpdateState> {
     const asset = this.asset;
     if (!asset || !['available', 'error'].includes(this.state.status)) return this.getState();
-    this.setState({ status: 'downloading', transferred: 0, percent: 0, total: null, error: null });
+    this.delta = undefined;
+    this.file = undefined;
+    this.setState({
+      status: 'downloading',
+      transferred: 0,
+      percent: 0,
+      total: null,
+      delta: undefined,
+      error: null,
+    });
+    if (asset.delta) {
+      try {
+        this.delta = await this.prepareGitHubDelta(asset);
+        this.setState({ status: 'downloaded', percent: 100, delta: true });
+        return this.getState();
+      } catch (error) {
+        this.delta = undefined;
+        this.warn(
+          '[Update] Incremental update unavailable, using the full installer:',
+          error instanceof Error ? error.message : error
+        );
+      }
+    }
     try {
-      this.file = await downloadRelease(
-        asset,
-        join(app.getPath('userData'), 'updates'),
-        (patch) => this.setState(patch),
-        systemFetch
-      );
+      this.file = await this.downloadFullInstaller(asset);
       this.setState({ status: 'downloaded', percent: 100 });
     } catch {
       this.setState({ status: 'error', error: 'download' });
@@ -240,9 +269,75 @@ export class UpdateService {
     return this.getState();
   }
 
+  private downloadFullInstaller(asset: ReleaseAsset): Promise<string> {
+    this.setState({
+      status: 'downloading',
+      transferred: 0,
+      percent: 0,
+      total: null,
+      bytesPerSecond: null,
+      delta: false,
+      error: null,
+    });
+    return downloadRelease(
+      asset,
+      join(app.getPath('userData'), 'updates'),
+      (patch) => this.setState(patch),
+      systemFetch
+    );
+  }
+
+  private async prepareGitHubDelta(asset: ReleaseAsset): Promise<PreparedDelta> {
+    const delta = asset.delta;
+    if (!delta) throw new DeltaUnavailable('missing delta assets');
+    if (process.platform !== 'darwin' && process.platform !== 'win32')
+      throw new DeltaUnavailable('unsupported platform');
+    const root = resolveInstalledRoot(process.platform, process.execPath);
+    if (!root) throw new DeltaUnavailable('unsupported install layout');
+    const prerequisite = deltaPrerequisites(process.platform, process.resourcesPath);
+    if (prerequisite) throw new DeltaUnavailable(prerequisite);
+    const compressed = await fetchReleaseBytes(asset.version, delta.manifest.name, {
+      sha256: delta.manifest.sha256,
+      maxBytes: 8 * 1024 * 1024,
+      timeout: 30_000,
+      fetcher: systemFetch,
+    });
+    let manifest;
+    try {
+      manifest = parseDeltaManifest(JSON.parse(gunzipSync(compressed).toString('utf8')));
+    } catch {
+      throw new Error('Invalid update manifest');
+    }
+    return prepareDeltaUpdate({
+      root,
+      platform: process.platform,
+      arch: process.arch,
+      version: asset.version,
+      manifest,
+      workDir: join(app.getPath('userData'), 'updates', 'delta'),
+      fetchRange: (start, end, timeout) =>
+        fetchReleaseBytes(asset.version, delta.pack.name, {
+          maxBytes: end - start + 1,
+          timeout,
+          range: { start, end },
+          fetcher: systemFetch,
+        }),
+      progress: ({ transferred, total }) =>
+        this.setState({
+          status: 'downloading',
+          transferred,
+          total,
+          percent: total ? Math.min(99, Math.floor((transferred * 100) / total)) : 0,
+          delta: true,
+          error: null,
+        }),
+    });
+  }
+
   async installDownloaded(): Promise<AppUpdateState> {
-    if (this.state.status !== 'downloaded' || !this.asset || !this.file) return this.getState();
-    const file = this.file;
+    if (this.state.status !== 'downloaded' || !this.asset) return this.getState();
+    if (!this.delta && !this.file) return this.getState();
+    const asset = this.asset;
     const win = this.getWindow();
     if (!win || win.isDestroyed() || this.isBusy?.()) {
       this.setState({ error: 'busy' });
@@ -253,26 +348,68 @@ export class UpdateService {
     const enabled = win.isEnabled();
     try {
       if (enabled) win.setEnabled(false);
-      try {
-        await verifyFile(file, this.asset.sha256);
-      } catch {
-        this.file = undefined;
-        this.setState({ status: 'error', error: 'verification' });
-        return this.getState();
+      let execPath: string | null;
+      if (this.delta) {
+        try {
+          await verifyPreparedDelta(this.delta);
+          if (win.isDestroyed() || this.isBusy?.()) {
+            this.setState({ status: 'downloaded', error: 'busy' });
+            return this.getState();
+          }
+          execPath = await applyPreparedDelta(this.delta);
+        } catch (error) {
+          this.warn(
+            '[Update] Incremental installation unavailable, installing full package:',
+            error instanceof Error ? error.message : error
+          );
+          this.delta = undefined;
+          try {
+            this.file = await this.downloadFullInstaller(asset);
+            await verifyFile(this.file, asset.sha256);
+          } catch {
+            this.setState({ status: 'error', error: 'download' });
+            return this.getState();
+          }
+          if (win.isDestroyed() || this.isBusy?.()) {
+            this.setState({ status: 'downloaded', error: 'busy' });
+            return this.getState();
+          }
+          this.setState({ status: 'installing', error: null });
+          try {
+            execPath = await applyRelease(this.file, asset);
+          } catch {
+            this.warn('[Update] Automatic installation unavailable');
+            this.setState({ status: 'downloaded', error: 'open' });
+            shell.showItemInFolder(this.file);
+            return this.getState();
+          }
+        }
+      } else {
+        const file = this.file!;
+        try {
+          await verifyFile(file, asset.sha256);
+        } catch {
+          this.file = undefined;
+          this.setState({ status: 'error', error: 'verification' });
+          return this.getState();
+        }
+        if (win.isDestroyed() || this.isBusy?.()) {
+          this.setState({ status: 'downloaded', error: 'busy' });
+          return this.getState();
+        }
+        try {
+          execPath = await applyRelease(file, asset);
+        } catch {
+          this.warn('[Update] Automatic installation unavailable');
+          this.setState({ status: 'downloaded', error: 'open' });
+          shell.showItemInFolder(file);
+          return this.getState();
+        }
       }
-      if (win.isDestroyed() || this.isBusy?.()) {
-        this.setState({ status: 'downloaded', error: 'busy' });
-        return this.getState();
-      }
-      const execPath = await applyRelease(file, this.asset);
       if (execPath) app.relaunch({ execPath, args: [] });
       // Use the regular quit path (drains jobs and closes databases). Do not set
       // the electron-updater flag: it skips the application's cleanup handler.
       app.quit();
-    } catch {
-      this.warn('[Update] Automatic installation unavailable');
-      this.setState({ status: 'downloaded', error: 'open' });
-      shell.showItemInFolder(file);
     } finally {
       if (enabled && !win.isDestroyed() && this.getState().status !== 'installing')
         win.setEnabled(true);

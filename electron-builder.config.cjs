@@ -107,6 +107,7 @@ module.exports = {
       { from: 'resources/node/win32-x64', to: 'node' },
       { from: 'resources/node/win32-x64/node_modules/npm', to: 'node/node_modules/npm' },
       { from: 'dist-wsl-agent', to: 'wsl-agent' },
+      { from: 'scripts/release/win-update-helper.cjs', to: 'update-helper.cjs' },
       { from: 'assets/skills', to: 'skills' },
     ],
   },

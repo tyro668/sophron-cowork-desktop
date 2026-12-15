@@ -18,6 +18,8 @@ export interface AppUpdateState {
   status: AppUpdateStatus;
   currentVersion: string;
   installer?: 'exe' | 'dmg' | 'deb' | 'AppImage';
+  /** True when only the changed business block was downloaded instead of the full installer. */
+  delta?: boolean;
   availableVersion?: string | null;
   percent?: number | null;
   transferred?: number | null;
