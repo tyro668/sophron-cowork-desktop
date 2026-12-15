@@ -1,14 +1,11 @@
 #!/usr/bin/env python3
 """Export both approved Jiusi logo variants to app icon formats.
 
-Requires Pillow and rsvg-convert. Run from any directory with:
-    python3 scripts/generate-brand-icons.py
+Run from any directory with:
+    uv run --with pillow --with cairosvg scripts/generate-brand-icons.py
 
-To regenerate just the Dock colors from the checked-in icons (Pillow only):
-    python3 scripts/generate-brand-icons.py --dock-only
-
-The editable visual inputs live in design/brand. Keep all derived icons in
-sync by running this script after a source change.
+The transparent SVG used in the renderer is also the desktop master.
+Pass --dock-only for Dock palettes. Use --fold with the optional fold artwork.
 """
 
 from __future__ import annotations
@@ -17,65 +14,46 @@ import argparse
 from io import BytesIO
 from pathlib import Path
 import re
-import subprocess
 from xml.etree import ElementTree
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 
 ROOT = Path(__file__).resolve().parents[1]
-ICON_SOURCE = ROOT / "design/brand/jiusi-logo-source.png"
-TRAY_SOURCE = ROOT / "design/brand/jiusi-tray-mark-source.png"
+ICON_SOURCE = ROOT / "src/renderer/assets/jade-mark.svg"
 FOLD_SOURCE = ROOT / "design/brand/jiusi-fold-source.svg"
-MINT = (234, 246, 238)
+MINT = "#c6f8e8"
 PINE = (23, 110, 77)
 APP_ICON_SIZE = 1024
 MAC_ICON_SCALE = 0.94
 RESAMPLE = Image.Resampling.LANCZOS
 
 
-def mark_coverage(red: int) -> float:
-    # Snap the interior of each shape to a single brand color. Only pixels
-    # between the mark and its background retain antialias interpolation.
-    return max(0.0, min(1.0, (215 - red) / 165))
+def render_svg(svg: bytes) -> Image.Image:
+    import cairosvg
+
+    png = cairosvg.svg2png(bytestring=svg, output_width=APP_ICON_SIZE * 2)
+    return Image.open(BytesIO(png)).convert("RGBA")
 
 
-def flatten_approved_palette(source: Image.Image) -> Image.Image:
-    """Remove ImageGen's sub-pixel color noise without changing its silhouette."""
-    source = source.convert("RGBA")
-    result = Image.new("RGBA", source.size)
-    input_pixels = source.load()
-    output_pixels = result.load()
-    for y in range(source.height):
-        for x in range(source.width):
-            red, _green, _blue, alpha = input_pixels[x, y]
-            if alpha < 8:
-                continue
-            # The approved source is a pine mark over a light tile. Retain
-            # antialiased edges by interpolating only between those two tones.
-            coverage = mark_coverage(red)
-            color = tuple(
-                round(base * (1 - coverage) + pine * coverage)
-                for base, pine in zip(MINT, PINE)
-            )
-            output_pixels[x, y] = (*color, 255 if alpha >= 250 else alpha)
-    return result
+def centered_mark(width: int) -> Image.Image:
+    source = render_svg(ICON_SOURCE.read_bytes())
+    height = round(source.height * width / source.width)
+    mark = Image.new("RGBA", (APP_ICON_SIZE, APP_ICON_SIZE))
+    mark.paste(source.resize((width, height), RESAMPLE),
+               ((APP_ICON_SIZE - width) // 2, (APP_ICON_SIZE - height) // 2))
+    return mark
 
 
-def extract_transparent_mark(source: Image.Image) -> Image.Image:
-    """Use the same approved silhouette without any baked-in tile color."""
-    source = source.convert("RGBA")
-    result = Image.new("RGBA", source.size, (*PINE, 0))
-    input_pixels = source.load()
-    output_pixels = result.load()
-    for y in range(source.height):
-        for x in range(source.width):
-            red, _green, _blue, alpha = input_pixels[x, y]
-            if alpha < 128:
-                continue
-            coverage = mark_coverage(red)
-            output_pixels[x, y] = (*PINE, round(alpha * coverage))
-    return result
+def app_tile(tint: str = MINT) -> Image.Image:
+    # Keep the two ribbons in brand colors; only the backing responds to accents.
+    mask = Image.new("L", (2048, 2048))
+    ImageDraw.Draw(mask).rounded_rectangle((100, 100, 1947, 1947), radius=428, fill=255)
+    glow = Image.radial_gradient("L").resize((1024, 1024), Image.Resampling.BICUBIC)
+    tile = ImageOps.colorize(glow, "white", tint)
+    tile.putalpha(mask.resize(tile.size, RESAMPLE))
+    tile.alpha_composite(centered_mark(772))
+    return tile
 
 
 def inset_mac_icon(icon: Image.Image) -> Image.Image:
@@ -139,13 +117,7 @@ def render_fold_source(mark_only: bool = False) -> Image.Image:
             if element.tag.endswith("}rect"):
                 root.remove(element)
     svg = ElementTree.tostring(root, encoding="utf-8")
-    result = subprocess.run(
-        ["rsvg-convert", "-w", str(APP_ICON_SIZE), "-h", str(APP_ICON_SIZE)],
-        input=svg,
-        capture_output=True,
-        check=True,
-    )
-    return Image.open(BytesIO(result.stdout)).convert("RGBA")
+    return render_svg(svg).resize((APP_ICON_SIZE, APP_ICON_SIZE), RESAMPLE)
 
 
 def save_fold_icons() -> None:
@@ -174,7 +146,7 @@ def save_fold_icons() -> None:
     )
 
 
-def save_dock_icons() -> None:
+def save_dock_icons(update_fold: bool) -> None:
     css = (ROOT / "src/renderer/styles/globals.css").read_text(encoding="utf-8")
     light_palettes = re.findall(
         r":root\.light\[data-accent-theme='([\w-]+)'\]\s*\{([^}]+)\}", css
@@ -183,36 +155,29 @@ def save_dock_icons() -> None:
         raise ValueError("No light accent palettes found for the Dock icons")
     destination = ROOT / "resources/dock-icons"
     destination.mkdir(exist_ok=True)
-    for variant, filename in [("mark", "icon-mac.png"), ("fold", "icon-fold-mac.png")]:
-        with Image.open(ROOT / "resources" / filename) as original:
-            # Green separates all three tones in the approved fold artwork (110, 174, 255).
-            tones = original.getchannel("G")
-            alpha = original.getchannel("A")
-            for accent, rule in light_palettes:
-                colors = dict(re.findall(r"--color-([\w-]+):\s*([^;]+);", rule))
-                mark = colors["brand-mark"]
-                if mark == "var(--color-accent-text)":
-                    mark = colors["accent-text"]
-                if variant == "fold":
-                    image = ImageOps.colorize(
-                        tones, mark, "white", mid=colors["accent"],
-                        blackpoint=PINE[1], midpoint=174,
-                    )
-                else:
-                    image = ImageOps.colorize(
-                        tones, mark, colors["accent-muted"],
-                        blackpoint=PINE[1], whitepoint=MINT[1],
-                    )
-                image.putalpha(alpha)
-                image.save(destination / f"{variant}-{accent}.png", optimize=True)
+    with Image.open(ROOT / "resources/icon-fold-mac.png") as original:
+        tones = original.getchannel("G")
+        alpha = original.getchannel("A")
+        for accent, rule in light_palettes:
+            colors = dict(re.findall(r"--color-([\w-]+):\s*([^;]+);", rule))
+            mac_icon = inset_mac_icon(app_tile(colors["accent-muted"]))
+            mac_icon.save(destination / f"mark-{accent}.png", optimize=True)
+            if not update_fold:
+                continue
+            mark = colors["brand-mark"]
+            if mark == "var(--color-accent-text)":
+                mark = colors["accent-text"]
+            image = ImageOps.colorize(
+                tones, mark, "white", mid=colors["accent"],
+                blackpoint=PINE[1], midpoint=174,
+            )
+            image.putalpha(alpha)
+            image.save(destination / f"fold-{accent}.png", optimize=True)
 
 
 def main() -> None:
-    source = Image.open(ICON_SOURCE)
-    icon = flatten_approved_palette(source).resize((APP_ICON_SIZE, APP_ICON_SIZE), RESAMPLE)
-    ui_mark = extract_transparent_mark(source).resize(
-        (APP_ICON_SIZE, APP_ICON_SIZE), RESAMPLE
-    )
+    icon = app_tile()
+    ui_mark = centered_mark(APP_ICON_SIZE)
     mac_icon = inset_mac_icon(icon)
     for path in (
         "resources/icon.png",
@@ -248,10 +213,8 @@ def main() -> None:
 
     # macOS will tint a Template image to match light/dark menu bars. Windows
     # and Linux use the colored app tile at their notification-area sizes.
-    tray_source = Image.open(TRAY_SOURCE).convert("RGBA")
-    tray_alpha = tray_source.getchannel("A")
-    tray_mark = Image.new("RGBA", tray_source.size, (0, 0, 0, 0))
-    tray_mark.putalpha(tray_alpha)
+    tray_mark = Image.new("RGBA", ui_mark.size)
+    tray_mark.putalpha(ui_mark.getchannel("A"))
     save_png(tray_mark, "resources/tray-iconTemplate.png", 32)
     save_png(icon, "resources/tray-icon.png", 32)
     icon.save(
@@ -261,14 +224,15 @@ def main() -> None:
     )
 
     save_social_preview(icon)
-    save_fold_icons()
-    save_dock_icons()
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dock-only", action="store_true")
-    if parser.parse_args().dock_only:
-        save_dock_icons()
-    else:
+    parser.add_argument("--fold", action="store_true")
+    args = parser.parse_args()
+    if args.fold:
+        save_fold_icons()
+    if not args.dock_only:
         main()
+    save_dock_icons(update_fold=args.fold)

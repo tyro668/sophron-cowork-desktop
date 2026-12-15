@@ -1,1 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 100"><path d="M15 27H28Q36 27 36 20V12Q36 4 44 4H50Q65 5 65 24V27H71C94 27 103 48 85 64C76 73 83 78 86 69C91 56 108 67 102 82C94 101 63 100 61 78C59 61 76 56 68 46Q64 41 57 40Q55 32 54 29Q53 40 43 40Q52 41 54 49C49 65 26 98 12 94C0 92 -1 80 8 74Q33 55 36 43H15C5 43 5 27 15 27Z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="56 104 274 157" width="1096" height="628">
+  <title>FineBI Cloud</title>
+  <defs>
+    <linearGradient id="mint" gradientUnits="userSpaceOnUse" x1="102" y1="111" x2="135" y2="238">
+      <stop stop-color="#47ffea"/>
+      <stop offset=".54" stop-color="#20e8aa"/>
+      <stop offset="1" stop-color="#00d984"/>
+    </linearGradient>
+    <linearGradient id="seafoam" gradientUnits="userSpaceOnUse" x1="146" y1="235" x2="257" y2="167">
+      <stop stop-color="#00d984" stop-opacity="0"/>
+      <stop offset=".32" stop-color="#10dd95"/>
+      <stop offset=".64" stop-color="#36e3ac"/>
+      <stop offset="1" stop-color="#77ecd3"/>
+    </linearGradient>
+    <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="119" y1="161" x2="150" y2="110">
+      <stop stop-color="#00bc77"/>
+      <stop offset=".49" stop-color="#80cf58"/>
+      <stop offset="1" stop-color="#ffdd3c"/>
+    </linearGradient>
+    <linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="133" y1="195" x2="290" y2="99">
+      <stop stop-color="#20dbf0"/>
+      <stop offset=".38" stop-color="#51e3e9"/>
+      <stop offset="1" stop-color="#40e0ed"/>
+    </linearGradient>
+    <linearGradient id="azure" gradientUnits="userSpaceOnUse" x1="227" y1="128" x2="316" y2="227">
+      <stop stop-color="#39cff0" stop-opacity="0"/>
+      <stop offset=".47" stop-color="#30b6f2"/>
+      <stop offset="1" stop-color="#4999ff"/>
+    </linearGradient>
+    <linearGradient id="cobalt" gradientUnits="userSpaceOnUse" x1="221" y1="253" x2="269" y2="207">
+      <stop stop-color="#00dbea"/>
+      <stop offset="1" stop-color="#0084ff"/>
+    </linearGradient>
+    <path id="left" d="M188 123 C171 111 152 104 131 105 C90 107 57 139 57 182 C57 224 91 260 138 260 C159 260 176 255 196 242 L261 198 C274 189 275 174 264 165 C255 157 241 155 229 163 L162 209 C145 220 116 214 113 194 C111 183 115 174 125 167 Z"/>
+    <path id="right" d="M201 246 C217 256 236 262 258 259 C299 255 329 222 329 182 C329 139 294 105 250 105 C228 105 212 110 193 124 L129 172 C115 182 116 195 127 204 C136 211 150 210 159 204 L226 158 C246 145 272 153 277 173 C280 185 275 196 264 204 Z"/>
+  </defs>
+  <g xmlns:xlink="http://www.w3.org/1999/xlink">
+    <use xlink:href="#left" fill="url(#mint)"/>
+    <use xlink:href="#left" fill="url(#seafoam)"/>
+    <path fill="url(#gold)" d="M113 194 C101 162 98 131 131 105 C152 104 171 111 188 123 L125 167 C115 174 111 183 113 194 Z"/>
+    <use xlink:href="#right" fill="url(#sky)"/>
+    <use xlink:href="#right" fill="url(#azure)"/>
+    <path fill="url(#cobalt)" d="M277 173 C291 209 284 239 258 259 C236 262 217 256 201 246 L264 204 C275 196 280 185 277 173 Z"/>
+  </g>
+</svg>

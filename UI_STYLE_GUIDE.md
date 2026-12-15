@@ -26,7 +26,7 @@
 
 默认 `mint` 不设 `data-accent-theme`；`lake`、`lavender`、`orange`、`rose` 设置同名属性。导航、山水、按钮、开关、选中行和画布连线都要响应换色。不要在业务组件中判断色系、硬编码青绿或用反色滤镜处理整页。
 
-默认薄荷绿参考 [FineBI Cloud](https://www.finebi.com/) 的主按钮渐变。浅色导航从 `#00C5CA` 过渡到 `#00D5C3`、`#78F794`，采用深色图文。主按钮使用亮底配深字，白底上的链接和图标使用较深的青绿色；深色模式保留低亮度底板。渐变只用于默认浅色导航，不覆盖其他色系。
+默认薄荷绿参考 [FineBI Cloud](https://www.finebi.com/) 的主按钮渐变。浅色导航从 `#00C5CA` 过渡到 `#00D5C3`、`#78F794`，采用深色图文。主按钮使用亮底配深字，白底上的链接和图标使用较深的青绿色；深色模式保留低亮度底板。这一导航渐变只用于默认浅色导航，不覆盖其他色系。
 
 | 用途                 | 推荐写法                                                                                                             | 避免                                           |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
@@ -39,6 +39,12 @@
 **装饰的边界**：`.jade-rail` 使用 `--jade-rail-start` / `--jade-rail-end` 渐变；首页复用 `--jade-art`、`--jade-hero`、`--jade-blend` 与 `--jade-tint`。只对插画层调色，文字和交互控件保持清晰。表单、菜单、表格和浮层使用实色表面，不加渐变、毛玻璃、发光或纹理。阴影按控件、卡片、浮层使用 `shadow-soft`、`shadow-card`、`shadow-elevated`。动效尊重 `prefers-reduced-motion`。
 
 检查对比度时取实际渲染的前景和背景，包括混色与悬停状态。普通文字至少 4.5:1，重要控件边界与焦点标识至少 3:1；已有更高的回归门槛不降低。解析不了 `rgb(var(...))` 时，检查计算样式，不把空值当颜色。
+
+### 产品标志
+
+应用内统一使用 [BrandMark](src/renderer/components/BrandMark.tsx)。默认 `mark` 直接显示 [FineBI Cloud 彩色双环](src/renderer/assets/jade-mark.svg)，保留原比例、透明底和两条色带之间的留白。不要裁成正方形、加白描边或用 CSS 遮罩改色。侧栏底板跟随主题；可选 `fold` 继续使用 `--color-brand-mark`。
+
+修改 SVG 后运行 `uv run --with pillow --with cairosvg scripts/generate-brand-icons.py`。桌面图标使用独立圆角底板，macOS Dock 只改变底板色调，菜单栏使用单色 Template。检查 16、32、44 px 下的间隙，运行 [品牌资源测试](src/tests/brand-assets.test.ts)，同步提交 PNG、ICO、ICNS 及网页预览。
 
 ## 窗口与排版
 

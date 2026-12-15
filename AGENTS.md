@@ -24,6 +24,7 @@
 修改渲染层前，先读 [UI 样式开发指南](UI_STYLE_GUIDE.md) 对应章节。工作区职责见 [设计说明](design.md)。以下是代码审查时必查的约束：
 
 - **主题与复用**：青绿山水是默认外观，不是固定配色。使用 [语义变量](src/renderer/styles/globals.css)、[工作台样式](src/renderer/styles/jade.css)、[基础控件](src/renderer/components/ui/index.ts) 和 [pill-styles.ts](src/renderer/components/ui/pill-styles.ts)。主操作用 `bg-cta text-cta-foreground`；导航渐变和首页山水由工作台统一绘制，不在业务组件中写死颜色、复制插画或添加毛玻璃。
+- **产品标志**：复用 `BrandMark`。默认 FineBI Cloud 双环保留原色与透明间隙，不套单色遮罩；「协作折页」仍随主题着色。更改矢量母版时同步导出桌面、托盘及网页资源。
 - **平台与密度**：各平台共用紧凑间距、行高和点击区域。macOS 窗口按钮放在导航顶部，不加全局顶栏；Windows / Linux 保留顶栏。字号用 [mac-typography.css](src/renderer/styles/mac-typography.css) 和组件回退值适配，不缩放整个页面。
 - **树形列表**：原始表、结果表、自动化选中时使用 `--jade-selected-row` 底色及 `.jade-row-label::before` 的「【」标记。标记跟随缩进，距图标外框 5px，不贴列表边；不改变字重、内边距或列宽。多 Sheet 工作簿和合并表未选中时只用图标与标签区分，不铺底色。这三类列表及数据加工列表均不加前置复选框。
 - **分组分页**：左侧名称和数量，右侧菜单、`GroupPager`，页控件对齐可见区域最右端。仅超量组显示，含未分组；各组独立翻页，不重置其他组、不卸载右侧摘要。列表底部只统计，不加全局翻页。只读数据预览的行分页是另一种场景。

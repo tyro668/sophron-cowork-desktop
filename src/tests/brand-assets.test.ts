@@ -99,9 +99,16 @@ describe('approved Jiusi brand assets', () => {
     expect(mac.equals(asset('resources/icon.iconset/icon_512x512@2x.png'))).toBe(true);
 
     expect(pngPixel(ui, 512, 120)[3]).toBe(0);
-    expect(pngPixel(ui, 512, 500)[3]).toBeGreaterThan(240);
-    expect(pngPixel(standard, 512, 120)).toEqual([234, 246, 238, 255]);
-    expect(pngPixel(mac, 512, 80)[3]).toBe(0);
+    // The crossing stays open rather than baking a white seam into the artwork.
+    expect(pngPixel(ui, 512, 512)[3]).toBe(0);
+    const mint = pngPixel(ui, 120, 512);
+    const blue = pngPixel(ui, 904, 512);
+    expect(mint[3]).toBe(255);
+    expect(mint[1]).toBeGreaterThan(mint[2]);
+    expect(blue[3]).toBe(255);
+    expect(blue[2]).toBeGreaterThan(blue[1]);
+    expect(pngPixel(standard, 512, 120)[3]).toBe(255);
+    expect(pngPixel(mac, 512, 72)[3]).toBe(0);
     expect(pngPixel(standard, 512, 80)[3]).toBeGreaterThan(240);
   });
 
@@ -122,9 +129,15 @@ describe('approved Jiusi brand assets', () => {
     );
     for (const icon of [mark, fold]) {
       expect(pngSize(icon)).toEqual([1024, 1024]);
-      expect(pngPixel(icon, 512, 80)[3]).toBe(0);
+      expect(pngPixel(icon, 512, 72)[3]).toBe(0);
     }
-    expect(pngPixel(mark, 512, 500)).toEqual([...rgb, 255]);
+    const original = asset('resources/icon-mac.png');
+    for (const x of [240, 784]) {
+      expect(pngPixel(mark, x, 512)).toEqual(pngPixel(original, x, 512));
+    }
+    if (accent !== 'mint') {
+      expect(pngPixel(mark, 512, 160)).not.toEqual(pngPixel(original, 512, 160));
+    }
     expect(pngPixel(fold, 265, 500)).toEqual([...rgb, 255]);
     const highlight = pngPixel(fold, 704, 500);
     expect(highlight).not.toEqual([...rgb, 255]);
