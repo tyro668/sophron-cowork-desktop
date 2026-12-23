@@ -562,7 +562,6 @@ export interface RunGeneratedPipelineCommand {
 
 export interface RunGeneratedPipelineResult extends RunPipelineResult {
   rawTableId: string;
-  resultTableId: string;
   uploaded?: UploadDataTableToCloudResult;
   tokenUsage: 0;
   workflowHash: string;

@@ -342,7 +342,9 @@ export function createDefaultAutomationActionRegistry(
           result.pipeline.rowCount === null
             ? 'Generated data pipeline completed with 0 model tokens'
             : `${result.pipeline.rowCount} rows, ${result.pipeline.columnCount ?? 0} columns, 0 model tokens`,
-        dataRef: { kind: 'result_table', id: result.resultTableId },
+        dataRef: result.resultTableId
+          ? { kind: 'result_table', id: result.resultTableId }
+          : undefined,
       });
       return result;
     },

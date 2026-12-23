@@ -2702,6 +2702,55 @@ describe('constrained workflow plans and resource bindings', () => {
     };
   }
 
+  it('never publishes the saved destination for temporary generated results', async () => {
+    const onPipelineCompleted = vi.fn();
+    const { service, tempRoot } = createService({ onPipelineCompleted });
+    const { orders, output } = await seedTables(service, tempRoot);
+    const { pipeline } = await service.createPipeline({
+      name: 'temporary output',
+      sourceRawTableId: orders.id,
+      resultTableId: output.id,
+    });
+    const job = {
+      pipelineId: pipeline.id,
+      source: { location: 'local', tableId: orders.id },
+      output: { location: 'local', writeMode: 'replace', targetTableId: output.id },
+      workflowDsl: `source src = @id('local:raw/${orders.id}')
+src
+  | write @id('local:result/${output.id}') mode: replace`,
+    } as const;
+    const saved = await service.runGeneratedPipeline(job);
+    expect(saved.resultTableId).toBe(output.id);
+    expect(saved.preview?.totalRows).toBe(2);
+    const trial = await service.runGeneratedPipeline({
+      ...job,
+      mode: 'temporary',
+      workflowDsl: job.workflowDsl.replace('| write', '| where [amount] > 0\n  | write'),
+    });
+    expect(trial.preview?.totalRows).toBe(1);
+    expect(trial.resultTableId).toBeUndefined();
+    const original = await service.previewTable({ tableKind: 'result', id: output.id });
+    expect(original.preview.totalRows).toBe(2);
+    const upload = vi
+      .spyOn(service, 'uploadDataTableToCloud')
+      .mockRejectedValue(new Error('unexpected cloud write'));
+    await expect(
+      service.runGeneratedPipeline({
+        ...job,
+        mode: 'temporary',
+        output: {
+          location: 'cloud',
+          writeMode: 'create',
+          folderId: 'folder',
+          localResultTableId: output.id,
+          tableName: output.name,
+        },
+      })
+    ).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
+    expect(upload).not.toHaveBeenCalled();
+    expect(onPipelineCompleted).toHaveBeenCalledTimes(1);
+  });
+
   it('applies a constrained plan with alias-bound input resources and exports canonical DSL', async () => {
     const { service, tempRoot } = createService();
     const { orders, customers, output } = await seedTables(service, tempRoot);

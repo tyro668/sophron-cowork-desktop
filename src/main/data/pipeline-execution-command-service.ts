@@ -145,6 +145,13 @@ export class PipelineExecutionCommandService {
   private async runGeneratedPipelineUnlocked(
     input: RunGeneratedPipelineCommand
   ): Promise<RunGeneratedPipelineResult> {
+    // Cloud delivery reads a saved result by ID. In a trial that would be stale data.
+    if (input.mode === 'temporary' && input.output.location === 'cloud') {
+      throw new DataCommandError(
+        'INVALID_ARGUMENT',
+        'Cloud upload requires a persisted pipeline result'
+      );
+    }
     const startedAt = Date.now();
     const prepareStartedAt = Date.now();
     const preparedInput = await this.inputResolver.prepareGeneratedPipelineInput({
@@ -267,7 +274,7 @@ export class PipelineExecutionCommandService {
       return {
         ...result,
         rawTableId: preparedInput.rawTable.id,
-        resultTableId: resultTable.id,
+        resultTableId: input.mode === 'temporary' ? undefined : resultTable.id,
         uploaded,
         tokenUsage: 0,
         workflowHash,
