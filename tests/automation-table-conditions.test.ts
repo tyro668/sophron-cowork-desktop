@@ -64,6 +64,7 @@ function fixture(maxConcurrentRuns = 4) {
     registry.register({
       type,
       title: type,
+      retrySafe: type === 'test',
       category: 'data',
       icon: 'table',
       version: 1,
@@ -453,5 +454,52 @@ describe('action failure isolation', () => {
       'consumerChild',
       'grandchild',
     ]);
+  });
+});
+
+describe('opt-in action retries', () => {
+  const retry = { enabled: true, maxAttempts: 2, backoffMs: 20 };
+  it('retries the failed safe action once, not its predecessors', async () => {
+    const f = fixture();
+    const job = f.create([processNode('first'), processNode('second')], [], true);
+    f.service.update(job.id, { failurePolicy: { retry } });
+    f.execute
+      .mockResolvedValueOnce({ node: 'first' })
+      .mockRejectedValueOnce(new Error('temporary'));
+    expect((await f.service.runNow(job.id))?.status).toBe('succeeded');
+    expect(f.calls()).toEqual(['first', 'second', 'second']);
+    f.execute.mockRejectedValue(new Error('persistent'));
+    expect((await f.service.runNow(job.id))?.status).toBe('failed');
+    expect(f.calls().slice(3)).toEqual(['first', 'first']);
+  });
+  it('refuses unsafe or malformed retries before persisting or executing them', async () => {
+    const f = fixture();
+    const write = sync('publish');
+    write.config.retrySafe = true;
+    const job = f.create([write], []);
+    expect(() => f.service.update(job.id, { failurePolicy: { retry } })).toThrow('E_UNSAFE_RETRY');
+    expect(f.service.get(job.id)?.failurePolicy.retry.enabled).toBe(false);
+    expect(() =>
+      f.service.create({
+        name: 'copy',
+        trigger: job.trigger,
+        actionGraph: job.actionGraph,
+        failurePolicy: { retry },
+      })
+    ).toThrow('E_UNSAFE_RETRY');
+    const safe = f.create([processNode()], []);
+    expect(() =>
+      f.service.update(safe.id, { failurePolicy: { retry: { ...retry, maxAttempts: 100 } } })
+    ).toThrow('E_INVALID_RETRY');
+    f.service.update(safe.id, { failurePolicy: { retry } });
+    expect(() => f.service.update(safe.id, { actionGraph: job.actionGraph })).toThrow(
+      'E_UNSAFE_RETRY'
+    );
+    f.store.update(job.id, { failurePolicy: { retry } });
+    expect(await f.service.runNow(job.id)).toMatchObject({
+      status: 'failed',
+      error: expect.stringContaining('E_UNSAFE_RETRY'),
+    });
+    expect(f.calls()).toEqual([]);
   });
 });

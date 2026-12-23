@@ -182,6 +182,9 @@ export class AutomationRunner {
     });
 
     try {
+      // Older saved plans may predate save-time validation. Never replay a write.
+      const retry = automation.failurePolicy.retry;
+      this.registry.validateRetry(automation.actionGraph, retry);
       for (const node of topoSortNodes(
         automation.actionGraph.nodes,
         automation.actionGraph.edges
@@ -213,33 +216,50 @@ export class AutomationRunner {
         const stepStartedAt = this.now();
         try {
           await definition.validate?.(node.config);
-          result = await definition.execute(
-            node.config,
-            {
-              automationId: automation.id,
-              runId: run.id,
-              projectId: automation.projectId,
-              now: this.now(),
-              outputs,
-              emitArtifact: (artifact) => {
-                const created = this.store.createArtifact({
-                  runId: run.id,
-                  sourceNodeId: artifact.sourceNodeId ?? node.id,
-                  kind: artifact.kind,
-                  title: artifact.title,
-                  summary: artifact.summary,
-                  mimeType: artifact.mimeType,
-                  content: artifact.content,
-                  filePath: artifact.filePath,
-                  href: artifact.href,
-                  dataRef: artifact.dataRef,
-                });
-                emittedArtifacts.push(created);
+          const initialArtifactCount = emittedArtifacts.length;
+          const execute = () =>
+            definition.execute(
+              node.config,
+              {
+                automationId: automation.id,
+                runId: run.id,
+                projectId: automation.projectId,
+                now: this.now(),
+                outputs,
+                emitArtifact: (artifact) => {
+                  const created = this.store.createArtifact({
+                    runId: run.id,
+                    sourceNodeId: artifact.sourceNodeId ?? node.id,
+                    kind: artifact.kind,
+                    title: artifact.title,
+                    summary: artifact.summary,
+                    mimeType: artifact.mimeType,
+                    content: artifact.content,
+                    filePath: artifact.filePath,
+                    href: artifact.href,
+                    dataRef: artifact.dataRef,
+                  });
+                  emittedArtifacts.push(created);
+                },
+                log: (event) => logs.push({ ...event, nodeId: event.nodeId ?? node.id }),
               },
-              log: (event) => logs.push({ ...event, nodeId: event.nodeId ?? node.id }),
-            },
-            node
-          );
+              node
+            );
+          for (let attempt = 1; ; attempt += 1) {
+            try {
+              result = await execute();
+              break;
+            } catch (error) {
+              if (
+                !retry?.enabled ||
+                !definition.retrySafe ||
+                attempt >= retry.maxAttempts ||
+                emittedArtifacts.length !== initialArtifactCount
+              )
+                throw error;
+              await new Promise((resolve) => setTimeout(resolve, retry.backoffMs));
+            }
+          }
         } catch (error) {
           const stepFinishedAt = this.now();
           steps.push({

@@ -1,5 +1,7 @@
 import type {
   AutomationActionDefinitionSummary,
+  AutomationActionGraph,
+  AutomationFailurePolicy,
   AutomationActionNode,
   AutomationArtifact,
   AutomationJsonSchema,
@@ -29,6 +31,8 @@ export interface AutomationActionDefinition<
   TResult = unknown,
 > extends AutomationActionDefinitionSummary {
   defaultConfig: TConfig;
+  /** Only the trusted action definition can opt in, never a saved node's config. */
+  retrySafe?: boolean;
   outputSchema?: AutomationJsonSchema;
   validate?: (config: TConfig) => void | Promise<void>;
   execute: (
@@ -50,6 +54,28 @@ export class AutomationActionRegistry {
 
   get(type: string): AutomationActionDefinition | null {
     return this.definitions.get(type) ?? null;
+  }
+
+  validateRetry(graph: AutomationActionGraph, retry?: AutomationFailurePolicy['retry']): void {
+    if (!retry?.enabled) return;
+    if (
+      !Number.isInteger(retry.maxAttempts) ||
+      retry.maxAttempts < 2 ||
+      retry.maxAttempts > 5 ||
+      !Number.isInteger(retry.backoffMs) ||
+      retry.backoffMs < 0 ||
+      retry.backoffMs > 300_000
+    ) {
+      throw new Error('E_INVALID_RETRY: expected 2–5 total attempts and a backoff of 0–300000 ms');
+    }
+    const unsafe = graph.nodes.find(
+      (node) => node.enabled !== false && this.get(node.type)?.retrySafe !== true
+    );
+    if (unsafe) {
+      throw new Error(
+        `E_UNSAFE_RETRY: ${unsafe.type} does not support automatic retry; disable retry to avoid duplicate side effects`
+      );
+    }
   }
 
   list(): AutomationActionDefinitionSummary[] {

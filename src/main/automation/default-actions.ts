@@ -338,6 +338,7 @@ export function createDefaultAutomationActionRegistry(
 
   registry.register({
     type: 'data.raw.preview',
+    retrySafe: true,
     title: 'Preview input table',
     category: 'data',
     icon: 'table',
@@ -376,6 +377,7 @@ export function createDefaultAutomationActionRegistry(
 
   registry.register({
     type: 'data.result.preview',
+    retrySafe: true,
     title: 'Preview output table',
     category: 'data',
     icon: 'table',

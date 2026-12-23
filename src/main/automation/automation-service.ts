@@ -168,6 +168,7 @@ export class AutomationService {
 
   create(input: AutomationCreateInput): Automation {
     this.validateActionGraph(input.actionGraph);
+    this.registry.validateRetry(input.actionGraph, input.failurePolicy?.retry);
     const outputBindings = outputBindingsSchema.parse(input.outputBindings ?? []);
     return this.store.create({
       ...input,
@@ -184,11 +185,15 @@ export class AutomationService {
       input.outputBindings === undefined
         ? undefined
         : outputBindingsSchema.parse(input.outputBindings);
-    if (input.actionGraph) {
-      this.validateActionGraph(input.actionGraph);
-    } else if (input.enabled === true) {
-      const current = this.store.get(id);
-      if (current) this.validateActionGraph(current.actionGraph);
+    const current = this.store.get(id);
+    if (!current) return null;
+    const graph = input.actionGraph ?? current.actionGraph;
+    if (input.actionGraph || input.enabled === true) this.validateActionGraph(graph);
+    if (input.actionGraph || input.enabled === true || input.failurePolicy?.retry) {
+      this.registry.validateRetry(graph, {
+        ...current.failurePolicy.retry,
+        ...input.failurePolicy?.retry,
+      });
     }
     let tableBindings =
       input.tableBindings === undefined
@@ -197,8 +202,7 @@ export class AutomationService {
     // Once converted, the canonical list remains authoritative. Adding a new
     // sync action creates a default link without resurrecting removed links.
     if (input.actionGraph) {
-      const current = this.store.get(id);
-      if (current && (tableBindings ?? current.tableBindings) !== undefined) {
+      if ((tableBindings ?? current.tableBindings) !== undefined) {
         const base = tableBindings ?? current.tableBindings!;
         const before = new Set(
           getAutomationTableBindings({ actionGraph: current.actionGraph }).map(tableBindingKey)
@@ -247,8 +251,10 @@ export class AutomationService {
   setEnabled(id: string, enabled: boolean): Automation | null {
     const automation = this.store.get(id);
     if (!automation) return null;
-    if (enabled) this.validateActionGraph(automation.actionGraph);
-    else backgroundRepairs.stop(id);
+    if (enabled) {
+      this.validateActionGraph(automation.actionGraph);
+      this.registry.validateRetry(automation.actionGraph, automation.failurePolicy.retry);
+    } else backgroundRepairs.stop(id);
     const nextRunAt = enabled ? computeNextAutomationRunAt(automation.trigger, this.now()) : null;
     return this.store.setRuntimeState(id, {
       enabled,
