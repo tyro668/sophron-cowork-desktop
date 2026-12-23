@@ -23,7 +23,15 @@ import { WorkbenchVersionsDialog } from './WorkbenchVersionsDialog';
 import { CustomizeRulesStep } from './raw-table-editor/CustomizeRulesStep';
 import { ParsingDetailSection } from './raw-table-editor/ParsingDetailSection';
 import { useSecretReview } from '../secrets/secrets-ui';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
@@ -126,7 +134,10 @@ import {
   withRawTableDataProcessing,
 } from './raw-table-normalizer-utils';
 
+export type PreviewCheckBlocks = ReadonlyMap<string, 'denied' | 'failed' | 'checking'>;
 export type RawTableEditorProps = {
+  initialBlocks?: PreviewCheckBlocks;
+  onBlocksChange?: (blocks: PreviewCheckBlocks) => void;
   draft?: RawTableDraft;
   rawTable?: DataRawTable;
   isBusy: boolean;
@@ -176,6 +187,8 @@ function initialCustomizeStepFor(config: DataRawTableConfig): RawTableCustomizeS
 }
 
 export function RawTableEditorWorkbench({
+  initialBlocks,
+  onBlocksChange,
   draft,
   rawTable,
   isBusy,
@@ -294,17 +307,26 @@ export function RawTableEditorWorkbench({
   } | null>(null);
   // Keep failed checks per version during this editing session. Closing the report,
   // switching drafts or visiting history must not enable an unchecked retry.
-  type CheckBlock = 'denied' | 'failed' | 'checking';
-  const [blockedVersions, setBlockedVersions] = useState<ReadonlyMap<string, CheckBlock>>(
-    () => new Map()
+  const [blockedVersions, setBlockedVersions] = useState<PreviewCheckBlocks>(
+    () => initialBlocks ?? new Map()
   );
-  const recordCheck = (id: string, reason: CheckBlock | null) => {
-    setBlockedVersions((previous) => {
-      const next = new Map(previous);
-      if (reason) next.set(id, reason);
-      else next.delete(id);
-      return next;
-    });
+  const checkSession = useRef<PreviewCheckBlocks>(blockedVersions);
+  const checkActive = useRef(false);
+  useLayoutEffect(() => {
+    checkActive.current = true;
+    return () => {
+      checkActive.current = false;
+    };
+  }, []);
+  const recordCheck = (id: string, reason: 'denied' | 'failed' | 'checking' | null) => {
+    // A late preview result must never clear a block after the editor closed.
+    if (!checkActive.current) return;
+    const next = new Map(checkSession.current);
+    if (reason) next.set(id, reason);
+    else next.delete(id);
+    checkSession.current = next;
+    setBlockedVersions(next);
+    onBlocksChange?.(next);
   };
   const [fixNote, setFixNote] = useState('');
   const [autoFixRounds, setAutoFixRounds] = useState<AutoFixRounds>(0);
