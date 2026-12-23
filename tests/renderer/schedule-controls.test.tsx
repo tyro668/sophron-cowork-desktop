@@ -1143,3 +1143,18 @@ it.each(['replace', 'recover', 'unbind'])(
   },
   30000
 );
+
+it.each([false, true])('动作配置：编辑节点 B 的提示词、重开并保留边，带映射=%s', (mapped) => {
+  const read = chain(mapped);
+  const before = structuredClone(read());
+  const input = within(screen.getAllByTestId('automation-action-step')[1]).getByPlaceholderText(
+    tr('schedule.promptPlaceholder')
+  );
+  fireEvent.change(input, { target: { value: 'Local review' } });
+  fireEvent.blur(input);
+  expect(read().nodes.map((n) => n.config.prompt)).toEqual(['a', 'Local review', 'c']);
+  expect(read().edges).toEqual(before.edges);
+  const loaded = diskRoundTrip({ ...createEmptyDraft('Steps'), actionGraph: read() });
+  expect(loaded.actionGraph.nodes.map((n) => n.config.prompt)).toEqual(['a', 'Local review', 'c']);
+  expect(loaded.actionGraph.edges).toEqual(before.edges);
+});

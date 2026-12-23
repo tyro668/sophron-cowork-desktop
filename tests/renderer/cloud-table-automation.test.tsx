@@ -2,6 +2,7 @@
 import React from 'react';
 import {
   cleanup,
+  act,
   fireEvent,
   render as renderUi,
   screen,
@@ -498,7 +499,10 @@ describe('table association conditions', () => {
       expect(f.replace).toHaveBeenLastCalledWith({ kind, tableId: 'table' }, 'one', 'three');
       expect(screen.getAllByRole('listitem')[0]).toBe(next);
       fireEvent.click(within(next).getByRole('button', { name: 'Configure' }));
+      await act(async () => {});
       expect(f.close).toHaveBeenCalledOnce();
+      expect(f.replace).toHaveBeenCalledTimes(2);
+      expect(f.runNow).not.toHaveBeenCalled();
       expect(useAppStore.getState().pendingTableAutomationNavigation).toEqual({
         automationId: 'three',
         returnTarget: { kind: kind + '_table', id: 'table' },
