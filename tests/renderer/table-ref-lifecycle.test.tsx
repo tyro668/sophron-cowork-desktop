@@ -233,3 +233,102 @@ it('N113 写入抛错明示并保留重试路径', async () => {
   expect(d.onOpenChange).toHaveBeenCalledWith(false);
   expect(s.queryByRole('alert')).toBeNull();
 });
+import {
+  InfoTip,
+  ConfigTabBar,
+} from '../../src/renderer/components/data-view/raw-source-wizard/shared';
+it('N114 宽表只取两条，翻页后搜索回第一页，清空不改字段', async () => {
+  const preview = vi.spyOn(dataClient, 'previewRawTable').mockResolvedValue({
+    columns: Array.from({ length: 19 }, (_, i) => 'Amount_' + (i + 1)),
+    rows: [],
+  } as never);
+  const change = vi.fn();
+  render(<FieldPreview target={{ id: 'orders', updatedAt: 45 }} onChange={change} />);
+  await s.findByText('Amount_1');
+  expect(preview).toHaveBeenCalledWith({ id: 'orders', limit: 2, offset: 0 });
+  f.click(s.getByLabelText(i18n.t('data.groups.nextPage')));
+  expect(s.getByText('Amount_16')).toBeTruthy();
+  f.click(s.getByLabelText(i18n.t('data.groups.prevPage')));
+  expect(s.queryByText('Amount_16')).toBeNull();
+  f.click(s.getByRole('button', { name: '3' }));
+  expect(s.getByText('Amount_19')).toBeTruthy();
+  const input = s.getByTestId('field-inference').querySelector('input')!;
+  f.change(input, { target: { value: ' AMOUNT_10 ' } });
+  expect(s.queryByText('Amount_19')).toBeNull();
+  expect(s.getByText('Amount_10')).toBeTruthy();
+  f.change(input, { target: { value: '' } });
+  expect(s.getByText('Amount_1')).toBeTruthy();
+  expect(change).not.toHaveBeenCalled();
+  expect(preview).toHaveBeenCalledOnce();
+});
+it('N115 有层级的多成员源展开折叠不丢选择，确认只提交子表', async () => {
+  const d = dialog();
+  await ready();
+  vi.mocked(dataClient.has).mockReturnValue(true);
+  vi.spyOn(dataClient, 'listRawSources').mockResolvedValue([
+    { id: 'm', name: '双月', memberIds: ['a', 'b'], buildMode: 'excel_per_sheet' },
+  ] as never);
+  vi.mocked(dataClient.getDashboard).mockResolvedValue({
+    rawTables: ['a', 'b'].map((id) => ({
+      id,
+      name: id,
+      sourceKind: 'excel',
+      sourceId: 'm',
+      sheetName: id,
+    })),
+    groups: [],
+  } as never);
+  d.change({ group: { id: 'b', tables: [] } });
+  const group = await s.findByTestId('raw-source-group-row');
+  if (group.getAttribute('aria-expanded') !== 'true') f.click(group);
+  pick('a');
+  f.click(group);
+  expect(s.queryByTestId('raw-table-tree-row')).toBeNull();
+  await act(async () => {
+    f.click(save());
+  });
+  expect(d.onSave).toHaveBeenCalledWith([{ kind: 'raw', tableId: 'a', displayName: 'a' }]);
+});
+it('N116 合并限制聚焦展示失焦即关，创建前配置栏是静态指示器', () => {
+  render(
+    <>
+      <InfoTip label="先修正表头" />
+      <ConfigTabBar tr={(k) => k} />
+    </>
+  );
+  const tip = s.getByLabelText('先修正表头');
+  f.focus(tip);
+  expect(s.getByText('先修正表头')).toBeTruthy();
+  f.blur(tip);
+  expect(s.queryByText('先修正表头')).toBeNull();
+  expect(
+    s
+      .getAllByRole('tab')
+      .map((x) => [x.getAttribute('aria-selected'), (x as HTMLButtonElement).disabled])
+  ).toEqual([
+    ['true', false],
+    ['false', true],
+    ['false', true],
+  ]);
+});
+it('N117 保存时点叉和 Esc 不得关闭，失败后可 Esc 退出', async () => {
+  const d = dialog();
+  let finish!: (ok: boolean) => void;
+  d.onSave.mockImplementationOnce(
+    () =>
+      new Promise((r) => {
+        finish = r;
+      })
+  );
+  await ready();
+  pick('x');
+  f.click(save());
+  const close = get('picker-close');
+  f.click(close);
+  f.keyDown(close, { key: 'Escape', code: 'Escape' });
+  expect.soft(d.onOpenChange).not.toHaveBeenCalled();
+  await act(async () => finish(false));
+  f.keyDown(close, { key: 'Escape', code: 'Escape' });
+  await waitFor(() => expect(d.onOpenChange.mock.calls).toEqual([[false]]));
+  expect(d.onSave).toHaveBeenCalledOnce();
+});

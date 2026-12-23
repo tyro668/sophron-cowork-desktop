@@ -56,10 +56,11 @@ export function TableRefPickerDialog({
   const [saving, setSaving] = useState(false);
 
   const [saveError, setSaveError] = useState<string | null>(null);
-  const session = useRef(0);
+  const session = useRef<{ active: boolean }>({ active: false });
   useEffect(() => {
     if (!open) return;
-    session.current++;
+    const current = { active: true };
+    session.current = current;
     setSaving(false);
     setSaveError(null);
     setTab('raw');
@@ -94,7 +95,7 @@ export function TableRefPickerDialog({
         if (!cancelled) setLoading(false);
       });
     return () => {
-      session.current++;
+      current.active = false;
       cancelled = true;
     };
   }, [open, group.id]);
@@ -211,11 +212,11 @@ export function TableRefPickerDialog({
     setSaving(true);
     try {
       const ok = await onSave(refs);
-      if (ok && token === session.current) onOpenChange(false);
+      if (ok && token.active) onOpenChange(false);
     } catch (e) {
-      if (token === session.current) setSaveError(errorText(e));
+      if (token.active) setSaveError(errorText(e));
     } finally {
-      if (token === session.current) setSaving(false);
+      if (token.active) setSaving(false);
     }
   };
 
