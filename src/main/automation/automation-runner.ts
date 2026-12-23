@@ -1,4 +1,4 @@
-import { isDeepStrictEqual } from 'node:util';
+import { sameExecutionPlan, sameTriggerConditions } from './automation-dispatch-plan';
 import { assertMetadataReady } from './automation-metadata';
 import { orderActions, bindActionInputs } from './automation-inputs';
 import { TemporaryOutputGuard, TemporaryOutputError } from './temporary-output-guard';
@@ -33,33 +33,6 @@ export interface AutomationRunnerOptions {
 interface TimerDispatch {
   isDue: () => boolean;
   onStart?: (current: Automation) => void;
-}
-
-// Compare the executable definition, not updatedAt (also changed by locks, renames
-// and advancing the timer) or the already advanced nextRunAt. Legacy edge IDs may
-// be generated on read; only the endpoints and bindings affect execution.
-function executablePlan(task: Automation) {
-  return {
-    projectId: task.projectId,
-    nodes: task.actionGraph.nodes.map(
-      ({ id, type, enabled, config, failurePolicy, inputBindings }) => ({
-        id,
-        type,
-        enabled,
-        config,
-        failurePolicy,
-        inputBindings,
-      })
-    ),
-    edges: task.actionGraph.edges.map(({ sourceNodeId, targetNodeId, inputKey, outputKey }) => ({
-      sourceNodeId,
-      targetNodeId,
-      inputKey,
-      outputKey,
-    })),
-    failurePolicy: task.failurePolicy,
-    delivery: task.delivery,
-  };
 }
 
 interface QueuedAutomationRun {
@@ -119,7 +92,9 @@ export class AutomationRunner {
       const pending = this.queued.find((entry) => entry.run.automationId === automation.id);
       if (pending) {
         this.mergeQueuedTrigger(pending, reason, context);
-        if (reason === 'timer' || reason === 'file_change') pending.source = automation;
+        // A click can join a table event whose original plan predates the click.
+        // Bind the request to what the user just selected, not the older event.
+        if (reason !== 'output_change') pending.source = automation;
         if (timer) pending.timer = timer;
         return Promise.resolve(pending.run);
       }
@@ -164,16 +139,20 @@ export class AutomationRunner {
   }
 
   private retainQueuedRequest(entry: QueuedAutomationRun, current: Automation): boolean {
-    const manual = entry.executionReason === 'manual';
-    if (manual && !entry.timer) return true;
     const active = current.enabled && current.status !== 'paused';
     // Table events use the latest saved actions and are filtered by planTableExecution.
     if (entry.executionReason === 'output_change') return active;
+
+    // A click authorizes the selected actions, not a future replacement. This also
+    // applies when queue_once merged the click into a file event or timer.
+    const manual = entry.executionReason === 'manual';
+    const samePlan = sameExecutionPlan(entry.source, current);
+    if (manual && !samePlan) return false;
+    if (manual && !entry.timer) return true;
     if (
       active &&
-      isDeepStrictEqual(entry.source.trigger, current.trigger) &&
-      isDeepStrictEqual(entry.source.tableBindings, current.tableBindings) &&
-      isDeepStrictEqual(executablePlan(entry.source), executablePlan(current)) &&
+      samePlan &&
+      sameTriggerConditions(entry.source, current) &&
       (!entry.timer || entry.timer.isDue())
     )
       return true;

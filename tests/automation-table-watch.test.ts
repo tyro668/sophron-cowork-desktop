@@ -80,3 +80,72 @@ describe('local table watcher', () => {
     expect(fs.watch).not.toHaveBeenCalled();
   });
 });
+
+describe('workspace file dispatch during debounce', () => {
+  it.each(['rename', 'action', 'revert', 'project', 'condition', 'other-writer'])(
+    'ties the waiting event to the watched plan: %s',
+    async (edit) => {
+      vi.useFakeTimers();
+      const saves: Array<() => void> = [];
+      fs.watch.mockImplementation((_path, _options, listener) => {
+        saves.push(() => listener('change', 'orders.csv'));
+        return { close: vi.fn() };
+      });
+      const graph = (target: string) => ({
+        nodes: [{ id: 'same', enabled: true, type: 'test', config: { target } }],
+        edges: [],
+      });
+      let record = {
+        id: 'a',
+        name: 'original',
+        enabled: true,
+        status: 'enabled',
+        nextRunAt: null,
+        trigger: { kind: 'file_change', projectId: 'p1', patterns: ['**/*.csv'], debounceMs: 850 },
+        tableBindings: [{ kind: 'result', tableId: 'out', runOnChange: true, runOnTrigger: false }],
+        actionGraph: graph('old'),
+      };
+      const runTriggered = vi.fn();
+      const scheduler = new AutomationScheduler(
+        {
+          list: () => ({ automations: [record] }),
+          get: () => record,
+          runTriggered,
+        } as unknown as AutomationService,
+        { resolveProjectCwd: () => process.cwd() }
+      );
+      try {
+        scheduler.start();
+        saves[0]();
+        await vi.advanceTimersByTimeAsync(20);
+        if (edit === 'rename') record = { ...record, name: 'display only' };
+        else if (edit === 'project')
+          record = { ...record, trigger: { ...record.trigger, projectId: 'p2' } };
+        else if (edit === 'condition') record = { ...record, tableBindings: [] };
+        else record = { ...record, actionGraph: graph('new') };
+        if (edit !== 'other-writer') scheduler.reschedule();
+        if (edit === 'revert') {
+          record = { ...record, actionGraph: graph('old') };
+          scheduler.reschedule();
+        }
+        await vi.advanceTimersByTimeAsync(830);
+        if (edit === 'rename') {
+          expect(runTriggered).toHaveBeenCalledExactlyOnceWith('a', 'file_change');
+          expect(saves).toHaveLength(1);
+          return;
+        }
+        expect(runTriggered).not.toHaveBeenCalled();
+        // Late callbacks from the old handle cannot re-arm a retired timer.
+        saves[0]();
+        await vi.advanceTimersByTimeAsync(850);
+        expect(runTriggered).not.toHaveBeenCalled();
+        saves.at(-1)!();
+        await vi.advanceTimersByTimeAsync(850);
+        expect(runTriggered).toHaveBeenCalledExactlyOnceWith('a', 'file_change');
+      } finally {
+        scheduler.stop();
+        expect(vi.getTimerCount()).toBe(0);
+      }
+    }
+  );
+});
