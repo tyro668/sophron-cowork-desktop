@@ -12,6 +12,7 @@ import type {
 import type { PersonalAnalysisConnectionInput } from '../../shared/personal-analysis-types';
 import { DESKTOP_AUTH_ORIGINS, getDesktopAuthEnvironment } from '../config/desktop-auth-config';
 import { createEncryptedStoreWithKeyRotation } from '../utils/store-encryption';
+import { harnessMessage } from '../utils/harness-messages';
 import { log, logWarn } from '../utils/logger';
 
 // The default development port is shared with many web dev servers. Check the
@@ -395,7 +396,7 @@ export class DesktopAuthService {
   async requireAccessToken(): Promise<string> {
     const token = await this.getAccessToken();
     if (!token) {
-      throw new Error('Please sign in before using the built-in LLM');
+      throw new Error(harnessMessage('modelSetupRequired'));
     }
     return token;
   }
@@ -545,7 +546,7 @@ export class DesktopAuthService {
   private requireSession(): DesktopAuthSession {
     const session = this.store.get('session');
     if (!session?.accessToken) {
-      throw new Error('Please sign in before using the built-in LLM');
+      throw new Error(harnessMessage('modelSetupRequired'));
     }
     return session;
   }

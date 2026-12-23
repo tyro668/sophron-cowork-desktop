@@ -21,6 +21,7 @@
     "accessDenied": "Only regular files and directories within this workspace are allowed."
   },
   "agentHarness": {
+    "modelSetupRequired": "Sign in and select a built-in model, or configure and select a third-party model in Settings → Model Settings.",
     "lmbpInvalidCode": "The pairing code is invalid or expired. Enter the current code from Avora.",
     "lmbpCodeRateLimited": "Too many pairing attempts. Wait a minute before trying again.",
     "lmbpUnavailable": "The selected Avora model is unavailable. Open Avora and check which models it shares with this connection.",

@@ -8,6 +8,7 @@ vi.mock('../src/main/utils/store-encryption', () => ({
   }),
 }));
 vi.mock('../src/main/utils/logger', () => ({ log: vi.fn(), logWarn: vi.fn() }));
+import { setAppLocale } from '../src/main/utils/harness-messages';
 import { DesktopAuthService } from '../src/main/auth/desktop-auth-service';
 
 const origin = 'http://127.0.0.1:3000';
@@ -203,3 +204,18 @@ describe('desktop account session lifecycle', () => {
 function tokensWithoutExpiry() {
   return { accessToken: 'account-new', refreshToken: 'refresh-new' };
 }
+
+it('explains both model setup routes in the UI language when signed out', async () => {
+  storage.clear();
+  const service = new DesktopAuthService(() => origin);
+  setAppLocale('zh');
+  try {
+    await expect(service.requireLlmAccessToken()).rejects.toThrow(
+      /登录.*内置模型.*模型配置.*第三方模型/
+    );
+    await expect(service.requireAccessToken()).rejects.toThrow(/登录.*第三方模型/);
+  } finally {
+    setAppLocale('en');
+  }
+  await expect(service.requireLlmAccessToken()).rejects.toThrow(/Sign in.*built-in.*third-party/);
+});

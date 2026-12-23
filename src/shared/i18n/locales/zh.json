@@ -21,6 +21,7 @@
     "accessDenied": "仅允许访问当前脚本工作目录中的普通文件和目录"
   },
   "agentHarness": {
+    "modelSetupRequired": "请登录后选择内置模型，或在「设置 → 模型配置」中配置并选择第三方模型。",
     "lmbpInvalidCode": "配对码无效或已过期，请输入 Avora 当前显示的配对码。",
     "lmbpCodeRateLimited": "配对尝试过于频繁，请在一分钟后重试。",
     "lmbpUnavailable": "所选 Avora 模型当前不可用。请打开 Avora，检查此连接获准使用的模型。",

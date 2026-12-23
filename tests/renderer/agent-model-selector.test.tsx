@@ -11,7 +11,8 @@ import {
   getAgentModelLabel,
 } from '../../src/renderer/components/AgentModelSelector';
 import { LlmPromptComposer } from '../../src/renderer/components/LlmPromptComposer';
-import './i18n-test';
+import { AutomationPromptPermissionFields } from '../../src/renderer/components/settings/schedule/editor-controls';
+import i18n from './i18n-test';
 
 const route = 'dev_fixture/adapter/model-id';
 const localSet: ApiConfigSet = {
@@ -119,4 +120,27 @@ it('labels multi-model schemes and same-named schemes on other devices without p
     'Work · Lab · Laptop (2)',
     'Work · Lab · Laptop (1)',
   ]);
+});
+
+it('shows actionable setup guidance and an enabled model menu only when needed', async () => {
+  const props = {
+    value: '',
+    onChange: vi.fn(),
+    selectedSkillNames: [],
+    onSelectedSkillNamesChange: vi.fn(),
+    onSkillSelectionCommit: vi.fn(),
+    onModelSelect: vi.fn(),
+    placeholder: '',
+    tr: (key: string) => i18n.t(key, { lng: 'zh' }),
+  };
+  const view = render(<AutomationPromptPermissionFields {...props} appConfig={null} />);
+  expect(view.getByText(/登录.*内置模型.*模型配置.*第三方模型/)).toBeTruthy();
+  const trigger = view.getByTitle('无模型');
+  expect(trigger.hasAttribute('disabled')).toBe(false);
+  fireEvent.keyDown(trigger, { key: 'Enter' });
+  expect(await screen.findByRole('menuitem', { name: /Manage model/i })).toBeTruthy();
+  fireEvent.keyDown(document.body, { key: 'Escape' });
+  view.rerender(<AutomationPromptPermissionFields {...props} appConfig={config} />);
+  expect(view.queryByText(/登录.*内置模型.*第三方模型/)).toBeNull();
+  view.unmount();
 });
