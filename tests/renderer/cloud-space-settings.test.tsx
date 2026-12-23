@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { Profiler } from 'react';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -152,6 +153,26 @@ describe('数据 → 云空间 → 云数据源', () => {
     fireEvent.click(button);
     expect(useAppStore.getState().settingsTab).toBe('cloud-space');
     expect(useAppStore.getState().showSettings).toBe(true);
+  });
+
+  it('云数据源：首帧即折叠，首次加载时不短暂显示表名；手动展开后显示', async () => {
+    const commits: boolean[] = [];
+    render(
+      <Profiler
+        id="initial-collapse"
+        onRender={() => {
+          if (screen.queryAllByText('本地文件').length > 0)
+            commits.push(screen.queryAllByText('销售合并').length > 0);
+        }}
+      >
+        <CloudSpacePanel initialArea="cloud_datasource" />
+      </Profiler>
+    );
+    const label = await screen.findByText('本地文件');
+    expect(commits.length).toBeGreaterThan(0);
+    expect(commits).not.toContain(true);
+    fireEvent.click(label);
+    expect(await screen.findByText('销售合并')).toBeTruthy();
   });
 
   it('shows data-source management and jumps to Settings for connection config', async () => {
