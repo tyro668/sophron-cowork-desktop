@@ -311,6 +311,12 @@ export function validateEnabledActionNodes(
     if (node.type === 'script.run' && !String(node.config.packageId ?? '').trim()) {
       return tr('schedule.script.required');
     }
+    if (node.type === 'data.raw.preview' && !String(node.config.rawTableId ?? '').trim()) {
+      return tr('schedule.localSourceRequired');
+    }
+    if (node.type === 'data.result.preview' && !String(node.config.resultTableId ?? '').trim()) {
+      return tr('schedule.localTargetRequired');
+    }
     if (node.type === 'data.pipeline.run' && !String(node.config.pipelineId ?? '').trim()) {
       return tr('schedule.dataPipelineRequired');
     }
@@ -470,8 +476,8 @@ export function enrichActionGraphDefaults(
           ? node.config.modelConfigSetId
           : appConfig?.activeConfigSetId;
       const nextConfig = {
+        // Preserve the saved policy (including absence) when editing unrelated fields.
         ...node.config,
-        permissionPolicy: 'full_access',
         ...(cloudAutomation ? { prompt: buildCloudAutomationPrompt(cloudAutomation) } : {}),
       };
       if (!modelConfigSetId) return { ...node, config: nextConfig };

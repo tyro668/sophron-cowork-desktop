@@ -106,6 +106,11 @@ export function createDefaultAutomationActionRegistry(
           ? config.projectId.trim()
           : context.projectId;
       const cwd = projectId ? (options.resolveProjectCwd?.(projectId) ?? undefined) : undefined;
+      if (projectId && !cwd?.trim()) {
+        throw new Error(
+          `E_AUTOMATION_PROJECT_UNAVAILABLE: ${dataOperationMessage('automationProjectUnavailable')}`
+        );
+      }
       const modelConfigSetId =
         typeof config.modelConfigSetId === 'string' && config.modelConfigSetId.trim()
           ? config.modelConfigSetId.trim()
@@ -113,6 +118,11 @@ export function createDefaultAutomationActionRegistry(
       const runtimeConfig = modelConfigSetId
         ? ((await options.resolveModelRuntimeConfig?.(modelConfigSetId)) ?? undefined)
         : undefined;
+      if (modelConfigSetId && !runtimeConfig) {
+        throw new Error(
+          `E_AUTOMATION_MODEL_UNAVAILABLE: ${dataOperationMessage('automationModelUnavailable')}`
+        );
+      }
       const selectedSkillNames = Array.isArray(config.selectedSkillNames)
         ? config.selectedSkillNames
             .map((name) => (typeof name === 'string' ? name.trim() : ''))
@@ -137,12 +147,14 @@ export function createDefaultAutomationActionRegistry(
         }
       );
       options.sendSessionUpdate?.(session);
-      context.emitArtifact({
-        kind: 'session',
-        title: session.title,
-        summary: prompt.slice(0, 160),
-        dataRef: { kind: 'session', id: session.id },
-      });
+      if (config.collectArtifacts !== false) {
+        context.emitArtifact({
+          kind: 'session',
+          title: session.title,
+          summary: prompt.slice(0, 160),
+          dataRef: { kind: 'session', id: session.id },
+        });
+      }
       if (config.completionMode !== 'fire_and_forget') {
         await waitForSessionTurn(turn, Number(config.timeoutMs) || 30 * 60 * 1000);
       }
@@ -351,6 +363,13 @@ export function createDefaultAutomationActionRegistry(
       },
       ['rawTableId']
     ),
+    validate: (config) => {
+      if (typeof config.rawTableId !== 'string' || !config.rawTableId.trim()) {
+        throw new Error(
+          `E_PREVIEW_TABLE_REQUIRED: ${dataOperationMessage('previewTableRequired')}`
+        );
+      }
+    },
     execute: async (config, context, node) => {
       const rawTableId = String(config.rawTableId);
       const rawTable = await options.dataPipelineStore.getRawTableRecord(rawTableId);
@@ -390,6 +409,13 @@ export function createDefaultAutomationActionRegistry(
       },
       ['resultTableId']
     ),
+    validate: (config) => {
+      if (typeof config.resultTableId !== 'string' || !config.resultTableId.trim()) {
+        throw new Error(
+          `E_PREVIEW_TABLE_REQUIRED: ${dataOperationMessage('previewTableRequired')}`
+        );
+      }
+    },
     execute: async (config, context, node) => {
       const preview = await options.dataPipelineStore.previewRawTable({
         id: String(config.resultTableId),

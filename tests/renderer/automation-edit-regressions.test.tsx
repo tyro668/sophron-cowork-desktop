@@ -6,6 +6,8 @@ import {
   automationToDraft,
   draftToPayload,
   draftToUpdate,
+  createEmptyDraft,
+  validateEnabledActionNodes,
 } from '../../src/renderer/components/settings/schedule/model';
 import type { Automation, AutomationTrigger } from '../../src/shared/automation/types';
 import { McpServerForm } from '../../src/renderer/components/settings/connectors/McpServerForm';
@@ -59,4 +61,42 @@ it('preserves the new connector ID on a failed save and retry', () => {
   fireEvent.submit(container.querySelector('form')!);
   expect(onSave).toHaveBeenCalledTimes(2);
   expect(onSave.mock.calls[1][0]).toMatchObject({ id: onSave.mock.calls[0][0].id, name: 'Fixed' });
+});
+
+it.each(['default', 'auto_review', 'full_access', undefined])(
+  'does not escalate %s permission while changing a conversation prompt',
+  (permissionPolicy) => {
+    const original = {
+      name: 'Example',
+      enabled: true,
+      status: 'enabled',
+      trigger: triggers[0],
+      actionGraph: {
+        version: 1,
+        nodes: [
+          {
+            id: 'a',
+            type: 'conversation.run',
+            enabled: true,
+            config: { prompt: 'before', permissionPolicy },
+          },
+        ],
+        edges: [],
+      } as Automation['actionGraph'],
+    } as Automation;
+    const draft = structuredClone(automationToDraft(original));
+    draft.actionGraph.nodes[0].config.prompt = 'after';
+    const update = draftToUpdate(draft, original, null);
+    expect(update.actionGraph?.nodes[0].config).toEqual({ prompt: 'after', permissionPolicy });
+  }
+);
+it.each([
+  ['data.raw.preview', 'rawTableId'],
+  ['data.result.preview', 'resultTableId'],
+])('requires a table for %s', (type, key) => {
+  const draft = createEmptyDraft('Preview');
+  draft.actionGraph.nodes.push({ id: 'preview', enabled: true, type, config: { [key]: '  ' } });
+  expect(validateEnabledActionNodes(draft, (k) => k)).not.toBeNull();
+  draft.actionGraph.nodes[0].config[key] = 'table';
+  expect(validateEnabledActionNodes(draft, (k) => k)).toBeNull();
 });
