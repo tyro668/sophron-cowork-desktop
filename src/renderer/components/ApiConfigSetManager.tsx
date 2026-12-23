@@ -211,7 +211,7 @@ export function ApiConfigSetManager({
   };
 
   const commitRename = async () => {
-    if (!renameTargetId) return;
+    if (!renameTargetId || isMutatingConfigSet || isSaving) return;
     const target = configSets.find((set) => set.id === renameTargetId);
     const nextName = renameName.trim();
     if (!target || !nextName || nextName === target.name) {

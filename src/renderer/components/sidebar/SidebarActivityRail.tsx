@@ -181,7 +181,9 @@ export function SidebarActivityRail({
 
           <GlassDropdownMenu
             open={personalMenuOpen}
-            onOpenChange={onPersonalMenuOpenChange}
+            onOpenChange={(open) => {
+              if (!open || !isLogoutBusy) onPersonalMenuOpenChange(open);
+            }}
             align="start"
             side="top"
             sideOffset={8}
