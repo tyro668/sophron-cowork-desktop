@@ -956,6 +956,7 @@ export const IPC_INPUT_SCHEMAS = {
   'data.listRawSources': [],
   'data.scanRawSource': [
     z.looseObject({
+      recursive: bool.optional(),
       sourcePath: str,
       sheetSelector: objOpt,
       fileSheetOverrides: objOpt,

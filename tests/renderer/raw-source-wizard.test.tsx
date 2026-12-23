@@ -5,6 +5,16 @@ import './i18n-test';
 
 const client = vi.hoisted(() => ({
   scanRawSource: vi.fn(),
+  previewRawTableSource: vi.fn(
+    async (input: { config: { columnTypeOverrides?: { type: string }[] } }) => {
+      const asInt = input.config.columnTypeOverrides?.[0]?.type === 'integer';
+      return {
+        columns: ['门店编码'],
+        columnTypes: [{ name: '门店编码', type: asInt ? 'integer' : 'text' }],
+        rows: [{ 门店编码: asInt ? '1' : '001' }],
+      };
+    }
+  ),
   createRawSource: vi.fn(),
   rebuildRawSource: vi.fn(),
   getRawSourceRebuildImpact: vi.fn(),
@@ -82,6 +92,79 @@ beforeEach(() => {
 });
 
 describe('RawSourceWizard', () => {
+  it('updates the field sample and icon from the effective import recipe on every type change', async () => {
+    client.scanRawSource.mockResolvedValue({ ...excelScan, sheets: [sheet('销售', ['门店编码'])] });
+    render(<RawSourceWizard {...props()} />);
+    await scanPath('/d/销售.xlsx');
+    const fields = screen.getByTestId('field-inference');
+    await waitFor(() => expect(fields.querySelector('td[title="001"]')).toBeTruthy());
+    expect(fields.querySelector('.lucide-type')).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole('combobox', { name: /门店编码/ }), { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('option', { name: /^Integer$/i }));
+    await waitFor(() => expect(fields.querySelector('td[title="1"]')).toBeTruthy());
+    expect(fields.querySelector('.lucide-hash')).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole('combobox', { name: /门店编码/ }), { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('option', { name: /^Text$/i }));
+    await waitFor(() => expect(fields.querySelector('td[title="001"]')).toBeTruthy());
+    expect(fields.querySelector('.lucide-type')).toBeTruthy();
+    expect(client.previewRawTableSource).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        config: expect.objectContaining({
+          columnTypeOverrides: [{ name: '门店编码', type: 'text' }],
+        }),
+      })
+    );
+  });
+  it('rescans the second sheet with recursion off and ignores a stale in-flight scan', async () => {
+    const folder = (sub: boolean) => ({
+      ...excelScan,
+      kind: 'folder',
+      sourcePath: '/d/门店',
+      name: '门店',
+      sheets: [],
+      files: (sub ? ['1.xlsx', 'sub/3.xlsx'] : ['1.xlsx']).map((relativePath) => ({
+        path: '/d/门店/' + relativePath,
+        relativePath,
+        kind: 'excel',
+        status: 'ready',
+        sheetNames: ['intro', 'sales'],
+        usedSheet: 'sales',
+        rowCount: 2,
+        columns: ['code'],
+      })),
+      merge: {
+        fileCount: sub ? 2 : 1,
+        rowCount: sub ? 4 : 2,
+        columns: ['code'],
+        filledColumns: [],
+      },
+    });
+    let stale!: (value: unknown) => void;
+    client.scanRawSource
+      .mockResolvedValueOnce(folder(true))
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            stale = resolve;
+          })
+      )
+      .mockResolvedValueOnce(folder(false));
+    render(<RawSourceWizard {...props()} />);
+    await scanPath('/d/门店');
+    fireEvent.click(screen.getByTestId('raw-source-next'));
+    fireEvent.change(screen.getByTestId('raw-source-selector-index'), { target: { value: '2' } });
+    await waitFor(() => expect(client.scanRawSource).toHaveBeenCalledTimes(2));
+    fireEvent.click(screen.getByTestId('raw-source-recursive'));
+    await waitFor(() =>
+      expect(client.scanRawSource).toHaveBeenLastCalledWith(
+        expect.objectContaining({ recursive: false, sheetSelector: { by: 'index', index: 2 } })
+      )
+    );
+    await act(async () => stale(folder(true)));
+    expect(document.body.textContent).not.toContain('3.xlsx');
+    expect(document.body.textContent).toContain('1.xlsx');
+    expect((screen.getByTestId('raw-source-create') as HTMLButtonElement).disabled).toBe(false);
+  });
   it('explains uncached formulas and prevents creating an unusable single sheet', async () => {
     client.scanRawSource.mockResolvedValue({
       ...excelScan,

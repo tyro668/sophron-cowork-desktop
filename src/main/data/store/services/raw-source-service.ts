@@ -146,7 +146,11 @@ export class RawSourceService {
     const overrides = input.fileSheetOverrides ?? {};
     const out: DataRawSourceFileScan[] = [];
     const typed: Array<{ file: string; types: Array<{ name: string; type: string }> }> = [];
-    for (const filePath of listFolderEntries(folderPath, input.fileRange ?? 'excel_csv')) {
+    for (const filePath of listFolderEntries(
+      folderPath,
+      input.fileRange ?? 'excel_csv',
+      input.recursive
+    )) {
       const relativePath = relative(folderPath, filePath);
       const name = basename(filePath);
       const kind = isExcelFile(filePath) ? 'excel' : 'csv';
@@ -191,8 +195,8 @@ export class RawSourceService {
       }
       const tempTable = tableNameFromId('rawSource_scan', uuidv4());
       try {
-        await this.rawTables.createImportTempTable(tempTable, filePath, 0, true, config);
-        const types = await this.ctx.inferTableColumnTypes(tempTable);
+        await this.rawTables.createImportTempTable(tempTable, filePath, 0, config);
+        const types = await this.rawTables.folderCompatibilityTypes(tempTable);
         base.rowCount = await this.ctx.countRows(tempTable);
         base.columns = types.map((column) => column.name);
         typed.push({ file: relativePath, types });
@@ -1101,7 +1105,7 @@ export class RawSourceService {
     const tempTable = tableNameFromId('rawSource_fp', uuidv4());
     return this.ctx.runExclusive(async () => {
       try {
-        await this.rawTables.createImportTempTable(tempTable, filePath, 0, true, config);
+        await this.rawTables.createImportTempTable(tempTable, filePath, 0, config);
         const types = await this.ctx.inferTableColumnTypes(tempTable);
         const rows = await this.ctx.queryRows<Record<string, unknown>>(
           `SELECT * FROM ${quoteIdent(tempTable)} LIMIT ${FINGERPRINT_ROWS}`

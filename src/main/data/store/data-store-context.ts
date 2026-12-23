@@ -7,7 +7,7 @@
  * query/physical-table helpers every repository and service builds on.
  * Domain logic does not live here.
  */
-import type { DataColumnTypeInfo } from '../../../shared/contracts';
+import type { DataColumnTypeInfo, DataRawTableColumnTypeOverride } from '../../../shared/contracts';
 import {
   dataFieldTypeFromDuckDbType,
   duckDbTypeForDataFieldType,
@@ -15,7 +15,7 @@ import {
 import { log, logWarn } from '../../utils/logger';
 import { compileTypedProjection, quoteIdentifier, toNumber } from '../operators';
 import { DataPipelineStoreOptions, isDuckDbTransactionStateError } from './data-store-records';
-import { inferDataFieldTypeFromValues } from './input-source';
+import { DIGIT_IDENTIFIER, inferDataFieldTypeFromValues } from './input-source';
 import { migrateMetadataSchema } from './migrations';
 import { DuckDBInstance, DuckDBConnection } from '@duckdb/node-api';
 import { AsyncLocalStorage } from 'async_hooks';
@@ -243,21 +243,50 @@ export class DataStoreContext {
     );
     return rows.map((row) => String(row.column_name));
   }
-  async inferTableColumnTypes(tableName: string): Promise<DataColumnTypeInfo[]> {
+  async inferTableColumnTypes(
+    tableName: string,
+    overrides: DataRawTableColumnTypeOverride[] = [],
+    preferDouble = false
+  ): Promise<DataColumnTypeInfo[]> {
     const physicalTypes = await this.getTableColumnTypes(tableName);
+    const explicit = new Map(overrides.map((o) => [o.name, o.type]));
     const rows = await this.queryRows<Record<string, unknown>>(
       `SELECT * FROM ${quoteIdentifier(tableName)} LIMIT 1000`
     );
-    return physicalTypes.map((column) => {
-      if (column.type !== 'text') {
-        return column;
-      }
-      const inferredType = inferDataFieldTypeFromValues(rows.map((row) => row[column.name]));
-      return {
-        name: column.name,
-        type: inferredType,
-        storageType: duckDbTypeForDataFieldType(inferredType),
-      };
+    const checks: string[] = [];
+    const candidates = physicalTypes.map((column, index) => {
+      const fixed = explicit.get(column.name);
+      if (fixed)
+        return { name: column.name, type: fixed, storageType: duckDbTypeForDataFieldType(fixed) };
+      if (column.type !== 'text') return column;
+      const inferred = inferDataFieldTypeFromValues(
+        rows.map((row) => row[column.name]),
+        column.name
+      );
+      if (inferred === 'text') return column;
+      const type = preferDouble && inferred === 'decimal' ? ('float' as const) : inferred;
+      const storageType = duckDbTypeForDataFieldType(type);
+      // The sample only proposes a type. One aggregate checks the entire relation so a
+      // late padded key or incompatible value cannot silently collapse or turn into NULL.
+      const col = quoteIdentifier(column.name);
+      if (type === 'integer')
+        checks.push(
+          `bool_or(TRY_CAST(${col} AS DOUBLE) <> TRY_CAST(${col} AS BIGINT)) AS fraction${index}`
+        );
+      checks.push(
+        `bool_or(${col} IS NOT NULL AND (TRY_CAST(${col} AS ${storageType}) IS NULL OR regexp_full_match(trim(${col}), '${DIGIT_IDENTIFIER}'))) AS c${index}`
+      );
+      return { name: column.name, type, storageType };
+    });
+    if (!checks.length) return candidates;
+    const [invalid] = await this.queryRows<Record<string, boolean>>(
+      `SELECT ${checks.join(', ')} FROM ${quoteIdentifier(tableName)}`
+    );
+    return candidates.map((column, index) => {
+      if (invalid?.[`c${index}`]) return physicalTypes[index];
+      if (invalid?.[`fraction${index}`])
+        return { name: column.name, type: 'float', storageType: 'DOUBLE' };
+      return column;
     });
   }
   async createTypedTableFromRelation(tableName: string, relationTableName: string): Promise<void> {

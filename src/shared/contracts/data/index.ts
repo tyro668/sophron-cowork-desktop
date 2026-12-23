@@ -545,6 +545,7 @@ export interface DataRawSource {
 }
 
 export interface DataScanRawSourceInput {
+  recursive?: boolean;
   sourcePath: string;
   sheetSelector?: DataRawSheetSelector;
   fileSheetOverrides?: Record<string, string>;

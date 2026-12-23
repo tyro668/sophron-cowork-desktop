@@ -18,7 +18,12 @@ import type {
 } from '../../../../shared/contracts';
 import { normalizeCsvEncoding, withCsvReadPath } from '../csv-encoding';
 import { duckDbTypeForDataFieldType } from '../../../../shared/data-field-types';
-import { quoteIdentifier, toNumber, quoteValueIdentifier } from '../../operators';
+import {
+  compileTypedProjection,
+  quoteIdentifier,
+  toNumber,
+  quoteValueIdentifier,
+} from '../../operators';
 import { DataStoreContext, type MetadataWrite } from '../data-store-context';
 import {
   resultTableConfigJson,
@@ -648,13 +653,13 @@ export class RawTableService {
         `SELECT count(*) AS count FROM ${quoteIdentifier(previewTable)}`
       );
       const totalRows = toNumber(countRows[0]?.count);
+      const { columnTypes, projection } = await this.rawProjection(previewTable, config);
       const rows = await this.ctx.queryRows<Record<string, unknown>>(
-        `SELECT * FROM ${quoteIdentifier(previewTable)} LIMIT ${limit} OFFSET ${offset}`
+        `SELECT ${projection} FROM ${quoteIdentifier(previewTable)} LIMIT ${limit} OFFSET ${offset}`
       );
-      const columns = await this.ctx.getTableColumns(previewTable);
       return {
-        columns,
-        columnTypes: await this.ctx.inferTableColumnTypes(previewTable),
+        columns: columnTypes.map((c) => c.name),
+        columnTypes,
         rows: rows.map(normalizePreviewRow),
         fileCount: tempTables.length,
         limit,
@@ -832,7 +837,7 @@ export class RawTableService {
       for (const [index, sheetName] of config.mergeSheets.entries()) {
         const tempTable = tableNameFromId(prefix, `${uuidv4()}_${index}`);
         const headerRow = config.mergeHeaderRows?.[sheetName];
-        await this.createImportTempTable(tempTable, sourcePath, index, false, {
+        await this.createImportTempTable(tempTable, sourcePath, index, {
           ...config,
           sheetName,
           ...(typeof headerRow === 'number' ? { headerMode: 'manual' as const, headerRow } : {}),
@@ -846,7 +851,7 @@ export class RawTableService {
     if (sourceKind !== 'folder') {
       for (const [index, filePath] of importFiles.entries()) {
         const tempTable = tableNameFromId(prefix, `${uuidv4()}_${index}`);
-        await this.createImportTempTable(tempTable, filePath, index, false, config);
+        await this.createImportTempTable(tempTable, filePath, index, config);
         tempTables.push(tempTable);
       }
       return { tempTables, report: null };
@@ -896,12 +901,12 @@ export class RawTableService {
         }
         const tempTable = tableNameFromId(prefix, `${uuidv4()}_${index}_${subIndex}`);
         subIndex += 1;
-        await this.createImportTempTable(tempTable, filePath, index, true, fileConfig);
+        await this.createImportTempTable(tempTable, filePath, index, fileConfig);
         if (folderConfig.skipEmptyFiles && (await this.ctx.countRows(tempTable)) === 0) {
           await this.ctx.dropTableIfExists(tempTable);
           continue;
         }
-        const types = await this.ctx.inferTableColumnTypes(tempTable);
+        const types = await this.folderCompatibilityTypes(tempTable, folderConfig);
         await this.castTempTableToVarchar(tempTable);
         await this.appendFolderSystemColumns(tempTable, {
           sourcePath,
@@ -933,6 +938,27 @@ export class RawTableService {
         .map((f) => ({ file: f.file, columns: f.types.map((t) => t.name) }))
     );
     return { tempTables, report };
+  }
+  // Compare digit-only identifiers with unpadded integer columns from other files.
+  // This is a compatibility hint only; never cast the padded values to make them match.
+  async folderCompatibilityTypes(
+    table: string,
+    config?: DataRawTableFolderConfig
+  ): Promise<Array<DataColumnTypeInfo & { digitText?: boolean }>> {
+    if (config?.fieldStrategy === 'all_text') return this.ctx.getTableColumnTypes(table);
+    const types = await this.ctx.inferTableColumnTypes(table, config?.columnTypeOverrides);
+    const checks = types.flatMap((column, index) => {
+      if (column.type !== 'text') return [];
+      const text = `trim(${quoteIdentifier(column.name)})`;
+      return [`bool_and(regexp_full_match(${text}, '[0-9]+')) AS k${index}`];
+    });
+    if (!checks.length) return types;
+    const [keys] = await this.ctx.queryRows<Record<string, boolean>>(
+      `SELECT ${checks.join(', ')} FROM ${quoteIdentifier(table)}`
+    );
+    return types.map((column, index) =>
+      keys?.[`k${index}`] ? { ...column, digitText: true } : column
+    );
   }
   /** Folder files are stacked as text, then the merged table is re-typed once. */
   private async castTempTableToVarchar(tableName: string): Promise<void> {
@@ -970,11 +996,13 @@ export class RawTableService {
     tableName: string,
     filePath: string,
     index: number,
-    forceVarchar: boolean,
     config: DataRawTableConfig
   ): Promise<void> {
     const columnTypeOverrides =
-      config.sourceKind === 'cloud' ? undefined : config.columnTypeOverrides;
+      config.sourceKind === 'cloud' ||
+      ('fieldStrategy' in config && config.fieldStrategy === 'all_text')
+        ? undefined
+        : config.columnTypeOverrides;
     if (isExcelFile(filePath)) {
       const workbookConfig =
         config.sourceKind === 'excel'
@@ -985,17 +1013,15 @@ export class RawTableService {
             };
       await this.createTempTableFromWorkbookRows(
         tableName,
-        parseWorkbookRows(filePath, workbookConfig),
-        'fieldStrategy' in config && config.fieldStrategy === 'all_text'
-          ? undefined
-          : columnTypeOverrides,
+        parseWorkbookRows(filePath, workbookConfig, 'import'),
+        columnTypeOverrides,
         'fieldStrategy' in config && config.fieldStrategy === 'all_text'
       );
       return;
     }
 
     const parameterName = `sourcePath${index}`;
-    const relation = readImportRelationForPath(filePath, parameterName, forceVarchar);
+    const relation = readImportRelationForPath(filePath, parameterName);
     const castClauses = (columnTypeOverrides ?? []).map(
       (override) =>
         `TRY_CAST(${quoteValueIdentifier(override.name)} AS ${duckDbTypeForDataFieldType(override.type)}) AS ${quoteValueIdentifier(override.name)}`
@@ -1091,16 +1117,36 @@ export class RawTableService {
     const unionTable = tableNameFromId('rawTable_import_union', uuidv4());
     try {
       await this.ctx.runSql(`CREATE TEMP TABLE ${quoteIdentifier(unionTable)} AS ${unionSql}`);
-      if (config && 'fieldStrategy' in config && config.fieldStrategy === 'all_text') {
-        await this.ctx.runSql(
-          `CREATE TABLE ${quoteIdentifier(tableName)} AS SELECT * FROM ${quoteIdentifier(unionTable)}`
-        );
-      } else {
-        await this.ctx.createTypedTableFromRelation(tableName, unionTable);
-      }
+      const { projection } = await this.rawProjection(unionTable, config);
+      await this.ctx.runSql(
+        `CREATE TABLE ${quoteIdentifier(tableName)} AS SELECT ${projection} FROM ${quoteIdentifier(unionTable)}`
+      );
     } finally {
       await this.ctx.dropTableIfExists(unionTable).catch(() => undefined);
     }
+  }
+
+  // Preview and commit use the same type decisions. Excel has already resolved the
+  // entire sheet, and an all-text import must not be inferred a second time.
+  private async rawProjection(table: string, config?: DataRawTableConfig) {
+    if (
+      config?.sourceKind === 'excel' ||
+      (config && 'fieldStrategy' in config && config.fieldStrategy === 'all_text')
+    ) {
+      return { columnTypes: await this.ctx.getTableColumnTypes(table), projection: '*' };
+    }
+    const overrides =
+      config && 'columnTypeOverrides' in config ? config.columnTypeOverrides : undefined;
+    const columnTypes = await this.ctx.inferTableColumnTypes(
+      table,
+      overrides,
+      config?.sourceKind === 'csv'
+    );
+    const projection =
+      columnTypes
+        .map((column) => compileTypedProjection(column, quoteIdentifier(column.name)))
+        .join(', ') || '*';
+    return { columnTypes, projection };
   }
 
   private async unionSqlFor(tempTables: string[], config?: DataRawTableConfig): Promise<string> {
@@ -1369,13 +1415,18 @@ function typeFamily(type: string): TypeFamily {
  * (ties go to the earliest file). Columns only some files have are not conflicts.
  */
 export function findTypeConflicts(
-  files: Array<{ file: string; types: Array<{ name: string; type: string }> }>
+  files: Array<{ file: string; types: Array<{ name: string; type: string; digitText?: boolean }> }>
 ): Map<string, string[]> {
+  const digitText = new Set(
+    files.flatMap(({ types }) => types.filter((c) => c.digitText).map((c) => c.name))
+  );
   const byColumn = new Map<string, Array<{ file: string; family: TypeFamily }>>();
   for (const entry of files) {
     for (const column of entry.types) {
       const list = byColumn.get(column.name) ?? [];
-      list.push({ file: entry.file, family: typeFamily(column.type) });
+      const family =
+        column.type === 'integer' && digitText.has(column.name) ? 'text' : typeFamily(column.type);
+      list.push({ file: entry.file, family });
       byColumn.set(column.name, list);
     }
   }

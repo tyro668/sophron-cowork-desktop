@@ -104,16 +104,34 @@ export function parseRawTableConfig(
 }
 
 export function inferWorkbookColumnTypes(parsed: ParsedWorkbookRows): DataFieldType[] {
-  return parsed.columns.map((_, columnIndex) =>
-    inferDataFieldTypeFromValues(parsed.rows.map((row) => row[columnIndex]))
+  return parsed.columns.map((name, columnIndex) =>
+    inferDataFieldTypeFromValues(
+      parsed.rows.map((row) => row[columnIndex]),
+      name
+    )
   );
 }
 
-export function inferDataFieldTypeFromValues(values: unknown[]): DataFieldType {
+// Digit strings with significant padding or more than 15 digits are identifiers, not
+// quantities. Native numbers must not acquire text semantics from their display format.
+export const DIGIT_IDENTIFIER = '0[0-9]+|[0-9]{16,}';
+const digitIdentifier = new RegExp(`^(?:${DIGIT_IDENTIFIER})$`);
+function isCodeColumn(name: string): boolean {
+  return /(?:编码|编号|条码|单号|工号|邮编|(?:^|[ _-])(?:code|sku|barcode|postcode|zipcode))$/iu.test(
+    name.trim()
+  );
+}
+export function inferDataFieldTypeFromValues(values: unknown[], name = ''): DataFieldType {
   const nonEmpty = values.filter(hasInferableValue);
   if (nonEmpty.length === 0) {
     return 'text';
   }
+  if (
+    nonEmpty.some((value) => typeof value === 'string' && digitIdentifier.test(value.trim())) ||
+    (isCodeColumn(name) &&
+      nonEmpty.some((value) => typeof value === 'string' && /^\d+$/.test(value.trim())))
+  )
+    return 'text';
   if (nonEmpty.every(isBooleanLikeValue)) {
     return 'boolean';
   }
@@ -188,7 +206,7 @@ export function isNumericLikeValue(value: unknown): boolean {
 
 export function isFixedDecimalLikeValue(value: unknown): boolean {
   if (typeof value === 'number') {
-    return Number.isFinite(value);
+    return Number.isFinite(value) && Math.abs(value) < 1e12 && Number(value.toFixed(6)) === value;
   }
   if (typeof value !== 'string') return false;
   const text = normalizeNumericText(value);
@@ -974,14 +992,8 @@ export function readNormalizerOutputRelationForPath(
   return readRelationForPath(filePath, parameterName);
 }
 
-export function readImportRelationForPath(
-  filePath: string,
-  parameterName: string,
-  forceVarchar: boolean
-): string {
-  if (!forceVarchar) {
-    return readRelationForPath(filePath, parameterName);
-  }
+export function readImportRelationForPath(filePath: string, parameterName: string): string {
+  // Keep the original CSV tokens until the shared preview/import projection.
   const extension = extname(filePath).toLowerCase();
   if (extension === '.csv') {
     return `read_csv_auto($${parameterName}, header = true, all_varchar = true)`;
@@ -1153,9 +1165,13 @@ function checkFormulaResults(sheet: XLSX.WorkSheet, sheetName: string): void {
 
 export function parseWorkbookRows(
   filePath: string,
-  config: DataRawTableExcelConfig
+  config: DataRawTableExcelConfig,
+  mode: 'display' | 'import' = 'display'
 ): ParsedWorkbookRows {
-  const workbook = readWorkbookFile(filePath, {}, config.password);
+  // Scans and other display consumers use the formatted workbook contract. Only
+  // typed imports (including their previews) opt into native numeric values.
+  const typed = mode === 'import' && config.fieldStrategy !== 'all_text';
+  const workbook = readWorkbookFile(filePath, { cellNF: typed }, config.password);
   const sheetNames = workbook.SheetNames;
   const sheetName =
     config.sheetName && sheetNames.includes(config.sheetName) ? config.sheetName : sheetNames[0];
@@ -1164,36 +1180,53 @@ export function parseWorkbookRows(
   }
   const sheet = workbook.Sheets[sheetName];
   checkFormulaResults(sheet, sheetName);
-  const matrix = sheetToExpandedMatrix(sheet, config.headerMode === 'manual');
+  const textOverrides = new Set(
+    config.columnTypeOverrides?.filter((c) => c.type === 'text').map((c) => c.name)
+  );
+  const matrix = sheetToExpandedMatrix(
+    sheet,
+    config.headerMode === 'manual',
+    typed ? { date1904: !!workbook.Workbook?.WBProps?.date1904 } : undefined
+  );
+  // An explicit text import keeps the displayed Excel tokens (including decimal
+  // places and percent signs). Read the display matrix only when a column needs it.
+  const displayed =
+    typed && textOverrides.size
+      ? sheetToExpandedMatrix(sheet, config.headerMode === 'manual')
+      : undefined;
+  let columns: string[];
+  let start: number;
   if (config.headerMode !== 'manual') {
     if (matrix.length === 0) {
       throw new Error(`E_NO_HEADER_ROW: Excel 工作表没有表头（空表）：${filePath}`);
     }
-    // 智能识别: skip title / note rows and merge a two-row (merged-cell) header.
     const width = Math.max(0, ...matrix.map((row) => row.length));
     const detected = detectDriveFileHeader(matrix, width);
-    const columns = normalizeWorkbookColumns(detected.columns);
-    const rows = matrix
-      .slice(detected.dataStart)
-      .filter((row) => row.some(hasCellValue))
-      .map((row) => columns.map((_, index) => normalizeWorkbookCell(row[index])));
-    return { columns, rows, sheetName, sheetNames };
+    columns = normalizeWorkbookColumns(detected.columns);
+    start = detected.dataStart;
+  } else {
+    const firstRow = sheet['!ref'] ? XLSX.utils.decode_range(sheet['!ref']).s.r : 0;
+    const headerIndex = config.headerRow - 1 - firstRow;
+    const headerRow = matrix[headerIndex];
+    if (!headerRow?.some(hasCellValue)) {
+      throw new Error(
+        'E_NO_HEADER_ROW: ' +
+          dataOperationMessage('invalidHeader', { sheet: sheetName, row: config.headerRow })
+      );
+    }
+    columns = normalizeWorkbookColumns(headerRow);
+    start = headerIndex + 1;
   }
-  const firstRow = sheet['!ref'] ? XLSX.utils.decode_range(sheet['!ref']).s.r : 0;
-  const headerIndex = config.headerRow - 1 - firstRow;
-  const headerRow = matrix[headerIndex];
-  if (!headerRow?.some(hasCellValue)) {
-    throw new Error(
-      'E_NO_HEADER_ROW: ' +
-        dataOperationMessage('invalidHeader', { sheet: sheetName, row: config.headerRow })
-    );
-  }
-
-  const columns = normalizeWorkbookColumns(headerRow);
   const rows = matrix
-    .slice(headerIndex + 1)
-    .filter((row) => row.some(hasCellValue))
-    .map((row) => columns.map((_, index) => normalizeWorkbookCell(row[index])));
+    .slice(start)
+    .map((row, r) =>
+      columns.map((name, c) =>
+        normalizeWorkbookCell(
+          displayed && textOverrides.has(name) ? displayed[start + r]?.[c] : row[c]
+        )
+      )
+    )
+    .filter((row) => row.some(hasCellValue));
   return { columns, rows, sheetName, sheetNames };
 }
 
@@ -1314,7 +1347,8 @@ export function readWorkbookFile(
 
 export function sheetToExpandedMatrix(
   sheet: XLSX.WorkSheet,
-  keepBlankRows = false
+  keepBlankRows = false,
+  numeric?: { date1904: boolean }
 ): Array<Array<string | number | boolean | null>> {
   // Read blank rows too so merge ranges (absolute sheet coordinates) line up with
   // the matrix; blank rows are dropped only after the merged values are filled in.
@@ -1328,6 +1362,29 @@ export function sheetToExpandedMatrix(
   const ref = typeof sheet['!ref'] === 'string' ? XLSX.utils.decode_range(sheet['!ref']) : null;
   const rowOffset = ref?.s.r ?? 0;
   const columnOffset = ref?.s.c ?? 0;
+  // Preserve Excel's zero masks and normalize date formats. A numeric percentage is the
+  // underlying fraction, not the rounded display string (e.g. 0.125 shown as 13%).
+  if (numeric) {
+    expanded.forEach((row, r) =>
+      row.forEach((display, c) => {
+        if (typeof display !== 'string') return;
+        const cell = sheet[XLSX.utils.encode_cell({ r: r + rowOffset, c: c + columnOffset })];
+        if (cell?.t !== 'n' || typeof cell.v !== 'number') return;
+        const format = String(cell.z ?? 'General');
+        if (XLSX.SSF.is_date(format)) {
+          // Normalize localized Excel calendar dates, not standalone time / duration cells.
+          if (/[yd]/i.test(format.replace(/"[^"]*"/g, '')))
+            row[c] = XLSX.SSF.format(
+              Number.isInteger(cell.v) && !/[hs]/i.test(format)
+                ? 'yyyy-mm-dd'
+                : 'yyyy-mm-dd hh:mm:ss',
+              cell.v,
+              numeric
+            );
+        } else if (!/^0\d+$/.test(display)) row[c] = cell.v;
+      })
+    );
+  }
   const merges = Array.isArray(sheet['!merges']) ? sheet['!merges'] : [];
   for (const merge of merges) {
     const startRow = merge.s.r - rowOffset;

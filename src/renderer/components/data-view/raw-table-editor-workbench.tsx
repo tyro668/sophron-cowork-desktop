@@ -2147,7 +2147,11 @@ export function RawTableEditorWorkbench({
                   (localConfig.sourceKind === 'csv' || localConfig.sourceKind === 'excel') && (
                     <FieldPreview
                       key={rawTable.id}
-                      disabled={isBusy}
+                      disabled={
+                        isBusy ||
+                        (localConfig.sourceKind === 'excel' &&
+                          localConfig.fieldStrategy === 'all_text')
+                      }
                       target={
                         canSaveConfig &&
                         !(localConfig.sourceKind === 'excel' && localConfig.hasPassword)
@@ -2155,7 +2159,6 @@ export function RawTableEditorWorkbench({
                               filePath: localFileSource,
                               config: {
                                 ...localConfig,
-                                columnTypeOverrides: undefined,
                                 dataProcessing: { strategy: 'auto' },
                               },
                             }
