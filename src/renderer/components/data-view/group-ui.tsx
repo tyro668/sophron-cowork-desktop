@@ -4,7 +4,7 @@
  * move-to-group / rename dialogs. All pieces are presentational — IPC stays
  * in the page's action layer.
  */
-import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight, Folder, MoreVertical } from 'lucide-react';
 /** Minimal group shape — DataGroup and AutomationGroup both satisfy it. */
@@ -304,6 +304,10 @@ export function GroupSectionRows<T>({
 
 const NEW_GROUP_VALUE = '__new__';
 
+function isGroupSubmitKey(event: KeyboardEvent<HTMLInputElement>, busy?: boolean): boolean {
+  return event.key === 'Enter' && !busy && !event.repeat && !event.nativeEvent.isComposing;
+}
+
 export interface AssignGroupTarget {
   /** Resolved existing group id, or null for the ungrouped section. */
   groupId: string | null;
@@ -405,7 +409,7 @@ export function AssignGroupDialog({
             data-autofocus
             className="h-8 text-[13px]"
             onKeyDown={(event) => {
-              if (event.key === 'Enter' && canSubmit) {
+              if (isGroupSubmitKey(event, busy) && canSubmit) {
                 onSubmit({ groupId: null, newGroupName: newName.trim() });
               }
             }}
@@ -479,7 +483,7 @@ export function GroupNameDialog({
               data-autofocus
               className="h-8 text-[13px]"
               onKeyDown={(event) => {
-                if (event.key === 'Enter' && trimmed) {
+                if (isGroupSubmitKey(event, busy) && trimmed) {
                   onSubmit(trimmed);
                 }
               }}
