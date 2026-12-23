@@ -151,6 +151,7 @@ export function RawTableVersionHistoryPanel<V extends HistoryVersionLike>({
   onPublish,
   publishingVersionId,
   blockedVersionId,
+  blockedVersions,
   t,
   versions,
   sourceOf,
@@ -167,6 +168,7 @@ export function RawTableVersionHistoryPanel<V extends HistoryVersionLike>({
   onPublish: (version: V) => void;
   publishingVersionId: string | null;
   blockedVersionId?: string | null;
+  blockedVersions?: ReadonlyMap<string, unknown>;
   t: TranslateFn;
   versions: V[];
   /** Adds a 来源 column (script packages). */
@@ -297,7 +299,9 @@ export function RawTableVersionHistoryPanel<V extends HistoryVersionLike>({
                   ) : (
                     <button
                       type="button"
-                      disabled={busy || blockedVersionId === version.id}
+                      disabled={
+                        busy || version.id === blockedVersionId || blockedVersions?.has(version.id)
+                      }
                       onClick={() => onPublish(version)}
                       data-testid="normalizer-version-publish"
                       className={`${pillAccentClass} h-7 px-2.5 text-xs`}

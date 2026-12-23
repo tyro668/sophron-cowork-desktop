@@ -915,3 +915,88 @@ it.each(['generate', 'fix'])(
     expect(document.body.textContent).toContain('Cancelled');
   }
 );
+it.each(['拒绝', '读取失败', '用户指出错误'])(
+  'N421 %s 后不能通过主操作或历史直接启用；手动试跑成功后才恢复',
+  async (mode) => {
+    const p = reviewDraft();
+    const btn = (id: string) => screen.getByTestId(id) as HTMLButtonElement;
+    const run = () => wbClick(btn('raw-customize-preview-result'));
+    if (mode !== '用户指出错误')
+      p.preview.mockRejectedValueOnce(
+        Error(mode === '拒绝' ? '[SANDBOX_DENIED] declined' : 'input locked')
+      );
+    await screen.findByTestId('raw-customize-preview-result');
+    run();
+    if (mode === '用户指出错误') wbClick(await screen.findByTestId('raw-result-wrong'));
+    if (mode === '拒绝') await screen.findByTestId('raw-preview-denied');
+    else {
+      await screen.findByTestId('fix-error-panel');
+      wbClick(screen.getByRole('button', { name: 'Close' }));
+    }
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect.soft(btn('raw-customize-publish').disabled).toBe(true);
+    wbClick(btn('raw-customize-versions'));
+    await screen.findByTestId('normalizer-version-publish');
+    expect.soft(btn('normalizer-version-publish').disabled).toBe(true);
+    wbClick(screen.getByRole('button', { name: 'Close' }));
+    expect(p.preview).toHaveBeenCalledOnce();
+    expect(p.publish).not.toHaveBeenCalled();
+    run();
+    await screen.findByTestId('raw-result-explain');
+    wbClick(btn('raw-preview-publish'));
+    await waitFor(() => expect(p.update).toHaveBeenCalledOnce());
+    expect(p.publish).toHaveBeenCalledWith({ versionId: 'ver_1' });
+    expect(p.preview).toHaveBeenCalledTimes(2);
+    expect(p.generate).not.toHaveBeenCalled();
+  }
+);
+it('N422 草稿规则清空只改本地，不再生成', async () => {
+  const p = reviewDraft();
+  wbClick(await screen.findByTestId('raw-customize-back'));
+  wbClick(screen.getByText('Clear'));
+  expect(promptTextarea().value).toBe('');
+  expect((screen.getByTestId('raw-customize-generate') as HTMLButtonElement).disabled).toBe(true);
+  expect(p.update).not.toHaveBeenCalled();
+  expect(p.generate).not.toHaveBeenCalled();
+});
+it('N423 查看并复制选中的第二个文件，不混入入口代码', async () => {
+  const copy = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
+  const generate = vi.fn();
+  renderWorkbench({
+    rawTable: makeRawTable({ ...AUTO_CONFIG, dataProcessing: CUSTOMIZE_DRAFT_PROCESSING }),
+    versions: [
+      {
+        ...DRAFT_VERSION,
+        files: [...DRAFT_VERSION.files, { path: 'rules.py', content: 'gross = 5' }],
+      },
+    ],
+    generate,
+    onUpdateRawTableConfig: vi.fn(),
+  }).render();
+  wbClick(await screen.findByText('rules.py'));
+  wbClick(screen.getByTestId('raw-customize-copy-code'));
+  await waitFor(() => expect(copy).toHaveBeenLastCalledWith('gross = 5'));
+  expect(generate).not.toHaveBeenCalled();
+  copy.mockRestore();
+});
+it('N424 试跑未返回时关闭弹窗，不能抢先应用，错误后仍需重试', async () => {
+  const p = reviewDraft();
+  let fail!: (e: Error) => void;
+  p.preview.mockImplementationOnce(
+    () =>
+      new Promise((_, r) => {
+        fail = r;
+      })
+  );
+  wbClick(await screen.findByTestId('raw-customize-preview-result'));
+  wbClick(await screen.findByRole('button', { name: 'Close' }));
+  const check = () =>
+    expect
+      .soft((screen.getByTestId('raw-customize-publish') as HTMLButtonElement).disabled)
+      .toBe(true);
+  check();
+  await act(async () => fail(Error('bad input')));
+  check();
+  expect(p.publish).not.toHaveBeenCalled();
+  expect(p.generate).not.toHaveBeenCalled();
+});

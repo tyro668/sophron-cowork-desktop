@@ -196,3 +196,46 @@ it('解析详情：CSV 变更编码保留分隔符和表头', async () => {
   );
   expect(read()).toEqual({ ...csv, encoding: 'gbk' });
 });
+it.each([
+  excel,
+  folder,
+  {
+    sourceKind: 'csv',
+    header: 'auto',
+    dataRegion: 'auto',
+    delimiter: 'auto',
+    encoding: 'auto',
+  } as const,
+])('N411 手工覆盖字段保留 $sourceKind 其余配置', (start) => {
+  const { read } = parse(start);
+  fireEvent.click(screen.getByText(i18n.t('data.rawTables.editor.addColumnType')));
+  expect(read()).toEqual({ ...start, columnTypeOverrides: [{ name: '', type: 'text' }] });
+});
+import { RawTableGenerationConsole } from '../../src/renderer/components/data-view/raw-table-generation-console';
+it('N412 生成记录分开折叠，复制包含历史与当前', () => {
+  const copy = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
+  render(
+    <RawTableGenerationConsole
+      log={{
+        meta: [],
+        history: [{ title: 'old version', status: 'success', lines: ['old output'] }],
+        steps: [{ phase: 'verify', stream: 'checked 5 rows', notes: [], status: 'done' }],
+        stepTitles: { verify: 'new version' },
+        startedAt: 10,
+      }}
+      isStreaming={false}
+      t={(k) => k}
+    />
+  );
+  expect(screen.queryByText('old output')).toBeNull();
+  expect(screen.queryByText('checked 5 rows')).toBeNull();
+  fireEvent.click(screen.getByText('old version'));
+  expect(screen.getByText('old output')).toBeTruthy();
+  fireEvent.click(screen.getByText('new version'));
+  expect(screen.getByText('checked 5 rows')).toBeTruthy();
+  fireEvent.click(screen.getByText('data.rawTables.editor.copyLog'));
+  const log = copy.mock.calls[0][0];
+  expect(log).toContain('old output');
+  expect(log).toContain('checked 5 rows');
+  copy.mockRestore();
+});

@@ -292,7 +292,20 @@ export function RawTableEditorWorkbench({
     durationMs: number;
     suspicious?: { reason: string; sample: string };
   } | null>(null);
-  const [deniedVersionId, setDeniedVersionId] = useState<string | null>(null);
+  // Keep failed checks per version during this editing session. Closing the report,
+  // switching drafts or visiting history must not enable an unchecked retry.
+  type CheckBlock = 'denied' | 'failed' | 'checking';
+  const [blockedVersions, setBlockedVersions] = useState<ReadonlyMap<string, CheckBlock>>(
+    () => new Map()
+  );
+  const recordCheck = (id: string, reason: CheckBlock | null) => {
+    setBlockedVersions((previous) => {
+      const next = new Map(previous);
+      if (reason) next.set(id, reason);
+      else next.delete(id);
+      return next;
+    });
+  };
   const [fixNote, setFixNote] = useState('');
   const [autoFixRounds, setAutoFixRounds] = useState<AutoFixRounds>(0);
   const [fixing, setFixing] = useState(false);
@@ -360,15 +373,18 @@ export function RawTableEditorWorkbench({
     Boolean(rawTable) &&
     localSourceKind === initialSourceKind &&
     !isRawTableConfigEqual(localConfig, rawTable?.inputConfig);
-  const previewDenied =
-    dataProcessing.strategy === 'customize' && dataProcessing.artifactVersionId === deniedVersionId;
+  const checkBlock =
+    dataProcessing.strategy === 'customize' && dataProcessing.artifactVersionId
+      ? blockedVersions.get(dataProcessing.artifactVersionId)
+      : undefined;
+  const previewDenied = checkBlock === 'denied';
   const canSave = Boolean(
     rawTable &&
     trimmedName &&
     !isBusy &&
     !customizeGenerating &&
     !fixing &&
-    !previewDenied &&
+    !checkBlock &&
     (hasNameChanges || canSaveConfig)
   );
   const hasUnsavedWork = Boolean(draft ? false : hasNameChanges || canSaveConfig);
@@ -618,7 +634,7 @@ export function RawTableEditorWorkbench({
   // No second execution or repair from this request. Leave the saved project open for an
   // explicit retry of this exact version, never the stale error/report from an older run.
   const stopDeniedPreview = (versionId: string) => {
-    setDeniedVersionId(versionId);
+    recordCheck(versionId, 'denied');
     setPreviewOpen(false);
     setPreviewRun(null);
     setPreviewData(null);
@@ -785,6 +801,7 @@ export function RawTableEditorWorkbench({
     if (dataProcessing.strategy !== 'customize' || !dataProcessing.artifactVersionId) return;
     setPreviewData(null);
     setPreviewError(null);
+    recordCheck(dataProcessing.artifactVersionId, 'failed');
     setPreviewRun({
       versionId: dataProcessing.artifactVersionId,
       durationMs: 0,
@@ -1051,7 +1068,9 @@ export function RawTableEditorWorkbench({
     if (dataProcessing.strategy !== 'customize' || !dataProcessing.artifactVersionId || !rawTable) {
       return;
     }
+    if (previewLoading) return;
     const versionId = dataProcessing.artifactVersionId;
+    if (page === 1) recordCheck(versionId, 'checking');
     setPreviewOpen(true);
     setPreviewLoading(true);
     setPreviewError(null);
@@ -1069,13 +1088,14 @@ export function RawTableEditorWorkbench({
         limit: RAW_TABLE_PREVIEW_PAGE_SIZE,
         offset: (page - 1) * RAW_TABLE_PREVIEW_PAGE_SIZE,
       });
-      setDeniedVersionId((id) => (id === versionId ? null : id));
+
       setPreviewData(result.preview);
       if (page === 1) {
         const suspicious = judgeNormalizerPreview(
           result.preview,
           normalizerVersions.find((version) => version.id === versionId)?.files
         );
+        recordCheck(versionId, suspicious ? 'failed' : null);
         setPreviewRun({
           versionId,
           durationMs: Date.now() - startedAt,
@@ -1087,6 +1107,7 @@ export function RawTableEditorWorkbench({
         stopDeniedPreview(versionId);
         return;
       }
+      recordCheck(versionId, 'failed');
       // Keep the raw message: the 报错 panel strips the IPC prefix and absolute paths itself.
       setPreviewError(formatDataErrorMessage(err, t));
       setPreviewRun({ versionId, durationMs: Date.now() - startedAt });
@@ -1253,6 +1274,7 @@ export function RawTableEditorWorkbench({
             setPreviewError(null);
             setPreviewPage(1);
             const suspicious = judgeNormalizerPreview(run.preview, version.files);
+            recordCheck(version.id, suspicious ? 'failed' : null);
             setPreviewRun({
               versionId: version.id,
               durationMs: Date.now() - startedAt,
@@ -1275,6 +1297,7 @@ export function RawTableEditorWorkbench({
             const message = formatIpcError(err, String(err));
             setPreviewData(null);
             setPreviewError(message);
+            recordCheck(version.id, 'failed');
             setPreviewRun({ versionId: version.id, durationMs: Date.now() - startedAt });
             return {
               passed: false,
@@ -1372,7 +1395,7 @@ export function RawTableEditorWorkbench({
     if (dataProcessing.strategy !== 'customize' || !rawTable) {
       return;
     }
-    if (version.id === deniedVersionId) return;
+    if (blockedVersions.has(version.id)) return;
     setCustomizeVersionActionId(version.id);
     setCustomizeGenerationError(null);
     try {
@@ -1417,6 +1440,7 @@ export function RawTableEditorWorkbench({
     const lines = (previewData?.rows ?? [])
       .slice(0, 5)
       .map((row) => (previewData?.columns ?? []).map((c) => String(row[c] ?? '')).join(','));
+    recordCheck(dataProcessing.artifactVersionId, 'failed');
     setPreviewRun({
       versionId: dataProcessing.artifactVersionId,
       durationMs: previewRun?.durationMs ?? 0,
@@ -2231,7 +2255,7 @@ export function RawTableEditorWorkbench({
                           <button
                             type="button"
                             disabled={
-                              previewDenied ||
+                              !!checkBlock ||
                               !currentNormalizerVersion ||
                               !!customizeVersionActionId
                             }
@@ -2379,7 +2403,7 @@ export function RawTableEditorWorkbench({
         loading={normalizerVersionsLoading}
         deletingVersionId={deletingNormalizerVersionId}
         publishingVersionId={customizeVersionActionId}
-        blockedVersionId={deniedVersionId}
+        blockedVersions={blockedVersions}
         headerTestId="normalizer-versions-header"
         sourceOf={(version) =>
           t(
