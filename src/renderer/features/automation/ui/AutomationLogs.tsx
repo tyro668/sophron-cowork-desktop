@@ -51,10 +51,13 @@ function RunDetails({
   const { run, automation } = entry;
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const [artifacts, setArtifacts] = useState<AutomationArtifact[]>([]);
+  const [artifacts, setArtifacts] = useState<AutomationArtifact[] | null>(null);
+  const [retry, setRetry] = useState(0);
   const [error, setError] = useState('');
   const navigate = useAppStore((s) => s.navigateToDataElement);
   useEffect(() => {
+    setError('');
+    setArtifacts(null);
     if (!run.artifactCount) return;
     let stale = false;
     void requireElectronNamespace('automation')
@@ -68,7 +71,7 @@ function RunDetails({
     return () => {
       stale = true;
     };
-  }, [run.id, run.artifactCount, tr]);
+  }, [run.id, run.artifactCount, tr, retry]);
   const summary = run.executionSummary;
   const nodes = automations.find((a) => a.id === automation.id)?.actionGraph.nodes ?? [];
   const executed = summary?.executedNodeIds ?? [];
@@ -112,7 +115,14 @@ function RunDetails({
           {tr('automationUI.detail')}
         </h3>
         <Status run={run} />
-        <button className="au-btn" disabled={!run.artifactCount} onClick={() => setOpen(true)}>
+        <button
+          className="au-btn"
+          disabled={!run.artifactCount}
+          onClick={() => {
+            if (error) setRetry((n) => n + 1);
+            setOpen(true);
+          }}
+        >
           <ArrowUpRight />
           {tr('automationUI.artifacts')}
         </button>
@@ -178,7 +188,7 @@ function RunDetails({
             );
           })}
           {artifacts
-            .filter((a) => a.dataRef?.kind === 'result_table' || a.kind === 'data_output')
+            ?.filter((a) => a.dataRef?.kind === 'result_table' || a.kind === 'data_output')
             .map((a) => (
               <li key={a.id}>
                 <i>
@@ -230,8 +240,10 @@ function RunDetails({
           </button>
         </header>
         <div className="min-h-0 overflow-auto">
-          {!artifacts.length && (error || tr('common.loading'))}
-          {artifacts.map((item) => {
+          {artifacts === null
+            ? error || tr('common.loading')
+            : !artifacts.length && tr('context.noArtifactsYet')}
+          {artifacts?.map((item) => {
             const ref = item.dataRef;
             return (
               <article
@@ -380,7 +392,7 @@ export function AutomationLogs({
         </section>
         {active && (
           <RunDetails
-            key={active.run.id}
+            key={`${active.run.id}:${active.run.artifactCount}`}
             entry={active}
             automations={automations}
             onRefresh={onRefresh}

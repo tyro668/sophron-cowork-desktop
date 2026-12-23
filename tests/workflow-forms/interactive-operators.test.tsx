@@ -276,3 +276,51 @@ it.each([true, false])('回车及随后失焦只提交一次；未修改/取消�
   act(() => el.blur());
   expect(commit.mock.calls).toEqual([['乙']]);
 });
+async function openValues() {
+  const out = await mount('pivot', {
+    on: [{ field: 'name', values: [], customValues: [] }],
+    groupBy: ['amount'],
+  });
+  await click(screen.getByRole('button', { name: /透视字段「name」/ }));
+  expect(screen.getByPlaceholderText('搜索字段值...')).toBeTruthy();
+  return () => {
+    const cfg = out();
+    expect(cfg.groupBy).toEqual(['amount']);
+    return cfg.on;
+  };
+}
+it('透视：搜索结果批量切换不影响其他值，可恢复全部值自动纳入', async () => {
+  const axes = await openValues();
+  await click(screen.getByText('甲'));
+  expect(axes()).toMatchObject([{ values: ['甲'] }]);
+  edit('搜索字段值...', '乙');
+  expect(screen.queryByText('甲')).toBeNull();
+  await click(screen.getByTitle('选择或取消当前搜索结果'));
+  expect(axes()).toMatchObject([{ values: ['甲', '乙'] }]);
+  await click(screen.getByText('全部值（含后续新增值）'));
+  expect(axes()).toMatchObject([{ values: [] }]);
+});
+it.each(['Enter', '确定'])('透视：%s 增加自定义值，再移除，保留原有选择', async (method) => {
+  const axes = await openValues();
+  await click(screen.getByText('甲'));
+  await click(screen.getByTitle('添加自定义值'));
+  const el = screen.getByPlaceholderText('输入自定义值');
+  fireEvent.change(el, { target: { value: '  ' } });
+  expect(by('确定').disabled).toBe(true);
+  fireEvent.change(el, { target: { value: '丙' } });
+  if (method === 'Enter') fireEvent.keyDown(el, { key: method });
+  else await click(by(method));
+  expect(axes()).toMatchObject([{ values: ['甲', '丙'], customValues: ['丙'] }]);
+  await click(screen.getByTitle('移除自定义值'));
+  expect(axes()).toMatchObject([{ values: ['甲'], customValues: [] }]);
+});
+it('透视：取消自定义值，不写入、重开清空输入', async () => {
+  const axes = await openValues();
+  await click(screen.getByText('乙'));
+  await click(screen.getByTitle('添加自定义值'));
+  edit('输入自定义值', '丙');
+  await click(by('取消'));
+  await click(screen.getByTitle('添加自定义值'));
+  expect((screen.getByPlaceholderText('输入自定义值') as HTMLInputElement).value).toBe('');
+  expect(axes()).toMatchObject([{ values: ['乙'] }]);
+});

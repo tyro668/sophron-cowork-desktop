@@ -1531,7 +1531,11 @@ export function PipelineEditor({
           setPipelineTitle(pipeline.name);
           setIsEditingPipelineTitle(false);
         }}
-        onStartEditTitle={() => setIsEditingPipelineTitle(true)}
+        onStartEditTitle={() => {
+          // Escape can unmount the previous input without ever dispatching blur.
+          skipPipelineTitleSaveRef.current = false;
+          setIsEditingPipelineTitle(true);
+        }}
         onOpenAiDialog={() => {
           // Only anchored generation merges the draft into the new graph.
           if (selectionIdSet.size === 1 && selectedNode) {

@@ -177,18 +177,19 @@ export function FolderSourceOptionsSection({
                   aria-label={tr('folder.byIndex')}
                   disabled={sheetDisabled}
                   onChange={(event) => {
-                    const parsed = Number.parseInt(event.target.value.replace(/\D/g, ''), 10);
-                    onChange({
-                      ...draft,
-                      sheetIndex: Number.isFinite(parsed) && parsed >= 1 ? parsed : 1,
-                    });
+                    const raw = event.target.value;
+                    // Never turn pasted "1.2" or "-2" into a different workbook tab.
+                    if (!/^\d*$/.test(raw)) return;
+                    const index = Number(raw);
+                    if (Number.isSafeInteger(index))
+                      onChange({ ...draft, sheetIndex: Math.max(1, index) });
                   }}
                   className="h-full w-12 border-0 bg-transparent px-0 text-center text-[13px] tabular-nums text-text-primary outline-none disabled:opacity-60"
                   data-testid="raw-source-folder-sheet-index"
                 />
                 <button
                   type="button"
-                  disabled={sheetDisabled}
+                  disabled={sheetDisabled || draft.sheetIndex >= Number.MAX_SAFE_INTEGER}
                   onClick={() => onChange({ ...draft, sheetIndex: draft.sheetIndex + 1 })}
                   className="flex h-full items-center px-2.5 text-text-secondary hover:bg-surface-hover disabled:opacity-40"
                   aria-label="+"
