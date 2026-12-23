@@ -1254,7 +1254,13 @@ export class ConfigStore {
    * Get all config
    */
   getAll(): AppConfig {
-    return this.normalizeConfig(this.store.store as Partial<AppConfig>);
+    const config = this.normalizeConfig(this.store.store as Partial<AppConfig>);
+    // Limits belong to the selected profile. Project only on read, never save
+    // duplicate or undefined top-level values to electron-store.
+    const profile = config.profiles[config.activeProfileKey];
+    if (profile?.contextWindow !== undefined) config.contextWindow = profile.contextWindow;
+    if (profile?.maxTokens !== undefined) config.maxTokens = profile.maxTokens;
+    return config;
   }
 
   /**
@@ -1518,6 +1524,8 @@ export class ConfigStore {
       updates.apiKey !== undefined ||
       updates.baseUrl !== undefined ||
       updates.model !== undefined ||
+      updates.contextWindow !== undefined ||
+      updates.maxTokens !== undefined ||
       updates.enableThinking !== undefined ||
       updates.thinkingLevel !== undefined;
 
@@ -1566,6 +1574,13 @@ export class ConfigStore {
       if (updates.model !== undefined) {
         const model = updates.model?.trim();
         nextActiveProfile.model = model ?? '';
+      }
+      // Flat IPC updates must follow the same target set as nested profile edits.
+      if (updates.contextWindow !== undefined) {
+        nextActiveProfile.contextWindow = updates.contextWindow;
+      }
+      if (updates.maxTokens !== undefined) {
+        nextActiveProfile.maxTokens = updates.maxTokens;
       }
       nextProfiles[nextActiveProfileKey] = this.normalizeProfile(
         nextActiveProfileKey,
