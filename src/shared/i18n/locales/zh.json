@@ -3,6 +3,7 @@
     "automationProjectUnavailable": "关联项目不可用，请重新选择项目。",
     "automationModelUnavailable": "关联模型方案不可用，请重新选择模型方案。",
     "previewTableRequired": "请选择要预览的数据表。",
+    "automationInvalidMetadata": "自动化配置损坏，已阻止执行。请修复配置后再启用。",
     "automationDeliveryUnavailable": "暂不支持自动投递，请先关闭投递。",
     "automationStepFailed": "步骤「{{name}}」执行失败",
     "temporaryOutputRead": "上游仅临时执行，结果表未更新。已阻止读取旧数据，请将上游改为正式执行后再试。",
@@ -3861,6 +3862,7 @@
       "trigger": "触发 / 说明"
     },
     "status": {
+      "invalid": "配置损坏",
       "enabled": "已启用",
       "disabled": "已停用",
       "paused": "已暂停",

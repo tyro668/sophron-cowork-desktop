@@ -1,3 +1,4 @@
+import { assertMetadataReady } from './automation-metadata';
 import { orderActions, bindActionInputs } from './automation-inputs';
 import { TemporaryOutputGuard, TemporaryOutputError } from './temporary-output-guard';
 import { dataOperationMessage } from '../utils/harness-messages';
@@ -76,6 +77,7 @@ export class AutomationRunner {
     context?: AutomationTableTriggerContext,
     onStart?: (current: Automation) => void
   ): Promise<AutomationRun> | null {
+    assertMetadataReady(automation);
     if (automation.concurrencyPolicy.overlapPolicy === 'queue_once' || reason === 'output_change') {
       const pending = this.queued.find((entry) => entry.run.automationId === automation.id);
       if (pending) {
@@ -408,6 +410,7 @@ export class AutomationRunner {
       const current = this.store.get(next.run.automationId);
       if (
         !current ||
+        current.invalidMetadata ||
         (['output_change', 'timer', 'file_change', 'queued_overlap'].includes(
           next.executionReason
         ) &&

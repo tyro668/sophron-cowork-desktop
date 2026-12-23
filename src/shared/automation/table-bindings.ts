@@ -30,6 +30,20 @@ export const automationTableBindingsSchema = z
     'A table can only be linked once'
   );
 
+export const outputBindingsSchema = z
+  .array(
+    z.object({
+      resultTableId: z.string().trim().min(1),
+      runOnChange: z.boolean(),
+      runOnTrigger: z.boolean().optional(),
+    })
+  )
+  .refine(
+    (bindings) =>
+      new Set(bindings.map((binding) => binding.resultTableId)).size === bindings.length,
+    'An output table can only be linked once'
+  );
+
 export function tableBindingKey(table: AutomationTableRef): string {
   return `${table.kind}:${table.tableId}`;
 }

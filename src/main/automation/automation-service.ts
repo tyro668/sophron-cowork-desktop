@@ -1,6 +1,7 @@
 import { orderActions } from './automation-inputs';
 import {
   automationTableBindingsSchema,
+  outputBindingsSchema,
   automationTableRefSchema,
   automationTablePolicyPatchSchema,
   getAutomationTableBindings,
@@ -8,7 +9,7 @@ import {
 } from '../../shared/automation/table-bindings';
 import { automationRunScope, automationTableChangeScope } from './automation-run-scope';
 import { cloudSyncSchema } from '../../shared/automation/cloud-sync';
-import { z } from 'zod';
+import { assertMetadataReady, metadataError } from './automation-metadata';
 import type {
   Automation,
   AutomationTableRef,
@@ -32,20 +33,6 @@ import { backgroundRepairs } from './script-packages/background-repairs';
 import { computeNextAutomationRunAt, normalizeAutomationTrigger } from './automation-trigger';
 import type { AutomationRunner } from './automation-runner';
 import type { AutomationActionRegistry } from './automation-action-registry';
-
-const outputBindingsSchema = z
-  .array(
-    z.object({
-      resultTableId: z.string().trim().min(1),
-      runOnChange: z.boolean(),
-      runOnTrigger: z.boolean().optional(),
-    })
-  )
-  .refine(
-    (bindings) =>
-      new Set(bindings.map((binding) => binding.resultTableId)).size === bindings.length,
-    'An output table can only be linked once'
-  );
 
 export interface AutomationServiceOptions {
   store: AutomationStore;
@@ -87,6 +74,8 @@ export class AutomationService {
     const next = this.store.get(nextId);
     if (!previous || !next) throw new Error('Automation no longer exists');
     if (previousId === nextId) return;
+    assertMetadataReady(previous);
+    assertMetadataReady(next);
     const matches = (binding: AutomationTableRef) =>
       tableBindingKey(binding) === tableBindingKey(ref);
     if (!getAutomationTableBindings(previous).some(matches))
@@ -194,6 +183,7 @@ export class AutomationService {
         : outputBindingsSchema.parse(input.outputBindings);
     const current = this.store.get(id);
     if (!current) return null;
+    assertMetadataReady(current, input);
     if (input.delivery !== undefined || input.enabled === true) {
       this.runner.validateDelivery(
         input.delivery === undefined ? current.delivery : input.delivery
@@ -264,6 +254,7 @@ export class AutomationService {
     const automation = this.store.get(id);
     if (!automation) return null;
     if (enabled) {
+      assertMetadataReady(automation);
       this.runner.validateDelivery(automation.delivery);
       this.validateActionGraph(automation.actionGraph);
       this.registry.validateRetry(automation.actionGraph, automation.failurePolicy.retry);
@@ -289,6 +280,7 @@ export class AutomationService {
     const automation = this.store.get(id);
     if (!automation) return null;
     if (!automation.enabled) return this.setEnabled(id, true);
+    assertMetadataReady(automation);
     this.runner.validateDelivery(automation.delivery);
     this.validateActionGraph(automation.actionGraph);
     this.registry.validateRetry(automation.actionGraph, automation.failurePolicy.retry);
@@ -310,7 +302,13 @@ export class AutomationService {
     context?: AutomationTableTriggerContext
   ): Promise<AutomationRun | null> {
     const automation = this.store.get(id);
-    if (!automation || !automation.enabled || automation.status === 'paused') return null;
+    if (
+      !automation ||
+      !automation.enabled ||
+      automation.status === 'paused' ||
+      automation.invalidMetadata
+    )
+      return null;
     return this.runner.run(automation, reason, context);
   }
 
@@ -333,7 +331,7 @@ export class AutomationService {
     }
     const ancestors = automationRunScope.getStore() ?? [];
     for (const automation of this.store.list({ status: 'all' }).automations) {
-      if (ancestors.includes(automation.id)) continue;
+      if (automation.invalidMetadata || ancestors.includes(automation.id)) continue;
       const tables = getAutomationTableBindings(automation).filter(
         (binding) => binding.kind === kind && binding.runOnChange && committed.has(binding.tableId)
       );
@@ -359,6 +357,14 @@ export class AutomationService {
   async runDueAutomations(): Promise<void> {
     const now = this.now();
     for (const automation of this.store.listRunnable(now)) {
+      if (automation.invalidMetadata) {
+        // Consume the bad deadline exactly once; neither a synthetic run nor a hot timer loop.
+        this.store.setRuntimeState(automation.id, {
+          nextRunAt: null,
+          lastError: metadataError(automation.invalidMetadata),
+        });
+        continue;
+      }
       const nextRunAt = computeNextAutomationRunAt(automation.trigger, now);
       this.store.setRuntimeState(automation.id, { nextRunAt });
       if (nextRunAt === null && automation.trigger.kind === 'once') {

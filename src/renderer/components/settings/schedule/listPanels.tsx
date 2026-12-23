@@ -488,7 +488,10 @@ function AutomationTable({
     const selected = automation.id === selectedId;
     const inactive = !automation.enabled;
     const RowIcon = automation.trigger.kind === 'manual' ? Hand : CalendarClock;
-    const triggerSummary = formatAutomationTriggerSummary(automation.trigger, t);
+    const damaged = Boolean(automation.invalidMetadata || automation.actionGraph.invalid);
+    const triggerSummary = damaged
+      ? tr('dataOperations.automationInvalidMetadata')
+      : formatAutomationTriggerSummary(automation.trigger, t);
     const icon = inactive
       ? { bgClass: 'bg-surface-active text-text-muted', textClass: 'text-text-muted' }
       : { bgClass: 'bg-accent-muted text-accent', textClass: 'text-accent' };
@@ -528,6 +531,7 @@ function AutomationTable({
                 <Switch
                   size="sm"
                   checked={automation.enabled}
+                  disabled={inactive && damaged}
                   aria-label={tr('schedule.toggleEnabled')}
                   onCheckedChange={(checked) => onToggleEnabled(automation, checked)}
                 />
@@ -551,7 +555,9 @@ function AutomationTable({
         <td
           className={`truncate whitespace-nowrap px-2 text-[13px] font-medium ${inactive ? 'text-text-muted' : 'text-text-secondary'}`}
         >
-          <span className="truncate">{formatAutomationNextRun(automation, tr)}</span>
+          <span className="truncate">
+            {damaged ? '—' : formatAutomationNextRun(automation, tr)}
+          </span>
         </td>
         <td className="whitespace-nowrap px-2 text-[13px] font-medium text-text-secondary">
           {formatAppDateTime(automation.updatedAt)}
@@ -659,6 +665,16 @@ function AutomationStatusBadge({
   automation: Automation;
   tr: (key: string, fallback?: string) => string;
 }) {
+  if (automation.invalidMetadata || automation.actionGraph.invalid) {
+    return (
+      <StatusBadge
+        status="invalid"
+        labelKeyPrefix="schedule.status"
+        tone={AUTOMATION_STATUS_TONES.failed}
+        tr={tr}
+      />
+    );
+  }
   const tone =
     AUTOMATION_STATUS_TONES[automation.status] ??
     (automation.enabled ? 'bg-success/10 text-success' : 'bg-surface-muted text-text-muted');

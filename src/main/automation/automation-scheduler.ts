@@ -117,7 +117,13 @@ export class AutomationScheduler {
     try {
       const watchedIds = new Set<string>();
       for (const automation of this.service.list({ status: 'all' }).automations) {
-        if (!automation.enabled || automation.status === 'paused') continue;
+        if (
+          !automation.enabled ||
+          automation.status === 'paused' ||
+          automation.invalidMetadata ||
+          automation.actionGraph?.invalid
+        )
+          continue;
         for (const binding of getAutomationTableBindings(automation)) {
           if (binding.kind === 'raw' && binding.runOnChange) watchedIds.add(binding.tableId);
         }
@@ -285,6 +291,8 @@ function isFileChangeAutomation(
 ): automation is Automation & { trigger: Extract<Automation['trigger'], { kind: 'file_change' }> } {
   return (
     automation.enabled &&
+    !automation.invalidMetadata &&
+    !automation.actionGraph?.invalid &&
     automation.status !== 'paused' &&
     automation.trigger.kind === 'file_change'
   );

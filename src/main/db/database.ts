@@ -1,5 +1,7 @@
 import {
   getAutomationTableBindings,
+  outputBindingsSchema,
+  automationTableBindingsSchema,
   tableBindingKey,
 } from '../../shared/automation/table-bindings';
 import type { AutomationTableBinding } from '../../shared/automation/types';
@@ -818,12 +820,24 @@ export const MAIN_SCHEMA_MIGRATIONS: readonly MainSchemaMigration[] = [
         output_bindings_json: string;
       }>;
       for (const row of rows) {
-        const bindings = getAutomationTableBindings({
-          actionGraph: JSON.parse(row.action_graph_json),
-          tableBindings:
-            row.table_bindings_json == null ? undefined : JSON.parse(row.table_bindings_json),
-          outputBindings: JSON.parse(row.output_bindings_json),
-        });
+        // One damaged legacy association must neither seed a shared policy
+        // nor prevent other rows from migrating. Leave its source JSON intact.
+        let bindings: AutomationTableBinding[];
+        try {
+          bindings =
+            row.table_bindings_json === null
+              ? automationTableBindingsSchema.parse(
+                  getAutomationTableBindings({
+                    actionGraph: JSON.parse(row.action_graph_json),
+                    outputBindings: outputBindingsSchema.parse(
+                      JSON.parse(row.output_bindings_json)
+                    ),
+                  })
+                )
+              : automationTableBindingsSchema.parse(JSON.parse(row.table_bindings_json));
+        } catch {
+          continue;
+        }
         for (const binding of bindings) {
           const previous = policies.get(tableBindingKey(binding));
           // Conflicting legacy settings migrate conservatively: do not enable

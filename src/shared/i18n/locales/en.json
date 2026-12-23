@@ -3,6 +3,7 @@
     "automationProjectUnavailable": "The linked project is unavailable. Select a project again.",
     "automationModelUnavailable": "The linked model configuration is unavailable. Select a configuration again.",
     "previewTableRequired": "Select a table to preview.",
+    "automationInvalidMetadata": "This automation has damaged settings. Repair them before enabling it again.",
     "automationDeliveryUnavailable": "Automated delivery is not available. Disable delivery first.",
     "automationStepFailed": "Action failed: {{name}}",
     "temporaryOutputRead": "A temporary upstream run did not update the result table. Reading the previous result is blocked. Persist the upstream result and try again.",
@@ -3861,6 +3862,7 @@
       "trigger": "Trigger / notes"
     },
     "status": {
+      "invalid": "Invalid",
       "enabled": "Enabled",
       "disabled": "Disabled",
       "paused": "Paused",

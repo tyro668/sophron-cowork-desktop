@@ -299,6 +299,28 @@ describe('shared table automation policy', () => {
     }
   );
 
+  it('migrates intact policies past truncated legacy rows without erasing or trusting them', () => {
+    const f = fixture();
+    const damaged = f.create([sync('X')], [binding('X')]);
+    const fallback = f.create([sync('X')], []);
+    f.create([sync('G')], [binding('G', 'result', false, true)]);
+    f.raw.prepare("UPDATE automations SET table_bindings_json='{' WHERE id=?").run(damaged.id);
+    f.raw
+      .prepare(
+        "UPDATE automations SET table_bindings_json=NULL,output_bindings_json='[null]' WHERE id=?"
+      )
+      .run(fallback.id);
+    f.raw.exec(
+      'DROP TABLE automation_table_policies; DELETE FROM app_schema_migrations WHERE version = 7'
+    );
+    migrateMainSchema(f.raw);
+    expect(f.raw.prepare('SELECT * FROM automation_table_policies').all()).toEqual([
+      { table_id: 'G', table_kind: 'result', run_on_change: 0, run_on_trigger: 1 },
+    ]);
+    expect(f.store.get(damaged.id)?.invalidMetadata).toEqual(['tableBindings']);
+    expect(f.store.get(fallback.id)?.invalidMetadata).toEqual(['outputBindings']);
+  });
+
   it('migrates conflicting legacy links to one conservative policy only once', () => {
     const f = fixture();
     f.create([processNode()], [binding('shared')]);
@@ -787,4 +809,150 @@ describe('action graph preflight', () => {
       expect(f.calls()).toEqual(['first', 'A', 'B']);
     }
   );
+});
+
+describe('saved automation metadata quarantine', () => {
+  const malformed = 'E_AUTOMATION_INVALID_METADATA';
+  it.each([
+    ['trigger_json', '{'],
+    ['trigger_json', 'null'],
+    ['trigger_json', '{"kind":"once","timezone":"UTC"}'],
+    ['trigger_json', '{"kind":"cron","expression":"bad cron","timezone":"UTC"}'],
+    ['trigger_json', '{"kind":"daily","times":["09:00"],"timezone":"Not/AZone"}'],
+    ['trigger_json', '{"kind":"weekly","weekdays":[null],"times":["09:00"],"timezone":"UTC"}'],
+    ['table_bindings_json', '{'],
+    ['table_bindings_json', 'null'],
+    ['table_bindings_json', '[null]'],
+    ['table_bindings_json', '{}'],
+    [
+      'table_bindings_json',
+      '[{"kind":"result","tableId":"X","runOnChange":true,"runOnTrigger":"false"}]',
+    ],
+    ['output_bindings_json', '[null]'],
+    ['failure_policy_json', 'null'],
+    ['failure_policy_json', '{"retry":null}'],
+    ['concurrency_json', 'null'],
+    ['concurrency_json', '{"overlapPolicy":"unknown"}'],
+    ['delivery_json', '{'],
+  ])('isolates %s = %s before scheduling, binding, or starting work', async (column, text) => {
+    const f = fixture();
+    const bad = f.create(
+      [sync('X')],
+      [binding('X', 'result', true, column !== 'table_bindings_json')]
+    );
+    const good = f.create([processNode('healthy')], []);
+    const listener = f.create([sync('G')], [binding('G')]);
+    const now = Date.now();
+    f.raw
+      .prepare(`UPDATE automations SET ${column} = ?, next_run_at = ? WHERE id = ?`)
+      .run(text, now - 2, bad.id);
+    f.store.setRuntimeState(good.id, { nextRunAt: now - 1 });
+    expect(f.service.list({ status: 'all' }).automations).toHaveLength(3);
+    await f.service.runDueAutomations();
+    await f.done(good.id);
+    await f.service.runForResultTables(['X', 'G']);
+    await f.done(listener.id);
+    expect(f.service.get(bad.id)).toMatchObject({
+      nextRunAt: null,
+      lastError: expect.stringContaining(malformed),
+    });
+    expect(f.store.listRunnable(now + 301000).map((row) => row.id)).not.toContain(bad.id);
+    expect(await f.service.runTriggered(bad.id, 'file_change')).toBeNull();
+    await expect(f.service.runNow(bad.id)).rejects.toThrow(malformed);
+    expect(f.store.listRuns(bad.id)).toEqual([]);
+    expect(() => f.service.update(bad.id, { name: 'replace' })).toThrow(malformed);
+    expect(() => f.service.update(bad.id, { actionGraph: bad.actionGraph })).toThrow(malformed);
+    expect(f.service.update(bad.id, { enabled: false })).toMatchObject({
+      enabled: false,
+      nextRunAt: null,
+    });
+    expect(() => f.service.resume(bad.id)).toThrow(malformed);
+    expect(() => f.service.update(bad.id, { enabled: true })).toThrow(malformed);
+    expect(
+      f.raw.prepare(`SELECT ${column} FROM automations WHERE id = ?`).pluck().get(bad.id)
+    ).toBe(text);
+    expect(f.calls()).toEqual(['healthy', 'G']);
+  });
+
+  it('only restores dispatch after explicit repair of all damaged fields', async () => {
+    const f = fixture();
+    const job = f.create([processNode()], []);
+    f.raw
+      .prepare(
+        "UPDATE automations SET table_bindings_json='null', failure_policy_json='{}' WHERE id = ?"
+      )
+      .run(job.id);
+    expect(f.service.setEnabled(job.id, false)?.enabled).toBe(false);
+    expect(() =>
+      f.service.update(job.id, { tableBindings: [], failurePolicy: { disableOnFailure: false } })
+    ).toThrow(malformed);
+    const repaired = f.service.update(job.id, {
+      tableBindings: [],
+      failurePolicy: job.failurePolicy,
+      enabled: true,
+    });
+    expect(repaired?.invalidMetadata).toBeUndefined();
+    expect(repaired?.nextRunAt).toBeTypeOf('number');
+    expect((await f.service.runNow(job.id))?.status).toBe('succeeded');
+    expect(f.calls()).toEqual(['process']);
+  });
+
+  it('preserves SQL NULL legacy bindings and absent delivery without relaxing a trigger opt-out', async () => {
+    const f = fixture();
+    const job = f.create([sync('legacy')], []);
+    const output = [{ resultTableId: 'legacy', runOnChange: true, runOnTrigger: false }];
+    f.raw
+      .prepare(
+        'UPDATE automations SET table_bindings_json=NULL, delivery_json=NULL, output_bindings_json=? WHERE id=?'
+      )
+      .run(JSON.stringify(output), job.id);
+    expect(f.service.get(job.id)?.invalidMetadata).toBeUndefined();
+    expect((await f.service.runTriggered(job.id, 'timer'))?.status).toBe('cancelled');
+    expect(f.calls()).toEqual([]);
+    await f.service.runForResultTables(['legacy']);
+    await vi.waitFor(() => expect(f.calls()).toEqual(['legacy']));
+  });
+
+  it('cancels a queued entry corrupted after enqueue and continues with its healthy neighbor', async () => {
+    const f = fixture(1);
+    const blocker = f.create([processNode('block')], []);
+    const target = f.create([processNode('bad')], []);
+    const good = f.create([processNode('good')], []);
+    let release!: () => void;
+    f.execute.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          release = () => resolve({ node: 'block' });
+        })
+    );
+    const running = f.service.runNow(blocker.id);
+    await vi.waitFor(() => expect(f.calls()).toEqual(['block']));
+    expect((await f.service.runNow(target.id))?.status).toBe('queued');
+    expect((await f.service.runTriggered(good.id, 'timer'))?.status).toBe('queued');
+    f.raw.prepare("UPDATE automations SET concurrency_json='null' WHERE id = ?").run(target.id);
+    release();
+    await running;
+    await f.done(good.id);
+    expect(f.store.listRuns(target.id)[0].status).toBe('cancelled');
+    expect(f.calls()).toEqual(['block', 'good']);
+  });
+
+  it('does not schedule a damaged record when recovering an interrupted run', () => {
+    const f = fixture();
+    const job = f.create([processNode()], []);
+    const run = f.store.createRun({
+      automationId: job.id,
+      triggerReason: 'timer',
+      status: 'running',
+    });
+    f.raw
+      .prepare("UPDATE automations SET locked_run_id=?, trigger_json='{' WHERE id=?")
+      .run(run.id, job.id);
+    expect(f.store.recoverInterruptedRuns().releasedAutomations).toBe(1);
+    expect(f.store.get(job.id)).toMatchObject({
+      nextRunAt: null,
+      lockedRunId: null,
+      invalidMetadata: ['trigger'],
+    });
+  });
 });
