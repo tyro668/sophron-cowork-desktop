@@ -1,4 +1,9 @@
 // @vitest-environment happy-dom
+import {
+  MiniIcon,
+  SegmentedControl,
+  AutomationPromptPermissionFields,
+} from '../../src/renderer/components/settings/schedule/editor-controls';
 import { RawTableAutomations } from '../../src/renderer/components/data-view/table-automations';
 import { act, waitFor } from '@testing-library/react';
 import { useAppStore } from '../../src/renderer/store';
@@ -1157,4 +1162,106 @@ it.each([false, true])('动作配置：编辑节点 B 的提示词、重开并�
   const loaded = diskRoundTrip({ ...createEmptyDraft('Steps'), actionGraph: read() });
   expect(loaded.actionGraph.nodes.map((n) => n.config.prompt)).toEqual(['a', 'Local review', 'c']);
   expect(loaded.actionGraph.edges).toEqual(before.edges);
+});
+it.each(['once', 'interval'] as const)(
+  'R04 %s 日期面板今天，起止时间约束且确定后不串改',
+  async (mode) => {
+    const read = mount(mode);
+    if (mode === 'interval') fireEvent.click(screen.getByText(tr('schedule.setEndAt')));
+    async function now(i: number) {
+      const btn = document.querySelectorAll('.lucide-calendar-clock')[i].closest('button')!;
+      fireEvent.keyDown(btn, { key: 'Enter' });
+      const n = await screen.findByRole('button', { name: tr('datePicker.today') });
+      const start = Date.now();
+      fireEvent.click(n);
+      fireEvent.click(screen.getByRole('button', { name: tr('common.confirm') }));
+      return start;
+    }
+    const start = await now(0);
+    const first = read().trigger;
+    if (first.kind === 'once') {
+      expect(first.runAt).toBeGreaterThanOrEqual(start);
+      expect(first.runAt).toBeLessThanOrEqual(Date.now());
+      return;
+    }
+    if (first.kind !== 'interval') throw Error('interval');
+    expect(first.startAt).toBeGreaterThanOrEqual(start);
+    const end = await now(1);
+    const result = read().trigger;
+    if (result.kind !== 'interval') throw Error('interval');
+    expect(result.startAt).toBe(first.startAt);
+    expect(result.endAt).toBeGreaterThan(first.startAt);
+    expect(result.endAt).toBeGreaterThanOrEqual(end);
+    expect(result.endAt).toBeLessThanOrEqual(Date.now() + 1);
+  }
+);
+it('R05 按月增减最后一天，不改变原来所选日', async () => {
+  const read = mount('monthly');
+  const before = read().trigger;
+  const trigger = screen.getAllByLabelText(tr('schedule.removeMonthDay'))[0].closest('button')!;
+  fireEvent.keyDown(trigger, { key: 'Enter' });
+  const last = await screen.findByRole('button', { name: tr('schedule.monthLastDay') });
+  fireEvent.click(last);
+  expect(read().trigger).toEqual({ ...before, includeLastDay: true });
+  fireEvent.click(last);
+  expect(read().trigger).toEqual(before);
+});
+it('R06 未接主入口的两个导出组件：切换回传值、禁用不触发', () => {
+  const change = vi.fn(),
+    click = vi.fn();
+  render(
+    <>
+      <SegmentedControl
+        value="one"
+        options={[
+          { value: 'one', label: 'First' },
+          { value: 'two', label: 'Next' },
+        ]}
+        onChange={change}
+      />
+      <MiniIcon title="More" onClick={click}>
+        +
+      </MiniIcon>
+      <MiniIcon title="Off" onClick={click} disabled>
+        -
+      </MiniIcon>
+    </>
+  );
+  fireEvent.click(screen.getByLabelText('Next'));
+  expect(change.mock.calls).toEqual([['two']]);
+  fireEvent.click(screen.getByLabelText('Off'));
+  expect(click).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByLabelText('More'));
+  expect(click).toHaveBeenCalledTimes(1);
+});
+it('R07 本地选择模型，不发起模型请求', async () => {
+  const cb = vi.fn();
+  const conf = {
+    activeConfigSetId: 'm1',
+    configSets: ['m1', 'm2'].map((id) => ({
+      id,
+      name: id,
+      provider: 'custom',
+      activeProfileKey: 'x',
+      profiles: { x: { model: 'local-' + id } },
+    })),
+  };
+  render(
+    <AutomationPromptPermissionFields
+      appConfig={conf as never}
+      selectedSkillNames={[]}
+      onSelectedSkillNamesChange={vi.fn()}
+      onSkillSelectionCommit={vi.fn()}
+      value="inspect"
+      onChange={vi.fn()}
+      placeholder="Enter"
+      tr={tr}
+      onModelSelect={cb}
+    />
+  );
+  const btn = document.querySelector('button.ui-flush-control[title]')!;
+  fireEvent.keyDown(btn, { key: 'Enter' });
+  const second = await screen.findByText('m2');
+  fireEvent.click(second);
+  expect(cb.mock.calls).toEqual([[{ configSetId: 'm2', model: 'local-m2' }]]);
 });

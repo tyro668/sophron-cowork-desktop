@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { ConfirmDialogProvider } from '../../src/renderer/components/ConfirmDialog';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { DataRawTable, DataPipeline } from '../../src/renderer/types';
@@ -282,4 +283,146 @@ it('输入：按树选表保留别名并重置旧文件与水位', async () => {
     rawTableName: 'Orders C',
     alias: 'orders',
   });
+});
+import { act, waitFor } from '@testing-library/react';
+import { RawTableTree } from '../../src/renderer/components/data-view/raw-table-tree';
+const openR10 = (btn: Element) => fireEvent.keyDown(btn, { key: 'Enter' });
+const r10esc = () => fireEvent.keyDown(document, { key: 'Escape' });
+it('R10 原始表搜索输入、无待处理返回全部、新组与改名取消均无写入', async () => {
+  const p = props();
+  const group = { id: 'g', scope: 'raw' as const, name: 'Ops', createdAt: 1 };
+  const rows = ['A', 'B'].map((id, i) => ({ ...raw(id), groupId: 'g', updatedAt: i + 1 }));
+  render(
+    <RawTablesPanel
+      {...p}
+      groups={[group] as never}
+      groupCounts={{ 'g:g': 2 }}
+      rawTables={rows}
+      totalRawTables={2}
+      drafts={[]}
+    />
+  );
+  fireEvent.change(screen.getByLabelText(tr('data.rawTables.searchPlaceholder')), {
+    target: { value: '订单' },
+  });
+  expect(p.onSearchChange.mock.calls).toEqual([['订单']]);
+  const names = () => screen.getAllByText(/^Orders [AB]$/).map((el) => el.textContent);
+  const sort = document.querySelector('th button')!;
+  fireEvent.click(sort);
+  expect(names()).toEqual(['Orders B', 'Orders A']);
+  fireEvent.click(sort);
+  expect(names()).toEqual(['Orders A', 'Orders B']);
+  fireEvent.click(document.querySelectorAll('.dw-filter button')[1]);
+  expect(screen.queryByText('Orders B')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: /^(All|全部)$/ }));
+  fireEvent.click(screen.getByText('Orders B'));
+  click('data.groups.newGroup');
+  expect(screen.getByRole('dialog')).toBeTruthy();
+  click('common.cancel');
+  openR10(screen.getByRole('button', { name: 'Group actions' }));
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Rename group' }));
+  expect(screen.getByDisplayValue('Ops')).toBeTruthy();
+  click('common.cancel');
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(p.onAssignToGroup).not.toHaveBeenCalled();
+  expect(p.onRenameGroup).not.toHaveBeenCalled();
+});
+it('R11 选择器工作簿折叠与选行不串动，禁选行不触发，列表刷新只发源ID而不折叠', () => {
+  const s = { id: 's', name: 'book.xls', buildMode: 'excel_per_sheet', memberIds: ['A', 'B'] };
+  const common = {
+    sources: [s] as never,
+    groups: [],
+    rawTables: ['A', 'B'].map((id) => ({ ...raw(id), sourceId: 's' })),
+  };
+  const select = vi.fn(),
+    refresh = vi.fn();
+  const { unmount } = render(
+    <RawTableTree
+      {...common}
+      variant="picker"
+      disabledIds={['B']}
+      selectionMode="multi"
+      onSelectedIdsChange={select}
+    />
+  );
+  const header = () => screen.getByTestId('raw-source-group-row');
+  const exp = () => header().getAttribute('aria-expanded');
+  if (exp() === 'true') fireEvent.click(header());
+  expect(screen.queryByText('Orders A')).toBeNull();
+  fireEvent.click(header());
+  expect(select).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText('Orders B'));
+  expect(select).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText('Orders A'));
+  expect(select.mock.calls).toEqual([[['A']]]);
+  unmount();
+  render(<RawTableTree {...common} onRefreshSource={refresh} />);
+  const before = exp();
+  fireEvent.click(screen.getByTestId('raw-source-group-refresh'));
+  expect(exp()).toBe(before);
+  expect(refresh.mock.calls).toEqual([[s]]);
+});
+it('R12 原始表更多菜单：查看关联、关闭/退出，不改策略；脚本占用保护与删除后刷新', async () => {
+  const remove = vi.fn(),
+    list = vi
+      .fn()
+      .mockResolvedValueOnce(
+        ['Used', 'Free'].map((name, i) => ({
+          artifact: { name, id: name, updatedAt: 5 },
+          usedBy: i ? [] : [{ name: 'Orders A' }],
+        }))
+      )
+      .mockResolvedValue([]);
+  const policy = vi.fn().mockResolvedValue({ runOnChange: false, runOnTrigger: true });
+  const before = (window as { electronAPI?: unknown }).electronAPI;
+  vi.stubGlobal('electronAPI', {
+    data: { listRawTableNormalizers: list, deleteRawTableNormalizer: remove },
+    automation: {
+      list: async () => ({ automations: [], groupCounts: {} }),
+      getTablePolicy: policy,
+    },
+  });
+  try {
+    render(<RawTablesPanel {...props()} rawTables={[raw('A')]} totalRawTables={1} drafts={[]} />, {
+      wrapper: ConfirmDialogProvider,
+    });
+    async function open(key: string) {
+      openR10(btns('data.actions.more')[0]);
+      const item = await screen.findByRole('menuitem', { name: tr(key) });
+      await act(async () => {
+        fireEvent.click(item);
+      });
+    }
+    for (const esc of [true, false]) {
+      await open('data.resultTables.automation.title');
+      expect(screen.getByRole('dialog')).toBeTruthy();
+      if (esc) r10esc();
+      else click('common.close');
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    }
+    expect(policy).toHaveBeenCalledTimes(2);
+    await open('data.rawTables.normalizers.menu');
+    const [used, free] = screen.getAllByTestId('normalizer-delete') as HTMLButtonElement[];
+    expect(used.disabled).toBe(true);
+    fireEvent.click(used);
+    expect(remove).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(free);
+    });
+    expect(remove).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(btns('common.delete').at(-1)!);
+    });
+    expect(remove.mock.calls).toEqual([['Free']]);
+    expect(list).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByLabelText('Close'));
+    expect(screen.queryByTestId('normalizer-manager')).toBeNull();
+    await open('data.rawTables.normalizers.menu');
+    r10esc();
+    await waitFor(() => expect(screen.queryByTestId('normalizer-manager')).toBeNull());
+  } finally {
+    cleanup();
+    vi.unstubAllGlobals();
+    expect((window as { electronAPI?: unknown }).electronAPI).toBe(before);
+  }
 });
