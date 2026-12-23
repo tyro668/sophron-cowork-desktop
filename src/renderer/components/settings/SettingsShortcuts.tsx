@@ -15,8 +15,16 @@ const SHORTCUTS: Array<{
   { keys: [[MOD_KEY, 'N']], scope: 'global', labelKey: 'settings.shortcutList.newTask' },
   { keys: [[MOD_KEY, 'K']], scope: 'global', labelKey: 'settings.shortcutList.searchTasks' },
   { keys: [[MOD_KEY, ',']], scope: 'global', labelKey: 'settings.shortcutList.openSettings' },
+  { keys: [['F2']], scope: 'global', labelKey: 'settings.shortcutList.renameTask' },
   { keys: [['Enter']], scope: 'input', labelKey: 'settings.shortcutList.send' },
-  { keys: [[MOD_KEY, 'Enter']], scope: 'input', labelKey: 'settings.shortcutList.newline' },
+  {
+    keys: [
+      [MOD_KEY, 'Enter'],
+      [MOD_KEY === '⌘' ? '⇧' : 'Shift', 'Enter'],
+    ],
+    scope: 'input',
+    labelKey: 'settings.shortcutList.newline',
+  },
   { keys: [[MOD_KEY, 'Z']], scope: 'canvas', labelKey: 'settings.shortcutList.undo' },
   {
     keys: [
@@ -45,12 +53,11 @@ export function SettingsShortcuts() {
       .replace(/command|cmd/g, '⌘')
       .replace(/⇧/g, 'shift')
       .replace(/[+\s]/g, '');
+  const term = normalize(query);
   const filtered = SHORTCUTS.filter((item) =>
-    normalize(
-      [t(item.labelKey), scopeLabels[item.scope], ...item.keys.map((combo) => combo.join(''))].join(
-        ' '
-      )
-    ).includes(normalize(query))
+    [t(item.labelKey), scopeLabels[item.scope], ...item.keys.map((combo) => combo.join(''))].some(
+      (part) => normalize(part).includes(term)
+    )
   );
   return (
     <SettingsSection

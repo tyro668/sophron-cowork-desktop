@@ -7,11 +7,20 @@ export function createLogsApi(): ElectronApi['logs'] {
     getDirectory: (): Promise<string> => ipcRenderer.invoke('logs.getDirectory'),
     getAll: (): Promise<Array<{ name: string; path: string; size: number; mtime: Date }>> =>
       ipcRenderer.invoke('logs.getAll'),
-    export: (): Promise<{ success: boolean; path?: string; size?: number; error?: string }> =>
-      ipcRenderer.invoke('logs.export'),
+    export: (): Promise<{
+      success: boolean;
+      canceled?: boolean;
+      path?: string;
+      size?: number;
+      error?: string;
+    }> => ipcRenderer.invoke('logs.export'),
     open: (): Promise<{ success: boolean; error?: string }> => ipcRenderer.invoke('logs.open'),
-    clear: (): Promise<{ success: boolean; deletedCount?: number; error?: string }> =>
-      ipcRenderer.invoke('logs.clear'),
+    clear: (): Promise<{
+      success: boolean;
+      deletedCount?: number;
+      failedCount?: number;
+      error?: string;
+    }> => ipcRenderer.invoke('logs.clear'),
     setEnabled: (
       enabled: boolean
     ): Promise<{ success: boolean; enabled?: boolean; error?: string }> =>

@@ -190,6 +190,7 @@ export function McpServerForm({
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
+    if (isLoading) return;
 
     if (!name.trim()) {
       showToast('error', t('mcp.nameRequired'));
@@ -209,7 +210,14 @@ export function McpServerForm({
         return;
       }
       config.command = command.trim();
-      config.args = args.trim() ? args.trim().split(/\s+/) : [];
+      // The compact display is lossy: an existing argument may itself contain spaces.
+      // Editing a different setting must never change the process argument boundaries.
+      config.args =
+        server?.args && args === server.args.join(' ')
+          ? [...server.args]
+          : args.trim()
+            ? args.trim().split(/\s+/)
+            : [];
       const mergedEnv =
         isAddingEnvVar && newEnvKey.trim()
           ? { ...envVars, [newEnvKey.trim()]: newEnvValue.trim() }

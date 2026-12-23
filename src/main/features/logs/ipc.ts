@@ -105,7 +105,7 @@ export function registerLogsIpc(): void {
       });
 
       if (result.canceled || !result.filePath) {
-        return { success: false, error: 'User cancelled' };
+        return { success: false, canceled: true };
       }
 
       // Dynamic import archiver
@@ -199,8 +199,8 @@ export function registerLogsIpc(): void {
   handleIpc('logs.open', async () => {
     try {
       const logsDir = getLogsDirectory();
-      await shell.openPath(logsDir);
-      return { success: true };
+      const error = await shell.openPath(logsDir);
+      return error ? { success: false, error } : { success: true };
     } catch (error) {
       logError('[Logs] Error opening logs directory:', error);
       return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };
@@ -214,20 +214,22 @@ export function registerLogsIpc(): void {
       // Close current log file
       closeLogFile();
 
-      // Delete all log files
+      // Logging during deletion can reopen the active file. Report only after the batch.
+      let deletedCount = 0;
       for (const logFile of logFiles) {
         try {
           fs.unlinkSync(logFile.path);
-          log('[Logs] Deleted log file:', logFile.name);
-        } catch (err) {
-          logError('[Logs] Failed to delete log file:', logFile.name, err);
+          deletedCount += 1;
+        } catch {
+          // Continue clearing other files even if one is still locked.
         }
       }
-
-      // Log will automatically reinitialize on next log call
-      log('[Logs] Log files cleared and reinitialized');
-
-      return { success: true, deletedCount: logFiles.length };
+      const failedCount = logFiles.length - deletedCount;
+      if (failedCount) {
+        logWarn('[Logs] Failed to delete log files:', failedCount);
+        return { success: false, deletedCount, failedCount };
+      }
+      return { success: true, deletedCount };
     } catch (error) {
       logError('[Logs] Error clearing logs:', error);
       return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };
@@ -236,8 +238,8 @@ export function registerLogsIpc(): void {
 
   handleIpc('logs.setEnabled', async (_event, enabled: boolean) => {
     try {
-      setDevLogsEnabled(enabled);
       configStore.set('enableDevLogs', enabled);
+      setDevLogsEnabled(enabled);
       log('[Logs] Developer logs', enabled ? 'enabled' : 'disabled');
       return { success: true, enabled };
     } catch (error) {

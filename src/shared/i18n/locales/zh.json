@@ -2571,6 +2571,7 @@
       "app": "应用"
     },
     "shortcutList": {
+      "renameTask": "重命名任务",
       "description": "应用内可用的键盘快捷键。",
       "send": "发送消息",
       "newline": "输入框内换行",
@@ -3559,6 +3560,10 @@
     "clearConfirm": "确定要清除所有日志文件吗？此操作无法撤销。",
     "exportSuccess": "诊断包已成功导出到 {{path}}",
     "clearSuccess": "已清除 {{count}} 个日志文件",
+    "openFailed": "打开日志目录失败",
+    "copiedDirectory": "已复制日志目录",
+    "copyFailed": "复制日志目录失败",
+    "clearIncomplete": "已清除 {{deleted}} 个日志文件，另有 {{failed}} 个未能清除",
     "exportFailed": "导出日志失败",
     "clearFailed": "清除日志失败",
     "helpText1": "导出的诊断包会包含应用日志、脱敏后的运行环境信息，以及最近会话/错误的元数据摘要，不会默认附带消息正文。",
