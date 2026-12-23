@@ -167,6 +167,7 @@ export class AutomationService {
   }
 
   create(input: AutomationCreateInput): Automation {
+    this.runner.validateDelivery(input.delivery);
     this.validateActionGraph(input.actionGraph);
     this.registry.validateRetry(input.actionGraph, input.failurePolicy?.retry);
     const outputBindings = outputBindingsSchema.parse(input.outputBindings ?? []);
@@ -187,6 +188,11 @@ export class AutomationService {
         : outputBindingsSchema.parse(input.outputBindings);
     const current = this.store.get(id);
     if (!current) return null;
+    if (input.delivery !== undefined || input.enabled === true) {
+      this.runner.validateDelivery(
+        input.delivery === undefined ? current.delivery : input.delivery
+      );
+    }
     const graph = input.actionGraph ?? current.actionGraph;
     if (input.actionGraph || input.enabled === true) this.validateActionGraph(graph);
     if (input.actionGraph || input.enabled === true || input.failurePolicy?.retry) {
@@ -252,6 +258,7 @@ export class AutomationService {
     const automation = this.store.get(id);
     if (!automation) return null;
     if (enabled) {
+      this.runner.validateDelivery(automation.delivery);
       this.validateActionGraph(automation.actionGraph);
       this.registry.validateRetry(automation.actionGraph, automation.failurePolicy.retry);
     } else backgroundRepairs.stop(id);
@@ -276,6 +283,7 @@ export class AutomationService {
     const automation = this.store.get(id);
     if (!automation) return null;
     if (!automation.enabled) return this.setEnabled(id, true);
+    this.runner.validateDelivery(automation.delivery);
     this.validateActionGraph(automation.actionGraph);
     this.registry.validateRetry(automation.actionGraph, automation.failurePolicy.retry);
     return this.store.setRuntimeState(id, {

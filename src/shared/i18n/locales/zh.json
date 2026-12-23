@@ -3,6 +3,8 @@
     "automationProjectUnavailable": "关联项目不可用，请重新选择项目。",
     "automationModelUnavailable": "关联模型方案不可用，请重新选择模型方案。",
     "previewTableRequired": "请选择要预览的数据表。",
+    "automationDeliveryUnavailable": "暂不支持自动投递，请先关闭投递。",
+    "automationStepFailed": "步骤「{{name}}」执行失败",
     "temporaryOutput": "临时执行，未写入结果表",
     "inputSourceRequired": "输入节点「{{name}}」未绑定数据源。请在该节点的「可视化配置 → 原始表」中选择已导入的表。上传 CSV 不会自动绑定节点。",
     "pipelineSourceRequired": "数据加工「{{name}}」尚无输入。请添加「输入」节点并选择原始表，再连接到「输出」节点。",

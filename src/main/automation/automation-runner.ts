@@ -1,3 +1,4 @@
+import { dataOperationMessage } from '../utils/harness-messages';
 import { planTableExecution } from '../../shared/automation/table-execution-plan';
 import { tableBindingKey } from '../../shared/automation/table-bindings';
 import { automationRunScope, automationTableChangeScope } from './automation-run-scope';
@@ -51,6 +52,14 @@ export class AutomationRunner {
     this.now = options.now ?? (() => Date.now());
     this.deliver = options.deliver;
     this.notifyRunFinished = options.notifyRunFinished;
+  }
+
+  validateDelivery(delivery: Automation['delivery'] | undefined): void {
+    if (delivery?.enabled && !this.deliver) {
+      throw new Error(
+        `E_DELIVERY_UNAVAILABLE: ${dataOperationMessage('automationDeliveryUnavailable')}`
+      );
+    }
   }
 
   run(automation: Automation, reason: 'manual'): Promise<AutomationRun>;
@@ -183,6 +192,7 @@ export class AutomationRunner {
 
     try {
       // Older saved plans may predate save-time validation. Never replay a write.
+      this.validateDelivery(automation.delivery);
       const retry = automation.failurePolicy.retry;
       this.registry.validateRetry(automation.actionGraph, retry);
       for (const node of topoSortNodes(
@@ -271,6 +281,20 @@ export class AutomationRunner {
             durationMs: stepFinishedAt - stepStartedAt,
             error: truncateText(error instanceof Error ? error.message : String(error)),
           });
+          // Persist one terminal error, never intermediate failed attempts.
+          if (node.failurePolicy?.emitErrorArtifact === true) {
+            emittedArtifacts.push(
+              this.store.createArtifact({
+                runId: run.id,
+                sourceNodeId: node.id,
+                kind: 'text',
+                title: dataOperationMessage('automationStepFailed', {
+                  name: node.label || node.type,
+                }),
+                summary: truncateText(error instanceof Error ? error.message : String(error)),
+              })
+            );
+          }
           const policy = node.failurePolicy?.onFailure;
           if (policy !== 'continue' && policy !== 'skip_downstream') throw error;
           if (policy === 'skip_downstream') failedPrerequisites.add(node.id);
@@ -330,9 +354,11 @@ export class AutomationRunner {
       const message = error instanceof Error ? error.message : String(error);
       const finishedAt = this.now();
       const deliveryStatus =
-        automation.delivery?.enabled && automation.failurePolicy.notifyOnFailure
-          ? await this.deliver?.(automation, run, emittedArtifacts)
-          : 'skipped';
+        automation.delivery?.enabled && !this.deliver
+          ? 'failed'
+          : automation.delivery?.enabled && automation.failurePolicy.notifyOnFailure
+            ? await this.deliver?.(automation, run, emittedArtifacts)
+            : 'skipped';
       run =
         this.store.updateRun(run.id, {
           status: 'failed',

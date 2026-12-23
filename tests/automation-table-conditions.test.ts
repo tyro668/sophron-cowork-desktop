@@ -539,3 +539,52 @@ describe('opt-in action retries', () => {
     expect(f.calls()).toEqual([]);
   });
 });
+
+describe('automation result options', () => {
+  it('writes a single terminal error artifact only when requested', async () => {
+    const f = fixture();
+    const job = f.create(
+      [{ ...processNode(), failurePolicy: { onFailure: 'stop', emitErrorArtifact: true } }],
+      []
+    );
+    f.service.update(job.id, {
+      failurePolicy: { retry: { enabled: true, maxAttempts: 2, backoffMs: 0 } },
+    });
+    f.execute.mockRejectedValueOnce(new Error('first')).mockRejectedValueOnce(new Error('final'));
+    const run = await f.service.runNow(job.id);
+    expect(run).toMatchObject({ status: 'failed', artifactCount: 1 });
+    expect(f.service.listArtifacts(run!.id)).toEqual([
+      expect.objectContaining({ sourceNodeId: 'process', kind: 'text', summary: 'final' }),
+    ]);
+  });
+  it('rejects unimplemented delivery on save or reactivation, before running legacy writes', async () => {
+    const f = fixture();
+    const job = f.create([processNode()], []);
+    const delivery = {
+      enabled: true,
+      channels: [],
+      artifactPolicy: 'summary' as const,
+      failureMessage: { includeRunLog: false, includeArtifacts: false },
+    };
+    expect(() =>
+      f.service.create({
+        name: 'copy',
+        trigger: job.trigger,
+        actionGraph: job.actionGraph,
+        delivery,
+      })
+    ).toThrow('E_DELIVERY_UNAVAILABLE');
+    expect(() => f.service.update(job.id, { delivery })).toThrow('E_DELIVERY_UNAVAILABLE');
+    expect(f.service.get(job.id)?.delivery).toEqual(job.delivery);
+    f.store.update(job.id, { delivery });
+    expect(() => f.service.resume(job.id)).toThrow('E_DELIVERY_UNAVAILABLE');
+    expect(await f.service.runNow(job.id)).toMatchObject({
+      status: 'failed',
+      deliveryStatus: 'failed',
+      error: expect.stringContaining('E_DELIVERY_UNAVAILABLE'),
+    });
+    expect(f.calls()).toEqual([]);
+    f.service.update(job.id, { delivery: null });
+    expect((await f.service.runNow(job.id))?.status).toBe('succeeded');
+  });
+});
