@@ -4,7 +4,6 @@ import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowRight,
-  ChevronDown,
   CircleAlert,
   Clock3,
   Maximize2,
@@ -756,11 +755,11 @@ export function WorkflowInspector({
           ) : (
             <div className="grid gap-3 p-2.5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
               <div className="grid content-start gap-3 sm:grid-cols-2">
-                <SelectLike
+                <ReadOnlyPort
                   label={t('data.workflow.input')}
                   value={t('data.workflow.previousOutput')}
                 />
-                <SelectLike label={t('data.workflow.output')} value={t(catalog.labelKey)} />
+                <ReadOnlyPort label={t('data.workflow.output')} value={t(catalog.labelKey)} />
               </div>
               <WorkflowSummaryPanel
                 title={t('data.workflow.summary')}
@@ -836,18 +835,14 @@ export function WorkflowInspector({
   );
 }
 
-function SelectLike({ label, value }: { label: string; value: string }) {
+function ReadOnlyPort({ label, value }: { label: string; value: string }) {
   return (
-    <label className="block">
+    <div className="block">
       <span className="mb-1.5 block text-xs font-medium text-text-secondary">{label}</span>
-      <button className="flex h-8 w-full items-center justify-between rounded-lg border border-border-muted bg-surface px-2 text-left text-xs font-medium text-text-secondary shadow-soft">
+      <span className="flex h-8 w-full items-center rounded-lg border border-border-muted bg-surface px-2 text-left text-xs font-medium text-text-secondary shadow-soft">
         <span className="truncate">{value}</span>
-        <span className="flex items-center gap-2">
-          <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-          <ChevronDown className="h-3.5 w-3.5 text-text-muted" />
-        </span>
-      </button>
-    </label>
+      </span>
+    </div>
   );
 }
 

@@ -378,3 +378,78 @@ it.each(['save', 'run'])(
     expect(btn('Re-run').disabled).toBe(false);
   }
 );
+it('结果树：按时间降序、升序、原序，按稳定标识双击打开', async () => {
+  const { ResultTableTree } =
+    await import('../../src/renderer/components/data-view/result-table-tree');
+  const select = vi.fn(),
+    open = vi.fn();
+  const rows = [
+    { ...table, groupId: null },
+    { ...other, groupId: null, updatedAt: 9 },
+  ];
+  render(
+    <ResultTableTree
+      variant="page"
+      resultTables={rows}
+      groups={[]}
+      onActiveIdChange={select}
+      onOpenTable={open}
+    />
+  );
+  const sort = document.querySelector('thead button[title]')!;
+  const first = () => document.querySelector('tbody tr .jade-row-label')!;
+  fireEvent.click(sort);
+  expect(first().textContent).toContain('Orders');
+  fireEvent.click(first());
+  fireEvent.doubleClick(first());
+  expect(select.mock.calls).toEqual([[other.id]]);
+  expect(open.mock.calls).toEqual([[rows[1]]]);
+  fireEvent.click(sort);
+  expect(first().textContent).toContain('Receipts');
+  fireEvent.click(sort);
+  expect(sort.textContent).not.toMatch(/[↑↓]/);
+  expect(first().textContent).toContain('Receipts');
+});
+it.each(['single', 'multi'] as const)(
+  '结果选择器：%s 禁选行不回调，按标识选同名表',
+  async (mode) => {
+    const { ResultTableTree } =
+      await import('../../src/renderer/components/data-view/result-table-tree');
+    const select = vi.fn(),
+      onIds = vi.fn();
+    const rows = [
+      { ...table, groupId: null },
+      { ...other, name: table.name, groupId: null },
+    ];
+    render(
+      <ResultTableTree
+        variant="picker"
+        resultTables={rows}
+        groups={[]}
+        selectionMode={mode}
+        disabledIds={[table.id]}
+        onSelect={select}
+        onSelectedIdsChange={onIds}
+      />
+    );
+    const [a, b] = screen.getAllByTestId('result-table-tree-row');
+    fireEvent.click(a);
+    expect(onIds).not.toHaveBeenCalled();
+    fireEvent.click(b);
+    expect(onIds.mock.calls).toEqual([[['second']]]);
+    expect(select.mock.calls).toEqual([[rows[1]]]);
+  }
+);
+it.each(['Escape', 'Close'])('结果创建：%s 关闭不提交', async (mode) => {
+  const { ResultTableCreateDialog } =
+    await import('../../src/renderer/components/data-view/result-tables/ResultTableCreateDialog');
+  const close = vi.fn(),
+    submit = vi.fn();
+  render(
+    <ResultTableCreateDialog open suggestedName="Ledger" onOpenChange={close} onSubmit={submit} />
+  );
+  if (mode === 'Escape') fireEvent.keyDown(screen.getByRole('dialog'), { key: mode });
+  else press(mode);
+  expect(close.mock.calls).toEqual([[false]]);
+  expect(submit).not.toHaveBeenCalled();
+});

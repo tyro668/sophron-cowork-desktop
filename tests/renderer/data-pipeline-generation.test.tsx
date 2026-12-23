@@ -406,3 +406,29 @@ describe('automation pipeline references', () => {
     expect((screen.getByText('发送') as HTMLButtonElement).disabled).toBe(true);
   });
 });
+it.each(['common.close', 'common.cancel'])(
+  '生成加工：%s 前改输出名与清空指令不发起会话',
+  async (k) => {
+    const close = vi.fn();
+    render(
+      <DataPipelineAiGenerateDialog
+        open
+        boundRawTable={{ id: 'input', name: 'Sales' }}
+        onOpenChange={close}
+      />
+    );
+    const name = screen.getByLabelText(
+      String(i18n.t('data.aiPipelineOutputName'))
+    ) as HTMLInputElement;
+    const e = screen.getByLabelText('requirement') as HTMLTextAreaElement;
+    fireEvent.change(name, { target: { value: 'Daily' } });
+    fireEvent.change(e, { target: { value: 'check' } });
+    fireEvent.click(screen.getByText(String(i18n.t('common.clear'))));
+    expect(e.value).toBe('');
+    expect(name.value).toBe('Daily');
+    fireEvent.click(screen.getByRole('button', { name: String(i18n.t(k)) }));
+    expect(close.mock.calls).toEqual([[false]]);
+    expect(startSession).not.toHaveBeenCalled();
+    expect(generate).not.toHaveBeenCalled();
+  }
+);

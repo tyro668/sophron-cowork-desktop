@@ -190,3 +190,96 @@ it('原始表：从待处理空态回到全部再预览与编辑，不误操作�
   expect(p.onEditRawTable.mock.calls).toEqual([['A']]);
   expect(p.onDelete).not.toHaveBeenCalled();
 });
+it.each(['消失', '忙碌', '加载'])('加工：移动目标%s不允许错移当前首行', async (reason) => {
+  const p = {
+    ...props(),
+    groups: [{ id: 'g', name: 'Sales', scope: 'pipeline' as const, createdAt: 1 }],
+    pipelines: [pipe('A'), pipe('B')],
+    totalPipelines: 2,
+  };
+  const view = render(<PipelinesPanel {...p} />);
+  click('data.groups.moveToGroup');
+  fireEvent.click(screen.getAllByText('Sales').at(-1)!);
+  view.rerender(
+    <PipelinesPanel
+      {...p}
+      pipelines={reason === '消失' ? [pipe('B')] : p.pipelines}
+      actionId={reason === '忙碌' ? 'A' : null}
+      isLoading={reason === '加载'}
+    />
+  );
+  const move = screen.queryByRole('button', { name: 'Move' });
+  if (move) fireEvent.click(move);
+  expect(p.onAssignToGroup).not.toHaveBeenCalled();
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+it('加工：收展分组后选中第二条从详情编辑，搜索变更只发一次', () => {
+  const p = {
+    ...props(),
+    groups: [{ id: 'g', name: 'Sales', scope: 'pipeline' as const, createdAt: 1 }],
+    pipelines: [pipe('A'), pipe('B')].map((a) => ({ ...a, groupId: 'g' })),
+    totalPipelines: 2,
+  };
+  render(<PipelinesPanel {...p} />);
+  fireEvent.click(screen.getByText('Sales'));
+  expect(screen.queryByText('Flow B')).toBeNull();
+  fireEvent.click(screen.getByText('Sales'));
+  fireEvent.click(screen.getByText('Flow B'));
+  click('jade.edit');
+  expect(p.onEdit.mock.calls).toEqual([[p.pipelines[1]]]);
+  fireEvent.change(screen.getByPlaceholderText(tr('data.searchPlaceholder')), {
+    target: { value: 'flow' },
+  });
+  expect(p.onSearchChange.mock.calls).toEqual([['flow']]);
+  expect(p.onRun).not.toHaveBeenCalled();
+});
+it('加工：最近运行状态过滤，不用草稿状态代替', async () => {
+  try {
+    vi.stubGlobal('electronAPI', {
+      data: {
+        listPipelineRuns: async (id: string) => [
+          { id, pipelineId: id, status: id === 'A' ? 'completed' : 'failed' },
+        ],
+      },
+    });
+    const p = show(false);
+    const combo = screen.getByRole('combobox');
+    fireEvent.change(combo, { target: { value: 'failed' } });
+    await screen.findByTitle('Flow B');
+    expect(screen.queryByTitle('Flow A')).toBeNull();
+    click('jade.edit');
+    expect(p.onEdit).toHaveBeenCalledWith(pipe('B'));
+    fireEvent.change(combo, { target: { value: '' } });
+    expect(screen.getByTitle('Flow A')).toBeTruthy();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+it('输入：按树选表保留别名并重置旧文件与水位', async () => {
+  const { WorkflowInputSourceConfig } =
+    await import('../../src/renderer/components/data-view/data-pipelines/workflow/WorkflowInputSourceConfig');
+  const initial = {
+    id: 'i',
+    type: 'input',
+    config: { alias: 'orders', filePath: 'stale', incrementalBy: 'stamp' },
+  } as never;
+  const f = vi.fn();
+  render(
+    <WorkflowInputSourceConfig
+      node={initial}
+      rawTables={[raw('C')]}
+      isLoading={false}
+      onNodeChange={f}
+    />
+  );
+  fireEvent.click(screen.getByLabelText(tr('data.workflow.rawTable')));
+  fireEvent.click(await screen.findByText('Orders C'));
+  expect(f).toHaveBeenCalledOnce();
+  expect(f.mock.calls[0][0](initial).config).toEqual({
+    source: 'rawTable',
+    rawTableId: 'C',
+    name: 'Orders C',
+    rawTableName: 'Orders C',
+    alias: 'orders',
+  });
+});
