@@ -15,3 +15,17 @@ export function checkSummary(error: string | null | undefined, tr: (key: string)
   const reason = tr(rows[3] === 'unique' ? 'schedule.checkDuplicate' : 'schedule.checkExpression');
   return `${reason}${rows[4] ? ` ${rows[4]}` : ''} · ${rows[1]}/${rows[2]} ${tr('schedule.checkRejected')}`;
 }
+
+// Only search the displayed business explanation. Don't index raw diagnostics, paths or IDs.
+export function matchesRunSearch(
+  name: string,
+  error: string | null | undefined,
+  query: string,
+  tr: (key: string) => string
+) {
+  return (
+    !query ||
+    name.toLowerCase().includes(query) ||
+    !!checkSummary(error, tr)?.toLowerCase().includes(query)
+  );
+}

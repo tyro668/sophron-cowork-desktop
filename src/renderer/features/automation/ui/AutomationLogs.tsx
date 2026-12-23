@@ -1,3 +1,4 @@
+import { matchesRunSearch } from '../../../utils/check-summary';
 import { useEffect, useState, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowUpRight, Check, CircleDashed, ListChecks, Minus, RefreshCw, X } from 'lucide-react';
@@ -296,9 +297,10 @@ export function AutomationLogs({
   const [days, setDays] = useState('all');
   const [selected, setSelected] = useState(initialRunId);
   const since = days === 'all' ? 0 : Date.now() - Number(days) * 86400000;
+  const search = query.trim().toLowerCase();
   const visible = entries.filter(
     ({ run, automation }) =>
-      automation.name.toLowerCase().includes(query.trim().toLowerCase()) &&
+      matchesRunSearch(automation.name, run.error, search, tr) &&
       (status === 'all' ||
         status === run.status ||
         (status === 'running' && run.status === 'queued')) &&

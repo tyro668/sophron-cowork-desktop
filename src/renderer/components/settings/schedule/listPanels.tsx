@@ -1,3 +1,4 @@
+import { matchesRunSearch } from '../../../utils/check-summary';
 import {
   AutomationList,
   canRunAutomation,
@@ -283,7 +284,7 @@ export function AutomationRunLogPanel({
   const rangeStart = runRangeFilter === 'all' ? 0 : Date.now() - RUN_RANGE_MS[runRangeFilter];
   // Client-side filters over the loaded run log only.
   const visibleEntries = entries.filter(({ automation, run }) => {
-    if (normalizedRunQuery && !automation.name.toLowerCase().includes(normalizedRunQuery)) {
+    if (!matchesRunSearch(automation.name, run.error, normalizedRunQuery, tr)) {
       return false;
     }
     if (runStatusFilter !== 'all') {
