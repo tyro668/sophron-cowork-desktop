@@ -672,6 +672,54 @@ describe('action graph preflight', () => {
     targetNodeId,
   });
   it.each([
+    ['invalid JSON', '{'],
+    ['missing edges', JSON.stringify({ version: 1, nodes: [processNode('A')] })],
+    ...[null, {}, 'A -> B', [null]].map((edges) => [
+      `edges ${JSON.stringify(edges)}`,
+      JSON.stringify({ version: 1, nodes: [processNode('A')], edges }),
+    ]),
+    ...[null, [null], [processNode('A'), null], [{ ...processNode('A'), config: null }]].map(
+      (nodes) => [
+        `nodes ${JSON.stringify(nodes)}`,
+        JSON.stringify({ version: 1, nodes, edges: [] }),
+      ]
+    ),
+  ])(
+    'quarantines %s without blocking healthy jobs or losing the stored payload',
+    async (_, json) => {
+      const f = fixture();
+      const good = f.create([processNode('healthy')], []);
+      const job = f.create([processNode('fixed')], []);
+      f.raw.prepare('UPDATE automations SET action_graph_json = ? WHERE id = ?').run(json, job.id);
+      expect(f.service.list({ status: 'all' }).automations).toHaveLength(2);
+      const placeholder = f.service.get(job.id)!.actionGraph;
+      expect(placeholder).toEqual({ version: 1, invalid: true, nodes: [], edges: [] });
+      expect(() => f.service.update(job.id, { actionGraph: placeholder })).toThrow(
+        'E_AUTOMATION_INVALID_GRAPH'
+      );
+      expect(() => f.service.setEnabled(job.id, true)).toThrow('E_AUTOMATION_INVALID_GRAPH');
+      f.store.update(job.id, { name: 'renamed' });
+      for (const reason of ['manual', 'timer'] as const) {
+        const run = await (reason === 'manual'
+          ? f.service.runNow(job.id)
+          : f.service.runTriggered(job.id, reason));
+        expect(run).toMatchObject({
+          status: 'failed',
+          error: expect.stringContaining('E_AUTOMATION_INVALID_GRAPH'),
+          executionSummary: { executedNodeIds: [], steps: [] },
+        });
+      }
+      expect(f.calls()).toEqual([]);
+      expect(
+        f.raw.prepare('SELECT action_graph_json FROM automations WHERE id = ?').get(job.id)
+      ).toEqual({ action_graph_json: json });
+      await f.service.runNow(good.id);
+      f.service.update(job.id, { actionGraph: job.actionGraph });
+      await f.service.runNow(job.id);
+      expect(f.calls()).toEqual(['healthy', 'fixed']);
+    }
+  );
+  it.each([
     { name: 'cycle', edges: [edge('A', 'B'), edge('B', 'A')], code: 'E_AUTOMATION_CYCLE' },
     { name: 'self-loop', edges: [edge('A', 'A')], code: 'E_AUTOMATION_CYCLE' },
     { name: 'missing source', edges: [edge('X', 'A')], code: 'E_AUTOMATION_DANGLING_EDGE' },

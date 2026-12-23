@@ -1,3 +1,4 @@
+import { isReadableActionGraph } from './automation-inputs';
 import type { ScriptRepair } from '../../shared/automation/script-package';
 import {
   DEFAULT_TABLE_POLICY,
@@ -460,7 +461,11 @@ export function createAutomationStore(db: DatabaseInstance): AutomationStore {
       };
       raw.transaction(() => {
         seedPolicies(next);
-        updateAutomation(raw, id, automationToUpdateRow(next));
+        const fields = automationToUpdateRow(next);
+        // A rename or other metadata-only edit must not overwrite the original
+        // payload with a quarantine placeholder. Only an explicit graph replaces it.
+        if (updates.actionGraph === undefined) delete fields.action_graph_json;
+        updateAutomation(raw, id, fields);
       })();
       return getAutomationById(id);
     },
@@ -836,7 +841,9 @@ function mapAutomationRow(row: AutomationRow): Automation {
     outputBindings: parseJson(row.output_bindings_json, []),
     tableBindings:
       row.table_bindings_json == null ? undefined : parseJson(row.table_bindings_json, []),
-    actionGraph: normalizeActionGraph(parseJson(row.action_graph_json, emptyActionGraph())),
+    actionGraph: normalizeActionGraph(
+      parseJson<AutomationActionGraph | null>(row.action_graph_json, null)
+    ),
     delivery: parseJson(row.delivery_json, null),
     failurePolicy: mergeFailurePolicy(parseJson(row.failure_policy_json, {})),
     concurrencyPolicy: mergeConcurrencyPolicy(parseJson(row.concurrency_json, {})),
@@ -1080,30 +1087,29 @@ function matchesAutomationQuery(automation: Automation, query: AutomationListQue
   );
 }
 
-function normalizeActionGraph(graph: AutomationActionGraph): AutomationActionGraph {
+function normalizeActionGraph(graph: AutomationActionGraph | null): AutomationActionGraph {
+  if (!isReadableActionGraph(graph)) {
+    // Keep the record listable and repairable, without exposing a partial DAG.
+    return { version: 1, invalid: true, nodes: [], edges: [] };
+  }
   return {
     version: 1,
-    nodes: Array.isArray(graph?.nodes)
-      ? graph.nodes.map((node) => ({
-          // Do not repair corrupt saved actions into executable new identities or conversations.
-          id: node.id ?? '',
-          type: node.type ?? '',
-          label: node.label,
-          enabled: node.enabled !== false,
-          config: node.config && typeof node.config === 'object' ? node.config : {},
-          failurePolicy: node.failurePolicy,
-          inputBindings: node.inputBindings,
-        }))
-      : [],
-    edges: Array.isArray(graph?.edges)
-      ? graph.edges.map((edge) => ({
-          id: edge.id || randomUUID(),
-          sourceNodeId: edge.sourceNodeId,
-          targetNodeId: edge.targetNodeId,
-          outputKey: edge.outputKey,
-          inputKey: edge.inputKey,
-        }))
-      : [],
+    nodes: graph.nodes.map((node) => ({
+      id: node.id,
+      type: node.type,
+      label: node.label,
+      enabled: node.enabled !== false,
+      config: node.config,
+      failurePolicy: node.failurePolicy,
+      inputBindings: node.inputBindings,
+    })),
+    edges: graph.edges.map((edge) => ({
+      id: edge.id || randomUUID(),
+      sourceNodeId: edge.sourceNodeId,
+      targetNodeId: edge.targetNodeId,
+      outputKey: edge.outputKey,
+      inputKey: edge.inputKey,
+    })),
   };
 }
 
@@ -1138,10 +1144,6 @@ function parseJson<T>(value: string | null | undefined, fallback: T): T {
   } catch {
     return fallback;
   }
-}
-
-function emptyActionGraph(): AutomationActionGraph {
-  return { version: 1, nodes: [], edges: [] };
 }
 
 function defaultOnceTrigger(): AutomationTrigger {

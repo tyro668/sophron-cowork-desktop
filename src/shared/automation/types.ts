@@ -97,6 +97,8 @@ export interface AutomationConcurrencyPolicy {
 
 export interface AutomationActionGraph {
   version: 1;
+  /** Read-only placeholder for a malformed stored graph; never an executable empty plan. */
+  invalid?: true;
   nodes: AutomationActionNode[];
   edges: AutomationActionEdge[];
 }

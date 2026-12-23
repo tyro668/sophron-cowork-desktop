@@ -12,12 +12,41 @@ function validKey(key: string) {
   );
 }
 
+function isRecord(value: unknown): boolean {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+// Check the JSON shape before normalization. In particular, dropping invalid
+// edges would turn dependent actions into independent, executable roots.
+export function isReadableActionGraph(
+  graph: AutomationActionGraph | null
+): graph is AutomationActionGraph {
+  return (
+    graph?.version === 1 &&
+    !graph.invalid &&
+    Array.isArray(graph.nodes) &&
+    Array.isArray(graph.edges) &&
+    graph.nodes.every(
+      (node) =>
+        typeof node?.id === 'string' &&
+        typeof node.type === 'string' &&
+        (node.enabled === undefined || typeof node.enabled === 'boolean') &&
+        isRecord(node.config) &&
+        (node.inputBindings === undefined ||
+          (isRecord(node.inputBindings) && Object.values(node.inputBindings).every(isRecord)))
+    ) &&
+    graph.edges.every(
+      (edge) => typeof edge?.sourceNodeId === 'string' && typeof edge.targetNodeId === 'string'
+    )
+  );
+}
+
 /** Validate before saving and again before any action in a stored plan can have side effects. */
 export function orderActions(
   graph: AutomationActionGraph,
   registry: AutomationActionRegistry
 ): AutomationActionNode[] {
-  if (!Array.isArray(graph?.nodes) || !Array.isArray(graph.edges)) {
+  if (!isReadableActionGraph(graph)) {
     throw new Error('E_AUTOMATION_INVALID_GRAPH: expected nodes and edges');
   }
   const { nodes } = graph;

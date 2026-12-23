@@ -195,7 +195,7 @@ export class AutomationService {
       );
     }
     const graph = input.actionGraph === undefined ? current.actionGraph : input.actionGraph;
-    if (input.actionGraph !== undefined || input.enabled === true) this.validateActionGraph(graph);
+    this.validateActionGraph(graph);
     if (input.actionGraph || input.enabled === true || input.failurePolicy?.retry) {
       this.registry.validateRetry(graph, {
         ...current.failurePolicy.retry,
