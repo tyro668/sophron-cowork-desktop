@@ -373,3 +373,50 @@ it('执行日志：统计失败不冒充空数据，刷新原批次后恢复', a
   expect(api.listPipelineRuns).toHaveBeenCalledOnce();
   expect(screen.queryByRole('alert')).toBeNull();
 });
+it('校验：历史节点ID展开及定位，原文保留，显示重复字段与分母', async () => {
+  const error = 'Expect failed at node n1: 2 of 3 row(s) violate the assertion; unique [ticket]';
+  api.listPipelineRuns.mockResolvedValue([{ ...r, status: 'failed', failedNodeId: 'n1', error }]);
+  api.getPipelineRunNodeStats.mockResolvedValue([
+    { nodeId: 'n1', nodeType: 'expect', inputRows: 3, outputRows: 0, rejectedRows: 2 },
+  ]);
+  const target = logs();
+  const summary = await screen.findByText(String(i18n.t('data.nodeId')));
+  fireEvent.click(summary);
+  expect(summary.parentElement?.querySelector('code')?.textContent).toBe('n1');
+  fireEvent.click(screen.getByTitle(w('runErrorNodeHint')));
+  expect(target.mock.calls).toEqual([['n1']]);
+  expect(screen.getByText(/Duplicate key \[ticket\].*2\/3/)).toBeTruthy();
+  click(w('runErrorDetails'));
+  expect(document.querySelector('pre')?.textContent).toContain(error);
+});
+it('校验：样本按 Escape 仅退出样本框，不关闭失败提示', () => {
+  const close = vi.fn(),
+    dismiss = vi.fn();
+  render(
+    <PipelineExpectFailureBanner
+      visible
+      summary="bad totals"
+      failureMessage="failed"
+      hasSamplePreview
+      detailsOpen={false}
+      sampleOpen
+      samplePreview={{
+        columns: ['ticket'],
+        columnTypes: [],
+        rows: [{ ticket: 'A' }],
+        limit: 1,
+        fileCount: 1,
+        totalRows: 1,
+        offset: 0,
+      }}
+      onOpenSample={vi.fn()}
+      onLocateNode={vi.fn()}
+      onToggleDetails={vi.fn()}
+      onDismiss={dismiss}
+      onSampleOpenChange={close}
+    />
+  );
+  fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+  expect(close.mock.calls).toEqual([[false]]);
+  expect(dismiss).not.toHaveBeenCalled();
+});

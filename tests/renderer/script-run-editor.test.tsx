@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import React from 'react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from 'i18next';
 import './i18n-test';
@@ -108,6 +108,17 @@ describe('ScriptRunEditor', () => {
     expect(screen.getByText('交给 AI 修复')).toBeTruthy();
   });
 
+  it('只改运行超时，绑定输出与已选脚本不变', async () => {
+    const change = setup({ packageId: 'fx', timeoutMs: 120000, rawTableId: 'raw-1' });
+    await screen.findByText('main.py · Python 3.12');
+    fireEvent.change(screen.getByLabelText('超时'), { target: { value: '60000' } });
+    expect(change).toHaveBeenCalledOnce();
+    expect(change.mock.calls[0][0].config).toMatchObject({
+      timeoutMs: 60000,
+      packageId: 'fx',
+      rawTableId: 'raw-1',
+    });
+  });
   it('updates config from the dropdowns', async () => {
     const onChange = setup({ packageId: '', timeoutMs: 120_000 });
     await waitFor(() => expect(scripts.list).toHaveBeenCalled());
@@ -208,7 +219,9 @@ describe('ScriptRunEditor', () => {
     expect(useAppStore.getState().scriptEditor).toMatchObject({ step: 'rules' });
     expect(useAppStore.getState().scriptEditor?.packageId).toBeUndefined();
     // The editor reports the created package: it is bound to this 执行脚本 node.
-    useAppStore.getState().scriptEditor?.onCreated?.('fx_new');
+    await act(async () => {
+      useAppStore.getState().scriptEditor?.onCreated?.('fx_new');
+    });
     expect(onChange).toHaveBeenCalledWith(
       expect.objectContaining({ config: expect.objectContaining({ packageId: 'fx_new' }) })
     );

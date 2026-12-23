@@ -7,6 +7,7 @@ import { showToast } from '../../../utils/toast';
 import { automationClient } from '../../../features/automation/api/automation-client';
 import { pillSecondaryClass } from '../../ui/pill-styles';
 
+export { checkSummary } from '../../../utils/check-summary';
 export function missingSource(error?: string | null) {
   const path = error?.match(
     /ENOENT:.*?\b(?:stat|open|lstat|scandir|access|realpath)\s+['"](.+)['"]/i
@@ -47,6 +48,14 @@ export function SourceFailure({
       setBusy(false);
     }
   };
+  async function copyPath() {
+    try {
+      await navigator.clipboard.writeText(path);
+      showToast('info', t('schedule.copied'));
+    } catch {
+      showToast('error', t('schedule.copyError'));
+    }
+  }
   return (
     <>
       <div>
@@ -54,15 +63,7 @@ export function SourceFailure({
       </div>
       <div className="my-2 flex items-center gap-2 text-text-primary">
         <code className="min-w-0 select-text break-all">{path}</code>
-        <button
-          className={pillSecondaryClass}
-          onClick={() =>
-            void navigator.clipboard.writeText(path).then(
-              () => showToast('info', t('schedule.copied')),
-              () => showToast('error', t('schedule.copyError'))
-            )
-          }
-        >
+        <button className={pillSecondaryClass} onClick={() => void copyPath()}>
           {t('schedule.copyPath')}
         </button>
         <button disabled={busy} className={pillSecondaryClass} onClick={() => void retry()}>

@@ -11,6 +11,7 @@ import {
   type AutomationRunLogPanel,
 } from '../../../components/settings/schedule/listPanels';
 import {
+  checkSummary,
   missingSource,
   SourceFailure,
   SessionReceipt,
@@ -151,6 +152,7 @@ function RunDetails({
                 : node?.label ||
                   tr(`schedule.actionTypeName.${step.type.replace(/\./g, '_')}`, step.type);
             const detail =
+              checkSummary(step.error, tr) ||
               step.error ||
               step.output ||
               String(
@@ -216,7 +218,10 @@ function RunDetails({
           {missing ? (
             <SourceFailure run={run} path={missing.path} onRefresh={onRefresh} />
           ) : (
-            run.error
+            <>
+              {checkSummary(run.error, tr) && <div>{checkSummary(run.error, tr)}</div>}
+              {run.error}
+            </>
           )}
         </div>
       )}
@@ -349,6 +354,7 @@ export function AutomationLogs({
               const summary = run.executionSummary;
               const detail =
                 missingSource(run.error)?.summary(tr) ||
+                checkSummary(run.error, tr) ||
                 run.error ||
                 (summary
                   ? summary.skippedNodeIds.length

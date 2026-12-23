@@ -1,3 +1,4 @@
+import { checkSummary } from '../../../../utils/check-summary';
 import { formatIpcError } from '../../../../utils/ipc-error';
 /**
  * Inspector "日志" tab — run history + per-node row stats. Each recorded run
@@ -519,7 +520,7 @@ function RunErrorDetail({
           <div className="font-medium leading-4">
             {parsed.missingField
               ? t('data.workflow.runErrorMissingField', { field: parsed.missingField })
-              : parsed.headline}
+              : (checkSummary(raw, t) ?? parsed.headline)}
           </div>
           <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-text-secondary">
             {parsed.kind ? (

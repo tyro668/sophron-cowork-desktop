@@ -3,7 +3,7 @@ import {
   canRunAutomation,
   type ListProps,
 } from '../../../features/automation/ui/AutomationList';
-import { missingSource, SourceFailure, SessionReceipt } from './run-feedback';
+import { checkSummary, missingSource, SourceFailure, SessionReceipt } from './run-feedback';
 import { getAutomationTableBindings } from '../../../../shared/automation/table-bindings';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -827,7 +827,11 @@ function RunLogRow({
           const step = stepById.get(node.id);
           const repair = run.scriptRepairs?.[node.id];
           const stepDetail = [
-            missingSource(step?.error)?.summary(tr) ?? step?.error ?? step?.output ?? node.type,
+            missingSource(step?.error)?.summary(tr) ??
+              checkSummary(step?.error, tr) ??
+              step?.error ??
+              step?.output ??
+              node.type,
             repair && formatScriptRepair(repair),
           ]
             .filter(Boolean)
@@ -892,7 +896,10 @@ function RunLogRow({
             {missing ? (
               <SourceFailure run={run} path={missing.path} onRefresh={onRefresh} />
             ) : (
-              run.error
+              <>
+                {checkSummary(run.error, tr) && <div>{checkSummary(run.error, tr)}</div>}
+                {run.error}
+              </>
             )}
             {Object.entries(run.scriptRepairs ?? {}).map(([nodeId, repair]) => (
               <div key={nodeId}>
@@ -976,7 +983,7 @@ function formatExecutionSummary(
 ): string {
   if (run.error)
     return [
-      missingSource(run.error)?.summary(tr) ?? run.error,
+      missingSource(run.error)?.summary(tr) ?? checkSummary(run.error, tr) ?? run.error,
       ...Object.values(run.scriptRepairs ?? {}).map(formatScriptRepair),
     ].join(' · ');
   if (!run.executionSummary) return '—';

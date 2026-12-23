@@ -238,3 +238,110 @@ it('自动化日志：刷新后产物清零，不展示上次的旧记录', asyn
   expect(screen.queryByText('Old output')).toBeNull();
   expect(btn('View artifacts').disabled).toBe(true);
 });
+const failure = "ENOENT: no such file or directory, open '/ops/sales ledger.csv'";
+async function problem(legacy = false, error = failure) {
+  const { AutomationRunLogPanel } =
+    await import('../../src/renderer/components/settings/schedule/listPanels');
+  const p = props();
+  p.entries[0].run.error = error;
+  const runNow = vi.fn().mockResolvedValue({ status: 'succeeded' });
+  listArtifacts.mockResolvedValue([]);
+  vi.stubGlobal('electronAPI', { automation: { listArtifacts, runNow } });
+  if (legacy)
+    render(
+      <AutomationRunLogPanel
+        {...p}
+        initialRunId="a"
+        automations={p.entries.map((e) => e.automation) as never}
+      />
+    );
+  else render(<AutomationLogs {...p} />);
+  return { p, runNow };
+}
+it.each([false, true])('缺源：详情展开，防连点再跑只刷新本任务一次 legacy=%s', async (legacy) => {
+  const { runNow, p } = await problem(legacy);
+  const detail = await screen.findByText('Technical details');
+  fireEvent.click(detail);
+  expect(screen.getByText(failure)).toBeTruthy();
+  click('Run again');
+  expect(btn('Run again').disabled).toBe(true);
+  click('Run again');
+  await waitFor(() => expect(p.onRefresh).toHaveBeenCalledOnce());
+  expect(runNow.mock.calls).toEqual([['A']]);
+  expect(btn('Run again').disabled).toBe(false);
+});
+it.each(['ok', 'unavailable', 'denied'])('缺源：复制路径 %s 不触发执行', async (state) => {
+  const spy = vi
+    .spyOn(await import('../../src/renderer/utils/toast'), 'showToast')
+    .mockImplementation(() => {});
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  if (state === 'denied') writeText.mockRejectedValue(new Error('denied'));
+  const { runNow, p } = await problem();
+  const initial = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+  try {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: state === 'unavailable' ? undefined : { writeText },
+      configurable: true,
+    });
+    click('Copy path');
+    await waitFor(() =>
+      expect(spy).toHaveBeenCalledWith(
+        state === 'ok' ? 'info' : 'error',
+        tr(state === 'ok' ? 'schedule.copied' : 'schedule.copyError')
+      )
+    );
+    expect(writeText.mock.calls).toEqual(
+      state === 'unavailable' ? [] : [['/ops/sales ledger.csv']]
+    );
+    expect(runNow).not.toHaveBeenCalled();
+    expect(p.onRefresh).not.toHaveBeenCalled();
+  } finally {
+    if (initial) Object.defineProperty(navigator, 'clipboard', initial);
+    else Reflect.deleteProperty(navigator, 'clipboard');
+    spy.mockRestore();
+  }
+});
+it('缺源：重跑后端拒绝恢复按钮，未写回不刷新', async () => {
+  const { runNow, p } = await problem();
+  runNow.mockRejectedValueOnce(new Error('busy'));
+  click('Run again');
+  await waitFor(() => expect(btn('Run again').disabled).toBe(false));
+  expect(runNow.mock.calls).toEqual([['A']]);
+  expect(p.onRefresh).not.toHaveBeenCalled();
+});
+it.each([
+  [
+    '2 of 3 row(s) violate the assertion; unique [ticket]',
+    'Duplicate key [ticket] · 2/3 rows failed validation',
+  ],
+  [
+    '1 of 3 row(s) violate the assertion; check [amount] > 0',
+    'Condition not met [amount] > 0 · 1/3 rows failed validation',
+  ],
+  ['row count 1 does not satisfy rows >= 2', 'Row count failed: 1 · Required >= 2'],
+])('业务校验：%s 显示规则和原文，不给缺源重跑', async (reason, summary) => {
+  const raw = `Expect failed at node p__n3: ${reason}`;
+  const { runNow } = await problem(false, raw);
+  expect(screen.getAllByText(summary).length).toBeGreaterThan(0);
+  expect(screen.getByText(raw)).toBeTruthy();
+  expect(screen.queryByText('Run again')).toBeNull();
+  expect(runNow).not.toHaveBeenCalled();
+});
+it('兼容日志：状态过滤失败后排除成功和队列', async () => {
+  await problem(true);
+  const el = btn(tr('schedule.runFilterAllStatus'));
+  fireEvent.keyDown(el, { key: 'Enter' });
+  fireEvent.click(await screen.findByRole('menuitem', { name: tr('schedule.runFilterFailed') }));
+  expect(screen.queryByText('West')).toBeNull();
+  expect(screen.getByText('North')).toBeTruthy();
+});
+it('产物：Esc 退出不导航', async () => {
+  listArtifacts.mockResolvedValue([]);
+  open();
+  click(/West/);
+  click('View artifacts');
+  await screen.findByText(tr('context.noArtifactsYet'));
+  fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(navigate).not.toHaveBeenCalled();
+});
