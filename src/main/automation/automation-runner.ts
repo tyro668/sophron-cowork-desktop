@@ -1,3 +1,4 @@
+import { orderActions, bindActionInputs } from './automation-inputs';
 import { dataOperationMessage } from '../utils/harness-messages';
 import { planTableExecution } from '../../shared/automation/table-execution-plan';
 import { tableBindingKey } from '../../shared/automation/table-bindings';
@@ -5,7 +6,6 @@ import { automationRunScope, automationTableChangeScope } from './automation-run
 import type {
   Automation,
   AutomationTableTriggerContext,
-  AutomationActionNode,
   AutomationArtifact,
   AutomationRun,
   AutomationRunStep,
@@ -195,10 +195,7 @@ export class AutomationRunner {
       this.validateDelivery(automation.delivery);
       const retry = automation.failurePolicy.retry;
       this.registry.validateRetry(automation.actionGraph, retry);
-      for (const node of topoSortNodes(
-        automation.actionGraph.nodes,
-        automation.actionGraph.edges
-      )) {
+      for (const node of orderActions(automation.actionGraph, this.registry)) {
         if (
           !planTableExecution(automation, reason, context, failedPrerequisites).execute.has(
             node.id
@@ -225,11 +222,16 @@ export class AutomationRunner {
         let result: unknown;
         const stepStartedAt = this.now();
         try {
-          await definition.validate?.(node.config);
+          const config = bindActionInputs(node, outputs, {
+            automationId: automation.id,
+            runId: run.id,
+            projectId: automation.projectId,
+          });
+          await definition.validate?.(config);
           const initialArtifactCount = emittedArtifacts.length;
           const execute = () =>
             definition.execute(
-              node.config,
+              config,
               {
                 automationId: automation.id,
                 runId: run.id,
@@ -413,40 +415,6 @@ export class AutomationRunner {
       );
     }
   }
-}
-
-function topoSortNodes(
-  nodes: AutomationActionNode[],
-  edges: Array<{ sourceNodeId: string; targetNodeId: string }>
-): AutomationActionNode[] {
-  if (nodes.length <= 1 || edges.length === 0) return nodes;
-  const byId = new Map(nodes.map((node) => [node.id, node]));
-  const incoming = new Map(nodes.map((node) => [node.id, 0]));
-  const outgoing = new Map<string, string[]>();
-  for (const edge of edges) {
-    if (!byId.has(edge.sourceNodeId) || !byId.has(edge.targetNodeId)) continue;
-    incoming.set(edge.targetNodeId, (incoming.get(edge.targetNodeId) ?? 0) + 1);
-    outgoing.set(edge.sourceNodeId, [
-      ...(outgoing.get(edge.sourceNodeId) ?? []),
-      edge.targetNodeId,
-    ]);
-  }
-  const queue = nodes.filter((node) => (incoming.get(node.id) ?? 0) === 0);
-  const sorted: AutomationActionNode[] = [];
-  while (queue.length > 0) {
-    const node = queue.shift();
-    if (!node) continue;
-    sorted.push(node);
-    for (const target of outgoing.get(node.id) ?? []) {
-      const nextIncoming = (incoming.get(target) ?? 0) - 1;
-      incoming.set(target, nextIncoming);
-      if (nextIncoming === 0) {
-        const targetNode = byId.get(target);
-        if (targetNode) queue.push(targetNode);
-      }
-    }
-  }
-  return sorted.length === nodes.length ? sorted : nodes;
 }
 
 function findSessionArtifactId(artifacts: AutomationArtifact[]): string | null {

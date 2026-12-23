@@ -1,3 +1,4 @@
+import { orderActions } from './automation-inputs';
 import {
   automationTableBindingsSchema,
   automationTableRefSchema,
@@ -375,6 +376,7 @@ export class AutomationService {
     if (!Array.isArray(graph.nodes)) {
       throw new Error('Automation action graph requires nodes');
     }
+    orderActions(graph, this.registry);
     for (const node of graph.nodes) {
       if (
         node.enabled !== false &&

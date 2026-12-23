@@ -588,3 +588,79 @@ describe('automation result options', () => {
     expect((await f.service.runNow(job.id))?.status).toBe('succeeded');
   });
 });
+
+describe('action input bindings', () => {
+  it('runs the source first even without edges and binds actual values without rewriting saved arguments', async () => {
+    const f = fixture();
+    const job = f.create(
+      [
+        {
+          ...processNode('consumer'),
+          inputBindings: {
+            from: { kind: 'node_output', nodeId: 'source', outputKey: 'node' },
+            job: { kind: 'automation_context', key: 'automationId' },
+            count: { kind: 'literal', value: 0 },
+          },
+        },
+        processNode('source'),
+      ],
+      []
+    );
+    expect((await f.service.runNow(job.id))?.status).toBe('succeeded');
+    expect(f.calls()).toEqual(['source', 'consumer']);
+    expect(f.execute.mock.calls[1][0]).toEqual({ from: 'source', job: job.id, count: 0 });
+    expect(f.service.get(job.id)?.actionGraph.nodes[0].config).toEqual({});
+  });
+  it('rejects unknown context fields, cycles and overrides; missing output cannot run the consumer', async () => {
+    const f = fixture();
+    expect(() =>
+      f.create(
+        [
+          {
+            ...processNode(),
+            inputBindings: { a: { kind: 'automation_context', key: 'unknown' } },
+          },
+        ],
+        []
+      )
+    ).toThrow('E_INVALID_INPUT_BINDING');
+    expect(() =>
+      f.create(
+        [
+          {
+            ...processNode(),
+            inputBindings: { a: { kind: 'node_output', nodeId: 'process', outputKey: 'node' } },
+          },
+        ],
+        []
+      )
+    ).toThrow('E_AUTOMATION_CYCLE');
+    expect(() =>
+      f.create(
+        [
+          {
+            ...processNode(),
+            config: { key: 'locked' },
+            inputBindings: { key: { kind: 'literal', value: 'override' } },
+          },
+        ],
+        []
+      )
+    ).toThrow('E_UNSUPPORTED_INPUT_BINDING');
+    const job = f.create(
+      [
+        processNode('a'),
+        {
+          ...processNode('b'),
+          inputBindings: { x: { kind: 'node_output', nodeId: 'a', outputKey: 'missing' } },
+        },
+      ],
+      []
+    );
+    expect(await f.service.runNow(job.id)).toMatchObject({
+      status: 'failed',
+      error: expect.stringContaining('E_MISSING_ACTION_OUTPUT'),
+    });
+    expect(f.calls()).toEqual(['a']);
+  });
+});

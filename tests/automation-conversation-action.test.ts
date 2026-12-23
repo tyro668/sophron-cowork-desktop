@@ -1,3 +1,4 @@
+import { orderActions } from '../src/main/automation/automation-inputs';
 import { describe, expect, it, vi } from 'vitest';
 import { createDefaultAutomationActionRegistry } from '../src/main/automation/default-actions';
 
@@ -50,4 +51,28 @@ describe('conversation runtime bindings', () => {
       expect(() => preview.validate?.(preview.defaultConfig)).toThrow('E_PREVIEW_TABLE_REQUIRED');
     }
   );
+});
+
+it('does not let data bindings change session permissions, model or project', () => {
+  const { registry } = fixture();
+  for (const field of ['permissionPolicy', 'modelConfigSetId', 'projectId', 'prompt']) {
+    expect(() =>
+      orderActions(
+        {
+          version: 1,
+          edges: [],
+          nodes: [
+            {
+              id: 'chat',
+              type: 'conversation.run',
+              enabled: true,
+              config: {},
+              inputBindings: { [field]: { kind: 'literal', value: 'foreign' } },
+            },
+          ],
+        },
+        registry
+      )
+    ).toThrow('E_UNSUPPORTED_INPUT_BINDING');
+  }
 });

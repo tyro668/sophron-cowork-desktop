@@ -33,6 +33,8 @@ export interface AutomationActionDefinition<
   defaultConfig: TConfig;
   /** Only the trusted action definition can opt in, never a saved node's config. */
   retrySafe?: boolean;
+  /** Typed actions must opt in field-by-field; never populate execution settings from data. */
+  bindableInputs?: readonly string[];
   outputSchema?: AutomationJsonSchema;
   validate?: (config: TConfig) => void | Promise<void>;
   execute: (
