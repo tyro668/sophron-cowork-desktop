@@ -21,6 +21,33 @@ describe('generated data pipeline automation action', () => {
     );
     expect(runGeneratedPipeline).not.toHaveBeenCalled();
   });
+  it('does not advertise a previously saved destination as a temporary result', async () => {
+    const runGeneratedPipeline = vi.fn(async () => ({
+      pipeline: { name: 'orders', rowCount: 4, columnCount: 2, resultTable: 'old_table' },
+      resultTableId: 'old_id',
+    }));
+    const registry = createDefaultAutomationActionRegistry({
+      dataPipelineStore: {} as never,
+      dataCommandService: { runGeneratedPipeline } as never,
+      sessionManager: {} as never,
+    });
+    const emitArtifact = vi.fn();
+    const action = registry.get('cloud.table.process')!;
+    const output = await action.execute(
+      {
+        pipelineId: 'p',
+        source: { location: 'local' },
+        output: { location: 'local' },
+        outputMode: 'temporary',
+      },
+      { emitArtifact, log: vi.fn() } as never,
+      { id: 'node' } as never
+    );
+    const [artifact] = emitArtifact.mock.calls[0];
+    expect(artifact.dataRef).toBeUndefined();
+    expect(artifact.summary).toMatch(/(Temporary run|临时执行).*4 rows, 2 columns/);
+    expect(output).toMatchObject({ pipeline: { resultTable: null }, resultTableId: undefined });
+  });
   it('passes the certified input and output schemas to the runtime execution', async () => {
     const runGeneratedPipeline = vi.fn(async () => ({
       pipeline: { name: 'generated pipeline', rowCount: 1, columnCount: 1 },

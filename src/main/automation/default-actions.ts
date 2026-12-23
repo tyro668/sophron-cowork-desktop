@@ -1,3 +1,4 @@
+import { dataOperationMessage } from '../utils/harness-messages';
 import { registerCloudSyncAction } from './cloud-sync-action';
 import { registerScriptRunAction } from './script-run-action';
 import { waitForSessionTurn } from './wait-for-session';
@@ -31,6 +32,13 @@ interface DefaultAutomationActionOptions {
   /** Script generation agent for 执行脚本's onScriptError 'ai_repair'. */
   scriptGenerator?: ScriptFilesGenerator;
   now?: () => number;
+}
+
+function temporaryOutputSummary(pipeline: { rowCount: number | null; columnCount: number | null }) {
+  const label = dataOperationMessage('temporaryOutput');
+  return pipeline.rowCount === null
+    ? label
+    : `${label} · ${pipeline.rowCount} rows, ${pipeline.columnCount ?? 0} columns`;
 }
 
 export function createDefaultAutomationActionRegistry(
@@ -179,6 +187,17 @@ export function createDefaultAutomationActionRegistry(
         refreshLocalInputs: config.inputVersion !== 'imported',
         outputMode: config.outputMode === 'temporary' ? 'temporary' : 'persisted',
       });
+      // Temporary execution drops its output. The saved workflow's destination
+      // still points at the last persisted result, not this run.
+      if (config.outputMode === 'temporary') {
+        context.emitArtifact({
+          sourceNodeId: node.id,
+          kind: 'data_output',
+          title: pipeline.name,
+          summary: temporaryOutputSummary(pipeline),
+        });
+        return { ...pipeline, resultTable: null };
+      }
       const workflow = await options.dataPipelineStore.getPipelineWorkflow(pipelineId);
       const outputNode = workflow.nodes.find((workflowNode) => workflowNode.type === 'output');
       const resultTableId =
@@ -276,6 +295,7 @@ export function createDefaultAutomationActionRegistry(
         message: 'Running generated data pipeline without model tokens',
         details: { tokenUsage: 0 },
       });
+      const mode = config.outputMode === 'temporary' ? 'temporary' : 'persisted';
       const result = await options.dataCommandService.runGeneratedPipeline({
         pipelineId: String(config.pipelineId),
         source: config.source as never,
@@ -287,8 +307,21 @@ export function createDefaultAutomationActionRegistry(
           ? (config.expectedOutputSchema as never)
           : [],
         schemaPolicy: config.schemaPolicy === 'strict' ? 'strict' : 'required_subset',
-        mode: config.outputMode === 'temporary' ? 'temporary' : 'persisted',
+        mode,
       });
+      if (mode === 'temporary') {
+        context.emitArtifact({
+          sourceNodeId: node.id,
+          kind: 'data_output',
+          title: result.pipeline.name,
+          summary: `${temporaryOutputSummary(result.pipeline)}, 0 model tokens`,
+        });
+        return {
+          ...result,
+          resultTableId: undefined,
+          pipeline: { ...result.pipeline, resultTable: null },
+        };
+      }
       context.emitArtifact({
         sourceNodeId: node.id,
         kind: 'data_output',

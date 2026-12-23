@@ -1,5 +1,6 @@
 {
   "dataOperations": {
+    "temporaryOutput": "Temporary run, result table not written",
     "inputSourceRequired": "Input “{{name}}” has no source. Select the imported table under Visual → Raw table on this node. Uploading a CSV does not bind it automatically.",
     "pipelineSourceRequired": "Pipeline “{{name}}” has no input. Add an Input node, select a raw table and connect it to an Output node.",
     "scriptOriginUnavailable": "The verified source for this turn is unavailable. Select a conversation with a successful fetch.",

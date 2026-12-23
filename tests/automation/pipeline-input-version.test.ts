@@ -49,7 +49,7 @@ orders
     });
     const timezone = 'Asia/Shanghai';
 
-    const createJob = (inputVersion?: string) =>
+    const createJob = (inputVersion?: string, outputMode = 'persisted') =>
       service.create({
         name: inputVersion ?? 'default',
         enabled: true,
@@ -62,7 +62,7 @@ orders
               id: 'step',
               type: 'data.pipeline.run',
               enabled: true,
-              config: { pipelineId: p.id, outputMode: 'persisted', inputVersion },
+              config: { pipelineId: p.id, outputMode, inputVersion },
             },
           ],
         },
@@ -73,8 +73,19 @@ orders
     expect((await service.runNow(latest.id))?.status).toBe('succeeded');
     expect((await preview()).rows).toMatchObject([{ order_id: 'W014', channel: 'unknown' }]);
     fs.appendFileSync(path, 'W024,paid,web\n');
-    expect((await service.runNow(imported.id))?.status).toBe('succeeded');
+    const persisted = (await service.runNow(imported.id))!;
+    expect(persisted.status).toBe('succeeded');
     expect((await preview()).rowCount).toBe(1);
+    const [artifact] = store.listArtifacts(persisted.id);
+    expect(artifact.dataRef).toEqual({ kind: 'result_table', id: output.id });
+    const temporary = createJob('latest', 'temporary');
+    const trial = (await service.runNow(temporary.id))!;
+    expect(trial.status).toBe('succeeded');
+    const [summary] = store.listArtifacts(trial.id);
+    expect(summary.summary).toMatch(/(Temporary run|临时执行).*2 rows/);
+    expect(summary.dataRef).toBeFalsy();
+    expect((await preview()).rowCount).toBe(1);
+    expect(store.listArtifacts(persisted.id)[0].dataRef).toEqual(artifact.dataRef);
     expect((await service.runNow(latest.id))?.status).toBe('succeeded');
     expect((await preview()).rows).toContainEqual(expect.objectContaining({ order_id: 'W024' }));
     fs.renameSync(path, path + '.offline');
