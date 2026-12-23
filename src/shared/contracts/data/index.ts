@@ -240,6 +240,8 @@ export interface DataNormalizerFixInput {
 }
 
 export interface DataGenerateRawTableNormalizerDraftResult {
+  /** Execution was declined. The draft is saved, but must not be auto-previewed or applied. */
+  previewDenied?: true;
   artifact: DataRawTableNormalizerArtifact;
   version: DataRawTableNormalizerArtifactVersion;
   summary: DataRawTableSourceSummary;

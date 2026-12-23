@@ -3,7 +3,7 @@ import { SourcePath } from './source-path';
 import { getAutomationTableBindings } from '../../../shared/automation/table-bindings';
 import { useNormalizerVersions } from '../../features/data/hooks/use-normalizer-versions';
 import { useGenerationLog } from '../../hooks/use-generation-log';
-import { formatIpcError } from '../../utils/ipc-error';
+import { formatIpcError, ipcErrorMessage } from '../../utils/ipc-error';
 import { isCancelledError } from '../../../shared/cancel';
 import { isRawTableUnavailable } from '../../../shared/contracts';
 import { modesForSource } from './raw-source-detail';
@@ -165,6 +165,11 @@ export type RawTableEditorProps = {
 
 export type RawTableCustomizeStep = 'rules' | 'generate' | 'review';
 
+/** Electron strips error types on IPC; inspect the exact command code, not a model/code error. */
+function isPreviewDenied(error: unknown): boolean {
+  return /^(?:DataCommandError: )?\[SANDBOX_DENIED\]/.test(ipcErrorMessage(error));
+}
+
 function initialCustomizeStepFor(config: DataRawTableConfig): RawTableCustomizeStep {
   const processing = config.dataProcessing;
   return processing?.strategy === 'customize' && processing.artifactVersionId ? 'review' : 'rules';
@@ -287,6 +292,7 @@ export function RawTableEditorWorkbench({
     durationMs: number;
     suspicious?: { reason: string; sample: string };
   } | null>(null);
+  const [deniedVersionId, setDeniedVersionId] = useState<string | null>(null);
   const [fixNote, setFixNote] = useState('');
   const [autoFixRounds, setAutoFixRounds] = useState<AutoFixRounds>(0);
   const [fixing, setFixing] = useState(false);
@@ -347,7 +353,17 @@ export function RawTableEditorWorkbench({
     Boolean(rawTable) &&
     localSourceKind === initialSourceKind &&
     !isRawTableConfigEqual(localConfig, rawTable?.inputConfig);
-  const canSave = Boolean(rawTable && trimmedName && !isBusy && (hasNameChanges || canSaveConfig));
+  const previewDenied =
+    dataProcessing.strategy === 'customize' && dataProcessing.artifactVersionId === deniedVersionId;
+  const canSave = Boolean(
+    rawTable &&
+    trimmedName &&
+    !isBusy &&
+    !customizeGenerating &&
+    !fixing &&
+    !previewDenied &&
+    (hasNameChanges || canSaveConfig)
+  );
   const hasUnsavedWork = Boolean(draft ? false : hasNameChanges || canSaveConfig);
   const canPreview = Boolean(
     rawTable &&
@@ -564,6 +580,19 @@ export function RawTableEditorWorkbench({
     [dataProcessing, updateDataProcessing]
   );
 
+  // No second execution or repair from this request. Leave the saved project open for an
+  // explicit retry of this exact version, never the stale error/report from an older run.
+  const stopDeniedPreview = (versionId: string) => {
+    setDeniedVersionId(versionId);
+    setPreviewOpen(false);
+    setPreviewRun(null);
+    setPreviewData(null);
+    setPreviewError(null);
+    setFixInfo(null);
+    lastFixFailureRef.current = null;
+    setCustomizeStep('review');
+  };
+
   // Progress deltas arrive per token — buffer them in the mutable log ref and
   // flush snapshots at ~20fps so the console repaints smoothly instead of
   // re-rendering once per IPC event.
@@ -633,6 +662,11 @@ export function RawTableEditorWorkbench({
         getPreferredNormalizerFilePath(result.version.files, result.version.runtime.language)
       );
       void refreshNormalizerVersions(result.artifact.id);
+      if (result.previewDenied) {
+        stopDeniedPreview(result.version.id);
+        markNormalizerGenerationCancelled(log, t('data.rawTables.editor.previewDenied'));
+        return;
+      }
       markNormalizerGenerationSuccess(log, {
         versionNumber: result.version.version,
         files: result.version.files,
@@ -755,7 +789,7 @@ export function RawTableEditorWorkbench({
   };
 
   const saveRawTable = () => {
-    if (!rawTable || !trimmedName) return;
+    if (!rawTable || !canSave) return;
     setCustomizeGenerationError(null);
     if (canSaveConfig && onUpdateRawTableConfig) {
       // A customize config backed by an unpublished draft cannot reimport — the
@@ -990,6 +1024,7 @@ export function RawTableEditorWorkbench({
         limit: RAW_TABLE_PREVIEW_PAGE_SIZE,
         offset: (page - 1) * RAW_TABLE_PREVIEW_PAGE_SIZE,
       });
+      setDeniedVersionId((id) => (id === versionId ? null : id));
       setPreviewData(result.preview);
       if (page === 1) {
         const suspicious = judgeNormalizerPreview(
@@ -1003,6 +1038,10 @@ export function RawTableEditorWorkbench({
         });
       }
     } catch (err) {
+      if (isPreviewDenied(err)) {
+        stopDeniedPreview(versionId);
+        return;
+      }
       // Keep the raw message: the 报错 panel strips the IPC prefix and absolute paths itself.
       setPreviewError(formatDataErrorMessage(err, t));
       setPreviewRun({ versionId, durationMs: Date.now() - startedAt });
@@ -1096,6 +1135,11 @@ export function RawTableEditorWorkbench({
       }
     );
     let targetId = input.baseVersionId;
+    let denied = false;
+    const checkDenial = (error: unknown): never => {
+      if (isPreviewDenied(error)) denied = true;
+      throw error;
+    };
     let saved: Awaited<ReturnType<typeof dataClient.generateRawTableNormalizerDraft>> | null = null;
     try {
       const result = await runFixFlow({
@@ -1106,31 +1150,33 @@ export function RawTableEditorWorkbench({
         note: notes.join('\n') || undefined,
         verifyKind: 'preview',
         t,
-        cancelled: () => cancelRequestedRef.current,
+        cancelled: () => denied || cancelRequestedRef.current,
         fix: async (request, onProgress) => {
           forward = onProgress;
-          const fixed = await dataClient.generateRawTableNormalizerDraft({
-            artifactId: processing.artifactId,
-            name: `${table.name} normalizer`,
-            sourcePath: table.sourcePath,
-            sourceKind: localSourceKind,
-            config,
-            rulePrompt: processing.rulePrompt.trim() || baseRecord.rulePrompt,
-            selectedSkillNames: customizeSelectedSkillNames,
-            modelConfigSetId: selectedCustomizeModelConfigSetId,
-            model: getAgentModelId(appConfig, selectedCustomizeModelConfigSetId),
-            primaryLanguage: normalizerLanguage,
-            progressId,
-            fix: {
-              baseVersionId: targetId,
-              error: [request.error, request.log].filter(Boolean).join('\n'),
-              note: request.note,
-              durationMs: request.durationMs,
-              round: request.round,
-              maxRounds: request.maxRounds,
-              previousAttempts: request.previousAttempts,
-            },
-          });
+          const fixed = await dataClient
+            .generateRawTableNormalizerDraft({
+              artifactId: processing.artifactId,
+              name: `${table.name} normalizer`,
+              sourcePath: table.sourcePath,
+              sourceKind: localSourceKind,
+              config,
+              rulePrompt: processing.rulePrompt.trim() || baseRecord.rulePrompt,
+              selectedSkillNames: customizeSelectedSkillNames,
+              modelConfigSetId: selectedCustomizeModelConfigSetId,
+              model: getAgentModelId(appConfig, selectedCustomizeModelConfigSetId),
+              primaryLanguage: normalizerLanguage,
+              progressId,
+              fix: {
+                baseVersionId: targetId,
+                error: [request.error, request.log].filter(Boolean).join('\n'),
+                note: request.note,
+                durationMs: request.durationMs,
+                round: request.round,
+                maxRounds: request.maxRounds,
+                previousAttempts: request.previousAttempts,
+              },
+            })
+            .catch(checkDenial);
           saved = fixed;
           targetId = fixed.version.id;
           return {
@@ -1174,6 +1220,7 @@ export function RawTableEditorWorkbench({
                 }
               : { passed: true, rows: run.preview.totalRows, cols: run.preview.columns.length };
           } catch (err) {
+            if (isPreviewDenied(err)) checkDenial(err);
             const message = formatIpcError(err, String(err));
             setPreviewData(null);
             setPreviewError(message);
@@ -1208,6 +1255,14 @@ export function RawTableEditorWorkbench({
           sourceSummaryHash: version.sourceSummaryHash ?? last.summary.hash,
         });
         await refreshNormalizerVersions(last.artifact.id);
+      }
+      if (denied) {
+        stopDeniedPreview(targetId);
+        markNormalizerGenerationCancelled(log, t('data.rawTables.editor.previewDenied'));
+        return;
+      }
+      if (last) {
+        const version = last.version;
         lastFixFailureRef.current = result.passed ? null : (result.lastVerify?.failure ?? null);
         const verdictText = result.passed
           ? t('fixError.verifyPassed', {
@@ -1262,6 +1317,7 @@ export function RawTableEditorWorkbench({
     if (dataProcessing.strategy !== 'customize' || !rawTable) {
       return;
     }
+    if (version.id === deniedVersionId) return;
     setCustomizeVersionActionId(version.id);
     setCustomizeGenerationError(null);
     try {
@@ -1887,6 +1943,15 @@ export function RawTableEditorWorkbench({
                   ) : null}
                 </section>
 
+                {previewDenied && customizeStep === 'review' ? (
+                  <div
+                    role="alert"
+                    data-testid="raw-preview-denied"
+                    className="px-4 py-2 text-xs text-text-secondary"
+                  >
+                    {t('data.rawTables.editor.previewDenied')}
+                  </div>
+                ) : null}
                 {(() => {
                   const backCell = (
                     <button
@@ -2108,7 +2173,11 @@ export function RawTableEditorWorkbench({
                         ) : (
                           <button
                             type="button"
-                            disabled={!currentNormalizerVersion || !!customizeVersionActionId}
+                            disabled={
+                              previewDenied ||
+                              !currentNormalizerVersion ||
+                              !!customizeVersionActionId
+                            }
                             onClick={() => {
                               if (currentNormalizerVersion) {
                                 void applyNormalizerVersion(currentNormalizerVersion);
@@ -2253,6 +2322,7 @@ export function RawTableEditorWorkbench({
         loading={normalizerVersionsLoading}
         deletingVersionId={deletingNormalizerVersionId}
         publishingVersionId={customizeVersionActionId}
+        blockedVersionId={deniedVersionId}
         headerTestId="normalizer-versions-header"
         sourceOf={(version) =>
           t(

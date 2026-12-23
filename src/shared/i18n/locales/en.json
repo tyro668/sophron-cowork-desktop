@@ -507,6 +507,7 @@
         "resultExplain": "Processing gives {{rows}} rows × {{cols}} columns.",
         "resultLooksRight": "Look right?",
         "resultWrong": "No, let AI fix it",
+        "previewDenied": "Execution declined. Preview stopped and the current version was kept. When a sandbox is available, click View result to retry.",
         "viewResult": "View result",
         "viewCodeAdvanced": "Code (advanced)",
         "refreshDone": "Refreshed",

@@ -20,6 +20,7 @@ import {
   formatAgentUsage,
   type HeadlessAgentStop,
 } from '../agent/headless-tool-agent';
+import { SandboxConsentError } from '../exec-guard/sandbox';
 import { createWorkspaceTools } from '../agent/workspace-tools';
 import { changedFilePaths, type FixPayload } from '../../shared/fix-error';
 
@@ -127,6 +128,9 @@ export async function runNormalizerAgent(
   const progress = input.onProgress ?? (() => undefined);
   let lastCheck: NormalizerPreviewCheck | undefined;
   let selfTests = 0;
+  // Tool failures are normally observations for the next model turn. Refusal must instead
+  // stop this agent, including other preview calls already batched into the same turn.
+  const denied = new AbortController();
   try {
     await writeProjectFiles(dir, input.files);
     const schema = Type.Object({});
@@ -137,12 +141,17 @@ export async function runNormalizerAgent(
         'Run the project in the folder on the real input source exactly like 预览 does and judge it: no error, expected columns from docs/source-structure-analysis.json present, at least one row, no expected column entirely empty. Returns the verdict and the output head.',
       parameters: schema,
       async execute() {
+        denied.signal.throwIfAborted();
         const files = await readProjectFiles(dir);
         let check: NormalizerPreviewCheck;
         try {
           input.validate(files);
           check = await input.preview(files);
         } catch (error) {
+          if (error instanceof SandboxConsentError) {
+            denied.abort(error);
+            throw error;
+          }
           check = {
             passed: false,
             reason: error instanceof Error ? error.message : String(error),
@@ -172,9 +181,10 @@ export async function runNormalizerAgent(
       maxTurns: NORMALIZER_AGENT_LIMITS.maxTurns,
       timeoutMs: NORMALIZER_AGENT_LIMITS.timeoutMs,
       maxTotalTokens: NORMALIZER_AGENT_LIMITS.maxTotalTokens,
-      signal: input.signal,
+      signal: input.signal ? AbortSignal.any([input.signal, denied.signal]) : denied.signal,
       maxTokens: 16_000,
       onEvent: (event) => {
+        if (denied.signal.aborted) return;
         if (event.type === 'tool_start') {
           const target = typeof event.args.path === 'string' ? event.args.path : '';
           if (event.name === 'write') progress('code_generation', `写入 ${target}`);
@@ -212,6 +222,7 @@ export async function runNormalizerAgent(
           2
         )
       );
+      denied.signal.throwIfAborted();
       progress('verify', formatAgentUsage(result));
       if (result.stop === 'aborted') throw new Error('已取消');
       if (result.stop === 'error' && selfTests === 0)

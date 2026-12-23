@@ -1,3 +1,4 @@
+import { SandboxConsentError } from '../exec-guard/sandbox';
 import { cancelledError } from '../../shared/cancel';
 import { extname } from 'path';
 import { getWorkbookSheetNames, sanitizeRawTableForIpc } from './store/input-source';
@@ -47,6 +48,7 @@ import type {
   DataRawTableSourceKind,
 } from '../../shared/contracts';
 
+const PREVIEW_DENIED = '已拒绝运行，本次预览已停止。请在隔离环境可用后手动重试。';
 const DEFAULT_LIST_LIMIT = 20;
 const MAX_LIST_LIMIT = 100;
 const DEFAULT_PREVIEW_LIMIT = 20;
@@ -226,6 +228,12 @@ export class RawTablesCommandService {
       rulePrompt,
       primaryLanguage: input.processingStrategy.primaryLanguage,
     });
+    if (draft.previewDenied) {
+      throw new DataCommandError('SANDBOX_DENIED', `草稿已保留，未创建原始表。${PREVIEW_DENIED}`, {
+        artifactId: draft.artifact.id,
+        versionId: draft.version.id,
+      });
+    }
     const normalizerPreview = await this.previewRawTableNormalizerVersion({
       versionId: draft.version.id,
       sourcePath,
@@ -409,25 +417,34 @@ export class RawTablesCommandService {
       // agent, which edits and previews until it passes (or hits its limits).
       const preview = this.normalizerPreviewFn(input, template);
       input.onProgress?.({ phase: 'verify', kind: 'message', text: '预览自测…' });
-      let check = await preview(template.files);
-      input.onProgress?.({ phase: 'verify', kind: 'message', text: previewLine(check) });
-      if (!check.passed && this.normalizerProjectGenerator.refine) {
-        input.signal?.throwIfAborted();
-        const refined = await this.normalizerProjectGenerator.refine({
-          name,
-          primaryLanguage,
-          rulePrompt,
-          files: template.files,
-          failure: check.reason ?? '预览失败',
-          sourceSummary: summary,
-          runtimeConfig: input.runtimeConfig,
-          onProgress: input.onProgress,
-          preview,
-          signal: input.signal,
-        });
-        template.files = refined.files;
-        check = await preview(template.files);
+      let previewDenied = false;
+      try {
+        let check = await preview(template.files);
         input.onProgress?.({ phase: 'verify', kind: 'message', text: previewLine(check) });
+        if (!check.passed && this.normalizerProjectGenerator.refine) {
+          input.signal?.throwIfAborted();
+          const refined = await this.normalizerProjectGenerator.refine({
+            name,
+            primaryLanguage,
+            rulePrompt,
+            files: template.files,
+            failure: check.reason ?? '预览失败',
+            sourceSummary: summary,
+            runtimeConfig: input.runtimeConfig,
+            onProgress: input.onProgress,
+            preview,
+            signal: input.signal,
+          });
+          template.files = refined.files;
+          check = await preview(template.files);
+          input.onProgress?.({ phase: 'verify', kind: 'message', text: previewLine(check) });
+        }
+      } catch (error) {
+        if (!(error instanceof SandboxConsentError)) throw error;
+        // Consent isn't a code defect. Retain the last complete project, never run it again
+        // for this request, and don't promote a partial repair from the agent's scratch dir.
+        previewDenied = true;
+        input.onProgress?.({ phase: 'verify', kind: 'message', text: PREVIEW_DENIED });
       }
       input.signal?.throwIfAborted();
       input.onProgress?.({
@@ -468,6 +485,7 @@ export class RawTablesCommandService {
       return {
         ...result,
         summary,
+        ...(previewDenied ? { previewDenied: true as const } : {}),
       };
     } catch (error) {
       if (input.signal?.aborted) throw cancelledError();
@@ -640,6 +658,7 @@ export class RawTablesCommandService {
           durationMs: Date.now() - startedAt,
         };
       } catch (error) {
+        if (error instanceof SandboxConsentError) throw error;
         return {
           passed: false,
           reason: error instanceof Error ? error.message : String(error),
@@ -921,6 +940,9 @@ function normalizeRequiredName(name: string, message: string): string {
 function toCommandError(error: unknown, fallbackCode: DataCommandError['code']): DataCommandError {
   if (error instanceof DataCommandError) {
     return error;
+  }
+  if (error instanceof SandboxConsentError) {
+    return new DataCommandError('SANDBOX_DENIED', PREVIEW_DENIED);
   }
   const message = error instanceof Error ? error.message : String(error);
   if (

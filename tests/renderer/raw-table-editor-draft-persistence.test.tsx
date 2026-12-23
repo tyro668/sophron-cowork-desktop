@@ -78,6 +78,7 @@ function renderWorkbench(options: {
   versions?: DataRawTableNormalizerArtifactVersion[];
   publish?: ReturnType<typeof vi.fn>;
   preview?: ReturnType<typeof vi.fn>;
+  generate?: ReturnType<typeof vi.fn>;
 }) {
   const listRawTableNormalizerVersions = vi.fn(async () => ({
     versions: options.versions ?? [],
@@ -85,6 +86,7 @@ function renderWorkbench(options: {
   (window as { electronAPI?: unknown }).electronAPI = {
     data: {
       previewRawTable: vi.fn(),
+      generateRawTableNormalizerDraft: options.generate,
       listRawTableNormalizerVersions,
       publishRawTableNormalizerVersion:
         options.publish ?? vi.fn(async () => ({ artifact: {}, version: {} })),
@@ -292,4 +294,100 @@ describe('RawTableEditorWorkbench custom draft persistence', () => {
       (screen.getByRole('button', { name: /Confirm result/ }) as HTMLButtonElement).disabled
     ).toBe(false);
   });
+});
+
+describe('custom normalizer preview consent', () => {
+  const denied = new Error(
+    "Error invoking remote method 'data.previewRawTableNormalizerVersion': DataCommandError: [SANDBOX_DENIED] refused"
+  );
+  const draft = { artifact: { id: 'art_1' }, version: DRAFT_VERSION, summary: { hash: 'abc' } };
+  it('retains rules and files, disables applying the untested draft, and retries only on a click without regenerating', async () => {
+    const generate = vi.fn().mockResolvedValue({ ...draft, previewDenied: true });
+    const publish = vi.fn();
+    const preview = vi
+      .fn()
+      .mockRejectedValueOnce(denied)
+      .mockResolvedValueOnce({
+        preview: {
+          columns: ['id'],
+          rows: [{ id: '0001' }],
+          limit: 50,
+          offset: 0,
+          totalRows: 1,
+          fileCount: 1,
+        },
+      });
+    renderWorkbench({
+      rawTable: makeRawTable(AUTO_CONFIG),
+      generate,
+      preview,
+      publish,
+      versions: [DRAFT_VERSION],
+      onUpdateRawTableConfig: vi.fn(),
+    }).render();
+    await chooseStrategy('Custom');
+    fireEvent.change(promptTextarea(), { target: { value: DRAFT_VERSION.rulePrompt } });
+    fireEvent.click(screen.getByTestId('raw-customize-generate'));
+    expect(await screen.findByTestId('raw-customize-review')).toBeTruthy();
+    expect(screen.getByTestId('raw-preview-denied').textContent).toContain('sandbox');
+    expect(preview).not.toHaveBeenCalled();
+    expect((screen.getByTestId('raw-editor-save') as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByTestId('raw-customize-publish') as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByTestId('raw-customize-versions'));
+    const blocked = (await screen.findByTestId('normalizer-version-publish')) as HTMLButtonElement;
+    expect(blocked.disabled).toBe(true);
+    fireEvent.click(blocked);
+    expect(publish).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    fireEvent.click(screen.getByTestId('raw-customize-back'));
+    expect(promptTextarea().value).toBe(DRAFT_VERSION.rulePrompt);
+    fireEvent.click(screen.getByRole('button', { name: /Confirm result/ }));
+    fireEvent.click(screen.getByTestId('raw-customize-preview-result'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(preview).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('fix-error-panel')).toBeNull();
+    expect(screen.getByTestId('raw-preview-denied')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('raw-customize-preview-result'));
+    expect(await screen.findByTestId('raw-result-explain')).toBeTruthy();
+    expect(screen.queryByTestId('raw-preview-denied')).toBeNull();
+    expect((screen.getByTestId('raw-customize-publish') as HTMLButtonElement).disabled).toBe(false);
+    expect(preview.mock.calls.map(([call]) => call.versionId)).toEqual(['ver_1', 'ver_1']);
+    expect(generate).toHaveBeenCalledTimes(1);
+    expect(publish).not.toHaveBeenCalled();
+  });
+
+  it.each(['agent', 'verification'] as const)(
+    'ends a multi-round repair when denied during %s',
+    async (when) => {
+      const fixed = { ...DRAFT_VERSION, id: 'ver_2', version: 2 };
+      const generate = vi.fn();
+      if (when === 'agent') generate.mockRejectedValue(denied);
+      else generate.mockResolvedValue({ ...draft, version: fixed, changedFiles: ['main.py'] });
+      const preview = vi.fn().mockRejectedValueOnce(new Error('bad row')).mockRejectedValue(denied);
+      renderWorkbench({
+        rawTable: makeRawTable({ ...AUTO_CONFIG, dataProcessing: CUSTOMIZE_DRAFT_PROCESSING }),
+        generate,
+        preview,
+        versions: [DRAFT_VERSION, fixed],
+      }).render();
+      fireEvent.click(await screen.findByTestId('raw-customize-preview-result'));
+      await screen.findByTestId('fix-error-panel');
+      const options = screen
+        .getAllByRole('combobox')
+        .find((el) => el.closest('[data-testid="fix-error-panel"]'))!;
+      fireEvent.keyDown(options, { key: 'Enter' });
+      fireEvent.click(await screen.findByRole('option', { name: /5 rounds/ }));
+      fireEvent.click(screen.getByTestId('fix-error-fix'));
+      expect(await screen.findByTestId('raw-preview-denied')).toBeTruthy();
+      expect(screen.getByTestId('raw-customize-review')).toBeTruthy();
+      expect(generate).toHaveBeenCalledTimes(1);
+      expect(generate.mock.calls[0][0].fix.maxRounds).toBe(5);
+      expect(preview).toHaveBeenCalledTimes(when === 'agent' ? 1 : 2);
+      fireEvent.click(screen.getByTestId('raw-customize-preview-result'));
+      await waitFor(() =>
+        expect(preview.mock.calls.at(-1)?.[0].versionId).toBe(when === 'agent' ? 'ver_1' : 'ver_2')
+      );
+      expect(generate).toHaveBeenCalledTimes(1);
+    }
+  );
 });

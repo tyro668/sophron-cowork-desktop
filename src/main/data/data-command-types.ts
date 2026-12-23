@@ -60,6 +60,7 @@ export type DataCommandErrorCode =
   | 'DSL_PARSE_FAILED'
   | 'PLAN_VALIDATION_FAILED'
   | 'VALIDATION_FAILED'
+  | 'SANDBOX_DENIED'
   | 'RUN_FAILED'
   | 'INTERNAL_ERROR';
 
