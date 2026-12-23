@@ -1,4 +1,5 @@
 import { orderActions, bindActionInputs } from './automation-inputs';
+import { TemporaryOutputGuard, TemporaryOutputError } from './temporary-output-guard';
 import { dataOperationMessage } from '../utils/harness-messages';
 import { planTableExecution } from '../../shared/automation/table-execution-plan';
 import { tableBindingKey } from '../../shared/automation/table-bindings';
@@ -194,8 +195,10 @@ export class AutomationRunner {
       // Older saved plans may predate save-time validation. Never replay a write.
       this.validateDelivery(automation.delivery);
       const retry = automation.failurePolicy.retry;
+      const plan = orderActions(automation.actionGraph, this.registry);
       this.registry.validateRetry(automation.actionGraph, retry);
-      for (const node of orderActions(automation.actionGraph, this.registry)) {
+      const trialGuard = new TemporaryOutputGuard(plan.outgoing);
+      for (const node of plan.nodes) {
         if (
           !planTableExecution(automation, reason, context, failedPrerequisites).execute.has(
             node.id
@@ -227,6 +230,7 @@ export class AutomationRunner {
             runId: run.id,
             projectId: automation.projectId,
           });
+          const onTemporaryTargets = trialGuard.prepare(node, config);
           await definition.validate?.(config);
           const initialArtifactCount = emittedArtifacts.length;
           const execute = () =>
@@ -238,6 +242,7 @@ export class AutomationRunner {
                 projectId: automation.projectId,
                 now: this.now(),
                 outputs,
+                onTemporaryTargets,
                 emitArtifact: (artifact) => {
                   const created = this.store.createArtifact({
                     runId: run.id,
@@ -299,7 +304,9 @@ export class AutomationRunner {
           }
           const policy = node.failurePolicy?.onFailure;
           if (policy !== 'continue' && policy !== 'skip_downstream') throw error;
-          if (policy === 'skip_downstream') failedPrerequisites.add(node.id);
+          // A blocked upload cannot be reported as a successful run even with 'continue'.
+          if (policy === 'skip_downstream' || error instanceof TemporaryOutputError)
+            failedPrerequisites.add(node.id);
           deferredFailure ??= error instanceof Error ? error : new Error(String(error));
           logs.push({
             level: 'error',

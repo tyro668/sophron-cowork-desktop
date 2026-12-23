@@ -5,6 +5,7 @@
     "previewTableRequired": "Select a table to preview.",
     "automationDeliveryUnavailable": "Automated delivery is not available. Disable delivery first.",
     "automationStepFailed": "Action failed: {{name}}",
+    "temporaryOutputSync": "A temporary upstream run did not update the result table. Sync blocked to avoid sending stale data. Persist the upstream result before syncing.",
     "temporaryOutput": "Temporary run, result table not written",
     "inputSourceRequired": "Input “{{name}}” has no source. Select the imported table under Visual → Raw table on this node. Uploading a CSV does not bind it automatically.",
     "pipelineSourceRequired": "Pipeline “{{name}}” has no input. Add an Input node, select a raw table and connect it to an Output node.",

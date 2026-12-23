@@ -545,6 +545,8 @@ export interface RunPipelineResult {
 }
 
 export interface RunGeneratedPipelineCommand {
+  /** Main-process only. Never attach an old result ID to a temporary result. */
+  onTemporaryTargets?: (tableIds: readonly string[]) => void;
   pipelineId: string;
   /**
    * Optional one-off workflow override. Automations should omit this so the

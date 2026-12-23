@@ -2722,11 +2722,14 @@ src
     const saved = await service.runGeneratedPipeline(job);
     expect(saved.resultTableId).toBe(output.id);
     expect(saved.preview?.totalRows).toBe(2);
+    const onTemporaryTargets = vi.fn();
     const trial = await service.runGeneratedPipeline({
       ...job,
+      onTemporaryTargets,
       mode: 'temporary',
       workflowDsl: job.workflowDsl.replace('| write', '| where [amount] > 0\n  | write'),
     });
+    expect(onTemporaryTargets).toHaveBeenCalledWith([output.id]);
     expect(trial.preview?.totalRows).toBe(1);
     expect(trial.resultTableId).toBeUndefined();
     const original = await service.previewTable({ tableKind: 'result', id: output.id });

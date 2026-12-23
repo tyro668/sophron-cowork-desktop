@@ -167,6 +167,7 @@ export class PipelineExecutionCommandService {
       input.output,
       preparedInput.rawTable.name
     );
+    if (input.mode === 'temporary') input.onTemporaryTargets?.([resultTable.id]);
     const compileStartedAt = Date.now();
     const workflowDslOverride = normalizeOptionalName(input.workflowDsl);
     const candidate = workflowDslOverride

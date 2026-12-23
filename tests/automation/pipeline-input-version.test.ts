@@ -23,10 +23,17 @@ it('runs against the chosen local file version, stops on missing input, and reco
   migrateMainSchema(raw);
   const store = createAutomationStore({ raw } as never);
   const data = createDataPipelineStore(dbPath);
+  const sent: number[] = [];
   const registry = createDefaultAutomationActionRegistry({
+    automationStore: store,
     dataPipelineStore: data,
     sessionManager: {} as never,
-    dataCommandService: {} as never,
+    dataCommandService: {
+      async syncResultTableToCloud(id: string) {
+        sent.push((await data.previewBoundTable('result', id)).rowCount);
+        return { fileId: 'mock', fileName: 'orders.csv', version: 1, writeMode: 'replace' };
+      },
+    } as never,
   });
   const runner = new AutomationRunner({ store, registry });
   const service = new AutomationService({ store, registry, runner });
@@ -96,7 +103,53 @@ orders
     expect(JSON.parse(payload.payload_json).dataRef).toBeNull();
     expect((await preview()).rows).toEqual(saved);
     expect(store.listArtifacts(persisted.id)[0].dataRef).toEqual(artifact.dataRef);
+    // A sync pinned to the saved table must not bypass the missing trial
+    // dataRef. A transitive dependency is sufficient even with onFailure=continue.
+    const sync = {
+      id: 'upload',
+      type: 'cloud.sync',
+      enabled: true,
+      config: {
+        direction: 'output',
+        type: 'drive_file',
+        spaceId: 'mock',
+        projectId: 'test',
+        resultTableId: output.id,
+        writeMode: 'create',
+      },
+      failurePolicy: { onFailure: 'continue' as const, emitErrorArtifact: false },
+    };
+    const previewNode = {
+      id: 'preview',
+      type: 'data.raw.preview',
+      enabled: true,
+      config: { rawTableId: table.id },
+    };
+    const uploadGraph = {
+      version: 1 as const,
+      nodes: [...temporary.actionGraph.nodes, previewNode, sync],
+      edges: [
+        { id: 'first', sourceNodeId: 'step', targetNodeId: 'preview' },
+        { id: 'next', sourceNodeId: 'preview', targetNodeId: 'upload' },
+      ],
+    };
+    service.update(temporary.id, { actionGraph: uploadGraph });
+    expect(await service.runTriggered(temporary.id, 'timer')).toMatchObject({
+      status: 'failed',
+      error: expect.stringContaining('E_TEMPORARY_OUTPUT_SYNC'),
+      executionSummary: { executedNodeIds: ['step', 'preview'] },
+    });
+    expect(sent).toEqual([]);
+    expect((await preview()).rows).toEqual(saved);
+    // An independent branch may still export the explicitly selected saved table.
+    service.update(temporary.id, { actionGraph: { ...uploadGraph, edges: [] } });
+    expect((await service.runNow(temporary.id))?.status).toBe('succeeded');
+    expect(sent).toEqual([3]);
+    service.update(latest.id, {
+      actionGraph: { ...uploadGraph, nodes: [...latest.actionGraph.nodes, previewNode, sync] },
+    });
     const refreshed = (await service.runNow(latest.id))!;
+    expect(sent).toEqual([3, 4]);
     expect(refreshed.status).toBe('succeeded');
     expect(store.listArtifacts(refreshed.id)[0].dataRef).toEqual(artifact.dataRef);
     expect(store.listArtifacts(trial.id)[0].dataRef).toBeUndefined();

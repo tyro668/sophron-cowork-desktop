@@ -45,7 +45,7 @@ export function isReadableActionGraph(
 export function orderActions(
   graph: AutomationActionGraph,
   registry: AutomationActionRegistry
-): AutomationActionNode[] {
+): { nodes: AutomationActionNode[]; outgoing: ReadonlyMap<string, readonly string[]> } {
   if (!isReadableActionGraph(graph)) {
     throw new Error('E_AUTOMATION_INVALID_GRAPH: expected nodes and edges');
   }
@@ -119,7 +119,7 @@ export function orderActions(
   }
   if (sorted.length !== nodes.length)
     throw new Error('E_AUTOMATION_CYCLE: action dependencies must be acyclic');
-  return sorted;
+  return { nodes: sorted, outgoing };
 }
 
 export function bindActionInputs(

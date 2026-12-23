@@ -14,6 +14,8 @@ export interface AutomationRunContext {
   cwd?: string | null;
   now: number;
   outputs: Map<string, unknown>;
+  /** Run-local guard metadata, not published to output bindings or artifacts. */
+  onTemporaryTargets?: (tableIds: readonly string[]) => void;
   emitArtifact: (artifact: Omit<AutomationArtifact, 'id' | 'runId' | 'createdAt'>) => void;
   log: (event: AutomationRunLogEvent) => void;
 }

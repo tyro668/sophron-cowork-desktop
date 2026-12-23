@@ -16,6 +16,7 @@ import type {
 import type { WorkflowDiagnostic } from '../../../../shared/workflow-diagnostics';
 import type { WorkflowNodeRunStat } from '../../data-command-types';
 import { DataStoreContext } from '../data-store-context';
+import { tableNameFromId } from '../data-store-records';
 import { normalizeSourcePath } from '../input-source';
 import { CacheRepository } from '../repositories/cache-repository';
 import { RawTableRepository } from '../repositories/raw-table-repository';
@@ -24,6 +25,8 @@ import { PipelineRunsRepository } from '../repositories/pipeline-runs-repository
 import { PipelineRepository } from '../repositories/pipeline-repository';
 import { WorkflowRepository } from '../repositories/workflow-repository';
 import {
+  getResultTableName,
+  stringConfigValue,
   normalizeRuntimeWorkflowInput,
   normalizeScopedWorkflowInputs,
   workflowExecutionSignature,
@@ -47,7 +50,10 @@ function failedNodeIdOf(error: unknown): string | null {
   return /^Workflow node (\S+) \(/.exec(message)?.[1] ?? null;
 }
 
-export type PipelineRunOptions = DataRunPipelineInput & { refreshLocalInputs?: boolean };
+export type PipelineRunOptions = DataRunPipelineInput & {
+  refreshLocalInputs?: boolean;
+  onTemporaryTargets?: (tableIds: readonly string[]) => void;
+};
 
 export class PipelineService {
   constructor(
@@ -103,6 +109,30 @@ export class PipelineService {
     await this.pipelines.renamePipeline(pipeline.id, name ?? pipeline.name, updatedAt);
     return this.pipelines.requirePipeline(pipeline.id);
   }
+  private async trialDestinations(id: string, workflow: DataWorkflowSaveInput): Promise<string[]> {
+    const outputs = workflow.nodes.filter(
+      (node) => node.type === 'output' && node.config?.disabled !== true
+    );
+    const ids: string[] = [];
+    for (const [index, node] of (outputs.length ? outputs : [undefined]).entries()) {
+      const selected =
+        stringConfigValue(node?.config?.outputResultTableId) ||
+        stringConfigValue(node?.config?.resultTableId);
+      if (selected) {
+        ids.push(selected);
+        continue;
+      }
+      const physical =
+        getResultTableName(node, '') ||
+        (index === 0
+          ? (await this.pipelines.requirePipeline(id)).resultTable ||
+            tableNameFromId('clean_pipeline', id)
+          : tableNameFromId('pipeline_sink', `${id}_${node?.id || index}`));
+      const table = await this.rawTables.findResultTableByPhysicalName(physical);
+      if (table) ids.push(table.id);
+    }
+    return ids;
+  }
   async runPipeline(id: string, input: PipelineRunOptions = {}): Promise<DataPipeline> {
     const result = await this.runPipelineWithDiagnostics(id, input);
     if (result.failure) throw new Error(result.failure.message);
@@ -123,6 +153,12 @@ export class PipelineService {
         ? normalizeRuntimeWorkflowInput(id, input.workflow, this.ctx.now())
         : await this.workflows.getRuntimeWorkflow(id);
       const workflow = input.workflow ?? toWorkflowSaveInput(runtimeWorkflow);
+      // Inspect the same snapshot used for execution, not the workflow after a
+      // concurrent edit. Honor every active sink, including legacy physical names.
+      if (input.outputMode === 'temporary' && input.onTemporaryTargets) {
+        const targets = await this.trialDestinations(id, workflow);
+        input.onTemporaryTargets(targets);
+      }
       if (input.refreshLocalInputs) {
         const { sourceRawTableId } = await this.pipelines.requirePipeline(id);
         await this.rawTableService.refreshWorkflowInputsUnsafe(
