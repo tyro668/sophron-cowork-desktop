@@ -112,6 +112,9 @@ export function CalculationFunctionWizard({
   );
   const [partitionBy, setPartitionBy] = useState<string[]>(initialInput?.partitionBy ?? []);
   const [orderBy, setOrderBy] = useState<CalculationOrderField[]>(initialInput?.orderBy ?? []);
+  // Comparison exposes one key. Never apply hidden keys or truncate the multi-key draft.
+  const [comparisonOrder, setComparisonOrder] = useState<CalculationOrderField>();
+  const visibleOrder = comparisonOrder ?? orderBy[0];
   const [frameType, setFrameType] = useState<CalculationWindowFrame['type']>(
     initialFrame?.type ?? 'rows'
   );
@@ -266,7 +269,7 @@ export function CalculationFunctionWizard({
           fn: windowFn,
           field: value,
           partitionBy,
-          orderBy: windowSortOpen ? orderBy : [],
+          orderBy: windowSortOpen && visibleOrder ? [visibleOrder] : [],
           mode: windowMode,
           flagLabels: [tr('calcFieldWindowFlagAbove'), tr('calcFieldWindowFlagBelow')],
         }),
@@ -275,7 +278,7 @@ export function CalculationFunctionWizard({
     } catch {
       return { expression: '', error: tr('calcFieldErrInvalidConfig') };
     }
-  }, [orderBy, partitionBy, tr, value, windowCompare, windowFn, windowMode, windowSortOpen]);
+  }, [visibleOrder, partitionBy, tr, value, windowCompare, windowFn, windowMode, windowSortOpen]);
 
   const definitionPreview = useMemo(() => {
     if (Object.keys(fieldErrors).length > 0) {
@@ -600,19 +603,19 @@ export function CalculationFunctionWizard({
         {windowSortOpen && (
           <div className="mt-1.5 flex items-center gap-2">
             <GlassFieldSingleSelect
-              value={orderBy[0]?.field ?? ''}
+              value={visibleOrder?.field ?? ''}
               options={fieldCompletions}
               columnTypes={columnTypes}
               onChange={(field) =>
-                setOrderBy(field ? [{ field, direction: orderBy[0]?.direction ?? 'asc' }] : [])
+                setComparisonOrder({ field, direction: visibleOrder?.direction ?? 'asc' })
               }
               placeholder={tr('expressionFunctionArgumentPlaceholder')}
               className="h-8 min-w-0 flex-1"
             />
             <GlassDirectionToggle
-              value={orderBy[0]?.direction ?? 'asc'}
+              value={visibleOrder?.direction ?? 'asc'}
               onChange={(direction) =>
-                orderBy[0] && setOrderBy([{ field: orderBy[0].field, direction }])
+                setComparisonOrder({ field: visibleOrder?.field ?? '', direction })
               }
               className="h-6 w-20 px-1 text-[11px]"
             />
