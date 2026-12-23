@@ -275,10 +275,9 @@ export class AutomationService {
   resume(id: string): Automation | null {
     const automation = this.store.get(id);
     if (!automation) return null;
+    if (!automation.enabled) return this.setEnabled(id, true);
     this.validateActionGraph(automation.actionGraph);
-    if (!automation.enabled) {
-      return this.setEnabled(id, true);
-    }
+    this.registry.validateRetry(automation.actionGraph, automation.failurePolicy.retry);
     return this.store.setRuntimeState(id, {
       status: 'enabled',
       nextRunAt: computeNextAutomationRunAt(automation.trigger, this.now()),

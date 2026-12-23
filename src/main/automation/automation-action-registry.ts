@@ -57,7 +57,8 @@ export class AutomationActionRegistry {
   }
 
   validateRetry(graph: AutomationActionGraph, retry?: AutomationFailurePolicy['retry']): void {
-    if (!retry?.enabled) return;
+    if (!retry || retry.enabled === false) return;
+    if (retry.enabled !== true) throw new Error('E_INVALID_RETRY: enabled must be boolean');
     if (
       !Number.isInteger(retry.maxAttempts) ||
       retry.maxAttempts < 2 ||

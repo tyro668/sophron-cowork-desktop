@@ -8,7 +8,10 @@ import {
 import { createAutomationStore } from '../src/main/automation/automation-store';
 import { AutomationService } from '../src/main/automation/automation-service';
 import { AutomationRunner } from '../src/main/automation/automation-runner';
-import { AutomationActionRegistry } from '../src/main/automation/automation-action-registry';
+import {
+  AutomationActionRegistry,
+  type AutomationRunContext,
+} from '../src/main/automation/automation-action-registry';
 import { getAutomationTableBindings } from '../src/shared/automation/table-bindings';
 import type { AutomationActionNode, AutomationTableBinding } from '../src/shared/automation/types';
 
@@ -58,7 +61,9 @@ function fixture(maxConcurrentRuns = 4) {
   const store = createAutomationStore({ raw } as DatabaseInstance);
   const registry = new AutomationActionRegistry();
   const execute = vi.fn(
-    async (_config: unknown, _context: unknown, node: AutomationActionNode) => ({ node: node.id })
+    async (_config: unknown, _context: AutomationRunContext, node: AutomationActionNode) => ({
+      node: node.id,
+    })
   );
   for (const type of ['test', 'cloud.sync'])
     registry.register({
@@ -472,6 +477,34 @@ describe('opt-in action retries', () => {
     expect((await f.service.runNow(job.id))?.status).toBe('failed');
     expect(f.calls().slice(3)).toEqual(['first', 'first']);
   });
+  it('waits for the configured backoff and never retries after emitting an artifact', async () => {
+    const f = fixture();
+    const job = f.create([processNode()], []);
+    f.execute
+      .mockRejectedValueOnce(new Error('temporary'))
+      .mockImplementationOnce(async (_, ctx) => {
+        ctx.emitArtifact({ kind: 'text', title: 'partial' });
+        throw new Error('after emit');
+      });
+    f.service.update(job.id, { failurePolicy: { retry: { ...retry, maxAttempts: 3 } } });
+    vi.useFakeTimers();
+    try {
+      const running = f.service.runNow(job.id);
+      await vi.advanceTimersByTimeAsync(19);
+      expect(f.calls()).toEqual(['process']);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(f.calls()).toEqual(['process', 'process']);
+      await vi.runAllTimersAsync();
+      expect(await running).toMatchObject({
+        status: 'failed',
+        artifactCount: 1,
+        error: 'after emit',
+      });
+      expect(f.calls()).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it('refuses unsafe or malformed retries before persisting or executing them', async () => {
     const f = fixture();
     const write = sync('publish');
@@ -495,7 +528,10 @@ describe('opt-in action retries', () => {
     expect(() => f.service.update(safe.id, { actionGraph: job.actionGraph })).toThrow(
       'E_UNSAFE_RETRY'
     );
+    f.service.pause(job.id);
     f.store.update(job.id, { failurePolicy: { retry } });
+    expect(() => f.service.resume(job.id)).toThrow('E_UNSAFE_RETRY');
+    expect(f.service.get(job.id)?.status).toBe('paused');
     expect(await f.service.runNow(job.id)).toMatchObject({
       status: 'failed',
       error: expect.stringContaining('E_UNSAFE_RETRY'),
