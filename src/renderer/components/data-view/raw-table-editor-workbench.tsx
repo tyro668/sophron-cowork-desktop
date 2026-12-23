@@ -317,6 +317,9 @@ export function RawTableEditorWorkbench({
   const cancelRequestedRef = useRef(false);
   const nameBeforeEdit = useRef('');
   const previewRequest = useRef(0);
+  const previewSource = useRef<{ id: string; path: string; config: DataRawTableConfig } | null>(
+    null
+  );
   const refreshRequest = useRef(0);
   const sourceRequest = useRef(0);
   const nameInputRef = useRef<HTMLInputElement | null>(null);
@@ -439,8 +442,22 @@ export function RawTableEditorWorkbench({
 
   useEffect(() => {
     const persistedConfig = JSON.parse(initialConfigKey) as DataRawTableConfig;
-    previewRequest.current++;
-    setPreviewLoading(false);
+    // A refresh can load the new source before the parent commits that same record.
+    // Invalidate stale replies, not the pending or completed preview for this exact update.
+    const current = previewSource.current;
+    if (
+      !current ||
+      current.id !== targetId ||
+      current.path !== rawTable?.sourcePath ||
+      !isRawTableConfigEqual(current.config, persistedConfig)
+    ) {
+      previewRequest.current++;
+      previewSource.current = null;
+      setPreviewLoading(false);
+      setPreviewData(null);
+      setPreviewError(null);
+      setPreviewPage(1);
+    }
     setLocalName(initialName);
     setIsNameEditing(false);
     setLocalSourceKind(initialSourceKind);
@@ -458,11 +475,8 @@ export function RawTableEditorWorkbench({
     setCustomizeStep(initialCustomizeStepFor(persistedConfig));
     setVersionsDialogOpen(false);
     setSelectedNormalizerFilePath('');
-    setPreviewData(null);
-    setPreviewError(null);
-    setPreviewPage(1);
     setPreviewRun(null);
-  }, [initialConfigKey, initialName, initialSourceKind, targetId, startLog]);
+  }, [initialConfigKey, initialName, initialSourceKind, targetId, startLog, rawTable?.sourcePath]);
 
   const initialViewTabRef = useRef(initialViewTab);
   useEffect(() => {
@@ -882,6 +896,7 @@ export function RawTableEditorWorkbench({
   const loadPreviewPage = async (page: number, source = rawTable, config = localConfig) => {
     if (!source || !dataClient.has('previewRawTableSource')) return;
     const request = ++previewRequest.current;
+    previewSource.current = { id: source.id, path: source.sourcePath, config };
     setPreviewLoading(true);
     setPreviewError(null);
     setPreviewPage(page);
