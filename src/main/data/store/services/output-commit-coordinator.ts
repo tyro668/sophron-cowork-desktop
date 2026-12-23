@@ -36,7 +36,8 @@ export class OutputCommitCoordinator {
     watermarkUpdates?: WatermarkUpdate[],
     nodeStats?: WorkflowNodeRunStat[],
     stagedSinks?: Array<{ nodeId: string; stagingTable: string }>,
-    runId?: string
+    runId?: string,
+    reportCommitted?: (tableIds: readonly string[]) => void
   ): Promise<DataPipeline> {
     return this.ctx.runExclusive(async () => {
       await this.ctx.ensureReady();
@@ -350,7 +351,10 @@ export class OutputCommitCoordinator {
       if (committedRawTableIds.length > 0) {
         this.ctx.notifyAfterExclusive(() => this.onOutputsCommitted?.(committedRawTableIds));
       }
-      return this.pipelines.requirePipeline(id);
+      const committed = await this.pipelines.requirePipeline(id);
+      // Unlike the global notification, this receipt belongs only to this invocation.
+      reportCommitted?.(committedRawTableIds);
+      return committed;
     }, `commitValidatedPipelineOutput:${id}`);
   }
   private async countMergeSurvivors(

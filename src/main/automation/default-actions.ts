@@ -198,7 +198,7 @@ export function createDefaultAutomationActionRegistry(
       const pipelineId = String(config.pipelineId);
       const pipeline = await options.dataPipelineStore.runPipeline(pipelineId, {
         refreshLocalInputs: config.inputVersion !== 'imported',
-        onTemporaryTargets: context.onTemporaryTargets,
+        ...context.tableAccess,
         outputMode: config.outputMode === 'temporary' ? 'temporary' : 'persisted',
       });
       // Temporary execution drops its output. The saved workflow's destination
@@ -311,7 +311,7 @@ export function createDefaultAutomationActionRegistry(
       });
       const mode = config.outputMode === 'temporary' ? 'temporary' : 'persisted';
       const result = await options.dataCommandService.runGeneratedPipeline({
-        onTemporaryTargets: context.onTemporaryTargets,
+        ...context.tableAccess,
         pipelineId: String(config.pipelineId),
         source: config.source as never,
         output: config.output as never,

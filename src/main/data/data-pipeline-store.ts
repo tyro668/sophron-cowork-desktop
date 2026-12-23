@@ -420,7 +420,7 @@ export class DataPipelineStore {
   }
   validatePipelineWorkflow(
     id: string,
-    input: DataRunPipelineInput
+    input: PipelineRunOptions
   ): Promise<{
     pipeline: DataPipeline;
     diagnostics: WorkflowDiagnostic[];
@@ -443,7 +443,8 @@ export class DataPipelineStore {
     watermarkUpdates?: WatermarkUpdate[],
     nodeStats?: WorkflowNodeRunStat[],
     stagedSinks?: Array<{ nodeId: string; stagingTable: string }>,
-    runId?: string
+    runId?: string,
+    reportCommitted?: (tableIds: readonly string[]) => void
   ): Promise<DataPipeline> {
     return this.commitCoordinator.commitValidatedPipelineOutput(
       id,
@@ -452,7 +453,8 @@ export class DataPipelineStore {
       watermarkUpdates,
       nodeStats,
       stagedSinks,
-      runId
+      runId,
+      reportCommitted
     );
   }
   discardTemporaryPipelineOutput(pipeline: DataPipeline): Promise<void> {

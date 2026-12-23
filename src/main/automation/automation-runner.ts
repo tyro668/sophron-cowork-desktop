@@ -230,7 +230,7 @@ export class AutomationRunner {
             runId: run.id,
             projectId: automation.projectId,
           });
-          const onTemporaryTargets = trialGuard.prepare(node, config);
+          const tableAccess = trialGuard.prepare(node, config);
           await definition.validate?.(config);
           const initialArtifactCount = emittedArtifacts.length;
           const execute = () =>
@@ -242,7 +242,7 @@ export class AutomationRunner {
                 projectId: automation.projectId,
                 now: this.now(),
                 outputs,
-                onTemporaryTargets,
+                tableAccess,
                 emitArtifact: (artifact) => {
                   const created = this.store.createArtifact({
                     runId: run.id,
@@ -304,7 +304,7 @@ export class AutomationRunner {
           }
           const policy = node.failurePolicy?.onFailure;
           if (policy !== 'continue' && policy !== 'skip_downstream') throw error;
-          // A blocked upload cannot be reported as a successful run even with 'continue'.
+          // A blocked read or upload cannot be reported as a successful run even with 'continue'.
           if (policy === 'skip_downstream' || error instanceof TemporaryOutputError)
             failedPrerequisites.add(node.id);
           deferredFailure ??= error instanceof Error ? error : new Error(String(error));

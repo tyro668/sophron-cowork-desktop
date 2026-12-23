@@ -1,3 +1,4 @@
+import type { PipelineTableAccess } from '../data/data-command-types';
 import type {
   AutomationActionDefinitionSummary,
   AutomationActionGraph,
@@ -15,7 +16,7 @@ export interface AutomationRunContext {
   now: number;
   outputs: Map<string, unknown>;
   /** Run-local guard metadata, not published to output bindings or artifacts. */
-  onTemporaryTargets?: (tableIds: readonly string[]) => void;
+  tableAccess?: PipelineTableAccess;
   emitArtifact: (artifact: Omit<AutomationArtifact, 'id' | 'runId' | 'createdAt'>) => void;
   log: (event: AutomationRunLogEvent) => void;
 }

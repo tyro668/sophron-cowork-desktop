@@ -2719,17 +2719,21 @@ describe('constrained workflow plans and resource bindings', () => {
 src
   | write @id('local:result/${output.id}') mode: replace`,
     } as const;
-    const saved = await service.runGeneratedPipeline(job);
+    const onCommittedTargets = vi.fn();
+    const saved = await service.runGeneratedPipeline({ ...job, onCommittedTargets });
+    expect(onCommittedTargets).toHaveBeenCalledWith([output.id]);
     expect(saved.resultTableId).toBe(output.id);
     expect(saved.preview?.totalRows).toBe(2);
     const onTemporaryTargets = vi.fn();
     const trial = await service.runGeneratedPipeline({
       ...job,
       onTemporaryTargets,
+      onCommittedTargets,
       mode: 'temporary',
       workflowDsl: job.workflowDsl.replace('| write', '| where [amount] > 0\n  | write'),
     });
     expect(onTemporaryTargets).toHaveBeenCalledWith([output.id]);
+    expect(onCommittedTargets).toHaveBeenCalledTimes(1);
     expect(trial.preview?.totalRows).toBe(1);
     expect(trial.resultTableId).toBeUndefined();
     const original = await service.previewTable({ tableKind: 'result', id: output.id });

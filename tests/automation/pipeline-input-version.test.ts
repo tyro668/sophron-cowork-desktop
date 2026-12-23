@@ -141,6 +141,45 @@ orders
     });
     expect(sent).toEqual([]);
     expect((await preview()).rows).toEqual(saved);
+    // The reader must be stopped before a second pipeline can materialize a
+    // stale copy. Its destination starts empty and must remain untouched.
+    const derived = await data.createPipeline({ name: 'Downstream' });
+    const copy = await data.createResultTable({ name: 'weekly_copy' });
+    const g = jflowTestWorkflow(`source x = @id('local:result/${output.id}')
+x | select [order_id] | write @new('copy')`);
+    await data.savePipelineWorkflow(derived.id, {
+      nodes: g.nodes.map((n) =>
+        n.type === 'output'
+          ? { ...n, config: { outputResultTableId: copy.id, mode: 'replace' } }
+          : n
+      ),
+      edges: g.edges,
+    });
+    const initial = await data.getResultTableRecord(copy.id);
+    const middle = {
+      id: 'preview',
+      type: 'data.pipeline.run',
+      enabled: true,
+      failurePolicy: { onFailure: 'continue' as const, emitErrorArtifact: false },
+      config: { pipelineId: derived.id, inputVersion: 'imported', outputMode: 'persisted' },
+    };
+    service.update(temporary.id, {
+      actionGraph: {
+        ...uploadGraph,
+        nodes: [
+          ...temporary.actionGraph.nodes,
+          middle,
+          { ...sync, config: { ...sync.config, resultTableId: copy.id } },
+        ],
+      },
+    });
+    expect(await service.runNow(temporary.id)).toMatchObject({
+      status: 'failed',
+      error: expect.stringContaining('E_TEMPORARY_OUTPUT_READ'),
+      executionSummary: { executedNodeIds: ['step'] },
+    });
+    expect(await data.getResultTableRecord(copy.id)).toEqual(initial);
+    expect(sent).toEqual([]);
     // An independent branch may still export the explicitly selected saved table.
     service.update(temporary.id, { actionGraph: { ...uploadGraph, edges: [] } });
     expect((await service.runNow(temporary.id))?.status).toBe('succeeded');
@@ -154,6 +193,22 @@ orders
     expect(store.listArtifacts(refreshed.id)[0].dataRef).toEqual(artifact.dataRef);
     expect(store.listArtifacts(trial.id)[0].dataRef).toBeUndefined();
     expect((await preview()).rows).toContainEqual(expect.objectContaining({ order_id: 'W024' }));
+    // A successful, causally later write of this exact table lifts the guard.
+    service.update(temporary.id, {
+      actionGraph: {
+        ...uploadGraph,
+        nodes: [
+          ...temporary.actionGraph.nodes,
+          {
+            ...middle,
+            config: { pipelineId: p.id, outputMode: 'persisted', inputVersion: 'latest' },
+          },
+          sync,
+        ],
+      },
+    });
+    expect((await service.runNow(temporary.id))?.status).toBe('succeeded');
+    expect(sent).toEqual([3, 4, 4]);
     fs.renameSync(path, path + '.offline');
     expect((await service.runNow(latest.id))?.status).toBe('failed');
     expect((await preview()).rowCount).toBe(4);

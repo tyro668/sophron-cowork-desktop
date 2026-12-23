@@ -167,7 +167,6 @@ export class PipelineExecutionCommandService {
       input.output,
       preparedInput.rawTable.name
     );
-    if (input.mode === 'temporary') input.onTemporaryTargets?.([resultTable.id]);
     const compileStartedAt = Date.now();
     const workflowDslOverride = normalizeOptionalName(input.workflowDsl);
     const candidate = workflowDslOverride
@@ -196,6 +195,9 @@ export class PipelineExecutionCommandService {
     const runStartedAt = Date.now();
     const temporaryExecution = await this.store.validatePipelineWorkflow(input.pipelineId, {
       workflow: candidate.workflow,
+      outputMode: 'temporary',
+      assertResultReadable: input.assertResultReadable,
+      onTemporaryTargets: input.mode === 'temporary' ? input.onTemporaryTargets : undefined,
     });
     try {
       const preview = await this.preview.previewPipelineOutput(
@@ -227,7 +229,9 @@ export class PipelineExecutionCommandService {
           candidate.workflow,
           temporaryExecution.watermarkUpdates,
           temporaryExecution.nodeStats,
-          temporaryExecution.stagedSinks
+          temporaryExecution.stagedSinks,
+          undefined,
+          input.onCommittedTargets
         );
         result = { ...result, pipeline: committedPipeline };
       }
