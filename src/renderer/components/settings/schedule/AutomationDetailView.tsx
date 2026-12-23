@@ -162,6 +162,7 @@ function InlineAutomationDetail({
             <button
               type="button"
               className="flex-shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium text-text-secondary transition-colors hover:bg-surface hover:text-text-primary"
+              disabled={isSaving}
               onClick={onDiscardChanges}
             >
               {tr('schedule.discardChanges')}

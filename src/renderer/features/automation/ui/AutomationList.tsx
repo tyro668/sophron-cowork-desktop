@@ -1,6 +1,6 @@
 import { canRunAutomation, hasInvalidConfiguration } from './run-eligibility';
 export { canRunAutomation } from './run-eligibility';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowDownUp,
@@ -259,6 +259,11 @@ export function AutomationList(props: ListProps) {
   });
   const visible = paged.flatMap((s) => (collapsed.has(s.key) ? [] : s.rows));
   const selected = visible.find((task) => task.id === selectedId);
+  // Parent resolves the move against selectedId, never a stale dialog snapshot.
+  const canAssign = assign !== null && assign.id === selected?.id;
+  useEffect(() => {
+    if (!canAssign) setAssign(null);
+  }, [canAssign]);
   const allClosed = sections.length > 0 && sections.every((s) => collapsed.has(s.key));
   const menu = (task?: Automation) => (
     <GlassDropdownMenu
@@ -496,14 +501,14 @@ export function AutomationList(props: ListProps) {
         </form>
       </Dialog>
       <AssignGroupDialog
-        open={!!assign}
+        open={canAssign}
         groups={groups}
         currentGroupId={assign?.groupId ?? null}
         onOpenChange={(open) => {
           if (!open) setAssign(null);
         }}
         onSubmit={(target) => {
-          onAssignToGroup(target);
+          if (canAssign) onAssignToGroup(target);
           setAssign(null);
         }}
       />
