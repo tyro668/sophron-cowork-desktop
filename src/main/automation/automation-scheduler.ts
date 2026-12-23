@@ -290,7 +290,7 @@ function isFileChangeAutomation(
   );
 }
 
-function matchesAnyPattern(relativePath: string, patterns: string[]): boolean {
+export function matchesAnyPattern(relativePath: string, patterns: string[]): boolean {
   if (!relativePath) return true;
   const normalizedPath = relativePath.replaceAll('\\', '/');
   return (
@@ -308,8 +308,14 @@ function globToRegExp(pattern: string): RegExp {
     const char = normalized[index];
     const next = normalized[index + 1];
     if (char === '*' && next === '*') {
-      source += '.*';
-      index += 1;
+      if ((index === 0 || normalized[index - 1] === '/') && normalized[index + 2] === '/') {
+        // An entire **/ component can consume zero directories, including at root.
+        source += '(?:[^/]+/)*';
+        index += 2;
+      } else {
+        source += '.*';
+        index += 1;
+      }
     } else if (char === '*') {
       source += '[^/]*';
     } else {

@@ -172,6 +172,8 @@ export class AutomationRunner {
     const outputs = new Map<string, unknown>();
     const skippedNodeIds: string[] = [];
     const steps: AutomationRunStep[] = [];
+    const failedPrerequisites = new Set<string>();
+    let deferredFailure: Error | undefined;
     const executionSummary = () => ({
       tables: context?.tables ?? [],
       executedNodeIds: [...outputs.keys()],
@@ -185,7 +187,9 @@ export class AutomationRunner {
         automation.actionGraph.edges
       )) {
         if (
-          !planTableExecution(automation, reason, context).execute.has(node.id) ||
+          !planTableExecution(automation, reason, context, failedPrerequisites).execute.has(
+            node.id
+          ) ||
           Object.values(node.inputBindings ?? {}).some(
             (ref) => ref.kind === 'node_output' && !outputs.has(ref.nodeId)
           )
@@ -247,16 +251,16 @@ export class AutomationRunner {
             durationMs: stepFinishedAt - stepStartedAt,
             error: truncateText(error instanceof Error ? error.message : String(error)),
           });
-          // Per-action "always run next" (failurePolicy.onFailure = 'continue'):
-          // record the failure and move on instead of aborting the run.
-          if (node.failurePolicy?.onFailure !== 'continue') throw error;
+          const policy = node.failurePolicy?.onFailure;
+          if (policy !== 'continue' && policy !== 'skip_downstream') throw error;
+          if (policy === 'skip_downstream') failedPrerequisites.add(node.id);
+          deferredFailure ??= error instanceof Error ? error : new Error(String(error));
           logs.push({
             level: 'error',
             message: error instanceof Error ? error.message : String(error),
             nodeId: node.id,
             timestamp: this.now(),
           });
-          skippedNodeIds.push(node.id);
           continue;
         }
         outputs.set(node.id, result);
@@ -272,6 +276,11 @@ export class AutomationRunner {
         });
       }
 
+      // Continue still permits partial success, but a failed action is never a
+      // cancellation. Finish independent branches before reporting a blocked DAG.
+      if (deferredFailure && (outputs.size === 0 || failedPrerequisites.size > 0)) {
+        throw deferredFailure;
+      }
       const deliveryStatus =
         outputs.size > 0 && automation.delivery?.enabled
           ? await this.deliver?.(automation, run, emittedArtifacts)

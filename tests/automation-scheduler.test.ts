@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AutomationScheduler } from '../src/main/automation/automation-scheduler';
+import {
+  AutomationScheduler,
+  matchesAnyPattern,
+} from '../src/main/automation/automation-scheduler';
 import type { AutomationService } from '../src/main/automation/automation-service';
 
 afterEach(() => {
@@ -101,5 +104,19 @@ describe('automation scheduler recovery', () => {
     expect(run).toHaveBeenCalledTimes(2);
     scheduler.stop();
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe('file trigger globstar', () => {
+  it.each([
+    ['**/*.csv', 'a.csv', true],
+    ['**/*.csv', 'logs/2026/a.csv', true],
+    ['**/*.csv', 'logs/a.txt', false],
+    ['logs/**/*.csv', 'logs/a.csv', true],
+    ['logs/**/*.csv', 'logs\\2026\\a.csv', true],
+    ['logs/**/*.csv', 'other/a.csv', false],
+    ['*.csv', 'logs/a.csv', false],
+  ] as const)('matches %s against %s', (pattern, path, expected) => {
+    expect(matchesAnyPattern(path, [pattern])).toBe(expected);
   });
 });

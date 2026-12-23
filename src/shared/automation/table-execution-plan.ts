@@ -7,7 +7,8 @@ import { getAutomationTableBindings, tableBindingKey, tableSyncNodeIds } from '.
 export function planTableExecution(
   automation: Automation,
   reason: AutomationTriggerReason,
-  context?: AutomationTableTriggerContext
+  context?: AutomationTableTriggerContext,
+  failedPrerequisites?: ReadonlySet<string>
 ): { execute: Set<string>; satisfied: Set<string> } {
   const nodes = automation.actionGraph.nodes;
   const bindings = getAutomationTableBindings(automation);
@@ -20,6 +21,7 @@ export function planTableExecution(
   const execute = new Set<string>();
   const satisfied = new Set<string>();
   const blocked = new Set(nodes.filter((node) => node.enabled === false).map((node) => node.id));
+  failedPrerequisites?.forEach((id) => blocked.add(id));
   const changed = new Set(context?.tables.map(tableBindingKey) ?? []);
   if (reason === 'output_change') {
     for (const { binding, ids } of scopes) {

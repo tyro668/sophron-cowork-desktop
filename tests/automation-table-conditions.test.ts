@@ -393,3 +393,65 @@ describe('script repair persistence', () => {
     });
   });
 });
+
+describe('action failure isolation', () => {
+  it('does not convert failed continue steps to cancellations or clear lastError', async () => {
+    const f = fixture();
+    const node = {
+      ...processNode(),
+      failurePolicy: { onFailure: 'continue' as const, emitErrorArtifact: false },
+    };
+    const a = f.create([node], []);
+    f.execute.mockRejectedValueOnce(new Error('data unavailable'));
+    expect(await f.service.runNow(a.id)).toMatchObject({
+      status: 'failed',
+      error: 'data unavailable',
+      executionSummary: { skippedNodeIds: [], steps: [{ status: 'failed' }] },
+    });
+    expect(f.service.get(a.id)).toMatchObject({
+      lastError: 'data unavailable',
+      lastRunStatus: 'failed',
+      lockedRunId: null,
+    });
+  });
+  it('blocks only dependent steps including transitive edges and input references', async () => {
+    const f = fixture();
+    const a = f.create(
+      [
+        {
+          ...processNode('a'),
+          failurePolicy: { onFailure: 'skip_downstream', emitErrorArtifact: false },
+        },
+        processNode('child'),
+        processNode('grandchild'),
+        processNode('independent'),
+        {
+          ...processNode('consumer'),
+          inputBindings: { ref: { kind: 'node_output', nodeId: 'a', outputKey: 'id' } },
+        },
+        processNode('consumerChild'),
+      ],
+      []
+    );
+    f.service.update(a.id, {
+      actionGraph: {
+        ...a.actionGraph,
+        edges: [
+          { id: 'one', sourceNodeId: 'a', targetNodeId: 'child' },
+          { id: 'two', sourceNodeId: 'child', targetNodeId: 'grandchild' },
+          { id: 'three', sourceNodeId: 'consumer', targetNodeId: 'consumerChild' },
+        ],
+      },
+    });
+    f.execute.mockRejectedValueOnce(new Error('unavailable'));
+    const run = await f.service.runNow(a.id);
+    expect(f.calls()).toEqual(['a', 'independent']);
+    expect(run?.status).toBe('failed');
+    expect(run?.executionSummary?.skippedNodeIds.slice().sort()).toEqual([
+      'child',
+      'consumer',
+      'consumerChild',
+      'grandchild',
+    ]);
+  });
+});
