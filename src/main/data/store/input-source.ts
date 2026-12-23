@@ -303,7 +303,10 @@ export function normalizeRawTableConfig(
     return cloudConfig;
   }
   if (sourceKind === 'excel') {
-    const fallback = defaultExcelConfig(sourcePath);
+    const fallback = defaultExcelConfig(
+      sourcePath,
+      config?.sourceKind === 'excel' ? config.password : undefined
+    );
     if (config?.sourceKind !== 'excel') {
       return fallback;
     }
@@ -514,6 +517,7 @@ export function normalizeStoredRawTableConfig(
         config?.sourceKind === 'excel' ? config.dataProcessing : undefined
       ),
       ...(config?.sourceKind === 'excel' ? normalizeMergeSheets(config, sheetNames) : {}),
+      ...(config?.sourceKind === 'excel' ? normalizeSecretAndField(config) : {}),
       ...(config?.sourceKind === 'excel' && Array.isArray(config.missingMergeSheets)
         ? { missingMergeSheets: config.missingMergeSheets.filter((v) => typeof v === 'string') }
         : {}),
@@ -529,10 +533,10 @@ export function normalizeStoredRawTableConfig(
   return defaultCsvConfig(config);
 }
 
-export function defaultExcelConfig(filePath?: string): DataRawTableExcelConfig {
+export function defaultExcelConfig(filePath?: string, password?: string): DataRawTableExcelConfig {
   const sheetNames =
     filePath && fs.existsSync(filePath) && isExcelFile(filePath)
-      ? getWorkbookSheetNames(filePath)
+      ? getWorkbookSheetNames(filePath, password)
       : ['Sheet1'];
   return {
     sourceKind: 'excel',

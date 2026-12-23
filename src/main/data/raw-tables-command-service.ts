@@ -1,6 +1,6 @@
 import { cancelledError } from '../../shared/cancel';
 import { extname } from 'path';
-import { getWorkbookSheetNames } from './store/input-source';
+import { getWorkbookSheetNames, sanitizeRawTableForIpc } from './store/input-source';
 import type { DataPipelineStore } from './data-pipeline-store';
 import {
   DataCommandError,
@@ -71,7 +71,7 @@ export class RawTablesCommandService {
       rawTableOffset: window.offset,
     });
     return {
-      rawTables: dashboard.rawTables,
+      rawTables: dashboard.rawTables.map(sanitizeRawTableForIpc),
       total: dashboard.totalRawTables,
       ...window,
     };
@@ -100,7 +100,7 @@ export class RawTablesCommandService {
         config,
       });
       const preview = await this.previewIfRequested(rawTable.id, input.previewRows);
-      return { rawTable, preview };
+      return { rawTable: sanitizeRawTableForIpc(rawTable), preview };
     } catch (error) {
       throw toCommandError(error, 'FILE_ACCESS_DENIED');
     }
@@ -144,8 +144,8 @@ export class RawTablesCommandService {
         ? await this.previewIfRequested(first.id, input.previewRows)
         : undefined;
       return {
-        rawTable: first,
-        rawTables: result.tables,
+        rawTable: sanitizeRawTableForIpc(first),
+        rawTables: result.tables.map(sanitizeRawTableForIpc),
         source: result.source,
         skipped: result.skipped,
         preview,
@@ -329,7 +329,7 @@ export class RawTablesCommandService {
         config,
       });
       const preview = await this.previewIfRequested(rawTable.id, input.previewRows);
-      return { rawTable, preview };
+      return { rawTable: sanitizeRawTableForIpc(rawTable), preview };
     } catch (error) {
       throw toCommandError(error, sourcePath ? 'FILE_ACCESS_DENIED' : 'INVALID_ARGUMENT');
     }

@@ -883,7 +883,7 @@ export class RawTableService {
       for (const sheetName of sheetNames) {
         let fileConfig: DataRawTableConfig = config;
         if (isExcelFile(filePath)) {
-          const excel = defaultExcelConfig(filePath);
+          const excel = defaultExcelConfig(filePath, password);
           fileConfig = {
             ...excel,
             sheetName: sheetName ?? excel.sheetName,
@@ -980,7 +980,7 @@ export class RawTableService {
         config.sourceKind === 'excel'
           ? config
           : {
-              ...defaultExcelConfig(filePath),
+              ...defaultExcelConfig(filePath, 'password' in config ? config.password : undefined),
               password: 'password' in config ? config.password : undefined,
             };
       await this.createTempTableFromWorkbookRows(

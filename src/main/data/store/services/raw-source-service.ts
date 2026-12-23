@@ -236,6 +236,7 @@ export class RawSourceService {
       ...(input.fileSheetOverrides ? { fileSheetOverrides: input.fileSheetOverrides } : {}),
       ...(input.excludedFiles?.length ? { excludedFiles: input.excludedFiles } : {}),
       ...(input.fileRange ? { fileRange: input.fileRange } : {}),
+      ...sourceOptions(input),
       lastScannedAt: this.ctx.now(),
     };
     const sourceId = existingSourceId ?? uuidv4();
@@ -297,7 +298,13 @@ export class RawSourceService {
       await this.sources.deleteSourceRow(sourceId).catch(() => undefined);
       throw error;
     }
-    const known = await this.currentMemberKeys(sourcePath, sourceKind, buildMode, config);
+    const known = await this.currentMemberKeys(
+      sourcePath,
+      sourceKind,
+      buildMode,
+      config,
+      input.password
+    );
     await this.sources.updateSource({
       id: sourceId,
       config: { ...config, ...(input.sheets ? { sheets: input.sheets } : {}), knownMembers: known },
@@ -337,7 +344,7 @@ export class RawSourceService {
       ];
     }
     if (buildMode === 'excel_single' || buildMode === 'excel_per_sheet') {
-      const sheetNames = getWorkbookSheetNames(sourcePath);
+      const sheetNames = getWorkbookSheetNames(sourcePath, input.password);
       const members = input.members?.length
         ? input.members
         : buildMode === 'excel_single'
@@ -359,7 +366,7 @@ export class RawSourceService {
             (buildMode === 'excel_single' ? fileStem : `${fileStem} / ${member.key}`),
           sourceKind: 'excel' as const,
           config: {
-            ...defaultExcelConfig(sourcePath),
+            ...defaultExcelConfig(sourcePath, input.password),
             sheetName: member.key,
             ...(buildMode === 'excel_single' && columnTypeOverrides ? { columnTypeOverrides } : {}),
             ...(member.headerRow
@@ -373,7 +380,7 @@ export class RawSourceService {
       });
     }
     if (buildMode === 'excel_merge_sheets') {
-      const sheetNames = getWorkbookSheetNames(sourcePath);
+      const sheetNames = getWorkbookSheetNames(sourcePath, input.password);
       const sheets = (input.sheets ?? []).filter((sheet) => sheetNames.includes(sheet));
       if (sheets.length < 2)
         throw new Error('E_MERGE_NEEDS_TWO_SHEETS: 合并为一张表至少需要选择两个 Sheet');
@@ -383,7 +390,7 @@ export class RawSourceService {
           name: input.tableName?.trim() || `${fileStem}（合并）`,
           sourceKind: 'excel',
           config: {
-            ...defaultExcelConfig(sourcePath),
+            ...defaultExcelConfig(sourcePath, input.password),
             sheetName: sheets[0],
             mergeSheets: sheets,
             mergeHeaderRows: input.mergeHeaderRows,
@@ -457,7 +464,7 @@ export class RawSourceService {
         config:
           file.kind === 'excel'
             ? ({
-                ...defaultExcelConfig(file.path),
+                ...defaultExcelConfig(file.path, input.password),
                 sheetName: sheet ?? file.sheetNames[0],
                 ...(input.headerMode === 'manual'
                   ? { headerMode: 'manual' as const, headerRow: input.headerRow ?? 1 }
@@ -479,10 +486,11 @@ export class RawSourceService {
     sourcePath: string,
     sourceKind: DataRawSourceKind,
     buildMode: DataRawSourceBuildMode,
-    config: DataRawSourceConfig
+    config: DataRawSourceConfig,
+    password?: string
   ): Promise<string[]> {
     try {
-      if (buildMode === 'excel_per_sheet') return getWorkbookSheetNames(sourcePath);
+      if (buildMode === 'excel_per_sheet') return getWorkbookSheetNames(sourcePath, password);
       if (buildMode === 'folder_per_file' && sourceKind === 'folder') {
         return listFolderEntries(
           sourcePath,
@@ -614,17 +622,7 @@ export class RawSourceService {
       ...source.config,
       ...(input.fileRange !== undefined ? { fileRange: input.fileRange } : {}),
       ...('sheetSelector' in input ? { sheetSelector: nextSelector } : {}),
-      ...(input.recursive !== undefined ? { recursive: input.recursive } : {}),
-      ...(input.sortBy !== undefined ? { sortBy: input.sortBy } : {}),
-      ...(input.schemaStrategy !== undefined ? { schemaStrategy: input.schemaStrategy } : {}),
-      ...(input.sheetStrategy !== undefined ? { sheetStrategy: input.sheetStrategy } : {}),
-      ...(input.headerMode !== undefined
-        ? input.headerMode === 'manual'
-          ? { headerMode: 'manual' as const, headerRow: Math.max(1, input.headerRow ?? 1) }
-          : { headerMode: 'auto' as const, headerRow: undefined }
-        : {}),
-      ...(input.fieldStrategy !== undefined ? { fieldStrategy: input.fieldStrategy } : {}),
-      ...(input.systemFields !== undefined ? { systemFields: input.systemFields } : {}),
+      ...sourceOptions(input),
     };
     const now = this.ctx.now();
     await this.sources.updateSource({ id: source.id, config: nextConfig, at: now });
@@ -732,6 +730,8 @@ export class RawSourceService {
     const members = await Promise.all(
       source.memberIds.map((m) => this.rawTableRepo.requireRawTable(m))
     );
+    const firstInput = members[0]?.inputConfig;
+    const workbookPassword = firstInput?.sourceKind === 'excel' ? firstInput.password : undefined;
     const folderAvailable =
       source.sourceKind !== 'folder' || inspectLocalFolder(source.sourcePath) === 'ok';
     const present = new Set(
@@ -740,7 +740,8 @@ export class RawSourceService {
             source.sourcePath,
             source.sourceKind,
             source.buildMode,
-            source.config
+            source.config,
+            workbookPassword
           )
         : []
     );
@@ -750,7 +751,8 @@ export class RawSourceService {
       source.buildMode === 'excel_single';
     if (source.buildMode === 'excel_single') {
       try {
-        for (const sheet of getWorkbookSheetNames(source.sourcePath)) present.add(sheet);
+        for (const sheet of getWorkbookSheetNames(source.sourcePath, workbookPassword))
+          present.add(sheet);
       } catch {
         // file gone: every member is missing
       }
@@ -873,13 +875,14 @@ export class RawSourceService {
   }
 
   /** Merge-sheets member: configured sheets that are no longer in the workbook. */
-  private lostMergeSheets(source: DataRawSource, member: { inputConfig?: unknown }): string[] {
+  private lostMergeSheets(source: DataRawSource, member: DataRawTable): string[] {
     if (source.buildMode !== 'excel_merge_sheets') return [];
-    const wanted = (member.inputConfig as { mergeSheets?: string[] } | undefined)?.mergeSheets;
+    if (member.inputConfig.sourceKind !== 'excel') return [];
+    const wanted = member.inputConfig.mergeSheets;
     if (!wanted?.length) return [];
     let present: string[];
     try {
-      present = getWorkbookSheetNames(source.sourcePath);
+      present = getWorkbookSheetNames(source.sourcePath, member.inputConfig.password);
     } catch {
       return [];
     }
@@ -1313,3 +1316,33 @@ function errorText(error: unknown): string {
 }
 
 export { SOURCE_FILE_SYSTEM_COLUMN };
+
+// Both initial creation and partial edits must keep explicit false values.
+// Workbook passwords belong to the tables, never to renderer-visible source metadata.
+function sourceOptions(
+  input: Pick<
+    DataCreateRawSourceInput,
+    | 'recursive'
+    | 'sortBy'
+    | 'schemaStrategy'
+    | 'sheetStrategy'
+    | 'headerMode'
+    | 'headerRow'
+    | 'fieldStrategy'
+    | 'systemFields'
+  >
+): Partial<DataRawSourceConfig> {
+  return {
+    ...(input.recursive !== undefined ? { recursive: input.recursive } : {}),
+    ...(input.sortBy !== undefined ? { sortBy: input.sortBy } : {}),
+    ...(input.schemaStrategy !== undefined ? { schemaStrategy: input.schemaStrategy } : {}),
+    ...(input.sheetStrategy !== undefined ? { sheetStrategy: input.sheetStrategy } : {}),
+    ...(input.headerMode !== undefined
+      ? input.headerMode === 'manual'
+        ? { headerMode: 'manual' as const, headerRow: Math.max(1, input.headerRow ?? 1) }
+        : { headerMode: 'auto' as const, headerRow: undefined }
+      : {}),
+    ...(input.fieldStrategy !== undefined ? { fieldStrategy: input.fieldStrategy } : {}),
+    ...(input.systemFields !== undefined ? { systemFields: input.systemFields } : {}),
+  };
+}
