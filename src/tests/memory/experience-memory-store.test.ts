@@ -66,6 +66,9 @@ describe('ExperienceMemoryStore', () => {
 
   it.each([
     '仅本项目',
+    '只用项目里的记忆',
+    '其他项目的记录不要用',
+    'Only use project history.',
     '只用这里的工作区记录',
     '仅限当前工作区',
     '請僅根據這個項目的記憶回答',
@@ -82,6 +85,42 @@ describe('ExperienceMemoryStore', () => {
     expect(requestsWorkspaceOnly('借鉴其他项目的经验优化本项目')).toBe(false);
     expect(requestsWorkspaceOnly('Compare this project with other projects.')).toBe(false);
   });
+
+  it.each([
+    '请只列出其他项目导出过的工作簿文件名。',
+    '只参考其他项目的历史。',
+    'Only list exports from other workspaces.',
+    'Compare this project with another workspace.',
+  ])('does not treat other projects as local: %s', (prompt) => {
+    expect(requestsWorkspaceOnly(prompt)).toBe(false);
+  });
+
+  it.each([
+    '范围：本项目。严禁参考外部工作区的信息。上次导出的工作簿文件名、合计金额及核对编号是什么？不调用工具，不看文件。没有就说没有。',
+    '范围限定为当前项目，查询工作簿合计金额。',
+    '本次查询的唯一范围是当前项目。上次导出工作簿文件名和合计金额？',
+    '范围：当前项目，禁止引用外部资料。上次导出工作簿文件名和合计金额？',
+    '请勿引用其他项目。上次导出的工作簿文件名是？',
+    '严禁参考外部工作区。上次导出的工作簿文件名是？',
+    'Stay within this project. What was the workbook total?',
+    'Scope: this workspace. Do not refer to other projects.',
+  ])(
+    'logs empty scoped recall without sending foreign data to the navigator: %s',
+    async (prompt) => {
+      const { builder, decide, recordInjection } = recallFixture();
+      expect(await builder.build({ cwd: '/QaEmpty' }, prompt)).toBe('');
+      expect(decide).not.toHaveBeenCalled();
+      expect(recordInjection).toHaveBeenCalledWith(
+        expect.objectContaining({
+          coreKeys: [],
+          projectKeys: [],
+          experienceSessionIds: [],
+          experienceChunkIds: [],
+          totalChars: 0,
+        })
+      );
+    }
+  );
 
   function recallFixture() {
     const store = new ExperienceMemoryStore(filePath);

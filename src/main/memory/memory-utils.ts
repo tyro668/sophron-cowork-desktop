@@ -28,6 +28,8 @@ interface EnglishNormalizationRule {
 
 interface MemorySearchLexicon {
   workspaceOnlyPatterns: string[];
+  currentWorkspacePatterns: string[];
+  otherWorkspacePatterns: string[];
   stopWords: {
     en: string[];
     zh: string[];
@@ -67,9 +69,10 @@ type SegmenterConstructor = new (
 ) => WordSegmenter;
 
 const SEARCH_LEXICON = memorySearchLexicon as MemorySearchLexicon;
-const WORKSPACE_ONLY_PATTERNS = SEARCH_LEXICON.workspaceOnlyPatterns.map(
-  (pattern) => new RegExp(pattern, 'iu')
-);
+const scopePatterns = (patterns: string[]) => patterns.map((pattern) => new RegExp(pattern, 'iu'));
+const WORKSPACE_ONLY_PATTERNS = scopePatterns(SEARCH_LEXICON.workspaceOnlyPatterns);
+const CURRENT_WORKSPACE_PATTERNS = scopePatterns(SEARCH_LEXICON.currentWorkspacePatterns);
+const OTHER_WORKSPACE_PATTERNS = scopePatterns(SEARCH_LEXICON.otherWorkspacePatterns);
 const EN_STOP_WORDS = new Set(SEARCH_LEXICON.stopWords.en.map((word) => word.toLowerCase()));
 const ZH_STOP_WORDS = new Set(SEARCH_LEXICON.stopWords.zh);
 const EN_DOMAIN_TERMS = new Set(SEARCH_LEXICON.domainTerms.en.map((word) => word.toLowerCase()));
@@ -84,8 +87,18 @@ const CORE_CATEGORIES = new Set<CoreMemoryCategory>([
 
 // Check the original request before tokenization drops words like "this", "current" and "project".
 export function requestsWorkspaceOnly(prompt: string): boolean {
-  const text = prompt.normalize('NFKC').replace(/\s+/gu, ' ');
-  return WORKSPACE_ONLY_PATTERNS.some((pattern) => pattern.test(text));
+  const text = prompt
+    .normalize('NFKC')
+    .replace(/[\u200b-\u200d\ufeff]/gu, '')
+    .replace(/\s+/gu, ' ');
+  // An explicit boundary or exclusion wins even if it names another workspace.
+  // Otherwise a reference to the current project defaults to local recall, except
+  // for comparisons/reuse. A quantifier alone ("only other projects") is not a boundary.
+  if (WORKSPACE_ONLY_PATTERNS.some((pattern) => pattern.test(text))) return true;
+  return (
+    CURRENT_WORKSPACE_PATTERNS.some((pattern) => pattern.test(text)) &&
+    !OTHER_WORKSPACE_PATTERNS.some((pattern) => pattern.test(text))
+  );
 }
 
 export function normalizeWorkspaceKey(cwd?: string | null): string | null {
