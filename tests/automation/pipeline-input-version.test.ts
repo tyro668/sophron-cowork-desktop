@@ -15,7 +15,10 @@ it('runs against the chosen local file version, stops on missing input, and reco
   const root = fs.mkdtempSync(join(tmpdir(), 'pipeline-inputs-'));
   const dbPath = join(root, 'store.duckdb');
   const path = join(root, 'orders.csv');
-  fs.writeFileSync(path, 'order_id,status,channel\nW014,paid,\nW015,cancelled,web\n');
+  fs.writeFileSync(
+    path,
+    'order_id,status,channel\nW014,paid,\nW015,cancelled,web\nW016,paid,retail\nW017,paid,web\n'
+  );
   const raw = new Database(':memory:');
   migrateMainSchema(raw);
   const store = createAutomationStore({ raw } as never);
@@ -36,6 +39,7 @@ it('runs against the chosen local file version, stops on missing input, and reco
 orders
   | where [status] = 'paid'
   | fill [channel] with 'unknown'
+  | select [order_id], [channel]
   | write @new('out')
 `);
     const output = await data.createResultTable({ name: 'weekly_result' });
@@ -71,26 +75,35 @@ orders
     const imported = createJob('imported');
     const preview = () => data.previewBoundTable('result', output.id);
     expect((await service.runNow(latest.id))?.status).toBe('succeeded');
-    expect((await preview()).rows).toMatchObject([{ order_id: 'W014', channel: 'unknown' }]);
+    const saved = (await preview()).rows;
+    expect(saved).toHaveLength(3);
+    expect(saved).toContainEqual({ order_id: 'W014', channel: 'unknown' });
     fs.appendFileSync(path, 'W024,paid,web\n');
     const persisted = (await service.runNow(imported.id))!;
     expect(persisted.status).toBe('succeeded');
-    expect((await preview()).rowCount).toBe(1);
+    expect((await preview()).rows).toEqual(saved);
     const [artifact] = store.listArtifacts(persisted.id);
     expect(artifact.dataRef).toEqual({ kind: 'result_table', id: output.id });
     const temporary = createJob('latest', 'temporary');
     const trial = (await service.runNow(temporary.id))!;
     expect(trial.status).toBe('succeeded');
     const [summary] = store.listArtifacts(trial.id);
-    expect(summary.summary).toMatch(/(Temporary run|临时执行).*2 rows/);
-    expect(summary.dataRef).toBeFalsy();
-    expect((await preview()).rowCount).toBe(1);
+    expect(summary.summary).toMatch(/(Temporary run|临时执行).*4 rows, 2 columns/);
+    expect(summary.dataRef).toBeUndefined();
+    const payload = raw
+      .prepare('SELECT payload_json FROM automation_artifacts WHERE id = ?')
+      .get(summary.id) as { payload_json: string };
+    expect(JSON.parse(payload.payload_json).dataRef).toBeNull();
+    expect((await preview()).rows).toEqual(saved);
     expect(store.listArtifacts(persisted.id)[0].dataRef).toEqual(artifact.dataRef);
-    expect((await service.runNow(latest.id))?.status).toBe('succeeded');
+    const refreshed = (await service.runNow(latest.id))!;
+    expect(refreshed.status).toBe('succeeded');
+    expect(store.listArtifacts(refreshed.id)[0].dataRef).toEqual(artifact.dataRef);
+    expect(store.listArtifacts(trial.id)[0].dataRef).toBeUndefined();
     expect((await preview()).rows).toContainEqual(expect.objectContaining({ order_id: 'W024' }));
     fs.renameSync(path, path + '.offline');
     expect((await service.runNow(latest.id))?.status).toBe('failed');
-    expect((await preview()).rowCount).toBe(2);
+    expect((await preview()).rowCount).toBe(4);
     fs.renameSync(path + '.offline', path);
     expect((await service.runNow(latest.id))?.status).toBe('succeeded');
   } finally {
