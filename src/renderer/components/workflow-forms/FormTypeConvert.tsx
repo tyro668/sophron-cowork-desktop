@@ -121,6 +121,7 @@ export default function FormTypeConvert({
         onError: source.onError,
         format: source.format,
         scale: source.scale,
+        precision: source.precision,
       } as TypeConversionEntry);
       commitConversions(next);
     },
@@ -184,7 +185,11 @@ export default function FormTypeConvert({
                 <GlassOptionSingleSelect
                   value={normalizeDataFieldType(conv.type)}
                   onChange={(v) =>
-                    updateConversion(i, { ...prepareTypeConversion(v as DataFieldType) })
+                    v !== normalizeDataFieldType(conv.type) &&
+                    updateConversion(i, {
+                      ...prepareTypeConversion(v as DataFieldType),
+                      precision: undefined,
+                    })
                   }
                   groups={[
                     {
@@ -226,14 +231,20 @@ export default function FormTypeConvert({
               ) : conv.type === 'decimal' ? (
                 <Cell v={['ctl']}>
                   <GlassOptionSingleSelect
-                    value={conv.scale != null ? String(conv.scale) : String(SCALE_MIN)}
+                    value={String(conv.scale ?? 6)}
                     groups={[
                       {
                         key: 'scale',
-                        items: Array.from({ length: SCALE_MAX - SCALE_MIN + 1 }, (_, k) => {
-                          const n = SCALE_MIN + k;
-                          return { value: String(n), label: tr('typeConvertScaleOption', { n }) };
-                        }),
+                        items: Array.from(
+                          {
+                            length:
+                              Math.min(SCALE_MAX, conv.precision ?? SCALE_MAX) - SCALE_MIN + 1,
+                          },
+                          (_, k) => {
+                            const n = SCALE_MIN + k;
+                            return { value: String(n), label: tr('typeConvertScaleOption', { n }) };
+                          }
+                        ),
                       },
                     ]}
                     onChange={(v) => updateConversion(i, { scale: parseTypeConversionScale(v) })}

@@ -60,7 +60,15 @@ export default function FormUnnest({
               description: tr('unnestSourceTypeJsonTip'),
             },
           ]}
-          onChange={(value) => updateConfig((cfg) => ({ ...cfg, sourceKind: value }))}
+          onChange={(value) =>
+            updateConfig((cfg) => ({
+              ...cfg,
+              sourceKind: value,
+              withIndex: undefined,
+              keepParentNames: undefined,
+              preserveOrder: undefined,
+            }))
+          }
         />
         <Cell v={['blank']} />
 

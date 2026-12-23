@@ -102,13 +102,19 @@ export default function FormExpect({
 
   const setKind = useCallback(
     (next: ExpectKind) => {
-      updateConfig((cfg) =>
-        next === 'row_count'
-          ? { ...cfg, kind: next, rejectStream: undefined }
-          : { ...cfg, kind: next }
-      );
+      if (next === kind) return;
+      setRawValue('');
+      updateConfig((cfg) => ({
+        ...cfg,
+        kind: next,
+        fields: undefined,
+        expression: undefined,
+        value: undefined,
+        operator: next === 'row_count' ? '>=' : undefined,
+        rejectStream: next === 'row_count' ? undefined : cfg.rejectStream,
+      }));
     },
-    [updateConfig]
+    [kind, updateConfig]
   );
 
   const commitColumns = useCallback(
