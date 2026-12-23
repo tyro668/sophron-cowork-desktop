@@ -355,7 +355,12 @@ export function PipelinesPanel({
                     </Button>
                   ) : (
                     !isCreateDisabled && (
-                      <Button variant="primary" onClick={onCreate} className="shadow-soft">
+                      <Button
+                        variant="primary"
+                        onClick={onCreate}
+                        disabled={bulkBusy}
+                        className="shadow-soft"
+                      >
                         <Plus className="h-4 w-4" />
                         {t('data.newPipeline')}
                       </Button>

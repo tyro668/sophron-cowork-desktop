@@ -1,3 +1,4 @@
+import { canRunAutomation } from './run-eligibility';
 import { useState } from 'react';
 import {
   ArrowLeft,
@@ -457,7 +458,7 @@ export function AutomationEditor(props: EditorProps) {
         {selectedAutomation && (
           <button
             className="au-btn"
-            disabled={isSaving || props.isRunning}
+            disabled={isSaving || props.isRunning || !canRunAutomation(selectedAutomation)}
             data-testid="automation-run-now"
             onClick={onRun}
           >

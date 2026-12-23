@@ -1,3 +1,5 @@
+import { canRunAutomation, hasInvalidConfiguration } from './run-eligibility';
+export { canRunAutomation } from './run-eligibility';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -88,14 +90,6 @@ function StartHere({ onCreate }: { onCreate: () => void }) {
       </button>
     </div>
   );
-}
-
-function hasInvalidConfiguration(task: Automation): boolean {
-  return !!(task.invalidMetadata || task.actionGraph.invalid);
-}
-
-export function canRunAutomation(task: Automation): boolean {
-  return !hasInvalidConfiguration(task) && !task.lockedRunId && task.status !== 'running';
 }
 
 function TaskRow({

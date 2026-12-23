@@ -241,6 +241,21 @@ export function TimesEditor({
   tr: (key: string, fallback?: string) => string;
 }) {
   const safeTimes = times && times.length > 0 ? times : [DEFAULT_TIME];
+  const addTime = () => {
+    // Prefer an unused full hour starting at DEFAULT_TIME. Duplicate times
+    // otherwise appear as a second run in the editor but collapse on save.
+    const used = new Set(safeTimes);
+    const start = Number(DEFAULT_TIME.slice(0, 2));
+    for (let offset = 0; offset < 1440; offset++) {
+      const hour = String((start + offset) % 24).padStart(2, '0');
+      const minute = String(Math.floor(offset / 24)).padStart(2, '0');
+      const candidate = `${hour}:${minute}`;
+      if (!used.has(candidate)) {
+        onChange([...safeTimes, candidate]);
+        return;
+      }
+    }
+  };
   const updateAt = (index: number, time: string) => {
     onChange(safeTimes.map((existing, position) => (position === index ? time : existing)));
   };
@@ -273,7 +288,7 @@ export function TimesEditor({
             {index === safeTimes.length - 1 && (
               <button
                 type="button"
-                onClick={() => onChange([...safeTimes, DEFAULT_TIME])}
+                onClick={addTime}
                 className="inline-flex h-8 flex-shrink-0 items-center gap-1 rounded-full bg-accent-muted px-3 text-xs font-medium text-accent transition-colors hover:bg-accent/15"
               >
                 <Plus className="h-3.5 w-3.5" />
@@ -306,7 +321,7 @@ export function TimesEditor({
           {index === safeTimes.length - 1 && (
             <button
               type="button"
-              onClick={() => onChange([...safeTimes, DEFAULT_TIME])}
+              onClick={addTime}
               className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg px-2.5 text-[12px] font-medium text-accent transition-colors hover:bg-accent-muted"
             >
               <Plus className="h-3.5 w-3.5" />
