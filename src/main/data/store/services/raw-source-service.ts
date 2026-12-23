@@ -270,7 +270,7 @@ export class RawSourceService {
             },
             'import'
           );
-          validateSelectedSheet(parsed, sheetName, expected);
+          validateSelectedSheet(parsed, sheetName, expected, recipe.mergeSheets?.[0]);
           expected = parsed.columns;
         }
       }

@@ -851,7 +851,7 @@ export class RawTableService {
             },
             'import'
           );
-          validateSelectedSheet(parsed, sheetName, expected);
+          validateSelectedSheet(parsed, sheetName, expected, config.mergeSheets?.[0]);
           expected = parsed.columns;
           const tempTable = tableNameFromId(prefix, `${uuidv4()}_${index}`);
           tempTables.push(tempTable);
@@ -1500,7 +1500,8 @@ export function isCloudRawTableConfig(config: DataRawTableConfig | null | undefi
 export function validateSelectedSheet(
   parsed: ParsedWorkbookRows,
   sheetName: string,
-  expected?: readonly string[]
+  expected?: readonly string[],
+  firstSheet?: string
 ): void {
   if (parsed.sheetName !== sheetName)
     throw new Error(`E_SHEET_NOT_FOUND: 找不到工作表“${sheetName}”`);
@@ -1510,6 +1511,17 @@ export function validateSelectedSheet(
     (parsed.columns.length !== expected.length ||
       parsed.columns.some((name, index) => name !== expected[index]))
   ) {
-    throw new Error(`E_MERGE_COLUMNS: 工作表“${sheetName}”的列名或顺序与首张表不同，请检查表头行`);
+    // Neither sheet is authoritative: the first one may have drifted too.
+    const at = Math.min(expected.length, parsed.columns.length);
+    const changed = parsed.columns.findIndex((name, i) => name !== expected[i]);
+    const index = changed < 0 ? at : changed;
+    const label = (name?: string) => {
+      if (name === undefined) return '（无此列）';
+      const text = name.replace(/\s+/g, ' ').trim();
+      return `“${Array.from(text).slice(0, 60).join('')}${Array.from(text).length > 60 ? '…' : ''}”`;
+    };
+    throw new Error(
+      `E_MERGE_COLUMNS: 合并表头不一致，第${index + 1}列：${label(firstSheet)} 为 ${label(expected[index])}，${label(sheetName)} 为 ${label(parsed.columns[index])}。请核对两张工作表的表头行、列名和顺序。`
+    );
   }
 }

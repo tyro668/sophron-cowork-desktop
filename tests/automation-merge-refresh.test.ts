@@ -12,7 +12,7 @@ import { migrateMainSchema } from '../src/main/db/database';
 import { createAutomationStore } from '../src/main/automation/automation-store';
 
 import * as XLSX from '../src/main/utils/xlsx';
-it.each(['manual', 'job', 'rename', 'reorder', 'empty'])(
+it.each(['manual', 'job', 'rename', 'reorder', 'empty', 'first', 'shorter', 'longer'])(
   'R15 刷新时 April 结构变化，拒绝后更正，重开 %s',
   async (kind) => {
     const dir = mkdtempSync(join(tmpdir(), 'month-end-'));
@@ -29,8 +29,13 @@ it.each(['manual', 'job', 'rename', 'reorder', 'empty'])(
           ['ticket', 'amount'],
           [code, amt],
         ];
-        if (name === 'April' && amt === '99') {
-          if (kind === 'empty') rows.pop();
+        if (kind === 'first' && name === 'March' && amt === '88') rows[0][1] = 'total';
+        if (name === 'April' && amt === '99' && kind !== 'first') {
+          if (kind === 'shorter') rows.forEach((r) => r.pop());
+          else if (kind === 'longer') {
+            rows[0].push('extra');
+            rows[1].push('internal data');
+          } else if (kind === 'empty') rows.pop();
           else if (kind === 'reorder') rows.forEach((row) => row.reverse());
           else if (kind === 'rename') rows[0][0] = 'number';
           else rows[0][1] = 'amount_v2';
@@ -211,6 +216,14 @@ it.each(['manual', 'job', 'rename', 'reorder', 'empty'])(
         expect.soft(drift.refreshed).toEqual([]);
       }
       expect.soft(log.error).toContain(error);
+      if (kind === 'first')
+        expect.soft(log.error).toContain('第2列：“March” 为 “total”，“April” 为 “amount”');
+      if (kind === 'shorter')
+        expect.soft(log.error).toContain('第2列：“March” 为 “amount”，“April” 为 （无此列）');
+      if (kind === 'longer') {
+        expect.soft(log.error).toContain('第3列：“March” 为 （无此列），“April” 为 “extra”');
+        expect.soft(log.error).not.toContain('internal data');
+      }
       expect.soft(raw).toEqual(before);
       expect.soft(during).toEqual(before);
       expect.soft(result).toEqual(before);

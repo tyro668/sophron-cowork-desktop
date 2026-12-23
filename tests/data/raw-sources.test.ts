@@ -894,6 +894,7 @@ describe('R14 按实际读取规则预检，再重建 Excel', () => {
     });
     expect((await db.previewBoundTable('raw', table.id)).rows.map((x) => x.id)).toEqual(['0001']);
     expect(reason).toContain(code);
+    if (kind === '列漂移') expect(reason).toContain('第1列：“A” 为 “id”，“B” 为 “foo”');
     writeWorkbook(file, { A, B: [['备注'], ...B] });
     const fixed = await db.rebuildRawSource({ ...base, ...merge, mergeHeaderRows: { A: 1, B: 2 } });
     const again = await reopen();
