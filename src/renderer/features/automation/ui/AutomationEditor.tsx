@@ -175,6 +175,7 @@ const choices = {
 } as const;
 
 function ActionsPanel({
+  isSaving,
   draft,
   projects,
   actionDefinitions,
@@ -204,7 +205,7 @@ function ActionsPanel({
         edge.outputKey == null
     );
   const reorder = (next: AutomationActionNode[]) => {
-    if (linear)
+    if (!isSaving && linear)
       onActionDraftChange({
         ...draft,
         actionGraph: relinkLinearGraph({ version: 1, nodes: next, edges: [] }),
@@ -215,11 +216,14 @@ function ActionsPanel({
     [next[from], next[to]] = [next[to], next[from]];
     reorder(next);
   };
-  const update = (node: AutomationActionNode) =>
+  const update = (node: AutomationActionNode) => {
+    // A menu already opened in a portal is outside the disabled fieldset.
+    if (isSaving) return;
     onActionDraftChange({
       ...draft,
       actionGraph: { ...draft.actionGraph, nodes: nodes.map((n) => (n.id === node.id ? node : n)) },
     });
+  };
   const add = (type: string) => {
     reorder([
       ...nodes,
@@ -233,7 +237,7 @@ function ActionsPanel({
     ]);
     setPicking(false);
   };
-  const canAdd = linear && available.length > 0;
+  const canAdd = !isSaving && linear && available.length > 0;
   return (
     <section className="au-card au-actions">
       <header>
@@ -337,7 +341,7 @@ function ActionsPanel({
         );
       })}
       <Dialog
-        open={picking}
+        open={picking && !isSaving}
         onOpenChange={setPicking}
         closeOnOverlayClick
         ariaLabel={tr('automationUI.picker')}
@@ -439,6 +443,7 @@ export function AutomationEditor(props: EditorProps) {
         {isDraftDirty && selectedAutomation && (
           <button
             className="au-icon"
+            disabled={isSaving}
             title={tr('schedule.discardChanges')}
             onClick={onDiscardChanges}
           >
@@ -484,12 +489,12 @@ export function AutomationEditor(props: EditorProps) {
           </button>
         </div>
       )}
-      <div className="au-editor">
+      <fieldset className="au-editor m-0 min-w-0 border-0 p-0" disabled={isSaving}>
         <AutomationTableProvider groups={props.tableGroups} rawTables={props.rawTables}>
           <BasicPanel {...props} />
           <ActionsPanel {...props} />
         </AutomationTableProvider>
-      </div>
+      </fieldset>
     </CloudResourceErrorContext.Provider>
   );
 }

@@ -1,4 +1,22 @@
 // @vitest-environment happy-dom
+import { writeFileSync, appendFileSync, unlinkSync } from 'node:fs';
+import { AutomationService } from '../../src/main/automation/automation-service';
+import { AutomationRunner } from '../../src/main/automation/automation-runner';
+import { createDefaultAutomationActionRegistry } from '../../src/main/automation/default-actions';
+import { createDataPipelineStore } from '../../src/main/data/data-pipeline-store';
+import { jflowTestWorkflow } from '../helpers/jflow-test-workflow';
+import Database from 'better-sqlite3';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { migrateMainSchema } from '../../src/main/db/database';
+import { createAutomationStore } from '../../src/main/automation/automation-store';
+import {
+  draftToPayload,
+  automationToDraft,
+} from '../../src/renderer/components/settings/schedule/model';
+import type { AutomationCreateInput } from '../../src/shared/automation/types';
+
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { useState } from 'react';
@@ -346,4 +364,332 @@ it('按天：多次添加时间不会悄悄合并，跳过已选整点并跨过�
   expect(trigger.times).toEqual(
     Array.from({ length: 16 }, (_, i) => String((9 + i) % 24).padStart(2, '0') + ':00')
   );
+});
+
+// Offline editor to disk: real action components, payload conversion and SQLite.
+function diskRoundTrip(draft: AutomationDraft) {
+  const root = mkdtempSync(join(tmpdir(), 'action-editor-'));
+  const dbPath = join(root, 'jobs.db');
+  let raw = new Database(dbPath);
+  try {
+    migrateMainSchema(raw);
+    const created = createAutomationStore({ raw } as never).create(
+      draftToPayload(draft, null) as AutomationCreateInput
+    );
+    raw.close();
+    raw = new Database(dbPath);
+    const loaded = createAutomationStore({ raw } as never).get(created.id)!;
+    expect(loaded.name).toBe(draft.name);
+    return automationToDraft(loaded);
+  } finally {
+    if (raw.open) raw.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+function interactive(types: string[] = [], saving = false, initial?: AutomationDraft, bravo = 'b') {
+  const base = initial ?? createEmptyDraft('Local job');
+  if (!initial)
+    base.actionGraph = {
+      version: 1,
+      nodes: types.map((type, i) => ({
+        id: String(i),
+        type,
+        enabled: true,
+        config: type === 'data.pipeline.run' ? { pipelineId: 'a', outputMode: 'persisted' } : {},
+      })),
+      edges: types
+        .slice(1)
+        .map((_, i) => ({ id: `e${i}`, sourceNodeId: String(i), targetNodeId: String(i + 1) })),
+    };
+  let current = base;
+  const run = vi.fn();
+  const discard = vi.fn();
+  const save = vi.fn(() => diskRoundTrip(current));
+  function Host() {
+    const [draft, set] = useState(base);
+    const [picking, setPicking] = useState(false);
+    current = draft;
+    return (
+      <AutomationEditor
+        selectedAutomation={task}
+        draft={draft}
+        projects={[]}
+        actionDefinitions={[{ type: 'data.pipeline.run' }] as never}
+        dataPipelines={
+          [
+            { id: 'a', name: 'Alpha' },
+            { id: bravo, name: 'Bravo' },
+          ] as never
+        }
+        rawTables={[{ id: 'src', name: 'Raw orders', groupId: null }] as never}
+        resultTables={[{ id: 'out', name: 'Totals', groupId: null }] as never}
+        appConfig={null}
+        isDraftDirty
+        isRunning={false}
+        isSaving={saving}
+        picking={picking}
+        setPicking={setPicking}
+        unsavedParts={[]}
+        onDraftChange={set}
+        onActionDraftChange={set}
+        onEnabledChange={(enabled) => set({ ...draft, enabled })}
+        onDiscardChanges={discard}
+        onSave={save}
+        onRun={run}
+        onBindingsChange={vi.fn()}
+        onBack={vi.fn()}
+        onGeneratedPipelineSuccess={vi.fn()}
+        tr={tr}
+      />
+    );
+  }
+  render(<Host />);
+  return { run, discard, save, read: () => current, graph: () => current.actionGraph };
+}
+const press = (element: Element) => fireEvent.click(element);
+async function selectAction(from: string, to: string) {
+  const btn = screen
+    .getAllByRole('combobox')
+    .find((e) => e.textContent === tr('schedule.' + from) || e.textContent === from)!;
+  fireEvent.keyDown(btn, { key: 'Enter' });
+  const label = tr('schedule.' + to);
+  press(await screen.findByRole('option', { name: label.startsWith('schedule.') ? to : label }));
+}
+async function menuItem(trigger: HTMLElement, key: string) {
+  fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+  press(await screen.findByRole('menuitem', { name: tr(key) }));
+}
+const pipeline = 'data.pipeline.run';
+it('主编辑器：空态取消不改图，正式追加只允许已注册动作，关闭不删除已有项', async () => {
+  const p = interactive();
+  press(screen.getAllByText(tr('schedule.addAction')).at(-1)!);
+  const dialog = await screen.findByRole('dialog');
+  press(within(dialog).getByTitle(tr('common.close')));
+  expect(p.graph().nodes).toHaveLength(0);
+  press(byId('add-action'));
+  press(await screen.findByText(tr('schedule.dataProcessActionTitle')));
+  expect(p.graph().nodes.map((n) => n.type)).toEqual([pipeline]);
+  press(byId('add-action'));
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(p.graph().nodes).toHaveLength(1);
+});
+it('主编辑器：手动与计划切换，状态开关保存到磁盘重开，执行仅分发一次', () => {
+  const p = interactive([pipeline]);
+  press(screen.getByText(tr('schedule.triggerManual')));
+  expect(p.read().trigger.kind).toBe('manual');
+  press(screen.getByText(tr('schedule.triggerScheduled')));
+  expect(p.read().trigger.kind).toBe('daily');
+  press(screen.getByLabelText(tr('schedule.taskStatus')));
+  expect(p.read().enabled).toBe(false);
+  press(byId('save'));
+  expect(p.save.mock.results[0].value).toMatchObject({ enabled: false, triggerMode: 'daily' });
+  press(byId('run-now'));
+  expect(p.run).toHaveBeenCalledOnce();
+  expect(p.save).toHaveBeenCalledOnce();
+});
+it('主编辑器：切换加工、使用已导入、临时执行、失败继续，磁盘重开后恢复选值', async () => {
+  const p = interactive([pipeline]);
+  await selectAction('Alpha', 'Bravo');
+  await selectAction('inputLatest', 'inputImported');
+  await selectAction('executionFormal', 'executionTemporary');
+  await selectAction('onFailureStop', 'onFailureContinue');
+  press(byId('save'));
+  const loaded = p.save.mock.results[0].value;
+  expect(loaded.actionGraph.nodes[0]).toMatchObject({
+    config: {
+      pipelineId: 'b',
+      pipelineName: 'Bravo',
+      inputVersion: 'imported',
+      outputMode: 'temporary',
+    },
+    failurePolicy: { onFailure: 'continue' },
+  });
+  cleanup();
+  interactive([], false, loaded);
+  for (const label of ['inputImported', 'executionTemporary', 'onFailureContinue'])
+    expect(screen.getByText(tr('schedule.' + label))).toBeTruthy();
+  expect(screen.getByText('Bravo')).toBeTruthy();
+});
+it.each([
+  ['raw', 'Raw orders', 'rawTableId', 'src'],
+  ['result', 'Totals', 'resultTableId', 'out'],
+])(
+  '主编辑器：%s 预览动作选本地表、保存、SQLite 重开验证表 ID 和数量',
+  async (mode, name, key, id) => {
+    const p = interactive([`data.${mode}.preview`]);
+    press(screen.getByTestId(`${mode}-table-tree-select-trigger`));
+    press(await screen.findByText(name));
+    press(byId('save'));
+    expect(p.save.mock.results[0].value.actionGraph.nodes[0].config).toEqual({
+      [key]: id,
+      limit: 20,
+    });
+    expect(p.run).not.toHaveBeenCalled();
+  }
+);
+it('主编辑器：移动、移回、删除后按节点重新连线', async () => {
+  const p = interactive([pipeline, pipeline, pipeline]);
+  const move = (i: number, key: string) =>
+    menuItem(screen.getAllByTitle(tr('data.actions.more'))[i], key);
+  await move(0, 'schedule.moveDown');
+  expect(p.graph().nodes.map((n) => n.id)).toEqual(['1', '0', '2']);
+  await move(1, 'schedule.moveUp');
+  expect(p.graph().nodes.map((n) => n.id)).toEqual(['0', '1', '2']);
+  await move(1, 'common.delete');
+  expect(p.graph().edges).toMatchObject([{ sourceNodeId: '0', targetNodeId: '2' }]);
+  expect(p.graph().nodes.map((n) => n.id)).toEqual(['0', '2']);
+});
+it.each(['save', 'run-now', 'add-action', 'discard', 'manual', 'more', 'failure'])(
+  '主编辑器正在保存：%s 不接受冲突操作',
+  (key) => {
+    const p = interactive([pipeline], true);
+    const target =
+      key === 'manual'
+        ? screen.getByText(tr('schedule.triggerManual'))
+        : key === 'more'
+          ? screen.getByTitle(tr('data.actions.more'))
+          : key === 'discard'
+            ? screen.getByTitle(tr('schedule.discardChanges'))
+            : key === 'failure'
+              ? screen.getByLabelText(tr('schedule.onFailureLabel'))
+              : byId(key);
+    expect((target as HTMLButtonElement).disabled || !!target.closest('fieldset:disabled')).toBe(
+      true
+    );
+    expect(p.run).not.toHaveBeenCalled();
+    expect(p.discard).not.toHaveBeenCalled();
+    expect(p.save).not.toHaveBeenCalled();
+  }
+);
+it('动作链：上移后切换依赖并还原，仅前驱的失败策略变化', async () => {
+  const read = chain();
+  const step = within(screen.getAllByTestId('automation-action-step')[1]);
+  press(step.getByTitle(tr('schedule.moveUp')));
+  expect(read().nodes.map((n) => n.id)).toEqual(['b', 'a', 'c']);
+  const choose = (key: string) =>
+    menuItem(
+      within(screen.getAllByTestId('automation-action-connector')[0]).getByRole('button'),
+      key
+    );
+  await choose('schedule.dependencyAlways');
+  expect(read().nodes[0].failurePolicy?.onFailure).toBe('continue');
+  expect(read().nodes[1].failurePolicy).toBeUndefined();
+  await choose('schedule.dependencyOnSuccess');
+  expect(read().nodes[0].failurePolicy?.onFailure ?? 'stop').toBe('stop');
+});
+// The host wires the two button callbacks to the production service locally;
+// no desktop IPC, scheduler, cloud or model is involved.
+it.each(['imported', 'latest', 'temporary', 'missing'])(
+  '执行闭环 %s：界面选择后存盘，重开执行并检查产物及结果表',
+  async (mode) => {
+    const root = mkdtempSync(join(tmpdir(), 'run-action-'));
+    const catalog = join(root, 'jobs.sqlite');
+    const file = join(root, 'orders.csv');
+    const dbPath = join(root, 'pipeline.db');
+    let raw = new Database(catalog);
+    migrateMainSchema(raw);
+    let data = createDataPipelineStore(dbPath);
+    const csv = 'id,status\nA,ok\nB,other\n';
+    writeFileSync(file, csv);
+    function backend() {
+      const store = createAutomationStore({ raw } as never);
+      const registry = createDefaultAutomationActionRegistry({
+        automationStore: store,
+        dataPipelineStore: data,
+        sessionManager: {} as never,
+        dataCommandService: {} as never,
+      });
+      const service = new AutomationService({
+        store,
+        registry,
+        runner: new AutomationRunner({ store, registry }),
+      });
+      return { store, service };
+    }
+    try {
+      const table = (await data.createRawSource({ sourcePath: file, buildMode: 'single' }))
+        .tables[0];
+      const flow = await data.createPipeline({ name: 'Bravo' });
+      const dest = await data.createResultTable({ name: 'local_result' });
+      const graph = jflowTestWorkflow(
+        `source x = @id('local:raw/${table.id}')\nx | where [status] = 'ok' | select [id] | write @new('local_result')`
+      );
+      await data.savePipelineWorkflow(flow.id, {
+        nodes: graph.nodes.map((n) =>
+          n.type === 'output'
+            ? { ...n, config: { outputResultTableId: dest.id, mode: 'replace' } }
+            : n
+        ),
+        edges: graph.edges,
+      });
+      const ui = interactive([pipeline], false, undefined, flow.id);
+      press(screen.getByText(tr('schedule.triggerManual')));
+      await selectAction('Alpha', 'Bravo');
+      if (mode === 'temporary') await selectAction('executionFormal', 'executionTemporary');
+      if (mode === 'imported') await selectAction('inputLatest', 'inputImported');
+      const initial = backend();
+      let id = '';
+      ui.save.mockImplementation(() => {
+        const saved = initial.service.create(
+          draftToPayload(ui.read(), null) as AutomationCreateInput
+        );
+        id = saved.id;
+        return automationToDraft(saved);
+      });
+      press(byId('save'));
+      expect(id).toBeTruthy();
+      cleanup();
+      raw.close();
+      raw = new Database(catalog);
+      if (mode === 'missing') unlinkSync(file);
+      else appendFileSync(file, 'C,ok\n');
+      const reopened = backend();
+      const stored = reopened.store.get(id)!;
+      expect(stored.actionGraph.nodes[0].config.pipelineId).toBe(flow.id);
+      const p = interactive([], false, automationToDraft(stored), flow.id);
+      expect(screen.getByText('Bravo')).toBeTruthy();
+      p.run.mockImplementation(() => reopened.service.runNow(id));
+      const execute = async () => {
+        press(byId('run-now'));
+        return (await p.run.mock.results.at(-1)!.value)!;
+      };
+      const run = await execute();
+      expect(p.run).toHaveBeenCalledOnce();
+      expect(run.status).toBe(mode === 'missing' ? 'failed' : 'succeeded');
+      if (mode === 'missing') {
+        expect(reopened.store.listArtifacts(run.id)).toHaveLength(0);
+        writeFileSync(file, csv);
+        expect((await execute()).status).toBe('succeeded');
+        expect(p.run).toHaveBeenCalledTimes(2);
+      } else {
+        const [artifact] = reopened.store.listArtifacts(run.id);
+        if (mode === 'temporary') {
+          expect(artifact.summary).toMatch(/2 rows, 1 column/);
+          expect(artifact.dataRef).not.toEqual({ kind: 'result_table', id: dest.id });
+        } else expect(artifact.dataRef).toEqual({ kind: 'result_table', id: dest.id });
+      }
+      await data.close();
+      data = createDataPipelineStore(dbPath);
+      if (mode === 'temporary') {
+        expect((await data.getResultTableRecord(dest.id))?.rowCount).toBe(0);
+      } else {
+        const result = await data.previewBoundTable('result', dest.id);
+        expect(result.rows.map((r) => r.id).sort()).toEqual(mode === 'latest' ? ['A', 'C'] : ['A']);
+      }
+    } finally {
+      await data.close();
+      raw.close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+);
+it('主编辑器：对话动作编辑提示词，保存并重开，不启动会话', () => {
+  const p = interactive(['conversation.run']);
+  const input = screen.getByPlaceholderText(tr('schedule.promptPlaceholder'));
+  fireEvent.change(input, { target: { value: 'Summarize locally' } });
+  fireEvent.blur(input);
+  press(byId('save'));
+  expect(p.save.mock.results[0].value.actionGraph.nodes[0].config.prompt).toBe('Summarize locally');
+  expect(p.run).not.toHaveBeenCalled();
 });
