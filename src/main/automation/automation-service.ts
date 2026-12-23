@@ -1,3 +1,4 @@
+import { trackCloudOutput } from './automation-dispatch-plan';
 import { orderActions } from './automation-inputs';
 import {
   automationTableBindingsSchema,
@@ -56,6 +57,10 @@ export class AutomationService {
     this.runner = options.runner;
     this.registry = options.registry;
     this.now = options.now ?? (() => Date.now());
+  }
+
+  trackCloudOutput(plan: { source: Automation }): () => void {
+    return trackCloudOutput(this.store, plan);
   }
 
   getTablePolicy(table: AutomationTableRef): AutomationTablePolicy {

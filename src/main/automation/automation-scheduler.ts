@@ -1,7 +1,11 @@
 import { getAutomationTableBindings } from '../../shared/automation/table-bindings';
 import { existsSync, watch, type FSWatcher } from 'fs';
 import { basename, dirname } from 'path';
-import { sameExecutionPlan, sameTriggerConditions } from './automation-dispatch-plan';
+import {
+  hasCloudOutput,
+  sameExecutionPlan,
+  sameTriggerConditions,
+} from './automation-dispatch-plan';
 import type { AutomationService } from './automation-service';
 import type { Automation } from '../../shared/automation/types';
 
@@ -33,15 +37,16 @@ interface TableWatcherRecord extends WatcherRecord {
 }
 
 interface FileWatchTarget {
-  automation: Automation & { trigger: Extract<Automation['trigger'], { kind: 'file_change' }> };
+  untrack?: () => void;
+  source: Automation & { trigger: Extract<Automation['trigger'], { kind: 'file_change' }> };
   cwd: string;
 }
 
 function sameFileWatch(previous: FileWatchTarget, next: FileWatchTarget): boolean {
   return (
     previous.cwd === next.cwd &&
-    sameTriggerConditions(previous.automation, next.automation) &&
-    sameExecutionPlan(previous.automation, next.automation)
+    sameTriggerConditions(previous.source, next.source) &&
+    sameExecutionPlan(previous.source, next.source)
   );
 }
 
@@ -94,6 +99,7 @@ export class AutomationScheduler {
       this.timer = null;
     }
     for (const record of this.fileWatchers.values()) {
+      record.untrack?.();
       record.watcher.close();
       if (record.timer) clearTimeout(record.timer);
     }
@@ -227,7 +233,7 @@ export class AutomationScheduler {
     if (!automation || !isFileChangeAutomation(automation)) return null;
     const projectId = automation.trigger.projectId || automation.projectId;
     const cwd = projectId && this.resolveProjectCwd?.(projectId);
-    return cwd && existsSync(cwd) ? { automation, cwd } : null;
+    return cwd && existsSync(cwd) ? { source: automation, cwd } : null;
   }
 
   private syncFileWatchers(): void {
@@ -241,6 +247,7 @@ export class AutomationScheduler {
       const next = desired.get(automationId);
       if (next && sameFileWatch(record, next)) continue;
       this.fileWatchers.delete(automationId);
+      record.untrack?.();
       if (record.timer) clearTimeout(record.timer);
       record.watcher.close();
     }
@@ -252,7 +259,7 @@ export class AutomationScheduler {
   }
 
   private createFileWatcher(target: FileWatchTarget): WatcherRecord & FileWatchTarget {
-    const { id, trigger } = target.automation;
+    const { id, trigger } = target.source;
     const record: WatcherRecord & FileWatchTarget = {
       ...target,
       watcher: watchWorkspace(target.cwd, (filename) => {
@@ -275,6 +282,7 @@ export class AutomationScheduler {
       }),
       timer: null,
     };
+    if (hasCloudOutput(record.source)) record.untrack = this.service.trackCloudOutput(record);
     return record;
   }
 
@@ -301,9 +309,7 @@ export class AutomationScheduler {
   }
 }
 
-function isFileChangeAutomation(
-  automation: Automation
-): automation is FileWatchTarget['automation'] {
+function isFileChangeAutomation(automation: Automation): automation is FileWatchTarget['source'] {
   return (
     automation.enabled &&
     !automation.invalidMetadata &&

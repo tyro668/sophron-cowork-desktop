@@ -1,4 +1,9 @@
-import { sameExecutionPlan, sameTriggerConditions } from './automation-dispatch-plan';
+import {
+  trackCloudOutput,
+  hasCloudOutput,
+  sameExecutionPlan,
+  sameTriggerConditions,
+} from './automation-dispatch-plan';
 import { assertMetadataReady } from './automation-metadata';
 import { orderActions, bindActionInputs } from './automation-inputs';
 import { TemporaryOutputGuard, TemporaryOutputError } from './temporary-output-guard';
@@ -41,6 +46,7 @@ interface QueuedAutomationRun {
   ancestors: readonly string[];
   context?: AutomationTableTriggerContext;
   source: Automation;
+  untrack?: () => void;
   timer?: TimerDispatch;
 }
 
@@ -112,14 +118,16 @@ export class AutomationRunner {
         triggerReason: reason,
         queuedAt: this.now(),
       });
-      this.queued.push({
+      const pending: QueuedAutomationRun = {
         run,
         executionReason: reason,
         context,
         source: automation,
         timer,
         ancestors: automationRunScope.getStore() ?? [],
-      });
+      };
+      if (hasCloudOutput(automation)) pending.untrack = trackCloudOutput(this.store, pending);
+      this.queued.push(pending);
       return Promise.resolve(run);
     }
 
@@ -134,19 +142,23 @@ export class AutomationRunner {
       if (entry.run.automationId !== current.id) continue;
       if (this.retainQueuedRequest(entry, current)) continue;
       this.queued.splice(index, 1);
+      entry.untrack?.();
       this.store.updateRun(entry.run.id, { status: 'cancelled', finishedAt: this.now() });
     }
   }
 
   private retainQueuedRequest(entry: QueuedAutomationRun, current: Automation): boolean {
     const active = current.enabled && current.status !== 'paused';
-    // Table events use the latest saved actions and are filtered by planTableExecution.
+    // A coalesced table event must not carry an obsolete cloud authorization
+    // into a different destination, even as a fallback after dropping a timer.
+    const samePlan = sameExecutionPlan(entry.source, current);
+    if (!samePlan && (hasCloudOutput(entry.source) || hasCloudOutput(current))) return false;
+    // Local table events still use the latest saved actions and conditions.
     if (entry.executionReason === 'output_change') return active;
 
     // A click authorizes the selected actions, not a future replacement. This also
     // applies when queue_once merged the click into a file event or timer.
     const manual = entry.executionReason === 'manual';
-    const samePlan = sameExecutionPlan(entry.source, current);
     if (manual && !samePlan) return false;
     if (manual && !entry.timer) return true;
     if (
@@ -462,6 +474,7 @@ export class AutomationRunner {
       );
       if (index < 0) return;
       const [next] = this.queued.splice(index, 1);
+      next.untrack?.();
       const current = this.store.get(next.run.automationId);
       if (!current || current.invalidMetadata || !this.retainQueuedRequest(next, current)) {
         this.store.updateRun(next.run.id, { status: 'cancelled', finishedAt: this.now() });
