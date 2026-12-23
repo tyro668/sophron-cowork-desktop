@@ -709,3 +709,136 @@ describe('source picker and configuration boundaries', () => {
     expect(client.rebuildRawSource).not.toHaveBeenCalled();
   });
 });
+
+describe('R03 工作表、合并与工作簿重选', () => {
+  const by = (x: string) => screen.getByTestId('raw-source-' + x);
+  async function enter(mode = 'excel_per_sheet') {
+    client.scanRawSource.mockResolvedValue(excelScan);
+    client.createRawSource.mockResolvedValue({
+      source: source(),
+      tables: [table('t1')],
+      skipped: [],
+    });
+    const p = props();
+    render(<RawSourceWizard {...p} />);
+    await scanPath(excelScan.sourcePath);
+    fireEvent.click(by('mode-' + mode));
+    fireEvent.click(by('next'));
+    return p;
+  }
+  async function save() {
+    await act(async () => {
+      fireEvent.click(by('create'));
+    });
+    expect(client.createRawSource).toHaveBeenCalledTimes(1);
+    return client.createRawSource.mock.calls[0][0];
+  }
+  it('单选切换，名称跟随所选表，手动表头不带入下一张', async () => {
+    await enter('excel_single');
+    fireEvent.change(by('table-name'), { target: { value: ' One ' } });
+    await selectHeaderRow(0, 2);
+    fireEvent.keyDown(
+      screen.getAllByRole('combobox').find((x) => x.textContent?.includes('1月'))!,
+      { key: 'Enter' }
+    );
+    fireEvent.click(await screen.findByRole('option', { name: '2月' }));
+    fireEvent.change(by('table-name'), { target: { value: ' Two ' } });
+    const cfg = await save();
+    expect(cfg.members).toEqual([{ key: '2月', name: 'Two', headerRow: undefined }]);
+    expect(cfg.buildMode).toBe('excel_single');
+  });
+  it('分表全选/全不选、逐表命名、关闭自动收录，确认只提交两项', async () => {
+    await enter();
+    fireEvent.click(by('sheet-all'));
+    expect((by('create') as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(by('sheet-all'));
+    fireEvent.click(by('sheet-说明'));
+    fireEvent.click(screen.getByLabelText('Import new sheets automatically'));
+    const input = by('sheet-1月').closest('tr')!.querySelector('input:not([type=checkbox])')!;
+    fireEvent.change(input, { target: { value: 'Jan' } });
+    await selectHeaderRow(1, 3);
+    const cfg = await save();
+    expect(cfg).toMatchObject({
+      buildMode: 'excel_per_sheet',
+      autoInclude: false,
+      sheets: ['1月', '2月'],
+      members: [
+        { key: '1月', name: 'Jan' },
+        { key: '2月', headerRow: 3 },
+      ],
+    });
+  });
+  it('合并只提交已选工作表与去空白后的合并名', async () => {
+    await enter();
+    fireEvent.click(by('sheet-说明'));
+    fireEvent.click(by('merge-sheets'));
+    fireEvent.change(by('merged-name'), { target: { value: '  H1  ' } });
+    const cfg = await save();
+    expect(cfg).toMatchObject({
+      tableName: 'H1',
+      sheets: ['1月', '2月'],
+      buildMode: 'excel_merge_sheets',
+    });
+    expect(cfg.members).toBeUndefined();
+  });
+  it('更换文件再退出不保存', async () => {
+    const p = await enter();
+    fireEvent.click(by('change-file'));
+    expect(by('path-input')).toBeTruthy();
+    fireEvent.click(screen.getByText('Back'));
+    expect(p.onBack).toHaveBeenCalledTimes(1);
+    expect(client.createRawSource).not.toHaveBeenCalled();
+  });
+  it('每文件一表按范围和手选工作表、排除第二个文件、关闭自动收录', async () => {
+    const folder = {
+      kind: 'folder',
+      name: 'Shop',
+      sourcePath: '/d/Shop',
+      sheets: [],
+      files: ['a.xlsx', 'b.xlsx'].map((relativePath) => ({
+        path: '/d/Shop/' + relativePath,
+        relativePath,
+        kind: 'excel',
+        status: 'ready',
+        sheetNames: ['cover', 'rows'],
+        usedSheet: 'cover',
+        rowCount: 2,
+        columns: ['id'],
+      })),
+    };
+    client.scanRawSource.mockResolvedValue(folder);
+    client.createRawSource.mockResolvedValue({
+      source: source(),
+      tables: [table('t1')],
+      skipped: [],
+    });
+    render(<RawSourceWizard {...props()} />);
+    await scanPath(folder.sourcePath);
+    fireEvent.click(by('mode-folder_per_file'));
+    fireEvent.click(by('next'));
+    async function option(id: string, name: string) {
+      fireEvent.keyDown(by(id), { key: 'Enter' });
+      const opt = await screen.findByRole('option', { name });
+      await act(async () => {
+        fireEvent.click(opt);
+      });
+    }
+    await option('file-range', '*.xlsx, *.xls');
+    await option('override-a.xlsx', 'rows');
+    fireEvent.click(screen.getByLabelText('Include new files automatically'));
+    const [a, b] = by('folder-per-file').querySelectorAll('tbody tr');
+    fireEvent.click(b.querySelector('input[type=checkbox]')!);
+    fireEvent.change(a.querySelector('input:not([type=checkbox])')!, {
+      target: { value: ' Branch ' },
+    });
+    const cfg = await save();
+    expect(cfg).toMatchObject({
+      buildMode: 'folder_per_file',
+      fileRange: 'excel',
+      autoInclude: false,
+      excludedFiles: ['b.xlsx'],
+      fileSheetOverrides: { 'a.xlsx': 'rows' },
+      members: [{ key: 'a.xlsx', name: 'Branch', sheetName: 'rows' }],
+    });
+  });
+});

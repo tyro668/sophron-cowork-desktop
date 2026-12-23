@@ -243,6 +243,15 @@ export class RawSourceService {
       ...sourceOptions(input),
       lastScannedAt: this.ctx.now(),
     };
+    // Re-check the file and the requested sheets before destructive rebuild. A stale
+    // wizard selection must not delete the last good import or silently drop rows.
+    const skipped: DataRawSourceCreateResult['skipped'] = [];
+    const plans = await this.planMembers(sourcePath, sourceKind, buildMode, input, skipped);
+    if (existingSourceId) {
+      if (!plans.length) throw new Error('E_NO_TABLE_CREATED: 没有可导入的表');
+      const source = await this.sources.requireSource(existingSourceId);
+      for (const memberId of source.memberIds) await this.rawTables.deleteRawTable(memberId);
+    }
     const sourceId = existingSourceId ?? uuidv4();
     const sourceName = input.name?.trim() || basename(sourcePath);
     const at = this.ctx.now();
@@ -268,9 +277,7 @@ export class RawSourceService {
       });
     }
     const tables: DataRawTable[] = [];
-    const skipped: DataRawSourceCreateResult['skipped'] = [];
     try {
-      const plans = await this.planMembers(sourcePath, sourceKind, buildMode, input, skipped);
       for (const plan of plans) {
         try {
           tables.push(
@@ -385,7 +392,12 @@ export class RawSourceService {
     }
     if (buildMode === 'excel_merge_sheets') {
       const sheetNames = getWorkbookSheetNames(sourcePath, input.password);
-      const sheets = (input.sheets ?? []).filter((sheet) => sheetNames.includes(sheet));
+      const sheets = input.sheets ?? [];
+      if (new Set(sheets).size !== sheets.length)
+        throw new Error('E_DUPLICATE_SHEET: 不能重复合并同一个 Sheet');
+      const missing = sheets.filter((sheet) => !sheetNames.includes(sheet));
+      if (missing.length)
+        throw new Error(`E_SHEET_NOT_FOUND: 合并的 Sheet 已不存在：${missing.join('、')}`);
       if (sheets.length < 2)
         throw new Error('E_MERGE_NEEDS_TWO_SHEETS: 合并为一张表至少需要选择两个 Sheet');
       return [
@@ -1141,9 +1153,6 @@ export class RawSourceService {
       throw new Error('E_REBUILD_NOT_CONFIRMED: 修改构建方式会删除现有原始表，请先确认');
     }
     const source = await this.sources.requireSource(input.sourceId);
-    for (const memberId of source.memberIds) {
-      await this.rawTables.deleteRawTable(memberId);
-    }
     return this.createSource(
       {
         ...input,

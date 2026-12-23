@@ -327,7 +327,7 @@ export function RawSourceWizard({
     };
     switch (effectiveMode) {
       case 'single':
-        return { ...base, tableName: names.__single || fileStem };
+        return { ...base, tableName: names.__single?.trim() || fileStem };
       case 'excel_single':
         return singleSheet && !sheetByName.get(singleSheet)?.missingFormulaResults
           ? {
@@ -335,7 +335,7 @@ export function RawSourceWizard({
               members: [
                 {
                   key: singleSheet,
-                  name: names[singleSheet] || fileStem,
+                  name: names[singleSheet]?.trim() || fileStem,
                   headerRow: headerRows[singleSheet],
                 },
               ],
@@ -350,7 +350,7 @@ export function RawSourceWizard({
               sheets: checkedSheets,
               members: checkedSheets.map((key) => ({
                 key,
-                name: names[key] || `${fileStem} / ${key}`,
+                name: names[key]?.trim() || `${fileStem} / ${key}`,
                 headerRow: headerRows[key],
               })),
               fieldStrategy: fieldAllText ? 'all_text' : 'auto',
@@ -367,7 +367,7 @@ export function RawSourceWizard({
               return typeof row === 'number' ? [[key, row] as const] : [];
             })
           ),
-          tableName: mergedName,
+          tableName: mergedName.trim(),
           fieldStrategy: fieldAllText ? 'all_text' : 'auto',
           ...(password ? { password } : {}),
         };
@@ -376,7 +376,7 @@ export function RawSourceWizard({
           ...base,
           sheetSelector: selector,
           fileRange,
-          tableName: mergedName,
+          tableName: mergedName.trim(),
           excludedFiles: unchecked,
           recursive,
           sortBy,
@@ -398,7 +398,8 @@ export function RawSourceWizard({
               excludedFiles: unchecked,
               members: perFileFiles.map((file) => ({
                 key: file.relativePath,
-                name: names[file.relativePath] || `${fileStem} / ${stemOf(file.relativePath)}`,
+                name:
+                  names[file.relativePath]?.trim() || `${fileStem} / ${stemOf(file.relativePath)}`,
                 sheetName: overrides[file.relativePath],
               })),
             }

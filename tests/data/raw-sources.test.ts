@@ -763,3 +763,68 @@ describe('merge compatibility helpers', () => {
     expect(afterRoot.rowCount).toBe(2); // switched to S2 in place
   });
 });
+
+describe('R02 选择与建表之间源已变化', () => {
+  it.each([
+    ['A', 'B', 'Lost'],
+    ['A', 'B', 'A'],
+  ])('拒绝部分合并或双计 %s %s %s，不落残缺表', async (a, b, c) => {
+    const { store, root } = makeStore();
+    const file = path.join(root, 'stale.xlsx');
+    writeWorkbook(file, { A: [['id'], ['0001']], B: [['id'], ['02']] });
+    await expect(
+      store.createRawSource({
+        sourcePath: file,
+        buildMode: 'excel_merge_sheets',
+        sheets: [a, b, c],
+      })
+    ).rejects.toThrow(/E_(SHEET_NOT_FOUND|DUPLICATE_SHEET)/);
+    expect(await store.listRawSources()).toHaveLength(0);
+  });
+  it.each(['absent', 'repeat', 'unknown', 'unreadable'])(
+    '重建计划异常 %s 关库后旧表及源配置仍在',
+    async (kind) => {
+      const { store, root } = makeStore();
+      const file = path.join(root, 'stale.xlsx');
+      writeWorkbook(file, { A: [['id'], ['0001']], B: [['id'], ['02']] });
+      const {
+        source,
+        tables: [table],
+      } = await store.createRawSource({
+        sourcePath: file,
+        buildMode: 'excel_single',
+        members: [{ key: 'A' }],
+      });
+      const cfg = {
+        sourceId: source.id,
+        sourcePath: file,
+        confirmDeleteExistingTables: true as const,
+        buildMode: 'excel_merge_sheets' as const,
+        sheets:
+          kind === 'absent' ? ['A', 'Lost'] : kind === 'repeat' ? ['B', 'B'] : ['A', 'B', 'Lost'],
+      };
+      if (kind === 'unreadable') fs.renameSync(file, file + '.moved');
+      const reason = await store.rebuildRawSource(cfg).then(
+        () => '',
+        (e: Error) => e.message
+      );
+      await stores.pop()!.close();
+      const reopened = createDataPipelineStore(path.join(root, 'workspace.duckdb'));
+      stores.push(reopened);
+      expect(await reopened.getRawSource(source.id)).toMatchObject({
+        buildMode: 'excel_single',
+        memberIds: [table.id],
+      });
+      expect((await reopened.previewBoundTable('raw', table.id)).rows.map((x) => x.id)).toEqual([
+        '0001',
+      ]);
+      expect(reason).toContain(
+        kind === 'unreadable'
+          ? 'Input table source does not exist'
+          : kind === 'repeat'
+            ? 'E_DUPLICATE_SHEET'
+            : 'E_SHEET_NOT_FOUND'
+      );
+    }
+  );
+});
