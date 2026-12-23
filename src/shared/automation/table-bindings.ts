@@ -94,3 +94,48 @@ export function getAutomationTableBindings(
   }
   return [...bindings.values()];
 }
+
+/** Both replacement and unlink must preserve the rest of the action DAG. */
+export function withoutTableSyncNodes(
+  graph: Automation['actionGraph'],
+  ref: AutomationTableRef
+): Automation['actionGraph'] {
+  const removed = new Set(
+    graph.nodes
+      .filter(
+        (node) =>
+          node.type === 'cloud.sync' &&
+          node.config.direction === (ref.kind === 'raw' ? 'input' : 'output') &&
+          node.config[ref.kind === 'raw' ? 'rawTableId' : 'resultTableId'] === ref.tableId
+      )
+      .map((node) => node.id)
+  );
+  if (!removed.size) return graph;
+  // Bypass removed sync nodes, preserving branches and unrelated actions.
+  let edges = [...graph.edges];
+  for (const id of removed) {
+    const incoming = edges.filter((edge) => edge.targetNodeId === id);
+    const outgoing = edges.filter((edge) => edge.sourceNodeId === id);
+    edges = edges.filter((edge) => edge.sourceNodeId !== id && edge.targetNodeId !== id);
+    for (const source of incoming)
+      for (const target of outgoing) {
+        if (
+          !edges.some(
+            (edge) =>
+              edge.sourceNodeId === source.sourceNodeId && edge.targetNodeId === target.targetNodeId
+          )
+        ) {
+          edges.push({
+            id: `relink:${source.sourceNodeId}:${target.targetNodeId}`,
+            sourceNodeId: source.sourceNodeId,
+            targetNodeId: target.targetNodeId,
+          });
+        }
+      }
+  }
+  return {
+    ...graph,
+    nodes: graph.nodes.filter((node) => !removed.has(node.id)),
+    edges,
+  };
+}

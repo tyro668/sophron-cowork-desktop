@@ -19,9 +19,10 @@ import {
   DEFAULT_TABLE_POLICY,
   getAutomationTableBindings,
   tableBindingKey,
+  withoutTableSyncNodes,
 } from '../../../shared/automation/table-bindings';
 import { RawTableSelect } from './shared';
-import { relinkLinearGraph } from '../settings/schedule/model';
+import { canRunAutomation } from '../../features/automation/ui/run-eligibility';
 import { formatNextRun } from '../settings/schedule/editorPanels';
 
 export function ResultTableAutomations({
@@ -39,6 +40,7 @@ export function ResultTableAutomations({
 }) {
   return (
     <TableAutomations
+      key={resultTable.id}
       table={resultTable}
       kind="result"
       embedded={embedded}
@@ -63,6 +65,7 @@ export function RawTableAutomations({
 }) {
   return (
     <TableAutomations
+      key={rawTable.id}
       table={rawTable}
       kind="raw"
       embedded={embedded}
@@ -237,13 +240,13 @@ function TableAutomations({
     const current = await dataClient.getAutomation(automationId);
     if (!current) throw new Error(t('data.resultTables.automation.missing'));
     if (!(await confirmSyncRemoval(current))) return;
-    const nodes = current.actionGraph.nodes.filter((node) => !isLinkedNode(node));
+    const actionGraph = withoutTableSyncNodes(current.actionGraph, tableRef);
     const saved = await dataClient.updateAutomation(automationId, {
       tableBindings: getAutomationTableBindings(current).filter((b) => !matchesTable(b)),
       outputBindings: current.outputBindings?.filter(
         (b) => kind !== 'result' || b.resultTableId !== table.id
       ),
-      actionGraph: relinkLinearGraph({ ...current.actionGraph, nodes }),
+      ...(actionGraph === current.actionGraph ? {} : { actionGraph }),
     });
     if (!saved) throw new Error(t('data.resultTables.automation.missing'));
   };
@@ -279,10 +282,11 @@ function TableAutomations({
                     <RawTableSelect
                       searchPlaceholder={t('schedule.searchPlaceholder')}
                       value={automation.id}
-                      disabled={busy || loading || automation.status === 'running'}
-                      options={[automation, ...available.filter((a) => a.status !== 'running')].map(
-                        (a) => ({ value: a.id, label: a.name })
-                      )}
+                      disabled={busy || loading || !canRunAutomation(automation)}
+                      options={[automation, ...available.filter(canRunAutomation)].map((a) => ({
+                        value: a.id,
+                        label: a.name,
+                      }))}
                       onChange={(nextId) => {
                         if (nextId !== automation.id)
                           void execute(async () => {
@@ -308,7 +312,7 @@ function TableAutomations({
                     className="px-2"
                     title={t('data.resultTables.automation.run')}
                     aria-label={t('data.resultTables.automation.run')}
-                    disabled={busy || automation.status === 'running'}
+                    disabled={busy || loading || !canRunAutomation(automation)}
                     onClick={() => runAutomation(automation.id)}
                   >
                     <Play className="h-3.5 w-3.5" />
@@ -326,7 +330,7 @@ function TableAutomations({
                   </Button>
                   <Button
                     size="md"
-                    disabled={busy}
+                    disabled={busy || loading || !canRunAutomation(automation)}
                     onClick={() => void execute(() => unlink(automation.id))}
                   >
                     <Unlink className="h-3.5 w-3.5" />
@@ -359,7 +363,7 @@ function TableAutomations({
           {available.map((automation) => (
             <DropdownMenuItem
               key={automation.id}
-              disabled={busy || automation.status === 'running'}
+              disabled={busy || loading || !canRunAutomation(automation)}
               onSelect={() => void execute(() => bind(automation.id, policy))}
             >
               {automation.name}
@@ -461,7 +465,7 @@ function TableAutomations({
               {available.map((automation) => (
                 <DropdownMenuItem
                   key={automation.id}
-                  disabled={busy || automation.status === 'running'}
+                  disabled={busy || loading || !canRunAutomation(automation)}
                   onSelect={() => void execute(() => bind(automation.id, policy))}
                 >
                   {automation.name}
@@ -505,10 +509,11 @@ function TableAutomations({
                       flush
                       searchPlaceholder={t('schedule.searchPlaceholder')}
                       value={automation.id}
-                      disabled={busy || loading || automation.status === 'running'}
-                      options={[automation, ...available.filter((a) => a.status !== 'running')].map(
-                        (a) => ({ value: a.id, label: a.name })
-                      )}
+                      disabled={busy || loading || !canRunAutomation(automation)}
+                      options={[automation, ...available.filter(canRunAutomation)].map((a) => ({
+                        value: a.id,
+                        label: a.name,
+                      }))}
                       onChange={(nextId) => {
                         if (nextId !== automation.id)
                           void execute(async () => {
@@ -533,7 +538,7 @@ function TableAutomations({
                     className={roundIconButtonClass}
                     title={t('data.resultTables.automation.run')}
                     aria-label={t('data.resultTables.automation.run')}
-                    disabled={busy || automation.status === 'running'}
+                    disabled={busy || loading || !canRunAutomation(automation)}
                     onClick={() => runAutomation(automation.id)}
                   >
                     <Play className="h-3.5 w-3.5" />
@@ -552,7 +557,7 @@ function TableAutomations({
                     variant="secondary"
                     size="sm"
                     className="hover:border-error/40 hover:bg-error/10 hover:text-error"
-                    disabled={busy}
+                    disabled={busy || loading || !canRunAutomation(automation)}
                     onClick={() => void execute(() => unlink(automation.id))}
                   >
                     <Unlink className="h-3.5 w-3.5" />

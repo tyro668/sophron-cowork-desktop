@@ -7,6 +7,7 @@ import {
   automationTablePolicyPatchSchema,
   getAutomationTableBindings,
   tableBindingKey,
+  withoutTableSyncNodes,
 } from '../../shared/automation/table-bindings';
 import { automationRunScope, automationTableChangeScope } from './automation-run-scope';
 import { cloudSyncSchema } from '../../shared/automation/cloud-sync';
@@ -93,44 +94,7 @@ export class AutomationService {
       throw new Error('Automation is already linked');
     if (previous.lockedRunId || next.lockedRunId)
       throw new Error('Cannot replace a running automation association');
-    const removed = new Set(
-      previous.actionGraph.nodes
-        .filter(
-          (node) =>
-            node.type === 'cloud.sync' &&
-            node.config.direction === (ref.kind === 'raw' ? 'input' : 'output') &&
-            node.config[ref.kind === 'raw' ? 'rawTableId' : 'resultTableId'] === ref.tableId
-        )
-        .map((node) => node.id)
-    );
-    // Bypass removed sync nodes, preserving branches and unrelated actions.
-    let edges = [...previous.actionGraph.edges];
-    for (const id of removed) {
-      const incoming = edges.filter((edge) => edge.targetNodeId === id);
-      const outgoing = edges.filter((edge) => edge.sourceNodeId === id);
-      edges = edges.filter((edge) => edge.sourceNodeId !== id && edge.targetNodeId !== id);
-      for (const source of incoming)
-        for (const target of outgoing) {
-          if (
-            !edges.some(
-              (edge) =>
-                edge.sourceNodeId === source.sourceNodeId &&
-                edge.targetNodeId === target.targetNodeId
-            )
-          ) {
-            edges.push({
-              id: `relink:${source.sourceNodeId}:${target.targetNodeId}`,
-              sourceNodeId: source.sourceNodeId,
-              targetNodeId: target.targetNodeId,
-            });
-          }
-        }
-    }
-    const actionGraph = {
-      ...previous.actionGraph,
-      nodes: previous.actionGraph.nodes.filter((node) => !removed.has(node.id)),
-      edges,
-    };
+    const actionGraph = withoutTableSyncNodes(previous.actionGraph, ref);
     this.validateActionGraph(actionGraph);
     this.store.updateTogether([
       {
