@@ -845,6 +845,7 @@ export function ScriptPackageWorkbench({
   const save = async () => {
     if (!packageId) return;
     setSaving(true);
+    setError(null);
     try {
       setSummary(
         await api.setMeta(packageId, {
