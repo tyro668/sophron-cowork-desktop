@@ -152,6 +152,31 @@ export function WorkflowDslDialog({
   );
 }
 
+function operatorHandles(handles: readonly string[], type: 'source' | 'target') {
+  // Evenly distribute both join inputs, reject outputs and multi-input composites.
+  if (!handles.length) return null;
+  const size = Math.max(
+    5,
+    Math.min(10, Math.floor((WORKFLOW_NODE_HEIGHT - 2) / handles.length) - 1)
+  );
+  return handles.map((handle, index) => (
+    <Handle
+      key={handle}
+      id={handle}
+      type={type}
+      position={type === 'target' ? Position.Left : Position.Right}
+      style={{
+        top: `${((index + 0.5) / handles.length) * 100}%`,
+        width: size,
+        height: size,
+      }}
+      className={`workflow-node-handle !rounded-full !border-2 !bg-background !opacity-100 ${
+        handle === 'reject' ? '!border-error' : '!border-current'
+      }`}
+    />
+  ));
+}
+
 export const WorkflowOperatorNode = memo(function WorkflowOperatorNode({
   data,
   selected,
@@ -167,83 +192,52 @@ export const WorkflowOperatorNode = memo(function WorkflowOperatorNode({
 
   const disabled = node.config.disabled === true;
   const invalid = data.invalid === true;
+  const Icon = composite ? Layers : catalog.Icon;
+  const typeLabel = composite
+    ? t('data.workflow.compositeSteps', { count: composite.size })
+    : t(catalog.labelKey);
+  const label = composite?.label || node.label || typeLabel;
+  const title = label === typeLabel ? label : `${label} · ${typeLabel}`;
+
   return (
     <div
       data-node-id={node.id}
+      title={title}
       style={{ width: WORKFLOW_NODE_WIDTH, height: WORKFLOW_NODE_HEIGHT }}
-      className={`workflow-node-drag-handle relative flex items-center justify-center rounded-xl border bg-surface px-2.5 text-center transition-colors ${
+      className={`workflow-node-drag-handle relative flex items-center rounded-lg border px-[9px] shadow-soft transition-colors ${
         invalid
-          ? 'border-error/60 text-error ring-2 ring-error/15'
+          ? 'border-error/60 bg-surface text-error ring-2 ring-error/15'
           : selected
-            ? 'border-accent text-accent ring-2 ring-accent/15 !bg-accent-muted'
-            : 'border-border text-text-secondary'
+            ? 'border-accent bg-accent-muted text-text-primary ring-2 ring-accent/15'
+            : 'border-border bg-surface text-text-primary hover:border-accent/60'
       } ${disabled ? 'opacity-45 grayscale' : ''} ${
-        composite ? 'workflow-node-composite border-2 border-double' : ''
+        composite ? 'workflow-node-composite gap-1' : 'gap-2'
       }`}
       data-composite={composite ? 'collapsed' : data.compositeMember ? 'member' : undefined}
     >
-      {ports.inputs.length === 0
-        ? null
-        : ports.inputs.length > 1
-          ? ports.inputs.map((handle, index) => (
-              <Handle
-                key={handle}
-                id={handle}
-                type="target"
-                position={Position.Left}
-                style={{ top: index === 0 ? '30%' : '70%' }}
-                className="workflow-node-handle !h-2.5 !w-2.5 !rounded-full !border-2 !border-current !bg-background !opacity-100"
-              />
-            ))
-          : ports.inputs.map((handle) => (
-              <Handle
-                key={handle}
-                id={handle}
-                type="target"
-                position={Position.Left}
-                className="workflow-node-handle !h-2.5 !w-2.5 !rounded-full !border-2 !border-current !bg-background !opacity-100"
-              />
-            ))}
-      {ports.outputs.length === 0
-        ? null
-        : ports.outputs.length > 1
-          ? ports.outputs.map((handle, index) => (
-              <Handle
-                key={handle}
-                id={handle}
-                type="source"
-                position={Position.Right}
-                style={{ top: index === 0 ? '30%' : '70%' }}
-                className={`workflow-node-handle !h-2.5 !w-2.5 !rounded-full !border-2 !bg-background !opacity-100 ${
-                  handle === 'reject' ? '!border-error' : '!border-current'
-                }`}
-              />
-            ))
-          : ports.outputs.map((handle) => (
-              <Handle
-                key={handle}
-                id={handle}
-                type="source"
-                position={Position.Right}
-                className="workflow-node-handle !h-2.5 !w-2.5 !rounded-full !border-2 !border-current !bg-background !opacity-100"
-              />
-            ))}
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5 leading-tight">
-        <span
-          className={`truncate text-[16px] font-semibold ${invalid ? 'text-error' : 'text-text-primary'}`}
-        >
-          {composite ? composite.label : node.label}
-        </span>
-        {composite ? (
-          <span className="truncate text-[11px] text-text-muted">
-            {t('data.workflow.compositeSteps', { count: composite.size })}
-          </span>
-        ) : (
-          <span className={`truncate text-[14px] ${selected ? 'text-accent' : 'text-text-muted'}`}>
-            {t(catalog.labelKey)}
-          </span>
-        )}
+      {operatorHandles(ports.inputs, 'target')}
+      {operatorHandles(ports.outputs, 'source')}
+      <span
+        aria-hidden="true"
+        className={`inline-flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-md ${
+          invalid
+            ? 'bg-error/10 text-error'
+            : selected
+              ? 'bg-accent text-accent-foreground'
+              : catalog.colorClassName
+        }`}
+      >
+        <Icon className="h-[15px] w-[15px]" />
       </span>
+      <span className="min-w-0 flex-1 truncate text-left text-[14px] font-semibold leading-tight">
+        {label}
+        {label !== typeLabel && <span className="sr-only"> · {typeLabel}</span>}
+      </span>
+      {composite && (
+        <span aria-hidden="true" className="shrink-0 text-[11px] tabular-nums text-text-secondary">
+          ×{composite.size}
+        </span>
+      )}
       {composite && data.onToggleComposite && (
         <button
           type="button"
@@ -260,7 +254,7 @@ export const WorkflowOperatorNode = memo(function WorkflowOperatorNode({
         </button>
       )}
       {invalid && (
-        <span className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-error text-[10px] font-bold text-error-foreground">
+        <span className="pointer-events-none absolute right-1 -top-2 flex h-4 w-4 items-center justify-center rounded-full bg-error text-[10px] font-bold text-error-foreground">
           !
         </span>
       )}
