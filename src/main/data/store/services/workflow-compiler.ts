@@ -31,7 +31,20 @@ import { tableNameFromId } from '../data-store-records';
 import { normalizeSourcePath, readRelationForPath } from '../input-source';
 import { CacheRepository } from '../repositories/cache-repository';
 import { RawTableRepository } from '../repositories/raw-table-repository';
-import { stringConfigValue } from '../workflow-model';
+import { getWorkflowInputSource } from '../workflow-model';
+import { dataOperationMessage } from '../../../utils/harness-messages';
+
+export function requireWorkflowInputSource(
+  node: DataWorkflowNode,
+  pipelineSourcePath: string | null
+) {
+  const source = getWorkflowInputSource(node, pipelineSourcePath);
+  if (source) return source;
+  const message = dataOperationMessage('inputSourceRequired', { name: node.label || node.id });
+  throw Object.assign(new Error(`E_INPUT_SOURCE_REQUIRED: ${message}`), {
+    workflowOrigin: { nodeId: node.id, nodeType: node.type },
+  });
+}
 
 export class WorkflowCompiler {
   constructor(
@@ -58,22 +71,15 @@ export class WorkflowCompiler {
       return null;
     }
 
-    const source =
-      typeof node.config.source === 'string'
-        ? node.config.source
-        : stringConfigValue(node.config.rawTableId)
-          ? 'rawTable'
-          : 'pipeline';
+    const source = getWorkflowInputSource(node, pipelineSourcePath);
+    if (!source) return null;
     const cachedTable = await this.caches.findWorkflowNodeCacheTable(node.pipelineId, node.id);
     if (cachedTable) {
       return this.ctx.getTableColumnTypes(cachedTable);
     }
 
-    if (source === 'rawTable') {
-      const rawTableRef = String(
-        node.config.rawTableId ?? node.config.name ?? node.config.alias ?? ''
-      );
-      const rawTable = await this.rawTables.findRawTableByReference(rawTableRef);
+    if (source.kind === 'rawTable') {
+      const rawTable = await this.rawTables.findRawTableByReference(source.reference);
       if (!rawTable || !(await this.ctx.physicalTableExists(rawTable.tableName))) {
         return null;
       }
@@ -85,13 +91,7 @@ export class WorkflowCompiler {
       return this.ctx.getTableColumnTypes(cachedTableName);
     }
 
-    const filePath =
-      source === 'file' && typeof node.config.filePath === 'string'
-        ? normalizeSourcePath(node.config.filePath)
-        : pipelineSourcePath;
-    if (!filePath) {
-      return null;
-    }
+    const filePath = source.kind === 'file' ? normalizeSourcePath(source.path) : source.path;
 
     const schemaTableName = tableNameFromId('workflow_schema', node.id);
     await this.ctx.dropTableIfExists(schemaTableName);
@@ -130,18 +130,10 @@ export class WorkflowCompiler {
     pipelineSourcePath: string | null,
     tableName: string
   ): Promise<string> {
-    const source =
-      typeof node.config.source === 'string'
-        ? node.config.source
-        : stringConfigValue(node.config.rawTableId)
-          ? 'rawTable'
-          : 'pipeline';
+    const source = requireWorkflowInputSource(node, pipelineSourcePath);
     await this.ctx.dropTableIfExists(tableName);
-    if (source === 'rawTable') {
-      const rawTableRef = String(
-        node.config.rawTableId ?? node.config.name ?? node.config.alias ?? ''
-      );
-      const rawTable = await this.rawTables.findRawTableByReference(rawTableRef);
+    if (source.kind === 'rawTable') {
+      const rawTable = await this.rawTables.findRawTableByReference(source.reference);
       if (!rawTable) {
         throw new Error(
           `E_INPUT_TABLE_DELETED: 输入节点“${node.label || node.id}”引用的原始表已删除，请重新选择。`
@@ -158,13 +150,7 @@ export class WorkflowCompiler {
       return tableName;
     }
 
-    const filePath =
-      source === 'file' && typeof node.config.filePath === 'string'
-        ? normalizeSourcePath(node.config.filePath)
-        : pipelineSourcePath;
-    if (!filePath) {
-      throw new Error('Data source file is required before running a cleaning pipeline');
-    }
+    const filePath = source.kind === 'file' ? normalizeSourcePath(source.path) : source.path;
     const relation = readRelationForPath(filePath, 'sourcePath');
     await withCsvReadPath(filePath, 'auto', (readPath) =>
       this.ctx.runSql(`CREATE TABLE ${quoteIdentifier(tableName)} AS SELECT * FROM ${relation}`, {

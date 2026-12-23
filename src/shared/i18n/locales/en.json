@@ -1,5 +1,7 @@
 {
   "dataOperations": {
+    "inputSourceRequired": "Input “{{name}}” has no source. Select the imported table under Visual → Raw table on this node. Uploading a CSV does not bind it automatically.",
+    "pipelineSourceRequired": "Pipeline “{{name}}” has no input. Add an Input node, select a raw table and connect it to an Output node.",
     "scriptOriginUnavailable": "The verified source for this turn is unavailable. Select a conversation with a successful fetch.",
     "scriptSourceChanged": "The script source or field mapping changed. Trial stopped. Review the original endpoint, fields and rules before regenerating.",
     "blockedScriptSource": "Scripts cannot use local services or cloud metadata endpoints. Generation stopped. Choose an accessible source or import a local file.",

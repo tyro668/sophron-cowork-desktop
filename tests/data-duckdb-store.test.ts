@@ -2046,7 +2046,7 @@ describe('DuckDB data pipeline store', () => {
 
     const pipeline = await store.createPipeline({ name: 'No source pipeline' });
     expect(pipeline.status).toBe('draft');
-    await expect(store.runPipeline(pipeline.id)).rejects.toThrow(/Data source file is required/);
+    await expect(store.runPipeline(pipeline.id)).rejects.toThrow(/E_PIPELINE_SOURCE_REQUIRED/);
 
     const failedDashboard = await store.getDashboard();
     expect(failedDashboard.summary.pipelineCount).toBe(1);

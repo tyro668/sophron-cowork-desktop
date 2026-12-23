@@ -37,10 +37,10 @@ import {
   findWorkflowTerminalNodeId,
   normalizeRuntimeWorkflowInput,
   toPersistentCreateTableSql,
-  workflowRequiresPipelineSource,
 } from '../workflow-model';
 import { WorkflowBindingResolver } from './workflow-binding-resolver';
-import { WorkflowCompiler } from './workflow-compiler';
+import { WorkflowCompiler, requireWorkflowInputSource } from './workflow-compiler';
+import { dataOperationMessage } from '../../../utils/harness-messages';
 import { WorkflowValidator } from './workflow-validator';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -263,8 +263,9 @@ export class WorkflowExecutor {
     const runtimeWorkflow = input.workflow
       ? normalizeRuntimeWorkflowInput(pipeline.id, input.workflow, startedAt)
       : await this.workflows.getRuntimeWorkflow(pipeline.id);
-    if (!sourcePath && workflowRequiresPipelineSource(runtimeWorkflow.nodes)) {
-      throw new Error('Data source file is required before running a cleaning pipeline');
+    // Check bindings before generic plan validation so run logs can locate the input.
+    for (const node of runtimeWorkflow.nodes) {
+      if (node.type === 'input') requireWorkflowInputSource(node, sourcePath);
     }
 
     const planDiagnostics =
@@ -343,7 +344,9 @@ export class WorkflowExecutor {
     }
 
     if (!sourcePath) {
-      throw new Error('Data source file is required before running a cleaning pipeline');
+      throw new Error(
+        `E_PIPELINE_SOURCE_REQUIRED: ${dataOperationMessage('pipelineSourceRequired', { name: pipeline.name })}`
+      );
     }
 
     const resultTable =

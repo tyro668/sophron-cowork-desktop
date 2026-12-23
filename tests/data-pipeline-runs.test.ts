@@ -128,6 +128,79 @@ describe('pipeline run history', () => {
     expect(canvasStats.every((stat) => stat.runId === runs[1].id)).toBe(true);
   });
 
+  it('locates an unbound input even after CSV import, then runs with the selected table', async () => {
+    const { store, root } = openStore();
+    const raw = await store.importRawTable({ filePath: writeCsv(root, 'orders.csv') });
+    const pipeline = await store.createPipeline({ name: 'orders' });
+    const output = await store.createResultTable({ name: 'order results' });
+    const workflow: DataWorkflowSaveInput = {
+      nodes: [
+        { id: 'src', type: 'input', label: 'Order lines', x: 0, y: 0, config: {} },
+        {
+          id: 'out',
+          type: 'output',
+          label: 'Export',
+          x: 1,
+          y: 0,
+          config: { outputResultTableId: output.id },
+        },
+      ],
+      edges: [{ id: 'e1', sourceNodeId: 'src', targetNodeId: 'out' }],
+    };
+    const run = () =>
+      store.runPipelineWithDiagnostics(pipeline.id, { workflow, outputMode: 'temporary' });
+    for (const config of [
+      {},
+      { source: 'pipeline' },
+      { source: 'rawTable' },
+      { source: 'rawTable', alias: 'orders' },
+      { source: 'file', filePath: ' ' },
+    ]) {
+      workflow.nodes[0].config = config;
+      const { failure } = await run();
+      expect(failure?.message).toContain('E_INPUT_SOURCE_REQUIRED');
+      expect(failure?.message).toContain('Order lines');
+      expect(failure?.message).toContain('CSV');
+      expect((await store.listPipelineRuns(pipeline.id))[0]).toMatchObject({
+        status: 'failed',
+        failedNodeId: 'src',
+        error: failure?.message,
+      });
+    }
+    workflow.nodes[0].config = { source: 'rawTable', rawTableId: raw.id };
+    const result = await run();
+    expect(result.failure).toBeUndefined();
+    expect(result.pipeline.rowCount).toBe(2);
+  });
+
+  it('never substitutes a pipeline file for an explicitly unbound table or file', async () => {
+    const { store, root } = openStore();
+    const { pipeline, workflow } = await runnableSetup(root, store);
+    for (const config of [{ source: 'rawTable' }, { source: 'file' }]) {
+      workflow.nodes[0].config = config;
+      await expect(store.runPipeline(pipeline.id, { workflow })).rejects.toThrow(
+        /E_INPUT_SOURCE_REQUIRED/
+      );
+      expect((await store.listPipelineRuns(pipeline.id))[0]).toMatchObject({
+        trigger: 'run',
+        status: 'failed',
+        failedNodeId: 'source',
+      });
+    }
+  });
+
+  it('distinguishes an empty pipeline from a missing node binding', async () => {
+    const { store } = openStore();
+    const pipeline = await store.createPipeline({ name: 'Blank pipeline' });
+    const { failure } = await store.runPipelineWithDiagnostics(pipeline.id, {
+      workflow: { nodes: [], edges: [] },
+      outputMode: 'temporary',
+    });
+    expect(failure?.message).toContain('E_PIPELINE_SOURCE_REQUIRED');
+    expect(failure?.message).toContain('Blank pipeline');
+    expect((await store.listPipelineRuns(pipeline.id))[0].failedNodeId).toBeNull();
+  });
+
   it('records a failed trial run with error and finished_at', async () => {
     const { store, root } = openStore();
     const { pipeline, sourcePath, workflow } = await runnableSetup(
