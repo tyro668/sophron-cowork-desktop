@@ -247,6 +247,44 @@ export class RawSourceService {
     // wizard selection must not delete the last good import or silently drop rows.
     const skipped: DataRawSourceCreateResult['skipped'] = [];
     const plans = await this.planMembers(sourcePath, sourceKind, buildMode, input, skipped);
+    // The selected sheet can still exist after its header or data was removed.
+    // Check the actual import recipe, including per-sheet header overrides, before
+    // removing any member. Compare the effective columns, not the scan preview.
+    if (sourceKind === 'excel' && (existingSourceId || buildMode === 'excel_merge_sheets')) {
+      for (const plan of plans) {
+        const recipe = plan.config;
+        if (recipe?.sourceKind !== 'excel') continue;
+        let expected: string[] | undefined;
+        for (const sheetName of recipe.mergeSheets ?? [recipe.sheetName]) {
+          if (!sheetName) throw new Error('E_SHEET_NOT_FOUND: 请选择工作表');
+          const headerRow = recipe.mergeHeaderRows?.[sheetName];
+          const parsed = parseWorkbookRows(
+            sourcePath,
+            {
+              ...recipe,
+              sheetName,
+              ...(typeof headerRow === 'number'
+                ? { headerMode: 'manual' as const, headerRow }
+                : {}),
+            },
+            'import'
+          );
+          if (parsed.sheetName !== sheetName)
+            throw new Error(`E_SHEET_NOT_FOUND: 找不到工作表“${sheetName}”`);
+          if (!parsed.rows.length) throw new Error(`E_EMPTY_SHEET: 工作表“${sheetName}”没有数据行`);
+          if (
+            expected &&
+            (parsed.columns.length !== expected.length ||
+              parsed.columns.some((name, index) => name !== expected?.[index]))
+          ) {
+            throw new Error(
+              `E_MERGE_COLUMNS: 工作表“${sheetName}”的列名或顺序与首张表不同，请检查表头行`
+            );
+          }
+          expected = parsed.columns;
+        }
+      }
+    }
     if (existingSourceId) {
       if (!plans.length) throw new Error('E_NO_TABLE_CREATED: 没有可导入的表');
       const source = await this.sources.requireSource(existingSourceId);
@@ -364,6 +402,8 @@ export class RawSourceService {
       if (buildMode === 'excel_single' && members.length !== 1) {
         throw new Error('E_SINGLE_SHEET_REQUIRED: “单个 Sheet”模式只能选择一个 Sheet');
       }
+      if (new Set(members.map((member) => member.key)).size !== members.length)
+        throw new Error('E_DUPLICATE_SHEET: 不能重复选择同一个 Sheet');
       return members.map((member) => {
         if (!sheetNames.includes(member.key)) {
           throw new Error(

@@ -842,3 +842,56 @@ describe('R03 工作表、合并与工作簿重选', () => {
     });
   });
 });
+it('A01 mode Change 以及 footer Back 都回源路径，不建表', async () => {
+  client.scanRawSource.mockResolvedValue(excelScan);
+  const p = props();
+  render(<RawSourceWizard {...p} />);
+  await scanPath(excelScan.sourcePath);
+  fireEvent.click(screen.getByRole('button', { name: 'Change' }));
+  expect(screen.getByTestId('raw-source-path-input')).toBeTruthy();
+  await scanPath(excelScan.sourcePath);
+  fireEvent.click(screen.getByTestId('raw-source-next').previousElementSibling!);
+  expect(screen.getByTestId('raw-source-path-input')).toBeTruthy();
+  expect(p.onBack).not.toHaveBeenCalled();
+  expect(client.createRawSource).not.toHaveBeenCalled();
+});
+it('A02 一个工作簿全选文字按钮恢复可用 Sheet，配置回退不保存，状态栏不虚构切换', async () => {
+  client.scanRawSource.mockResolvedValue(excelScan);
+  const p = props();
+  render(<RawSourceWizard {...p} />);
+  await scanPath(excelScan.sourcePath);
+  fireEvent.click(screen.getByTestId('raw-source-mode-excel_per_sheet'));
+  fireEvent.click(screen.getByTestId('raw-source-next'));
+  fireEvent.click(screen.getByTestId('raw-source-sheet-all'));
+  const create = screen.getByTestId('raw-source-create') as HTMLButtonElement;
+  expect(create.disabled).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: /^select all$/i }));
+  expect(create.disabled).toBe(false);
+  for (const n of excelScan.sheets)
+    expect((screen.getByTestId('raw-source-sheet-' + n.name) as HTMLInputElement).checked).toBe(
+      true
+    );
+  const tabs = screen.getAllByRole('tab');
+  expect(
+    tabs.map((x) => [(x as HTMLButtonElement).disabled, x.getAttribute('aria-selected')])
+  ).toEqual([
+    [false, 'true'],
+    [true, 'false'],
+    [true, 'false'],
+  ]);
+  fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+  expect(screen.getByTestId('raw-source-next')).toBeTruthy();
+  expect(client.createRawSource).not.toHaveBeenCalled();
+});
+it('A03 Excel 单表字段推断页取消只返回宿主', async () => {
+  client.scanRawSource.mockResolvedValue({ ...excelScan, sheets: [sheet('业务', ['门店编码'])] });
+  const p = props();
+  render(<RawSourceWizard {...p} />);
+  await scanPath(excelScan.sourcePath);
+  await waitFor(() =>
+    expect(screen.getByTestId('field-inference').querySelector('td[title="001"]')).toBeTruthy()
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(p.onBack).toHaveBeenCalledTimes(1);
+  expect(client.createRawSource).not.toHaveBeenCalled();
+});
