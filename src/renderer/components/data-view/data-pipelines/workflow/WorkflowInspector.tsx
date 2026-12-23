@@ -128,6 +128,8 @@ export function WorkflowInspector({
   );
   const [nodePreviewFetchedAt, setNodePreviewFetchedAt] = useState<number | null>(null);
   const [isDataMaximized, setIsDataMaximized] = useState(false);
+  const [titleDraft, setTitleDraft] = useState('');
+  const cancelTitle = useRef(false);
   const nodeTitleInputRef = useRef<HTMLInputElement | null>(null);
   const nodePreviewRequestSeq = useRef(0);
   const operatorFieldsRequestSeq = useRef(0);
@@ -530,18 +532,26 @@ export function WorkflowInspector({
               <span className="flex h-7 min-w-0 max-w-[16rem] items-center rounded-xl border border-accent/50 bg-surface px-2.5 shadow-soft ring-2 ring-accent/15">
                 <input
                   ref={nodeTitleInputRef}
-                  value={node.label}
+                  value={titleDraft}
                   maxLength={50}
-                  onChange={(event) => handleNodeTitleChange(event.target.value)}
-                  onBlur={() => setIsEditingNodeTitle(false)}
+                  onChange={(event) => setTitleDraft(event.target.value)}
+                  onBlur={() => {
+                    const title = titleDraft.trim();
+                    if (!cancelTitle.current && title && title !== node.label)
+                      handleNodeTitleChange(title);
+                    setIsEditingNodeTitle(false);
+                  }}
                   onKeyDown={(event) => {
+                    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
                     if (event.key === 'Enter' || event.key === 'Escape') {
+                      event.stopPropagation();
+                      cancelTitle.current = event.key === 'Escape';
                       event.currentTarget.blur();
                     }
                   }}
                   className="min-w-0 flex-1 bg-transparent text-[16px] font-semibold text-text-primary outline-none"
                 />
-                <span className="ml-2 text-[11px] text-text-muted">{node.label.length}/50</span>
+                <span className="ml-2 text-[11px] text-text-muted">{titleDraft.length}/50</span>
               </span>
             ) : (
               <div className="min-w-0 truncate text-[16px] font-semibold text-text-primary">
@@ -549,7 +559,11 @@ export function WorkflowInspector({
               </div>
             )}
             <button
-              onClick={() => setIsEditingNodeTitle(true)}
+              onClick={() => {
+                cancelTitle.current = false;
+                setTitleDraft(node.label);
+                setIsEditingNodeTitle(true);
+              }}
               className="inline-flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
               title={t('common.edit')}
             >
