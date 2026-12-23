@@ -67,7 +67,7 @@ export function GlassOptionMultiSelect({
   const tr = useFormTranslation('fieldPicker');
   const internal = useDropdown<HTMLDivElement>();
   const isControlled = open !== undefined;
-  const isOpen = open ?? internal.open;
+  const isOpen = !disabled && (open ?? internal.open);
 
   const updatePosition = useCallback(() => {
     const rect = internal.triggerRef.current?.getBoundingClientRect();
@@ -100,8 +100,8 @@ export function GlassOptionMultiSelect({
   }, [disabled, isControlled, isOpen, onToggle, internal, updatePosition]);
 
   useEffect(() => {
-    if (disabled && isOpen && !isControlled) internal.close();
-  }, [disabled, isOpen, isControlled, internal]);
+    if (disabled && internal.open && !isControlled) internal.close();
+  }, [disabled, isControlled, internal]);
 
   const removeItem = useCallback(
     (item: string) => {
@@ -178,6 +178,7 @@ export function GlassOptionMultiSelect({
                 label={item}
                 missing={missingValues.has(item)}
                 missingTitle={missingTitle}
+                disabled={disabled}
                 onRemove={() => removeItem(item)}
                 removeAriaLabel={tr('removeField')}
               />
@@ -197,6 +198,7 @@ export function GlassOptionMultiSelect({
         {onClear && selected.length > 0 && (
           <button
             type="button"
+            disabled={disabled}
             onClick={onClear}
             className="invisible inline-flex h-8 w-6 flex-shrink-0 items-center justify-center self-center rounded text-text-muted outline-none transition-colors hover:bg-error/10 hover:text-error focus-visible:ring-2 focus-visible:ring-accent/30 group-hover:visible"
             title={tr('clearAll')}
@@ -208,6 +210,7 @@ export function GlassOptionMultiSelect({
 
         <button
           type="button"
+          disabled={disabled}
           onMouseDown={(event) => event.preventDefault()}
           onClick={(event) => {
             event.stopPropagation();
@@ -222,7 +225,7 @@ export function GlassOptionMultiSelect({
         </button>
       </div>
 
-      {dropdown === 'inline' && isOpen && list}
+      {dropdown === 'inline' && isOpen && <div ref={internal.dropdownRef}>{list}</div>}
 
       {dropdown === 'portal' &&
         isOpen &&

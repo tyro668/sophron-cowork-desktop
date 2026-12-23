@@ -1,3 +1,4 @@
+import { parseSheetIndex } from './parse-sheet-index';
 import { Minus, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -177,12 +178,8 @@ export function FolderSourceOptionsSection({
                   aria-label={tr('folder.byIndex')}
                   disabled={sheetDisabled}
                   onChange={(event) => {
-                    const raw = event.target.value;
-                    // Never turn pasted "1.2" or "-2" into a different workbook tab.
-                    if (!/^\d*$/.test(raw)) return;
-                    const index = Number(raw);
-                    if (Number.isSafeInteger(index))
-                      onChange({ ...draft, sheetIndex: Math.max(1, index) });
+                    const index = parseSheetIndex(event.target.value);
+                    if (index !== null) onChange({ ...draft, sheetIndex: index });
                   }}
                   className="h-full w-12 border-0 bg-transparent px-0 text-center text-[13px] tabular-nums text-text-primary outline-none disabled:opacity-60"
                   data-testid="raw-source-folder-sheet-index"
