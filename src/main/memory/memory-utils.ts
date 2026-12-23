@@ -27,6 +27,7 @@ interface EnglishNormalizationRule {
 }
 
 interface MemorySearchLexicon {
+  workspaceOnlyPatterns: string[];
   stopWords: {
     en: string[];
     zh: string[];
@@ -66,6 +67,9 @@ type SegmenterConstructor = new (
 ) => WordSegmenter;
 
 const SEARCH_LEXICON = memorySearchLexicon as MemorySearchLexicon;
+const WORKSPACE_ONLY_PATTERNS = SEARCH_LEXICON.workspaceOnlyPatterns.map(
+  (pattern) => new RegExp(pattern, 'iu')
+);
 const EN_STOP_WORDS = new Set(SEARCH_LEXICON.stopWords.en.map((word) => word.toLowerCase()));
 const ZH_STOP_WORDS = new Set(SEARCH_LEXICON.stopWords.zh);
 const EN_DOMAIN_TERMS = new Set(SEARCH_LEXICON.domainTerms.en.map((word) => word.toLowerCase()));
@@ -77,6 +81,12 @@ const CORE_CATEGORIES = new Set<CoreMemoryCategory>([
   'skills',
   'interests',
 ]);
+
+// Check the original request before tokenization drops words like "this", "current" and "project".
+export function requestsWorkspaceOnly(prompt: string): boolean {
+  const text = prompt.normalize('NFKC').replace(/\s+/gu, ' ');
+  return WORKSPACE_ONLY_PATTERNS.some((pattern) => pattern.test(text));
+}
 
 export function normalizeWorkspaceKey(cwd?: string | null): string | null {
   if (!cwd) {

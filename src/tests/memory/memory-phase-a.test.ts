@@ -188,8 +188,7 @@ function createDatabaseInstance(db: Database.Database): DatabaseInstance {
       get: vi.fn(
         (id: string) =>
           db.prepare('SELECT * FROM sessions WHERE id = ? LIMIT 1').get(id) as
-            | SessionRow
-            | undefined
+            SessionRow | undefined
       ),
       getAll: vi.fn(
         () => db.prepare('SELECT * FROM sessions ORDER BY created_at ASC').all() as SessionRow[]
@@ -394,6 +393,26 @@ describe('memory phase-A correctness fixes', () => {
 
     const cwdPrefix = await service.buildPromptPrefix({ cwd: '/repo/a' }, 'unrelated request');
     expect(cwdPrefix).toContain('<project_memory workspace="/repo/a">');
+
+    const projectOnly = await service.buildPromptPrefix(
+      { cwd: '/repo/a' },
+      '仅根据注入的本项目记忆回答 gateway'
+    );
+    expect(projectOnly).toContain('<project_memory workspace="/repo/a">');
+    expect(projectOnly).not.toContain('<core_memory>');
+    const empty = await service.buildPromptPrefix({ cwd: '/repo/b' }, '仅本项目 gateway');
+    expect(empty).toBe('');
+    const injections = JSON.parse(
+      fs.readFileSync(path.join(storageRoot, 'memory-root', 'memory_injections.json'), 'utf8')
+    );
+    expect(injections.records.at(-1)).toMatchObject({
+      workspaceKey: '/repo/b',
+      totalChars: 0,
+      coreKeys: [],
+      projectKeys: [],
+      experienceSessionIds: [],
+      experienceChunkIds: [],
+    });
 
     // The management search API applies the same strict scope: workspace scope
     // without a resolvable workspace matches nothing.

@@ -1,5 +1,14 @@
 {
   "version": 1,
+  "workspaceOnlyPatterns": [
+    "(?:仅|只|限于|限於|僅|局限|限定|限在).{0,32}(?:项目|項目|工作[区區]|工作空[间間]|工程|目[录錄]|文件[夹夾])",
+    "(?:本|这(?:个|一)?|該|這(?:個|一)?|此|该|当前|當前)(?:的)?\\s*(?:项目|項目|工作[区區]|工作空[间間]|工程|目[录錄]|文件[夹夾])(?:的|内|內|中|里|裡|\\s)*(?:记忆|記憶|上下文|历史|歷史|上次|之前|范围|範圍)",
+    "(?:不|别|勿|禁止|排除|忽略|不要).{0,20}(?:跨|其他|其它|别的|別的|其余)\\s*(?:项目|項目|工作[区區]|工作空[间間]|工程|目[录錄])",
+    "\\b(?:only|solely|exclusively|limit(?:ed)? to|restrict(?:ed)? to|just)\\b.{0,64}\\b(?:project|workspace|working directory|folder|repo|repository)\\b",
+    "\\b(?:project|workspace|working directory|folder|repo|repository)\\b(?:[’\\x27]s)?(?: (?:memory|memories|context|history))?[ -](?:only|exclusively|alone)\\b",
+    "\\b(?:this|current|active) (?:project|workspace|working directory|folder|repo|repository)(?:[’\\x27]s)? (?:memory|memories|context|history)\\b",
+    "\\b(?:no|not|never|exclude|ignore|without|don[’\\x27]t)\\b.{0,40}\\b(?:other |cross[ -])(?:projects?|workspaces?)\\b"
+  ],
   "stopWords": {
     "en": [
       "a",
