@@ -212,9 +212,18 @@ it('N112 选列跳过已设定，追加字段沿用推断类型', async () => {
     />
   );
   f.click(s.getByText(i18n.t('data.rawTables.editor.pickColumnsFromFile')));
-  f.click(await s.findByText('全选'));
-  const dialog = s.getByRole('dialog');
-  f.click(within(dialog).getAllByRole('button').at(-1)!);
+  const dialog = within(await s.findByRole('dialog'));
+  // The select-all label also renders before the asynchronous scan finishes.
+  const amount = (await dialog.findByText('amount')).closest('label')!.querySelector('input')!;
+  expect(amount.disabled).toBe(false);
+  expect(dialog.getByText('sku').closest('label')!.querySelector('input')!.disabled).toBe(true);
+  f.click(dialog.getByText('全选'));
+  expect(amount.checked).toBe(true);
+  f.click(
+    dialog.getByRole('button', {
+      name: i18n.t('data.rawTables.editor.confirmAddColumns', { count: 1 }),
+    })
+  );
   expect(onChange).toHaveBeenCalledWith([original, { name: 'amount', type: 'integer' }]);
 });
 it('N113 写入抛错明示并保留重试路径', async () => {
