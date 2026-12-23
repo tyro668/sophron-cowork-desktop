@@ -26,7 +26,9 @@ export function ChatToScriptDialog() {
   const target = useAppStore((state) => state.chatScriptDialog);
   const close = useAppStore((state) => state.closeChatScriptDialog);
   const openScriptEditor = useAppStore((state) => state.openScriptEditor);
-  const [anchorId, setAnchorId] = useState<string | undefined>(undefined);
+  // A turn is scoped to its dialog. Never pair a previous anchor with a new session.
+  const [turn, setTurn] = useState<{ target: typeof target; id: string }>();
+  const anchorId = turn && turn.target === target ? turn.id : target?.messageId;
   const [proposal, setProposal] = useState<ChatScriptProposal | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -38,7 +40,9 @@ export function ChatToScriptDialog() {
   const [writeMode, setWriteMode] = useState<'update' | 'new'>('update');
 
   useEffect(() => {
-    setAnchorId(target?.messageId);
+    setTurn(undefined);
+    setAfterPublish('none');
+    setRuntime('python');
     setProposal(null);
     setError(null);
   }, [target]);
@@ -49,6 +53,7 @@ export function ChatToScriptDialog() {
     let settled = false;
     // Closing the dialog (or picking another turn) aborts the extraction request in main.
     const requestId = `${target.sessionId}:${anchorId ?? 'latest'}:${Date.now()}`;
+    setProposal(null);
     setLoading(true);
     setError(null);
     void window.electronAPI.automation.scripts
@@ -81,7 +86,12 @@ export function ChatToScriptDialog() {
 
   const needsAuth = Boolean(proposal?.needsAuth);
   const canGenerate =
-    Boolean(proposal) && !loading && !needsAuth && Boolean(points.trim()) && Boolean(name.trim());
+    Boolean(proposal) &&
+    !error &&
+    !loading &&
+    !needsAuth &&
+    Boolean(points.trim()) &&
+    Boolean(name.trim());
   const updating = Boolean(proposal?.existing) && writeMode === 'update';
 
   const generate = () => {
@@ -206,7 +216,7 @@ export function ChatToScriptDialog() {
                 <GlassSelect
                   ariaLabel={t('chatScript.turn')}
                   value={proposal.anchorId}
-                  onValueChange={(value) => setAnchorId(value)}
+                  onValueChange={(value) => setTurn({ target, id: value })}
                   options={proposal.turns.map((item) => ({
                     value: item.anchorId,
                     label: item.label,
