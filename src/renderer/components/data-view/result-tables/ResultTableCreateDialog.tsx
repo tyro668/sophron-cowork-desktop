@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Table2, X } from 'lucide-react';
 import { isRawTableUnavailable } from '../../../../shared/contracts';
@@ -34,9 +34,14 @@ export function ResultTableCreateDialog({
   const [sources, setSources] = useState<DataRawSource[]>([]);
   const [sourcesLoading, setSourcesLoading] = useState(false);
 
+  // The suggested suffix may change while the dashboard refreshes. Only seed on open.
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (open && !wasOpen.current) setName(suggestedName);
+    wasOpen.current = open;
+  }, [open, suggestedName]);
   useEffect(() => {
     if (!open) return;
-    setName(suggestedName);
     setSourceType('pipeline');
     setSourceRawTableId('');
     setSourcePickerOpen(false);
@@ -73,7 +78,7 @@ export function ResultTableCreateDialog({
     return () => {
       cancelled = true;
     };
-  }, [open, suggestedName]);
+  }, [open]);
 
   const selectedRawTable = rawTables.find((rawTable) => rawTable.id === sourceRawTableId) ?? null;
   const trimmedName = name.trim();
@@ -137,7 +142,13 @@ export function ResultTableCreateDialog({
             disabled={busy}
             className="h-9 w-full rounded-xl border border-border bg-surface px-3.5 text-[13px] text-text-primary shadow-soft outline-none transition-colors placeholder:text-text-muted focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:cursor-not-allowed disabled:opacity-60"
             onKeyDown={(event) => {
-              if (event.key === 'Enter') submit();
+              if (
+                event.key === 'Enter' &&
+                !event.repeat &&
+                !event.nativeEvent.isComposing &&
+                event.keyCode !== 229
+              )
+                submit();
             }}
           />
         </div>
