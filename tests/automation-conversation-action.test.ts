@@ -25,6 +25,15 @@ function fixture() {
 }
 
 describe('conversation runtime bindings', () => {
+  it('starts new sessions with automatic review and no blanket allow rule', async () => {
+    const f = fixture();
+    await f.invoke({});
+    expect(f.startSession).toHaveBeenCalledOnce();
+    expect(f.startSession.mock.calls[0].at(-1)).toMatchObject({
+      permissionPolicy: 'auto_review',
+      permissionRules: [{ tool: '*', action: 'ask' }],
+    });
+  });
   it('never starts with fallback defaults when an explicit binding is unavailable', async () => {
     const f = fixture();
     await expect(f.invoke({ projectId: 'deleted' })).rejects.toThrow(

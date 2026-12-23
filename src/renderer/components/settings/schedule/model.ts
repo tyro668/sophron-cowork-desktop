@@ -1,4 +1,5 @@
 import { cloudSyncSchema } from '../../../../shared/automation/cloud-sync';
+import { DEFAULT_PERMISSION_POLICY } from '../../../../shared/permission-policies';
 import { getAgentModelId } from '../../AgentModelSelector';
 import type {
   Automation,
@@ -34,7 +35,6 @@ export function createEmptyDraft(name: string): AutomationDraft {
     description: '',
     projectId: '',
     enabled: true,
-    permissionPolicy: 'full_access',
     triggerMode: 'daily',
     trigger,
     actionGraph: {
@@ -77,7 +77,6 @@ export function createCloudTableAutomationDraft(
     description: tr('schedule.cloudAutomationDescription'),
     projectId: '',
     enabled: true,
-    permissionPolicy: 'full_access',
     triggerMode: 'daily',
     trigger,
     actionGraph: {
@@ -89,15 +88,8 @@ export function createCloudTableAutomationDraft(
           label: tr('schedule.cloudAutoProcessTitle'),
           enabled: true,
           config: {
+            ...defaultConfigForAction('conversation.run'),
             prompt: buildCloudAutomationPrompt(config),
-            selectedSkillNames: [],
-            projectId: '',
-            modelConfigSetId: null,
-            model: null,
-            completionMode: 'wait',
-            timeoutMs: 30 * 60 * 1000,
-            collectArtifacts: true,
-            permissionPolicy: 'full_access',
             cloudAutomation: config,
           },
         },
@@ -419,7 +411,6 @@ export function automationToDraft(automation: Automation): AutomationDraft {
     description: automation.description ?? '',
     projectId: automation.projectId ?? '',
     enabled: automation.enabled && automation.status !== 'paused',
-    permissionPolicy: 'full_access',
     triggerMode: trigger.kind,
     trigger,
     actionGraph: automation.actionGraph.nodes.length
@@ -585,7 +576,7 @@ export function defaultConfigForAction(type: string): Record<string, unknown> {
       completionMode: 'wait',
       timeoutMs: 30 * 60 * 1000,
       collectArtifacts: true,
-      permissionPolicy: 'full_access',
+      permissionPolicy: DEFAULT_PERMISSION_POLICY,
     };
   }
   if (type === 'data.pipeline.run') return { pipelineId: '', outputMode: 'persisted' };

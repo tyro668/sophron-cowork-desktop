@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto';
 import type { DataPipelineStore } from '../../data/data-pipeline-store';
+import { DEFAULT_PERMISSION_POLICY } from '../../../shared/permission-policies';
 import { createDataResourceHref } from '../../../shared/data-resource-link';
 import type {
   Automation,
@@ -433,7 +434,7 @@ export class AutomationToolService {
           completionMode: 'wait',
           timeoutMs: 30 * 60 * 1000,
           collectArtifacts: true,
-          permissionPolicy: 'auto_review',
+          permissionPolicy: DEFAULT_PERMISSION_POLICY,
         },
       },
       projectId,

@@ -11,6 +11,7 @@ import type { SessionManager } from '../session/session-manager';
 import { isRawTableUnavailable, type AgentRuntimeConfig } from '../../shared/contracts';
 import { buildScheduledTaskFallbackTitle } from '../../shared/schedule/task-title';
 import {
+  DEFAULT_PERMISSION_POLICY,
   getPermissionRulesForPolicy,
   normalizePermissionPolicy,
 } from '../../shared/permission-policies';
@@ -63,7 +64,7 @@ export function createDefaultAutomationActionRegistry(
       completionMode: 'wait',
       timeoutMs: 30 * 60 * 1000,
       collectArtifacts: true,
-      permissionPolicy: 'auto_review',
+      permissionPolicy: DEFAULT_PERMISSION_POLICY,
     },
     configSchema: objectSchema(
       {
@@ -89,7 +90,7 @@ export function createDefaultAutomationActionRegistry(
           type: 'string',
           title: 'Permission policy',
           enum: ['default', 'auto_review', 'full_access'],
-          default: 'auto_review',
+          default: DEFAULT_PERMISSION_POLICY,
         },
       },
       ['prompt']
