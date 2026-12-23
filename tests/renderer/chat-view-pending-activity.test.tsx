@@ -163,20 +163,18 @@ it.each([true, false])(
         content: [block],
       })
     );
-    const chatProposal = vi
-      .fn()
-      .mockResolvedValue({
-        sessionId: id,
-        anchorId: 'm3',
-        turn: 1,
-        sessionTitle: '台账',
-        turns: [{ anchorId: 'm3', label: '1' }],
-        name: '订单',
-        points: '按票号整理',
-        references: [],
-        emptyLines: { fail: '空' },
-        emptyPolicy: 'fail',
-      });
+    const chatProposal = vi.fn().mockResolvedValue({
+      sessionId: id,
+      anchorId: 'm3',
+      turn: 1,
+      sessionTitle: '台账',
+      turns: [{ anchorId: 'm3', label: '1' }],
+      name: '订单',
+      points: '按票号整理',
+      references: [],
+      emptyLines: { fail: '空' },
+      emptyPolicy: 'fail',
+    });
     const generate = vi.fn();
     vi.stubGlobal('electronAPI', {
       automation: {

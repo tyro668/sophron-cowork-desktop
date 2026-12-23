@@ -293,7 +293,9 @@ describe('reusable table trees in existing views', () => {
       });
       expect(navigateToTableAutomation).toHaveBeenCalledWith({ newRawTableName: '' });
     } finally {
-      useAppStore.setState({ navigateToTableAutomation: previous });
+      await act(async () => {
+        useAppStore.setState({ navigateToTableAutomation: previous });
+      });
     }
   });
 
