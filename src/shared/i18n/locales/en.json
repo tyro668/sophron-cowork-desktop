@@ -4756,6 +4756,8 @@
     "defaultWorkingDirectory": "Default working directory",
     "defaultWorkingDirectoryPlaceholder": "For example: C:\\Users\\your-name\\Projects",
     "defaultWorkingDirectoryHint": "This is the default directory for AI commands. You can also override it in a message with `[cwd:path]`.",
+    "invalidGatewayPort": "Enter a whole number from 1 to 65535 for the service port.",
+    "copyFailed": "Could not copy to the clipboard",
     "gatewayPort": "Service port",
     "autoApproveSafeTools": "Auto-approve safe tools",
     "autoApproveSafeToolsDesc": "Automatically allow safe tools such as file reads and browser operations.",

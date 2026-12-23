@@ -16,7 +16,7 @@ interface Props {
   channelType: RemoteChannelType;
   useLongConnection: boolean;
   webhookUrl: string | null;
-  onCopy: (value: string) => void;
+  onCopy: (value: string) => Promise<boolean>;
 }
 
 interface StepDefinition {
@@ -114,9 +114,10 @@ export function ChannelSetupGuide({ channelType, useLongConnection, webhookUrl, 
     return step;
   });
 
-  function copyStepValue(step: StepDefinition) {
+  async function copyStepValue(step: StepDefinition) {
     if (!step.copyValue) return;
-    onCopy(step.copyValue);
+    setCopiedStep(null);
+    if (!(await onCopy(step.copyValue))) return;
     setCopiedStep(step.id);
     setTimeout(() => setCopiedStep(null), 1800);
   }

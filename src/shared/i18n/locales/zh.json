@@ -4756,6 +4756,8 @@
     "defaultWorkingDirectory": "默认工作目录",
     "defaultWorkingDirectoryPlaceholder": "例如: C:\\Users\\你的用户名\\Projects",
     "defaultWorkingDirectoryHint": "AI 执行命令时的默认目录，也可以在消息中用 `[cwd:路径]` 临时指定",
+    "invalidGatewayPort": "服务端口须为 1 到 65535 之间的整数",
+    "copyFailed": "复制失败",
     "gatewayPort": "服务端口",
     "autoApproveSafeTools": "自动批准安全工具",
     "autoApproveSafeToolsDesc": "自动允许执行读取文件、浏览器操作等安全工具",

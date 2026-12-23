@@ -292,7 +292,7 @@ const defaultGroupSettings = z.looseObject({ requireMention: bool }).optional();
 
 const gatewayConfigPatch = z.looseObject({
   enabled: boolOpt,
-  port: numOpt,
+  port: num.int().min(1).max(65535).optional(),
   bind: z.enum(['127.0.0.1', '0.0.0.0']).optional(),
   auth: objOpt,
   tunnel: objOpt,

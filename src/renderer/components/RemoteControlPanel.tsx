@@ -74,6 +74,11 @@ export function RemoteControlPanel({ isActive }: { isActive: boolean }) {
   >({});
   const [selectedChannel, setSelectedChannel] = useState<RemoteChannelType>('feishu');
 
+  // Preserve fields outside the editor only for the same bot, never across identities.
+  const [savedChannels, setSavedChannels] = useState<
+    Pick<RemoteConfig['channels'], 'feishu' | 'dingtalk' | 'wecom'>
+  >({});
+  const [feishuRequireMention, setFeishuRequireMention] = useState(true);
   const [feishuAppId, setFeishuAppId] = useState('');
   const [feishuAppSecret, setFeishuAppSecret] = useState('');
   const [feishuEnabled, setFeishuEnabled] = useState(true);
@@ -93,7 +98,9 @@ export function RemoteControlPanel({ isActive }: { isActive: boolean }) {
   const [wecomReceiveMode, setWecomReceiveMode] = useState<'websocket' | 'webhook'>('websocket');
   const [wecomDmPolicy, setWecomDmPolicy] = useState('pairing');
   const [wecomRequireMention, setWecomRequireMention] = useState(true);
-  const [gatewayPort, setGatewayPort] = useState(18789);
+  const [gatewayPort, setGatewayPort] = useState('18789');
+  const portValid =
+    /^\d+$/.test(gatewayPort) && Number(gatewayPort) >= 1 && Number(gatewayPort) <= 65535;
   const [defaultWorkingDirectory, setDefaultWorkingDirectory] = useState('');
   const [autoApproveSafeTools, setAutoApproveSafeTools] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -105,9 +112,12 @@ export function RemoteControlPanel({ isActive }: { isActive: boolean }) {
 
   const applyConfig = useCallback((configResult: RemoteConfig | null) => {
     if (!configResult) return;
+    const { feishu, dingtalk, wecom } = configResult.channels;
+    setSavedChannels({ feishu, dingtalk, wecom });
+    setFeishuRequireMention(feishu?.defaultGroupSettings?.requireMention !== false);
     setAdditionalConfig({ lark: configResult.channels.lark, wechat: configResult.channels.wechat });
 
-    setGatewayPort(configResult.gateway?.port || 18789);
+    setGatewayPort(String(configResult.gateway?.port ?? 18789));
     setDefaultWorkingDirectory(configResult.gateway?.defaultWorkingDirectory || '');
     setAutoApproveSafeTools(configResult.gateway?.autoApproveSafeTools !== false);
     setTunnelEnabled(configResult.gateway?.tunnel?.enabled || false);
@@ -247,7 +257,7 @@ export function RemoteControlPanel({ isActive }: { isActive: boolean }) {
 
   function gatewayConfigPatch() {
     return {
-      port: gatewayPort,
+      port: Number(gatewayPort),
       defaultWorkingDirectory: defaultWorkingDirectory || undefined,
       autoApproveSafeTools,
       tunnel:
@@ -262,11 +272,19 @@ export function RemoteControlPanel({ isActive }: { isActive: boolean }) {
   }
 
   async function saveGatewayConfig() {
-    if (!isElectron) return;
+    if (!isElectron || isSaving) return;
+    if (!portValid) {
+      setError({ key: 'remote.invalidGatewayPort' });
+      return;
+    }
     setIsSaving(true);
     setError(null);
     try {
-      await remoteClient.updateGatewayConfig(gatewayConfigPatch());
+      const result = await remoteClient.updateGatewayConfig(gatewayConfigPatch());
+      if (!result.success) {
+        setError({ key: 'remote.saveFailed' });
+        return;
+      }
       showSuccess({ key: 'remote.configSaved' });
       await loadData();
     } catch (saveError) {
@@ -284,16 +302,19 @@ export function RemoteControlPanel({ isActive }: { isActive: boolean }) {
       return;
     }
 
+    const previous = savedChannels.feishu?.appId === feishuAppId ? savedChannels.feishu : undefined;
     setIsSaving(true);
     setError(null);
     try {
       const result = await remoteClient.updateFeishuConfig({
+        ...previous,
         type: 'feishu',
         enabled: feishuEnabled,
         appId: feishuAppId,
         appSecret: feishuAppSecret,
         useWebSocket: useLongConnection,
-        dm: { policy: feishuDmPolicy as 'open' | 'pairing' | 'allowlist' },
+        defaultGroupSettings: { requireMention: feishuRequireMention },
+        dm: { ...previous?.dm, policy: feishuDmPolicy as 'open' | 'pairing' | 'allowlist' },
       });
       if (!result.success) {
         setError({ key: 'remote.saveFailed' });
@@ -311,24 +332,31 @@ export function RemoteControlPanel({ isActive }: { isActive: boolean }) {
   }
 
   async function saveDingtalkConfig() {
-    if (!isElectron) return;
+    if (!isElectron || isSaving) return;
+    if (dingtalkReceiveMode === 'webhook' && !portValid) {
+      setError({ key: 'remote.invalidGatewayPort' });
+      return;
+    }
     if (!dingtalkAppKey || !dingtalkAppSecret) {
       setError({ key: 'remote.dingtalkCredentialsRequired' });
       return;
     }
 
+    const previous =
+      savedChannels.dingtalk?.appKey === dingtalkAppKey ? savedChannels.dingtalk : undefined;
     setIsSaving(true);
     setError(null);
     try {
       const result = await remoteClient.updateDingtalkConfig(
         {
+          ...previous,
           type: 'dingtalk',
           enabled: dingtalkEnabled,
           receiveMode: dingtalkReceiveMode,
           appKey: dingtalkAppKey,
           appSecret: dingtalkAppSecret,
           robotCode: dingtalkRobotCode || undefined,
-          dm: { policy: dingtalkDmPolicy as 'open' | 'pairing' | 'allowlist' },
+          dm: { ...previous?.dm, policy: dingtalkDmPolicy as 'open' | 'pairing' | 'allowlist' },
           defaultGroupSettings: { requireMention: dingtalkRequireMention },
         },
         dingtalkReceiveMode === 'webhook' ? gatewayConfigPatch() : undefined
@@ -348,7 +376,11 @@ export function RemoteControlPanel({ isActive }: { isActive: boolean }) {
   }
 
   async function saveWecomConfig() {
-    if (!isElectron) return;
+    if (!isElectron || isSaving) return;
+    if (wecomReceiveMode === 'webhook' && !portValid) {
+      setError({ key: 'remote.invalidGatewayPort' });
+      return;
+    }
     if (wecomReceiveMode === 'websocket' && (!wecomBotId || !wecomSecret)) {
       setError({ key: 'remote.wecomCredentialsRequired' });
       return;
@@ -358,11 +390,17 @@ export function RemoteControlPanel({ isActive }: { isActive: boolean }) {
       return;
     }
 
+    const previous =
+      savedChannels.wecom?.botId === wecomBotId.trim() &&
+      (wecomBotId.trim() || savedChannels.wecom.webhookToken === wecomWebhookToken.trim())
+        ? savedChannels.wecom
+        : undefined;
     setIsSaving(true);
     setError(null);
     try {
       const result = await remoteClient.updateWecomConfig(
         {
+          ...previous,
           type: 'wecom',
           enabled: wecomEnabled,
           receiveMode: wecomReceiveMode,
@@ -370,7 +408,7 @@ export function RemoteControlPanel({ isActive }: { isActive: boolean }) {
           secret: wecomSecret.trim(),
           webhookToken: wecomWebhookToken.trim() || undefined,
           webhookEncodingAESKey: wecomWebhookEncodingAESKey.trim() || undefined,
-          dm: { policy: wecomDmPolicy as 'open' | 'pairing' | 'allowlist' },
+          dm: { ...previous?.dm, policy: wecomDmPolicy as 'open' | 'pairing' | 'allowlist' },
           defaultGroupSettings: { requireMention: wecomRequireMention },
         },
         wecomReceiveMode === 'webhook' ? gatewayConfigPatch() : undefined
@@ -424,7 +462,11 @@ export function RemoteControlPanel({ isActive }: { isActive: boolean }) {
   async function revokePairing(user: PairedUser) {
     if (!isElectron) return;
     try {
-      await remoteClient.revokePairing(user.channelType, user.userId);
+      const result = await remoteClient.revokePairing(user.channelType, user.userId);
+      if (!result.success) {
+        setError({ key: 'remote.revokeFailed' });
+        return;
+      }
       showSuccess({ key: 'remote.userRemoved' });
       await loadData();
     } catch (revokeError) {
@@ -507,9 +549,15 @@ export function RemoteControlPanel({ isActive }: { isActive: boolean }) {
     }
   }
 
-  function copyToClipboard(text: string) {
-    void navigator.clipboard.writeText(text);
-    showSuccess({ key: 'remote.copied' }, 2000);
+  async function copyToClipboard(text: string): Promise<boolean> {
+    try {
+      await navigator.clipboard.writeText(text);
+      showSuccess({ key: 'remote.copied' }, 2000);
+      return true;
+    } catch {
+      setError({ key: 'remote.copyFailed' });
+      return false;
+    }
   }
 
   function showSuccess(message: LocalizedBanner, duration = 3000) {
@@ -704,6 +752,8 @@ export function RemoteControlPanel({ isActive }: { isActive: boolean }) {
                       feishuAppId={feishuAppId}
                       feishuAppSecret={feishuAppSecret}
                       feishuDmPolicy={feishuDmPolicy}
+                      feishuRequireMention={feishuRequireMention}
+                      onFeishuRequireMentionChange={setFeishuRequireMention}
                       dingtalkAppKey={dingtalkAppKey}
                       dingtalkAppSecret={dingtalkAppSecret}
                       dingtalkRobotCode={dingtalkRobotCode}
@@ -719,6 +769,7 @@ export function RemoteControlPanel({ isActive }: { isActive: boolean }) {
                       wecomRequireMention={wecomRequireMention}
                       useLongConnection={useLongConnection}
                       gatewayPort={gatewayPort}
+                      portValid={portValid}
                       tunnelEnabled={tunnelEnabled}
                       ngrokAuthToken={ngrokAuthToken}
                       tunnelStatus={tunnelStatus}
@@ -776,6 +827,7 @@ export function RemoteControlPanel({ isActive }: { isActive: boolean }) {
             <RemoteGlobalSettingsSection
               defaultWorkingDirectory={defaultWorkingDirectory}
               gatewayPort={gatewayPort}
+              portValid={portValid}
               autoApproveSafeTools={autoApproveSafeTools}
               isSaving={isSaving}
               onWorkingDirectoryChange={setDefaultWorkingDirectory}

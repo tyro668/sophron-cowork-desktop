@@ -40,6 +40,8 @@ interface Props {
   feishuAppId: string;
   feishuAppSecret: string;
   feishuDmPolicy: string;
+  feishuRequireMention: boolean;
+  onFeishuRequireMentionChange: (value: boolean) => void;
   dingtalkAppKey: string;
   dingtalkAppSecret: string;
   dingtalkRobotCode: string;
@@ -54,7 +56,8 @@ interface Props {
   wecomDmPolicy: string;
   wecomRequireMention: boolean;
   useLongConnection: boolean;
-  gatewayPort: number;
+  gatewayPort: string;
+  portValid: boolean;
   tunnelEnabled: boolean;
   ngrokAuthToken: string;
   tunnelStatus: TunnelStatus | null;
@@ -80,7 +83,7 @@ interface Props {
   onLongConnectionChange: (value: boolean) => void;
   onTunnelEnabledChange: (value: boolean) => void;
   onNgrokAuthTokenChange: (value: string) => void;
-  onCopy: (value: string) => void;
+  onCopy: (value: string) => Promise<boolean>;
   onSaveFeishu: () => void;
   onSaveDingtalk: () => void;
   onSaveWecom: () => void;
@@ -92,6 +95,8 @@ export function ChannelDetailPanel({
   feishuAppId,
   feishuAppSecret,
   feishuDmPolicy,
+  feishuRequireMention,
+  onFeishuRequireMentionChange,
   dingtalkAppKey,
   dingtalkAppSecret,
   dingtalkRobotCode,
@@ -107,6 +112,7 @@ export function ChannelDetailPanel({
   wecomRequireMention,
   useLongConnection,
   gatewayPort,
+  portValid,
   tunnelEnabled,
   ngrokAuthToken,
   tunnelStatus,
@@ -140,7 +146,6 @@ export function ChannelDetailPanel({
 }: Props) {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<ChannelConfigTab>('basic');
-  const [requireMention, setRequireMention] = useState(true);
 
   useEffect(() => {
     setActiveTab('basic');
@@ -163,7 +168,7 @@ export function ChannelDetailPanel({
       ? dingtalkRequireMention
       : channel.type === 'wecom'
         ? wecomRequireMention
-        : requireMention;
+        : feishuRequireMention;
   const channelUsesLongConnection =
     channel.type === 'feishu'
       ? useLongConnection
@@ -412,7 +417,9 @@ export function ChannelDetailPanel({
                     </span>
                     <div className="ui-form-value !flex-row items-center gap-2">
                       <code className="ui-flush-text min-w-0 flex-1 truncate font-mono text-text-primary">
-                        http://127.0.0.1:{gatewayPort}/webhook/{channel.type}
+                        {portValid
+                          ? `http://127.0.0.1:${gatewayPort}/webhook/${channel.type}`
+                          : t('remote.invalidGatewayPort')}
                       </code>
                       <button
                         type="button"
@@ -420,7 +427,9 @@ export function ChannelDetailPanel({
                           onCopy(`http://127.0.0.1:${gatewayPort}/webhook/${channel.type}`)
                         }
                         className={roundIconButtonClass}
-                        title={t('remote.copied')}
+                        disabled={!portValid}
+                        title={t('common.copy')}
+                        aria-label={t('common.copy')}
                       >
                         <Copy className="h-3.5 w-3.5" />
                       </button>
@@ -513,7 +522,7 @@ export function ChannelDetailPanel({
                       } else if (channel.type === 'wecom') {
                         onWecomRequireMentionChange(checked);
                       } else {
-                        setRequireMention(checked);
+                        onFeishuRequireMentionChange(checked);
                       }
                     }}
                     aria-label={t('remote.requireMention')}
