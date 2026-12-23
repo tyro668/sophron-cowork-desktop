@@ -183,6 +183,11 @@ export class AutomationService {
   }
 
   update(id: string, input: AutomationUpdateInput): Automation | null {
+    // The list switch sends an update rather than setEnabled. A pure shutdown
+    // must remain possible even when the saved configuration cannot be parsed.
+    if (input.enabled === false && Object.keys(input).length === 1) {
+      return this.setEnabled(id, false);
+    }
     const outputBindings =
       input.outputBindings === undefined
         ? undefined

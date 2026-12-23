@@ -666,6 +666,29 @@ describe('action input bindings', () => {
 });
 
 describe('action graph preflight', () => {
+  it('lets the list switch stop a corrupt job without rewriting it or bypassing validation on edits', () => {
+    const f = fixture();
+    const job = f.create([processNode()], []);
+    const broken = JSON.stringify({ ...job.actionGraph, edges: null });
+    f.raw.prepare('UPDATE automations SET action_graph_json = ? WHERE id = ?').run(broken, job.id);
+    expect(() => f.service.update(job.id, { enabled: false, name: 'edit' })).toThrow(
+      'E_AUTOMATION_INVALID_GRAPH'
+    );
+    expect(f.service.update(job.id, { enabled: false })).toMatchObject({
+      enabled: false,
+      status: 'disabled',
+      nextRunAt: null,
+      name: job.name,
+    });
+    expect(() => f.service.update(job.id, { enabled: true })).toThrow('E_AUTOMATION_INVALID_GRAPH');
+    expect(() => f.service.resume(job.id)).toThrow('E_AUTOMATION_INVALID_GRAPH');
+    expect(
+      f.raw
+        .prepare('SELECT enabled, next_run_at, action_graph_json FROM automations WHERE id = ?')
+        .get(job.id)
+    ).toEqual({ enabled: 0, next_run_at: null, action_graph_json: broken });
+    expect(f.calls()).toEqual([]);
+  });
   const edge = (sourceNodeId: string, targetNodeId: string) => ({
     id: `${sourceNodeId}-${targetNodeId}`,
     sourceNodeId,
