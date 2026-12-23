@@ -4,6 +4,9 @@ import { dataClient } from '../../features/data/api/data-client';
 import { useWorkspaceCopy } from './use-workspace-copy';
 
 export function SourcePath({ path }: { path: string }) {
+  return <PathActions key={path} path={path} />;
+}
+function PathActions({ path }: { path: string }) {
   const copy = useWorkspaceCopy();
   const [status, setStatus] = useState<'copied' | 'copyFailed' | 'folderFailed'>();
   return (

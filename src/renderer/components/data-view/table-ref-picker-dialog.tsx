@@ -2,7 +2,7 @@
  * Modal for choosing raw / result tables to reference from 云数据源.
  * Each side uses the reusable grouped tree so folder/source hierarchy is preserved.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2, Plus, Search, Table2, X } from 'lucide-react';
 import type {
@@ -55,8 +55,13 @@ export function TableRefPickerDialog({
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
 
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const session = useRef(0);
   useEffect(() => {
     if (!open) return;
+    session.current++;
+    setSaving(false);
+    setSaveError(null);
     setTab('raw');
     setQuery('');
     setPicked(new Set());
@@ -89,14 +94,22 @@ export function TableRefPickerDialog({
         if (!cancelled) setLoading(false);
       });
     return () => {
+      session.current++;
       cancelled = true;
     };
-  }, [open]);
+  }, [open, group.id]);
 
   const used = useMemo(
     () => new Set(group.tables.map((table) => `${table.kind}:${table.tableId}`)),
     [group.tables]
   );
+  useEffect(() => {
+    setPicked((current) =>
+      [...current].some((k) => used.has(k))
+        ? new Set([...current].filter((k) => !used.has(k)))
+        : current
+    );
+  }, [used]);
   const rawGroups = useMemo(() => groups.filter((item) => item.scope === 'raw'), [groups]);
   const resultGroups = useMemo(() => groups.filter((item) => item.scope === 'result'), [groups]);
   const sourceById = useMemo(
@@ -167,6 +180,7 @@ export function TableRefPickerDialog({
   }, [picked, rawTables, resultTables, sourceById]);
 
   const setKindIds = (kind: TableRefKind, ids: readonly string[]) => {
+    if (busy || saving) return;
     setPicked((current) => {
       const next = new Set([...current].filter((key) => !key.startsWith(`${kind}:`)));
       for (const id of ids) next.add(`${kind}:${id}`);
@@ -184,13 +198,24 @@ export function TableRefPickerDialog({
       tableId: item.tableId,
       displayName: item.name,
     }));
-    if (refs.length === 0) return;
+    if (
+      refs.length === 0 ||
+      busy ||
+      saving ||
+      loading ||
+      selectedItems.some((item) => used.has(item.key))
+    )
+      return;
+    const token = session.current;
+    setSaveError(null);
     setSaving(true);
     try {
       const ok = await onSave(refs);
-      if (ok) onOpenChange(false);
+      if (ok && token === session.current) onOpenChange(false);
+    } catch (e) {
+      if (token === session.current) setSaveError(errorText(e));
     } finally {
-      setSaving(false);
+      if (token === session.current) setSaving(false);
     }
   };
 
@@ -213,6 +238,7 @@ export function TableRefPickerDialog({
           <Button
             variant="ghost"
             size="icon"
+            disabled={busy || saving}
             onClick={() => onOpenChange(false)}
             className="text-text-muted hover:bg-accent-muted hover:text-accent"
             title={t('common.close')}
@@ -303,7 +329,7 @@ export function TableRefPickerDialog({
                   variant="secondary"
                   data-testid="cloud-datasource-create-raw-table-empty"
                   onClick={onCreateRawTable}
-                  disabled={!onCreateRawTable}
+                  disabled={!onCreateRawTable || saving || busy}
                 >
                   <Plus className="h-3.5 w-3.5" />
                   {t('cloudDatasource.ds.createRawTable')}
@@ -337,6 +363,11 @@ export function TableRefPickerDialog({
             </div>
           )}
         </DialogBody>
+        {saveError && (
+          <p role="alert" className="px-6 text-xs text-error">
+            {saveError}
+          </p>
+        )}
         <DialogFooter className="relative z-10 flex-shrink-0 items-center justify-between gap-4 border-t border-border-subtle bg-surface px-5 py-3 pt-3">
           <div className="flex min-w-0 flex-1 items-center gap-3">
             <span
@@ -359,6 +390,7 @@ export function TableRefPickerDialog({
                         return next;
                       })
                     }
+                    disabled={busy || saving}
                     title={item.name}
                   >
                     <span className="min-w-0 truncate">{item.name}</span>
@@ -376,7 +408,7 @@ export function TableRefPickerDialog({
                 className="ml-auto flex-shrink-0 text-accent hover:bg-accent-muted hover:text-accent"
                 data-testid="cloud-datasource-create-raw-table"
                 onClick={onCreateRawTable}
-                disabled={!onCreateRawTable}
+                disabled={!onCreateRawTable || saving || busy}
               >
                 <Plus className="h-3.5 w-3.5" />
                 {t('cloudDatasource.ds.createRawTable')}
@@ -384,7 +416,11 @@ export function TableRefPickerDialog({
             )}
           </div>
           <div className="flex flex-shrink-0 items-center gap-2">
-            <Button variant="secondary" onClick={() => onOpenChange(false)}>
+            <Button
+              variant="secondary"
+              disabled={busy || saving}
+              onClick={() => onOpenChange(false)}
+            >
               {t('common.cancel')}
             </Button>
             <Button
