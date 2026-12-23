@@ -155,14 +155,18 @@ export function PipelineEditor({
   // successive changes (e.g. drag moves) within 400ms collapse into one step.
   const { canUndo, canRedo, undo, redo, resetHistory } = useWorkflowHistory(workflow, setWorkflow);
 
+  const activeWorkflowLoad = useRef<symbol | null>(null);
   const storedSignature = useRef<string | null>(null);
   const [externalNodeCount, setExternalNodeCount] = useState<number | null>(null);
   const loadWorkflow = useCallback(
     async (preserveDraft = false) => {
+      const request = Symbol();
+      activeWorkflowLoad.current = request;
       if (!dataClient.isAvailable()) return;
       setLocalError(null);
       try {
         const fetchedWorkflow = await dataClient.getPipelineWorkflow(pipeline.id);
+        if (request !== activeWorkflowLoad.current) return;
         const signature = getWorkflowSaveInputSignature(fetchedWorkflow);
         if (preserveDraft) {
           setExternalNodeCount(
@@ -196,14 +200,20 @@ export function PipelineEditor({
         });
         setSelectedNodeId((current) => (current && ids.has(current) ? current : (firstId ?? null)));
       } catch (err) {
-        setLocalError(formatIpcError(err, String(err)));
+        if (request === activeWorkflowLoad.current) setLocalError(formatIpcError(err, String(err)));
       }
     },
     [pipeline.id, resetHistory]
   );
 
   useEffect(() => {
+    setWorkflow(null);
+    setSavedWorkflowSignature(null);
+    setLoadedWorkflowInput(null);
     void loadWorkflow();
+    return () => {
+      activeWorkflowLoad.current = null;
+    };
   }, [loadWorkflow]);
 
   useEffect(() => {
@@ -1592,7 +1602,20 @@ export function PipelineEditor({
       )}
       {!workflow ? (
         <div className="flex flex-1 min-h-0 items-center justify-center bg-surface text-xs text-text-muted">
-          {t('common.loading')}
+          {localError ? (
+            <InlineBanner
+              tone="error"
+              title={t('data.workflow.errorBannerTitle')}
+              description={localError}
+              actions={
+                <Button size="sm" variant="secondary" onClick={() => void loadWorkflow()}>
+                  {t('common.retry')}
+                </Button>
+              }
+            />
+          ) : (
+            t('common.loading')
+          )}
         </div>
       ) : (
         <div className="grid flex-1 min-h-0 grid-cols-[min(18vw,232px)_minmax(0,1fr)] items-stretch">
