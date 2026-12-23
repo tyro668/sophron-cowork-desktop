@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import './i18n-test';
+import i18n from './i18n-test';
 
 const client = vi.hoisted(() => ({
   scanRawSource: vi.fn(),
@@ -548,5 +548,164 @@ describe('RawSourceWizard embedded (inline 组织方式 change)', () => {
     expect(screen.queryByTestId('raw-source-source-group')).toBeNull();
     expect(screen.getByTestId('raw-source-selector-by')).toBeTruthy();
     expect(screen.getByDisplayValue(/^门店(?:（合并）| \(Merged\))$/)).toBeTruthy();
+  });
+});
+
+describe('source picker and configuration boundaries', () => {
+  const get = (id: string) => screen.getByTestId(`raw-source-${id}`);
+  const fill = (id: string, value: string) => fireEvent.change(get(id), { target: { value } });
+  const tr = (key: string) => String(i18n.t(`data.rawSources.${key}`));
+  const press = async (id: string) => {
+    await act(async () => {
+      fireEvent.click(get(id));
+    });
+  };
+  const choose = async (id: string, key: string) => {
+    fireEvent.keyDown(get(id), { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('option', { name: tr(`importOptions.${key}`) }));
+  };
+  it('routes cloud separately, cancels the file picker without scanning, and retries a trimmed path after a failed scan', async () => {
+    const p = props();
+    client.pickRawTableSourcePath.mockResolvedValue(null);
+    client.scanRawSource.mockRejectedValueOnce(new Error('offline read failed')).mockResolvedValue({
+      ...excelScan,
+      kind: 'csv',
+      name: 'demo.csv',
+      sourcePath: '/d/demo.csv',
+      sheets: [],
+    });
+    client.createRawSource.mockResolvedValue({
+      source: source(),
+      tables: [table('t1')],
+      skipped: [],
+    });
+    render(<RawSourceWizard {...p} />);
+    await press('pick-cloud');
+    expect(p.onOpenCloud).toHaveBeenCalledTimes(1);
+    expect(client.pickRawTableSourcePath).not.toHaveBeenCalled();
+    await press('pick-file');
+    expect(client.pickRawTableSourcePath).toHaveBeenCalledWith('excel');
+    expect(client.scanRawSource).not.toHaveBeenCalled();
+    fill('path-input', '  /d/demo.csv  ');
+    const load = () => screen.getByRole('button', { name: tr('source.loadPath') });
+    await act(async () => {
+      fireEvent.click(load());
+    });
+    expect(get('error').textContent).toContain('offline read failed');
+    expect(client.createRawSource).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(load());
+    });
+    expect(client.scanRawSource).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sourcePath: '/d/demo.csv' })
+    );
+    fill('table-name', '门店编码');
+    await press('create');
+    expect(client.createRawSource).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sourcePath: '/d/demo.csv',
+        buildMode: 'single',
+        tableName: '门店编码',
+      })
+    );
+    expect(p.onCreated).toHaveBeenCalledTimes(1);
+  });
+  it('changes folder sheet by stepper with bounds, then submits the chosen recipe and no stale index', async () => {
+    const folder = {
+      ...excelScan,
+      kind: 'folder',
+      name: '销售',
+      sourcePath: '/d/销售',
+      sheets: [],
+      files: [
+        {
+          relativePath: 'a.xlsx',
+          path: '/d/销售/a.xlsx',
+          kind: 'excel',
+          status: 'ready',
+          sheetNames: ['intro', 'sales'],
+          usedSheet: 'sales',
+          rowCount: 2,
+          columns: ['code'],
+        },
+      ],
+      merge: { fileCount: 1, rowCount: 2, columns: ['code'], filledColumns: [] },
+    };
+    client.scanRawSource.mockResolvedValue(folder);
+    client.createRawSource.mockResolvedValue({
+      source: source(),
+      tables: [table('t1')],
+      skipped: [],
+    });
+    render(<RawSourceWizard {...props()} />);
+    await scanPath(folder.sourcePath);
+    await press('next');
+    const minus = () => screen.getByRole('button', { name: '-' }) as HTMLButtonElement;
+    expect(minus().disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: '+' }));
+    await waitFor(() =>
+      expect(client.scanRawSource).toHaveBeenLastCalledWith(
+        expect.objectContaining({ sheetSelector: { by: 'index', index: 2 } })
+      )
+    );
+    fireEvent.click(minus());
+    await waitFor(() =>
+      expect(client.scanRawSource).toHaveBeenLastCalledWith(
+        expect.objectContaining({ sheetSelector: { by: 'index', index: 1 } })
+      )
+    );
+    expect(minus().disabled).toBe(true);
+    fill('merged-name', '选中明细');
+    await choose('sort-by', 'sort.natural');
+    await choose('schema-strategy', 'schemaIndex');
+    await choose('folder-header-mode', 'headerManual');
+    fill('folder-header-row', '3');
+    await choose('system-fields', 'systemNone');
+    await press('all-text');
+    await press('sheet-all-files');
+    fill('password', 'offline fixture');
+    await press('create');
+    expect(client.createRawSource).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sheetSelector: { by: 'index', index: 1 },
+        tableName: '选中明细',
+        sortBy: 'natural',
+        schemaStrategy: 'align_by_index',
+        sheetStrategy: 'all',
+        headerMode: 'manual',
+        headerRow: 3,
+        fieldStrategy: 'all_text',
+        systemFields: 'none',
+        password: 'offline fixture',
+      })
+    );
+  });
+  it('expands hidden rebuild effects, closes after acknowledgement and requires a fresh acknowledgement', async () => {
+    client.scanRawSource.mockResolvedValue(excelScan);
+    client.getRawSourceRebuildImpact.mockResolvedValue({
+      sourceId: 's1',
+      tables: Array.from({ length: 5 }, (_, i) => ({
+        id: `t${i}`,
+        name: `旧明细${i}`,
+        rowCount: 1,
+        pipelineNames: [],
+      })),
+    });
+    render(
+      <RawSourceWizard {...props({ rebuild: { source: source(), buildMode: 'excel_single' } })} />
+    );
+    await waitFor(() => expect((get('create') as HTMLButtonElement).disabled).toBe(false));
+    await press('create');
+    expect(screen.queryByText('旧明细4')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: tr('rebuild.expand') }));
+    expect(screen.getByText('旧明细4')).toBeTruthy();
+    await press('rebuild-ack');
+    expect((get('rebuild-confirm') as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'close' }));
+    expect(screen.queryByTestId('raw-source-rebuild-dialog')).toBeNull();
+    await press('create');
+    expect((get('rebuild-confirm') as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByText('旧明细4')).toBeNull();
+    expect(client.rebuildRawSource).not.toHaveBeenCalled();
   });
 });
