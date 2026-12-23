@@ -1085,8 +1085,9 @@ function normalizeActionGraph(graph: AutomationActionGraph): AutomationActionGra
     version: 1,
     nodes: Array.isArray(graph?.nodes)
       ? graph.nodes.map((node) => ({
-          id: node.id || randomUUID(),
-          type: node.type || 'conversation.run',
+          // Do not repair corrupt saved actions into executable new identities or conversations.
+          id: node.id ?? '',
+          type: node.type ?? '',
           label: node.label,
           enabled: node.enabled !== false,
           config: node.config && typeof node.config === 'object' ? node.config : {},

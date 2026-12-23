@@ -194,8 +194,8 @@ export class AutomationService {
         input.delivery === undefined ? current.delivery : input.delivery
       );
     }
-    const graph = input.actionGraph ?? current.actionGraph;
-    if (input.actionGraph || input.enabled === true) this.validateActionGraph(graph);
+    const graph = input.actionGraph === undefined ? current.actionGraph : input.actionGraph;
+    if (input.actionGraph !== undefined || input.enabled === true) this.validateActionGraph(graph);
     if (input.actionGraph || input.enabled === true || input.failurePolicy?.retry) {
       this.registry.validateRetry(graph, {
         ...current.failurePolicy.retry,
@@ -373,9 +373,6 @@ export class AutomationService {
   }
 
   private validateActionGraph(graph: AutomationCreateInput['actionGraph']): void {
-    if (!Array.isArray(graph.nodes)) {
-      throw new Error('Automation action graph requires nodes');
-    }
     orderActions(graph, this.registry);
     for (const node of graph.nodes) {
       if (
@@ -394,9 +391,6 @@ export class AutomationService {
               : 'schedule.cloudSync.invalid'
           );
         }
-      }
-      if (!this.registry.get(node.type)) {
-        throw new Error(`Automation action is not registered: ${node.type}`);
       }
     }
   }

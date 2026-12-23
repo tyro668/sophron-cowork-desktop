@@ -17,21 +17,35 @@ export function orderActions(
   graph: AutomationActionGraph,
   registry: AutomationActionRegistry
 ): AutomationActionNode[] {
+  if (!Array.isArray(graph?.nodes) || !Array.isArray(graph.edges)) {
+    throw new Error('E_AUTOMATION_INVALID_GRAPH: expected nodes and edges');
+  }
   const { nodes } = graph;
-  const byId = new Map(nodes.map((node) => [node.id, node]));
+  // Validate identities before building dependencies. Otherwise a Map can hide
+  // a duplicate while the execution queue still contains both actions.
+  const byId = new Map<string, AutomationActionNode>();
+  for (const node of nodes) {
+    if (typeof node?.id !== 'string' || !node.id.trim()) {
+      throw new Error('E_AUTOMATION_INVALID_NODE: action ID must be a non-empty string');
+    }
+    if (byId.has(node.id)) {
+      throw new Error(`E_AUTOMATION_DUPLICATE_NODE: ${node.id}`);
+    }
+    byId.set(node.id, node);
+  }
   const edges: { sourceNodeId: string; targetNodeId: string }[] = [...graph.edges];
   for (const node of nodes) {
-    if (!node.inputBindings) continue;
     const action = registry.get(node.type);
+    if (!action) throw new Error(`Automation action is not registered: ${node.type}`);
+    if (!node.inputBindings) continue;
     // A free-form action has no declared fields or defaults. Even then bindings may
     // add arguments, not replace saved settings. All built-ins have a typed schema.
     const open =
-      action &&
       !Object.keys(action.configSchema.properties).length &&
       !Object.keys(action.defaultConfig).length;
     for (const [key, ref] of Object.entries(node.inputBindings)) {
       const allowed =
-        action?.bindableInputs?.includes(key) ?? (open && !Object.hasOwn(node.config, key));
+        action.bindableInputs?.includes(key) ?? (open && !Object.hasOwn(node.config, key));
       if (!validKey(key) || !allowed)
         throw new Error(`E_UNSUPPORTED_INPUT_BINDING: ${node.type}.${key}`);
       if (ref?.kind === 'node_output' && byId.has(ref.nodeId) && validKey(ref.outputKey)) {
@@ -50,7 +64,9 @@ export function orderActions(
   const incoming = new Map(nodes.map((node) => [node.id, 0]));
   const outgoing = new Map<string, string[]>();
   for (const edge of edges) {
-    if (!byId.has(edge.sourceNodeId) || !byId.has(edge.targetNodeId)) continue;
+    if (!byId.has(edge?.sourceNodeId) || !byId.has(edge?.targetNodeId)) {
+      throw new Error(`E_AUTOMATION_DANGLING_EDGE: ${edge?.sourceNodeId} -> ${edge?.targetNodeId}`);
+    }
     incoming.set(edge.targetNodeId, (incoming.get(edge.targetNodeId) ?? 0) + 1);
     outgoing.set(edge.sourceNodeId, [
       ...(outgoing.get(edge.sourceNodeId) ?? []),

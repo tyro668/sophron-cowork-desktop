@@ -664,3 +664,56 @@ describe('action input bindings', () => {
     expect(f.calls()).toEqual(['a']);
   });
 });
+
+describe('action graph preflight', () => {
+  const edge = (sourceNodeId: string, targetNodeId: string) => ({
+    id: `${sourceNodeId}-${targetNodeId}`,
+    sourceNodeId,
+    targetNodeId,
+  });
+  it.each([
+    { name: 'cycle', edges: [edge('A', 'B'), edge('B', 'A')], code: 'E_AUTOMATION_CYCLE' },
+    { name: 'self-loop', edges: [edge('A', 'A')], code: 'E_AUTOMATION_CYCLE' },
+    { name: 'missing source', edges: [edge('X', 'A')], code: 'E_AUTOMATION_DANGLING_EDGE' },
+    { name: 'missing target', edges: [edge('A', 'X')], code: 'E_AUTOMATION_DANGLING_EDGE' },
+    { name: 'duplicate ID', extra: processNode('A'), code: 'E_AUTOMATION_DUPLICATE_NODE' },
+    { name: 'empty ID', extra: processNode(''), code: 'E_AUTOMATION_INVALID_NODE' },
+    {
+      name: 'unknown action',
+      extra: { ...processNode('C'), type: 'missing' },
+      code: 'not registered',
+    },
+  ])(
+    'rejects $name before saving or running even an independent action',
+    async ({ edges, extra, code }) => {
+      const f = fixture();
+      const job = f.create([processNode('first'), processNode('A'), processNode('B')], []);
+      const actionGraph = {
+        ...job.actionGraph,
+        nodes: extra ? [...job.actionGraph.nodes, extra] : job.actionGraph.nodes,
+        edges: edges ?? [],
+      };
+      expect(() =>
+        f.service.create({ name: 'invalid', trigger: job.trigger, actionGraph })
+      ).toThrow(code);
+      expect(() => f.service.update(job.id, { actionGraph })).toThrow(code);
+      expect(f.service.get(job.id)?.actionGraph).toEqual(job.actionGraph);
+
+      // Bypass the service to simulate a bad graph already stored by an older release.
+      f.store.update(job.id, { actionGraph });
+      expect(() => f.service.resume(job.id)).toThrow(code);
+      const run = await f.service.runNow(job.id);
+      expect(run).toMatchObject({
+        status: 'failed',
+        error: expect.stringContaining(code),
+        artifactCount: 0,
+        executionSummary: { executedNodeIds: [], steps: [] },
+      });
+      expect(f.calls()).toEqual([]);
+      expect(f.service.get(job.id)?.lockedRunId).toBeNull();
+      f.service.update(job.id, { actionGraph: job.actionGraph });
+      expect((await f.service.runNow(job.id))?.status).toBe('succeeded');
+      expect(f.calls()).toEqual(['first', 'A', 'B']);
+    }
+  );
+});
