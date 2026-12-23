@@ -315,6 +315,10 @@ export function RawTableEditorWorkbench({
   const activeAgentProgressRef = useRef<string | null>(null);
   /** 取消 clicked during the current generation / fix turn. */
   const cancelRequestedRef = useRef(false);
+  const nameBeforeEdit = useRef('');
+  const previewRequest = useRef(0);
+  const refreshRequest = useRef(0);
+  const sourceRequest = useRef(0);
   const nameInputRef = useRef<HTMLInputElement | null>(null);
   // Last customize config seen while editing — restored when the strategy
   // select toggles back to 自定义, so the generated-draft linkage survives
@@ -435,6 +439,8 @@ export function RawTableEditorWorkbench({
 
   useEffect(() => {
     const persistedConfig = JSON.parse(initialConfigKey) as DataRawTableConfig;
+    previewRequest.current++;
+    setPreviewLoading(false);
     setLocalName(initialName);
     setIsNameEditing(false);
     setLocalSourceKind(initialSourceKind);
@@ -461,6 +467,10 @@ export function RawTableEditorWorkbench({
   const initialViewTabRef = useRef(initialViewTab);
   useEffect(() => {
     setPreviewOnly(false);
+    sourceRequest.current++;
+    refreshRequest.current++;
+    setSourceError(null);
+    setCloudSyncBusy(false);
     if (initialViewTabRef.current === 'data' && rawTable) {
       // Opened from the source wizard's "打开数据页": show the data tab with page 1 loaded.
       void previewRawTableRef.current();
@@ -526,15 +536,24 @@ export function RawTableEditorWorkbench({
       config.sourceKind === sourceKind ? config : getDefaultRawTableConfig(sourceKind);
     autoPreviewArmed.current = true;
     setSourceError(null);
+    const request = ++sourceRequest.current;
     const pending =
       draft && onChooseDraftSource
         ? onChooseDraftSource(draft, sourceKind, nextConfig, localName)
         : rawTable && onChooseRawTableSource
           ? onChooseRawTableSource(rawTable, sourceKind, nextConfig, localName)
           : undefined;
-    void Promise.resolve(pending).then((result) => {
-      if (typeof result === 'string' && result) setSourceError(result);
-    });
+    const failed = (message: string) => {
+      if (request !== sourceRequest.current) return;
+      autoPreviewArmed.current = false;
+      setSourceError(message);
+    };
+    void Promise.resolve(pending).then(
+      (result) => {
+        if (typeof result === 'string' && result) failed(result);
+      },
+      (error) => failed(formatDataErrorMessage(error, t))
+    );
   };
 
   const handleSourceKindChange = (sourceKind: DataRawTableSourceKind) => {
@@ -862,6 +881,7 @@ export function RawTableEditorWorkbench({
 
   const loadPreviewPage = async (page: number, source = rawTable, config = localConfig) => {
     if (!source || !dataClient.has('previewRawTableSource')) return;
+    const request = ++previewRequest.current;
     setPreviewLoading(true);
     setPreviewError(null);
     setPreviewPage(page);
@@ -872,13 +892,12 @@ export function RawTableEditorWorkbench({
         dataClient.has('previewRawTable') &&
         isRawTableConfigEqual(config, source.inputConfig)
       ) {
-        setPreviewData(
-          await dataClient.previewRawTable({
-            id: source.id,
-            limit: RAW_TABLE_PREVIEW_PAGE_SIZE,
-            offset: (page - 1) * RAW_TABLE_PREVIEW_PAGE_SIZE,
-          })
-        );
+        const stored = await dataClient.previewRawTable({
+          id: source.id,
+          limit: RAW_TABLE_PREVIEW_PAGE_SIZE,
+          offset: (page - 1) * RAW_TABLE_PREVIEW_PAGE_SIZE,
+        });
+        if (request === previewRequest.current) setPreviewData(stored);
         return;
       }
       const nextPreview = await dataClient.previewRawTableSource({
@@ -888,23 +907,26 @@ export function RawTableEditorWorkbench({
         limit: RAW_TABLE_PREVIEW_PAGE_SIZE,
         offset: (page - 1) * RAW_TABLE_PREVIEW_PAGE_SIZE,
       });
-      setPreviewData(nextPreview);
+      if (request === previewRequest.current) setPreviewData(nextPreview);
     } catch (err) {
-      setPreviewError(formatDataErrorMessage(err, t));
+      if (request === previewRequest.current) setPreviewError(formatDataErrorMessage(err, t));
     } finally {
-      setPreviewLoading(false);
+      if (request === previewRequest.current) setPreviewLoading(false);
     }
   };
 
   const refreshData = async () => {
+    const request = ++refreshRequest.current;
     if (rawTable && !savedCloudSource && rawTable.sourceId && onRefreshSource) {
       setCloudSyncBusy(true);
       setPreviewError(null);
       try {
         const refreshed = await onRefreshSource(rawTable);
-        await loadPreviewPage(1, refreshed ?? rawTable);
+        if (request === refreshRequest.current) await loadPreviewPage(1, refreshed ?? rawTable);
+      } catch (error) {
+        if (request === refreshRequest.current) setPreviewError(formatDataErrorMessage(error, t));
       } finally {
-        setCloudSyncBusy(false);
+        if (request === refreshRequest.current) setCloudSyncBusy(false);
       }
       return;
     }
@@ -916,13 +938,13 @@ export function RawTableEditorWorkbench({
     setPreviewError(null);
     try {
       const refreshed = await onSyncCloudSource(rawTable);
-      if (refreshed) {
+      if (request === refreshRequest.current && refreshed) {
         await loadPreviewPage(1, refreshed, refreshed.inputConfig);
       }
     } catch (error) {
-      setPreviewError(formatDataErrorMessage(error, t));
+      if (request === refreshRequest.current) setPreviewError(formatDataErrorMessage(error, t));
     } finally {
-      setCloudSyncBusy(false);
+      if (request === refreshRequest.current) setCloudSyncBusy(false);
     }
   };
 
@@ -1586,13 +1608,12 @@ export function RawTableEditorWorkbench({
                   onChange={(event) => handleNameChange(event.target.value)}
                   onBlur={() => setIsNameEditing(false)}
                   onKeyDown={(event) => {
+                    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
                     if (event.key === 'Enter') {
                       event.currentTarget.blur();
                     }
                     if (event.key === 'Escape') {
-                      if (rawTable) {
-                        setLocalName(rawTable.name);
-                      }
+                      handleNameChange(nameBeforeEdit.current);
                       setIsNameEditing(false);
                     }
                   }}
@@ -1613,7 +1634,10 @@ export function RawTableEditorWorkbench({
               <button
                 type="button"
                 hidden={readOnly}
-                onClick={() => setIsNameEditing(true)}
+                onClick={() => {
+                  nameBeforeEdit.current = localName;
+                  setIsNameEditing(true);
+                }}
                 disabled={isBusy || isNameEditing}
                 className={`${roundIconButtonClass} h-7 w-7`}
                 aria-label={t('common.edit')}

@@ -5,7 +5,7 @@
  * to feed a new-but-identical inputConfig object into the workbench and reset
  * local state back to the auto strategy — losing the unpublished draft.
  */
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import './i18n-test';
 import { ConfirmDialogProvider } from '../../src/renderer/components/ConfirmDialog';
@@ -390,4 +390,260 @@ describe('custom normalizer preview consent', () => {
       expect(generate).toHaveBeenCalledTimes(1);
     }
   );
+});
+
+function localWorkbench(busy = false, withSource = false) {
+  const source = vi.fn(),
+    stored = vi.fn(),
+    choose = vi.fn(),
+    back = vi.fn(),
+    rename = vi.fn(),
+    update = vi.fn(),
+    refresh = vi.fn();
+  const raw = { ...makeRawTable(AUTO_CONFIG), sourceId: withSource ? 'file1' : undefined };
+  Object.assign(window, {
+    electronAPI: {
+      data: { previewRawTableSource: source, previewRawTable: stored },
+      skills: { getAll: async () => [] },
+      automation: { list: async () => [] },
+    },
+  });
+  function editor(table: DataRawTable) {
+    return (
+      <ConfirmDialogProvider>
+        <RawTableEditorWorkbench
+          rawTable={table}
+          isBusy={busy}
+          onBack={back}
+          onRenameRawTable={rename}
+          onUpdateRawTableConfig={update}
+          onChooseRawTableSource={choose}
+          onRefreshSource={refresh}
+          onSyncCloudSource={vi.fn()}
+        />
+      </ConfirmDialogProvider>
+    );
+  }
+  const view = render(editor(raw));
+  return {
+    raw,
+    source,
+    stored,
+    choose,
+    back,
+    rename,
+    update,
+    refresh,
+    switchTo: (table: DataRawTable) => view.rerender(editor(table)),
+  };
+}
+const wbClick = (el: Element) => fireEvent.click(el);
+const rawName = () => {
+  wbClick(screen.getByTitle('Edit'));
+  return screen.getByDisplayValue('Orders');
+};
+const verifyRows = async (count: number) =>
+  waitFor(() =>
+    expect(screen.getByTestId('grid-pager').querySelector('span')?.textContent).toContain(
+      String(count)
+    )
+  );
+const dataTab = () => wbClick(screen.getByRole('tab', { name: 'Data' }));
+const previewFile = () => wbClick(screen.getByRole('button', { name: 'Preview' }));
+const saveFile = () => screen.getByTestId('raw-editor-save') as HTMLButtonElement;
+const sample = (name: string, rows = 1) => ({
+  columns: [name],
+  rows: [{ [name]: '001' }],
+  columnTypes: [],
+  totalRows: rows,
+  fileCount: 1,
+  offset: 0,
+  limit: 50,
+});
+it.each(['Enter', 'Escape', 'blur', 'empty', 'composing'])(
+  '工作台改名 %s：保存只提交确认的有效名称',
+  (key) => {
+    const p = localWorkbench();
+    const field = rawName();
+    fireEvent.change(field, { target: { value: key === 'empty' ? '   ' : 'North' } });
+    if (key === 'blur' || key === 'empty') fireEvent.blur(field);
+    else
+      fireEvent.keyDown(field, {
+        key: key === 'composing' ? 'Enter' : key,
+        isComposing: key === 'composing',
+      });
+    if (key === 'composing') {
+      expect(document.activeElement).toBe(field);
+      expect(p.rename).not.toHaveBeenCalled();
+      return;
+    }
+    const valid = ['Enter', 'blur'].includes(key);
+    expect(saveFile().disabled).toBe(!valid);
+    wbClick(saveFile());
+    expect(p.rename.mock.calls).toEqual(valid ? [[p.raw, 'North']] : []);
+    expect(p.update).not.toHaveBeenCalled();
+  }
+);
+it('工作台：二次编辑按 Esc 保留首轮已确认未保存的名称', () => {
+  const p = localWorkbench();
+  const first = rawName();
+  fireEvent.change(first, { target: { value: 'East' } });
+  fireEvent.keyDown(first, { key: 'Enter' });
+  wbClick(screen.getByTitle('Edit'));
+  const second = screen.getByDisplayValue('East');
+  fireEvent.change(second, { target: { value: 'West' } });
+  fireEvent.keyDown(second, { key: 'Escape' });
+  wbClick(saveFile());
+  expect(p.rename.mock.calls).toEqual([[p.raw, 'East']]);
+});
+it('工作台忙时不能改名、换源、预览或保存', () => {
+  const p = localWorkbench(true);
+  for (const btn of [
+    screen.getByTitle('Edit'),
+    screen.getByTestId('raw-source-change'),
+    screen.getByRole('button', { name: 'Preview' }),
+    saveFile(),
+  ]) {
+    expect((btn as HTMLButtonElement).disabled).toBe(true);
+    wbClick(btn);
+  }
+  expect(p.source).not.toHaveBeenCalled();
+  expect(p.choose).not.toHaveBeenCalled();
+});
+it('工作台换源：提交当前文件类型和配置；关闭错误再试不残留原错误', async () => {
+  const p = localWorkbench();
+  p.choose.mockResolvedValueOnce('Invalid workbook').mockResolvedValueOnce(null);
+  const change = () => wbClick(screen.getByTestId('raw-source-change'));
+  change();
+  expect(await screen.findByText(/Invalid workbook/)).toBeTruthy();
+  expect(p.choose.mock.calls[0]).toEqual([p.raw, 'excel', AUTO_CONFIG, 'Orders']);
+  wbClick(screen.getByLabelText('Close'));
+  expect(screen.queryByText(/Invalid workbook/)).toBeNull();
+  change();
+  await waitFor(() => expect(p.choose).toHaveBeenCalledTimes(2));
+  expect(screen.queryByText(/Invalid workbook/)).toBeNull();
+});
+it('工作台换源：跨表后清除旧表错误且忽略迟到错误', async () => {
+  const p = localWorkbench();
+  p.choose.mockResolvedValueOnce('Bad source');
+  wbClick(screen.getByTestId('raw-source-change'));
+  expect(await screen.findByText(/Bad source/)).toBeTruthy();
+  p.switchTo({ ...p.raw, id: 'two', name: 'Two' });
+  expect(screen.queryByText(/Bad source/)).toBeNull();
+  let finish!: (s: string) => void;
+  p.choose.mockImplementation(
+    () =>
+      new Promise<string>((resolve) => {
+        finish = resolve;
+      })
+  );
+  wbClick(screen.getByTestId('raw-source-change'));
+  p.switchTo(p.raw);
+  await act(async () => finish('Other failure'));
+  expect(screen.queryByText(/Other failure/)).toBeNull();
+});
+it('工作台未存离开：取消保留改名，再次放弃只返回一次', async () => {
+  const p = localWorkbench();
+  const field = rawName();
+  fireEvent.change(field, { target: { value: 'North' } });
+  fireEvent.blur(field);
+  const back = () => wbClick(screen.getByText('Back'));
+  back();
+  wbClick(await screen.findByText('Cancel'));
+  expect(screen.getByTitle('North')).toBeTruthy();
+  expect(p.back).not.toHaveBeenCalled();
+  back();
+  wbClick(await screen.findByText('Discard changes'));
+  await waitFor(() => expect(p.back).toHaveBeenCalledOnce());
+  expect(p.rename).not.toHaveBeenCalled();
+});
+it('工作台预览：读取失败原页重试，再返回配置而非离开编辑器', async () => {
+  const p = localWorkbench();
+  p.source
+    .mockRejectedValueOnce(new Error('Unreadable'))
+    .mockResolvedValueOnce(sample('First', 61));
+  previewFile();
+  expect(await screen.findByText(/Unreadable/)).toBeTruthy();
+  wbClick(screen.getByText('Retry'));
+  await verifyRows(61);
+  expect(p.source.mock.calls.map((c) => c[0].offset)).toEqual([0, 0]);
+  wbClick(screen.getByText('Back'));
+  expect(screen.getByTestId('raw-source-change')).toBeTruthy();
+  expect(p.back).not.toHaveBeenCalled();
+});
+it.each(['success', 'failure'])('工作台切表：首表预览晚到 %s 不覆盖当前表', async (status) => {
+  const p = localWorkbench();
+  let done!: () => void;
+  p.source
+    .mockImplementationOnce(
+      () =>
+        new Promise((resolve, reject) => {
+          done = () =>
+            status === 'success' ? resolve(sample('Old', 19)) : reject(new Error('Old issue'));
+        })
+    )
+    .mockResolvedValueOnce(sample('Latest', 37));
+  previewFile();
+  p.switchTo({ ...p.raw, id: 'two', sourcePath: '/tmp/new.xlsx', name: 'Other' });
+  previewFile();
+  await verifyRows(37);
+  await act(async () => done());
+  expect(screen.queryByText(/Old issue/)).toBeNull();
+  expect(screen.getByTestId('grid-pager').querySelector('span')?.textContent).not.toContain('19');
+  await verifyRows(37);
+  expect(p.source.mock.calls[1][0].filePath).toBe('/tmp/new.xlsx');
+});
+it('工作台异常表：仅预览上次保存结果，不请求已丢失的文件', async () => {
+  const p = localWorkbench();
+  p.switchTo({ ...p.raw, health: { reason: 'Missing file' } as never });
+  p.stored.mockResolvedValue(sample('Saved', 21));
+  previewFile();
+  await verifyRows(21);
+  expect(p.stored).toHaveBeenCalledWith(expect.objectContaining({ id: p.raw.id, offset: 0 }));
+  expect(p.source).not.toHaveBeenCalled();
+});
+it('工作台重开：改名保存后按父组件返回值重新挂载，已保存状态不可重复提交', () => {
+  const p = localWorkbench();
+  const field = rawName();
+  fireEvent.change(field, { target: { value: 'North' } });
+  fireEvent.blur(field);
+  wbClick(saveFile());
+  const [[table, name]] = p.rename.mock.calls;
+  cleanup();
+  renderWorkbench({ rawTable: { ...table, name } }).render();
+  expect(screen.getByTitle('North')).toBeTruthy();
+  expect(saveFile().disabled).toBe(true);
+});
+it('工作台翻页：下一页按原表偏移，并禁止在加载中再次刷新', async () => {
+  const p = localWorkbench();
+  p.source.mockResolvedValueOnce(sample('First', 101)).mockResolvedValueOnce(sample('Next', 101));
+  dataTab();
+  await verifyRows(101);
+  wbClick(screen.getByRole('button', { name: /Next/ }));
+  expect((screen.getByTestId('raw-editor-refresh') as HTMLButtonElement).disabled).toBe(true);
+  await waitFor(() => expect(p.source).toHaveBeenCalledTimes(2));
+  expect(p.source.mock.calls[1][0].offset).toBe(p.source.mock.calls[0][0].limit);
+});
+it('工作台：换源请求被拒绝仍可重试，未修改原配置', async () => {
+  const p = localWorkbench();
+  p.choose.mockRejectedValueOnce(new Error('No file access')).mockResolvedValueOnce(null);
+  wbClick(screen.getByTestId('raw-source-change'));
+  expect(await screen.findByText(/No file access/)).toBeTruthy();
+  wbClick(screen.getByTestId('raw-source-change'));
+  await waitFor(() => expect(screen.queryByText(/No file access/)).toBeNull());
+  expect(p.update).not.toHaveBeenCalled();
+});
+it('工作台：文件刷新失败提示且可重试，不以旧数据冒充刷新成功', async () => {
+  const p = localWorkbench(false, true);
+  p.source.mockResolvedValue(sample('First', 62));
+  p.refresh.mockRejectedValueOnce(new Error('Source locked')).mockResolvedValueOnce(p.raw);
+  dataTab();
+  await verifyRows(62);
+  const reload = () => wbClick(screen.getByTestId('raw-editor-refresh'));
+  reload();
+  expect(await screen.findByText(/Source locked/)).toBeTruthy();
+  expect(p.source).toHaveBeenCalledOnce();
+  reload();
+  await waitFor(() => expect(p.source).toHaveBeenCalledTimes(2));
+  expect(screen.queryByText(/Source locked/)).toBeNull();
 });
