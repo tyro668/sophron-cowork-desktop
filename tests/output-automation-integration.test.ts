@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import Database from 'better-sqlite3';
+import type { AutomationTrigger } from '../src/shared/automation/types';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -158,6 +159,146 @@ describe('automation overlap scheduling', () => {
     );
     expect(f.execute).toHaveBeenCalledTimes(2);
     expect(f.store.get(id)).toMatchObject({ enabled: false, nextRunAt: null, lockedRunId: null });
+  });
+
+  const timezone = 'UTC';
+  const base = Date.UTC(2026, 11, 1, 8);
+  const later = base + 3600000;
+  const once = (runAt: number) => ({ kind: 'once' as const, timezone, runAt });
+
+  async function pendingTimer(expiring = false) {
+    const f = fixture(1);
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(base);
+    cleanups.push(() => {
+      clock.mockRestore();
+    });
+    const blocker = f.create('blocker');
+    const { id, actionGraph } = f.create('scheduled');
+    f.service.update(id, {
+      trigger: expiring
+        ? {
+            kind: 'interval',
+            every: 1,
+            unit: 'minute',
+            timezone,
+            startAt: base + 30000,
+            endAt: base + 90000,
+          }
+        : once(base + 30000),
+      concurrencyPolicy: { overlapPolicy: 'queue_once' },
+    });
+    const finish = holdFirstRun(f, blocker.id);
+    await vi.waitFor(() => expect(f.execute).toHaveBeenCalledOnce());
+    clock.mockReturnValue(base + 31000);
+    await f.service.runDueAutomations();
+    expect(f.store.listRuns(id)[0]?.status).toBe('queued');
+    return { ...f, clock, id, finish, actionGraph };
+  }
+
+  it.each(['before', 'after'])(
+    'executes a moved one-shot exactly once when the slot opens %s the new deadline',
+    async (when) => {
+      const f = await pendingTimer();
+      f.service.update(f.id, { trigger: once(later) });
+      if (when === 'before') await f.finish();
+      expect(f.store.get(f.id)).toMatchObject({ enabled: true, nextRunAt: later });
+      expect(f.execute).toHaveBeenCalledOnce();
+      f.clock.mockReturnValue(later + 1);
+      await f.service.runDueAutomations();
+      if (when === 'after') await f.finish();
+      await f.service.runDueAutomations();
+      await vi.waitFor(() =>
+        expect(
+          f.store
+            .listRuns(f.id)
+            .map((r) => r.status)
+            .sort()
+        ).toEqual(['cancelled', 'succeeded'])
+      );
+      expect(f.execute).toHaveBeenCalledTimes(2);
+      expect(f.store.get(f.id)).toMatchObject({ enabled: false, nextRunAt: null });
+    }
+  );
+
+  it.each(['action', 'manual', 'revert', 'rename', 'expired', 'other-writer'])(
+    'rechecks a queued timer after %s',
+    async (edit) => {
+      const f = await pendingTimer(edit === 'expired');
+      if (edit === 'action' || edit === 'revert') {
+        f.service.update(f.id, {
+          actionGraph: {
+            ...f.actionGraph,
+            nodes: [{ ...f.actionGraph.nodes[0], config: { destination: 'changed' } }],
+          },
+        });
+        if (edit === 'revert') f.service.update(f.id, { actionGraph: f.actionGraph });
+      }
+      if (edit === 'rename') f.service.update(f.id, { name: 'new name' });
+      if (edit === 'manual') f.service.update(f.id, { trigger: { kind: 'manual', timezone } });
+      if (edit === 'other-writer') f.store.update(f.id, { trigger: once(later) });
+      if (edit === 'expired') f.clock.mockReturnValue(base + 90001);
+      await f.finish();
+      const valid = edit === 'rename';
+      await vi.waitFor(() =>
+        expect(f.store.listRuns(f.id)[0]?.status).toBe(valid ? 'succeeded' : 'cancelled')
+      );
+      expect(f.execute).toHaveBeenCalledTimes(valid ? 2 : 1);
+      if (edit === 'other-writer') expect(f.store.get(f.id)?.nextRunAt).toBe(later);
+    }
+  );
+
+  it.each(['manual', 'table'])(
+    'preserves an independent %s request merged into a superseded timer',
+    async (event) => {
+      const f = await pendingTimer();
+      if (event === 'manual') await f.service.runNow(f.id);
+      else await f.service.runForResultTables(['scheduled']);
+      f.service.update(f.id, { trigger: once(later) });
+      await f.finish();
+      await vi.waitFor(() => expect(f.store.listRuns(f.id)[0]?.status).toBe('succeeded'));
+      expect(f.execute).toHaveBeenCalledTimes(2);
+      expect(f.store.get(f.id)).toMatchObject({ enabled: true, nextRunAt: later });
+    }
+  );
+
+  it('repairs stale deadlines without authorizing timers outside their trigger window', async () => {
+    const f = fixture();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(base);
+    cleanups.push(() => {
+      clock.mockRestore();
+    });
+    const triggers = [
+      { kind: 'manual', timezone },
+      { kind: 'file_change', timezone, patterns: ['*.csv'], debounceMs: 1000 },
+      once(later),
+      { kind: 'interval', timezone, unit: 'minute', every: 1, startAt: later },
+      { kind: 'daily', timezone, times: ['09:00'], startAt: base - 1000 },
+      {
+        kind: 'interval',
+        timezone,
+        unit: 'minute',
+        every: 1,
+        startAt: base - 90000,
+        endAt: base - 1,
+      },
+    ] satisfies AutomationTrigger[];
+    const ids = triggers.map((trigger, i) => {
+      const { id } = f.create(String(i));
+      f.service.update(id, { trigger });
+      f.store.setRuntimeState(id, { nextRunAt: base - 1000 });
+      return id;
+    });
+    await f.service.runDueAutomations();
+    expect(f.execute).not.toHaveBeenCalled();
+    expect(ids.flatMap((id) => f.store.listRuns(id))).toEqual([]);
+    expect(ids.map((id) => f.store.get(id)?.nextRunAt)).toEqual([
+      null,
+      null,
+      later,
+      later,
+      later,
+      null,
+    ]);
   });
 });
 

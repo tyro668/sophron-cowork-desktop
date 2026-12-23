@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { assertMetadataReady } from './automation-metadata';
 import { orderActions, bindActionInputs } from './automation-inputs';
 import { TemporaryOutputGuard, TemporaryOutputError } from './temporary-output-guard';
@@ -29,12 +30,45 @@ export interface AutomationRunnerOptions {
   notifyRunFinished?: (automation: Automation, run: AutomationRun) => void;
 }
 
+interface TimerDispatch {
+  isDue: () => boolean;
+  onStart?: (current: Automation) => void;
+}
+
+// Compare the executable definition, not updatedAt (also changed by locks, renames
+// and advancing the timer) or the already advanced nextRunAt. Legacy edge IDs may
+// be generated on read; only the endpoints and bindings affect execution.
+function executablePlan(task: Automation) {
+  return {
+    projectId: task.projectId,
+    nodes: task.actionGraph.nodes.map(
+      ({ id, type, enabled, config, failurePolicy, inputBindings }) => ({
+        id,
+        type,
+        enabled,
+        config,
+        failurePolicy,
+        inputBindings,
+      })
+    ),
+    edges: task.actionGraph.edges.map(({ sourceNodeId, targetNodeId, inputKey, outputKey }) => ({
+      sourceNodeId,
+      targetNodeId,
+      inputKey,
+      outputKey,
+    })),
+    failurePolicy: task.failurePolicy,
+    delivery: task.delivery,
+  };
+}
+
 interface QueuedAutomationRun {
   run: AutomationRun;
   executionReason: AutomationTriggerReason;
   ancestors: readonly string[];
   context?: AutomationTableTriggerContext;
-  onStart?: (current: Automation) => void;
+  source: Automation;
+  timer?: TimerDispatch;
 }
 
 export class AutomationRunner {
@@ -69,20 +103,24 @@ export class AutomationRunner {
     automation: Automation,
     reason: AutomationTriggerReason,
     context?: AutomationTableTriggerContext,
-    onStart?: (current: Automation) => void
+    timer?: TimerDispatch
   ): Promise<AutomationRun> | null;
   run(
     automation: Automation,
     reason: AutomationTriggerReason,
     context?: AutomationTableTriggerContext,
-    onStart?: (current: Automation) => void
+    timer?: TimerDispatch
   ): Promise<AutomationRun> | null {
     assertMetadataReady(automation);
+    // Never merge a new occurrence into an obsolete queued one, even when the
+    // replacement deadline passes before the busy slot is released.
+    this.revalidateQueuedSchedules(automation);
     if (automation.concurrencyPolicy.overlapPolicy === 'queue_once' || reason === 'output_change') {
       const pending = this.queued.find((entry) => entry.run.automationId === automation.id);
       if (pending) {
         this.mergeQueuedTrigger(pending, reason, context);
-        if (onStart) pending.onStart = onStart;
+        if (reason === 'timer' || reason === 'file_change') pending.source = automation;
+        if (timer) pending.timer = timer;
         return Promise.resolve(pending.run);
       }
     }
@@ -103,14 +141,52 @@ export class AutomationRunner {
         run,
         executionReason: reason,
         context,
-        onStart,
+        source: automation,
+        timer,
         ancestors: automationRunScope.getStore() ?? [],
       });
       return Promise.resolve(run);
     }
 
-    onStart?.(automation);
+    timer?.onStart?.(automation);
     return this.execute(automation, reason, undefined, context);
+  }
+
+  // Also invalidate on edits so changing a schedule back cannot revive an old tick.
+  revalidateQueuedSchedules(current: Automation): void {
+    for (let index = this.queued.length - 1; index >= 0; index--) {
+      const entry = this.queued[index];
+      if (entry.run.automationId !== current.id) continue;
+      if (this.retainQueuedRequest(entry, current)) continue;
+      this.queued.splice(index, 1);
+      this.store.updateRun(entry.run.id, { status: 'cancelled', finishedAt: this.now() });
+    }
+  }
+
+  private retainQueuedRequest(entry: QueuedAutomationRun, current: Automation): boolean {
+    const manual = entry.executionReason === 'manual';
+    if (manual && !entry.timer) return true;
+    const active = current.enabled && current.status !== 'paused';
+    // Table events use the latest saved actions and are filtered by planTableExecution.
+    if (entry.executionReason === 'output_change') return active;
+    if (
+      active &&
+      isDeepStrictEqual(entry.source.trigger, current.trigger) &&
+      isDeepStrictEqual(entry.source.tableBindings, current.tableBindings) &&
+      isDeepStrictEqual(executablePlan(entry.source), executablePlan(current)) &&
+      (!entry.timer || entry.timer.isDue())
+    )
+      return true;
+
+    // queue_once can coalesce a manual request or an independent table event.
+    // Discard the stale timer, including its one-shot disable callback.
+    entry.timer = undefined;
+    if (manual) return true;
+    if (active && entry.context?.tables.length) {
+      entry.executionReason = 'output_change';
+      return true;
+    }
+    return false;
   }
 
   private mergeQueuedTrigger(
@@ -408,18 +484,11 @@ export class AutomationRunner {
       if (index < 0) return;
       const [next] = this.queued.splice(index, 1);
       const current = this.store.get(next.run.automationId);
-      if (
-        !current ||
-        current.invalidMetadata ||
-        (['output_change', 'timer', 'file_change', 'queued_overlap'].includes(
-          next.executionReason
-        ) &&
-          (!current.enabled || current.status === 'paused'))
-      ) {
+      if (!current || current.invalidMetadata || !this.retainQueuedRequest(next, current)) {
         this.store.updateRun(next.run.id, { status: 'cancelled', finishedAt: this.now() });
         continue;
       }
-      next.onStart?.(current);
+      next.timer?.onStart?.(current);
       await automationRunScope.run(next.ancestors, () =>
         this.execute(current, next.executionReason, next.run.id, next.context)
       );

@@ -21,6 +21,7 @@ import {
   Settings2,
   Table2,
   Trash2,
+  TriangleAlert,
   Workflow,
 } from 'lucide-react';
 import { getAutomationTableBindings } from '../../../../shared/automation/table-bindings';
@@ -89,6 +90,14 @@ function StartHere({ onCreate }: { onCreate: () => void }) {
   );
 }
 
+function hasInvalidConfiguration(task: Automation): boolean {
+  return !!(task.invalidMetadata || task.actionGraph.invalid);
+}
+
+function canRun(task: Automation): boolean {
+  return !hasInvalidConfiguration(task) && !task.lockedRunId && task.status !== 'running';
+}
+
 function TaskRow({
   task,
   active,
@@ -101,30 +110,36 @@ function TaskRow({
   menu: React.ReactNode;
 }) {
   const { t } = useTranslation();
-  const linked = getAutomationTableBindings(task).some((b) => b.runOnChange);
+  const damaged = hasInvalidConfiguration(task);
+  const linked = !damaged && getAutomationTableBindings(task).some((b) => b.runOnChange);
   const kind = task.trigger.kind;
-  const Icon = linked
-    ? Table2
-    : kind === 'manual'
-      ? Workflow
-      : kind === 'monthly'
-        ? CalendarDays
-        : kind === 'interval'
-          ? RefreshCw
-          : Clock3;
-  const summary = [
-    linked && kind === 'manual'
-      ? t('schedule.outputChangeTrigger')
-      : formatAutomationTriggerSummary(task.trigger, t),
-    task.description,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-  const next = !task.enabled
-    ? '—'
-    : kind === 'manual' && linked
-      ? t('automationUI.tableUpdated')
-      : stamp(task.nextRunAt);
+  const Icon = damaged
+    ? TriangleAlert
+    : linked
+      ? Table2
+      : kind === 'manual'
+        ? Workflow
+        : kind === 'monthly'
+          ? CalendarDays
+          : kind === 'interval'
+            ? RefreshCw
+            : Clock3;
+  const summary = damaged
+    ? actions.tr('dataOperations.automationInvalidMetadata')
+    : [
+        linked && kind === 'manual'
+          ? t('schedule.outputChangeTrigger')
+          : formatAutomationTriggerSummary(task.trigger, t),
+        task.description,
+      ]
+        .filter(Boolean)
+        .join(' · ');
+  const next =
+    damaged || !task.enabled
+      ? '—'
+      : kind === 'manual' && linked
+        ? t('automationUI.tableUpdated')
+        : stamp(task.nextRunAt);
   return (
     <div
       className="au-grid au-task"
@@ -146,17 +161,18 @@ function TaskRow({
       </button>
       <span
         className="au-status"
-        data-status={task.status}
+        data-status={damaged ? 'invalid' : task.status}
         onDoubleClick={(e) => e.stopPropagation()}
       >
         <Switch
           className="au-switch"
           size="sm"
-          checked={task.enabled && task.status !== 'paused'}
+          checked={task.enabled && (damaged || task.status !== 'paused')}
+          disabled={damaged && !task.enabled}
           aria-label={`${task.name} ${t('schedule.toggleEnabled')}`}
           onCheckedChange={(enabled) => actions.onToggleEnabled?.(task, enabled)}
         />
-        {t(`schedule.status.${task.status}`)}
+        {damaged ? actions.tr('schedule.status.invalid') : t(`schedule.status.${task.status}`)}
       </span>
       <span className="au-cut" title={summary}>
         {summary}
@@ -167,7 +183,7 @@ function TaskRow({
       <span className="au-tools" onDoubleClick={(e) => e.stopPropagation()}>
         <button
           className="au-icon"
-          disabled={!!task.lockedRunId || task.status === 'running'}
+          disabled={!canRun(task)}
           title={t('schedule.runNow')}
           onClick={() => actions.onRun(task)}
         >
@@ -334,7 +350,7 @@ export function AutomationList(props: ListProps) {
             <h3>{tr('automationUI.all')}</h3>
             <span className="au-count">{total}</span>
             <button
-              disabled={!selected || !!selected.lockedRunId || selected.status === 'running'}
+              disabled={!selected || !canRun(selected)}
               onClick={() => selected && onRun(selected)}
             >
               <Play />
@@ -431,6 +447,7 @@ export function AutomationList(props: ListProps) {
               {t('automationUI.enabled', {
                 count: automations.filter(
                   (a) =>
+                    !hasInvalidConfiguration(a) &&
                     a.enabled &&
                     a.status !== 'paused' &&
                     (!currentFilter ||

@@ -30,7 +30,11 @@ import type {
 } from '../../shared/automation/types';
 import type { AutomationStore } from './automation-store';
 import { backgroundRepairs } from './script-packages/background-repairs';
-import { computeNextAutomationRunAt, normalizeAutomationTrigger } from './automation-trigger';
+import {
+  computeNextAutomationRunAt,
+  isAutomationTimerDue,
+  normalizeAutomationTrigger,
+} from './automation-trigger';
 import type { AutomationRunner } from './automation-runner';
 import type { AutomationActionRegistry } from './automation-action-registry';
 
@@ -217,11 +221,13 @@ export class AutomationService {
         tableBindings = [...base, ...added];
       }
     }
-    return this.store.update(id, {
+    const updated = this.store.update(id, {
       ...input,
       ...(outputBindings ? { outputBindings } : {}),
       ...(tableBindings === undefined ? {} : { tableBindings }),
     });
+    if (updated) this.runner.revalidateQueuedSchedules(updated);
+    return updated;
   }
 
   delete(id: string): { success: boolean } {
@@ -260,12 +266,14 @@ export class AutomationService {
       this.registry.validateRetry(automation.actionGraph, automation.failurePolicy.retry);
     } else backgroundRepairs.stop(id);
     const nextRunAt = enabled ? computeNextAutomationRunAt(automation.trigger, this.now()) : null;
-    return this.store.setRuntimeState(id, {
+    const updated = this.store.setRuntimeState(id, {
       enabled,
       status: enabled ? 'enabled' : 'disabled',
       nextRunAt,
       lastError: enabled ? null : automation.lastError,
     });
+    if (updated) this.runner.revalidateQueuedSchedules(updated);
+    return updated;
   }
 
   pause(id: string): Automation | null {
@@ -273,7 +281,9 @@ export class AutomationService {
     if (!automation) return null;
     if (!automation.enabled) return automation;
     backgroundRepairs.stop(id);
-    return this.store.setRuntimeState(id, { status: 'paused' });
+    const paused = this.store.setRuntimeState(id, { status: 'paused' });
+    if (paused) this.runner.revalidateQueuedSchedules(paused);
+    return paused;
   }
 
   resume(id: string): Automation | null {
@@ -365,21 +375,26 @@ export class AutomationService {
         });
         continue;
       }
-      const nextRunAt = computeNextAutomationRunAt(automation.trigger, now);
+      const { trigger, nextRunAt: deadline } = automation;
+      const nextRunAt = computeNextAutomationRunAt(trigger, now);
       this.store.setRuntimeState(automation.id, { nextRunAt });
-      if (nextRunAt === null && automation.trigger.kind === 'once') {
-        const { runAt } = automation.trigger;
-        // A queued one-shot must remain eligible until it starts. A later edit may reschedule it.
-        const disableConsumedSchedule = (current: Automation) => {
-          if (current.trigger.kind === 'once' && current.trigger.runAt === runAt) {
-            this.store.setRuntimeState(current.id, { enabled: false, status: 'disabled' });
-          }
-        };
-        const run = this.runner.run(automation, 'timer', undefined, disableConsumedSchedule);
-        if (!run) disableConsumedSchedule(automation);
-      } else {
-        void this.runner.run(automation, 'timer');
-      }
+      if (!isAutomationTimerDue(trigger, deadline, now)) continue;
+
+      // A queued one-shot stays enabled until its own occurrence starts. An
+      // obsolete request must neither execute nor disable its replacement.
+      const onStart =
+        trigger.kind === 'once'
+          ? (current: Automation) => {
+              if (current.trigger.kind === 'once' && current.trigger.runAt === trigger.runAt) {
+                this.store.setRuntimeState(current.id, { enabled: false, status: 'disabled' });
+              }
+            }
+          : undefined;
+      const run = this.runner.run(automation, 'timer', undefined, {
+        isDue: () => isAutomationTimerDue(trigger, deadline, this.now()),
+        onStart,
+      });
+      if (!run) onStart?.(automation);
     }
   }
 

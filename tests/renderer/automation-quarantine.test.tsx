@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render } from '@testing-library/react';
-import './i18n-test';
+import i18n from './i18n-test';
+import type { ListProps } from '../../src/renderer/features/automation/ui/AutomationList';
 import type { Automation } from '../../src/shared/automation/types';
 import {
   AutomationListPanel,
@@ -11,9 +12,14 @@ import zh from '../../src/shared/i18n/locales/zh.json';
 
 afterEach(cleanup);
 
-it.each(['metadata', 'graph'])(
-  'lists a damaged %s task with a working off switch but no direct restart',
-  (kind) => {
+it.each([
+  ['metadata', 'main'],
+  ['graph', 'main'],
+  ['metadata', 'paged'],
+  ['graph', 'paged'],
+])(
+  'lists a damaged %s task in the %s list with a working off switch but no direct restart',
+  (kind, list) => {
     const task: Automation = {
       id: 'damaged',
       name: 'bad row',
@@ -46,19 +52,15 @@ it.each(['metadata', 'graph'])(
       ...(kind === 'metadata' ? { invalidMetadata: ['trigger'] } : {}),
     };
     const toggle = vi.fn();
-    const props: GroupPagedListProps = {
+    const base: Omit<ListProps, 'onNewGroup'> = {
       automations: [task],
       groups: [],
-      groupCounts: { ungrouped: 1 },
-      groupPages: {},
-      selectedId: null,
-      selectedAutomation: null,
+      selectedId: task.id,
       searchQuery: '',
       isLoading: false,
       onCreate: vi.fn(),
       onSearchChange: vi.fn(),
       onRefresh: vi.fn(),
-      onGroupPageChange: vi.fn(),
       onRun: vi.fn(),
       onEdit: vi.fn(),
       onDelete: vi.fn(),
@@ -74,7 +76,27 @@ it.each(['metadata', 'graph'])(
             ? zh.dataOperations.automationInvalidMetadata
             : key,
     };
+    const props: GroupPagedListProps | ListProps =
+      list === 'main'
+        ? { ...base, onNewGroup: vi.fn() }
+        : {
+            ...base,
+            groupCounts: { ungrouped: 1 },
+            groupPages: {},
+            selectedAutomation: task,
+            onGroupPageChange: vi.fn(),
+            onRun: vi.fn(),
+            onEdit: vi.fn(),
+            onDelete: vi.fn(),
+          };
     const view = render(<AutomationListPanel {...props} />);
+    if (list === 'main') {
+      const row = view.getByText(task.name).closest('.au-task')!;
+      expect(row.querySelector('.au-status')?.getAttribute('data-status')).toBe('invalid');
+      expect(row.querySelector('.au-tools button')?.hasAttribute('disabled')).toBe(true);
+      expect(view.getByText('schedule.runNow').hasAttribute('disabled')).toBe(true);
+      expect(view.getByText(i18n.t('automationUI.enabled', { count: 0 }))).toBeTruthy();
+    }
     expect(view.getByText('配置损坏')).toBeTruthy();
     expect(view.getByText(zh.dataOperations.automationInvalidMetadata)).toBeTruthy();
     fireEvent.click(view.getByRole('switch'));
