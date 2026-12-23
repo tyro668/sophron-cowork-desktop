@@ -10,7 +10,6 @@ import { useUpdateConfig } from '../../hooks/useUpdateConfig';
 import { useWorkflowNodeColumnTypes } from '../../hooks/useWorkflowNodeColumnTypes';
 import { useDragReorder } from '../../hooks/useDragReorder';
 import { useFormTranslation } from '../../hooks/useFormTranslation';
-import { mergeSelectedFields } from '../../../shared/operator-config';
 
 export default function FormFieldSelect({
   node,
@@ -117,12 +116,14 @@ export default function FormFieldSelect({
     },
   ];
 
+  // Search and rule matches represent an incremental selection, not a replacement.
+  const addFields = (fields: string[]) => commitColumns([...new Set([...columns, ...fields])]);
   const handleSelectAll = () => {
     if (allVisibleSelected) {
       const visibleSet = new Set(visibleFields);
       commitColumns(columns.filter((field) => !visibleSet.has(field)));
     } else {
-      commitColumns(mergeSelectedFields(columns, visibleFields));
+      addFields(visibleFields);
     }
   };
 
@@ -176,7 +177,7 @@ export default function FormFieldSelect({
           fields={fieldCompletions}
           columnTypes={columnTypes}
           patternSpan={2}
-          onApply={(matched) => commitColumns(mergeSelectedFields(columns, matched))}
+          onApply={addFields}
         />
         {visibleFields.length === 0 ? (
           <Cell span={5} v={['muted', 'ctr']}>

@@ -118,6 +118,7 @@ export default function FormJoin({
     setRightColumnsError(false);
     if (!rightSourceNode || typeof pipelineId !== 'string') return;
     if (!dataClient.isAvailable()) return;
+    let current = true;
     void dataClient
       .getWorkflowNodeColumns({
         pipelineId,
@@ -126,13 +127,18 @@ export default function FormJoin({
         nodeConfig: rightSourceNode.config,
       })
       .then((cols: string[]) => {
+        if (!current) return;
         setRightRawColumns(cols);
         setRightColumnsError(false);
       })
       .catch(() => {
+        if (!current) return;
         setRightRawColumns([]);
         setRightColumnsError(true);
       });
+    return () => {
+      current = false;
+    };
   }, [rightSourceNode, pipelineId]);
 
   const joinTypes = useMemo<Array<{ value: JoinVennType; label: string; tip: string }>>(

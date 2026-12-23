@@ -148,6 +148,7 @@ export function GlassOptionMultiSelect({
         aria-disabled={disabled}
         aria-expanded={isOpen}
         onMouseDown={(event) => {
+          if (event.button !== 0) return;
           if (disabled) return;
           if ((event.target as HTMLElement).closest('button')) return;
           event.preventDefault();
