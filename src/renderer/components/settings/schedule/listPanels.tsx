@@ -1,4 +1,8 @@
-import { AutomationList, type ListProps } from '../../../features/automation/ui/AutomationList';
+import {
+  AutomationList,
+  canRunAutomation,
+  type ListProps,
+} from '../../../features/automation/ui/AutomationList';
 import { missingSource, SourceFailure, SessionReceipt } from './run-feedback';
 import { getAutomationTableBindings } from '../../../../shared/automation/table-bindings';
 import { useEffect, useState } from 'react';
@@ -137,7 +141,7 @@ function GroupPagedList({
               <DataToolbarButton
                 icon={<Play className="h-3.5 w-3.5" />}
                 label={tr('schedule.runNow')}
-                disabled={!selectedAutomation || selectedAutomation.status === 'running'}
+                disabled={!canRunAutomation(selectedAutomation)}
                 onClick={onRun}
               />
               <DataToolbarButton

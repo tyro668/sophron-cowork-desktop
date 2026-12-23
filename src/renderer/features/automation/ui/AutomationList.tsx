@@ -94,7 +94,7 @@ function hasInvalidConfiguration(task: Automation): boolean {
   return !!(task.invalidMetadata || task.actionGraph.invalid);
 }
 
-function canRun(task: Automation): boolean {
+export function canRunAutomation(task: Automation): boolean {
   return !hasInvalidConfiguration(task) && !task.lockedRunId && task.status !== 'running';
 }
 
@@ -183,7 +183,7 @@ function TaskRow({
       <span className="au-tools" onDoubleClick={(e) => e.stopPropagation()}>
         <button
           className="au-icon"
-          disabled={!canRun(task)}
+          disabled={!canRunAutomation(task)}
           title={t('schedule.runNow')}
           onClick={() => actions.onRun(task)}
         >
@@ -350,7 +350,7 @@ export function AutomationList(props: ListProps) {
             <h3>{tr('automationUI.all')}</h3>
             <span className="au-count">{total}</span>
             <button
-              disabled={!selected || !canRun(selected)}
+              disabled={!selected || !canRunAutomation(selected)}
               onClick={() => selected && onRun(selected)}
             >
               <Play />
