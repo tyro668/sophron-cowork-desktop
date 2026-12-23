@@ -30,14 +30,12 @@ beforeEach(async () => {
   logs.getDirectory.mockResolvedValue('/qa');
   logs.getAll.mockResolvedValue([file]);
   await i18n.changeLanguage('zh');
-  useAppStore
-    .getState()
-    .setSettings({
-      theme: 'light',
-      accentTheme: 'mint',
-      logoVariant: 'mark',
-      keepDockIconOnClose: true,
-    });
+  useAppStore.getState().setSettings({
+    theme: 'light',
+    accentTheme: 'mint',
+    logoVariant: 'mark',
+    keepDockIconOnClose: true,
+  });
 });
 afterEach(() => {
   cleanup();
