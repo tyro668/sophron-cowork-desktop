@@ -41,7 +41,7 @@ describe('DataViewPage', () => {
 });
 
 it('N502 数据主页→原始表→新建→路径扫描失败后更正，仅选工作表不提交', async () => {
-  const previous = window.electronAPI;
+  const previous = (window as { electronAPI?: unknown }).electronAPI;
   const sheets = ['March', 'April'].map((name) => ({
     name,
     rowCount: 1,
@@ -49,18 +49,15 @@ it('N502 数据主页→原始表→新建→路径扫描失败后更正，仅�
     columns: ['ticket', 'amount'],
     empty: false,
   }));
-  const scan = vi
-    .fn()
-    .mockRejectedValueOnce(Error('input-unavailable'))
-    .mockResolvedValue({
-      sourcePath: '/qa/month.xlsx',
-      name: 'month.xlsx',
-      kind: 'excel',
-      sheets,
-      files: [],
-      sizeBytes: 3120,
-      merge: null,
-    });
+  const scan = vi.fn().mockRejectedValueOnce(Error('input-unavailable')).mockResolvedValue({
+    sourcePath: '/qa/month.xlsx',
+    name: 'month.xlsx',
+    kind: 'excel',
+    sheets,
+    files: [],
+    sizeBytes: 3120,
+    merge: null,
+  });
   const create = vi.fn();
   const data = new Proxy(
     {},
