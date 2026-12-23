@@ -41,9 +41,10 @@ export function createRemoteApi(): ElectronApi['remote'] {
     ): Promise<{ success: boolean; error?: string }> =>
       ipcRenderer.invoke('remote.updateGatewayConfig', config),
     updateFeishuConfig: (
-      config: FeishuChannelConfig
+      config: FeishuChannelConfig,
+      gatewayConfig?: Pick<GatewayConfig, 'tunnel'>
     ): Promise<{ success: boolean; error?: string }> =>
-      ipcRenderer.invoke('remote.updateFeishuConfig', config),
+      ipcRenderer.invoke('remote.updateFeishuConfig', config, gatewayConfig),
     updateDingtalkConfig: (
       config: DingtalkChannelConfig,
       gatewayConfig?: Partial<GatewayConfig>

@@ -137,15 +137,18 @@ export function registerRemoteIpc(): void {
     }
   });
 
-  handleIpc('remote.updateFeishuConfig', async (_event, config: FeishuChannelConfig) => {
-    try {
-      await remoteManager.updateFeishuConfig(config);
-      return { success: true };
-    } catch (error) {
-      logError('[Remote] Error updating Feishu config:', error);
-      return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };
+  handleIpc(
+    'remote.updateFeishuConfig',
+    async (_event, config: FeishuChannelConfig, gatewayConfig?: Pick<GatewayConfig, 'tunnel'>) => {
+      try {
+        await remoteManager.updateFeishuConfig(config, gatewayConfig);
+        return { success: true };
+      } catch (error) {
+        logError('[Remote] Error updating Feishu config:', error);
+        return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };
+      }
     }
-  });
+  );
 
   handleIpc(
     'remote.updateDingtalkConfig',

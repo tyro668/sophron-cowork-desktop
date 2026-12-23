@@ -4502,6 +4502,7 @@
     },
     "webhookChannelDesc": "平台向本地服务推送消息，需要公网回调地址。",
     "wecomWebhookChannelDesc": "企业微信向加密回调地址推送消息，支持流式刷新回复。",
+    "ngrokTokenRequired": "请填写 ngrok Token，或关闭内置隧道。",
     "ngrokChannelHint": "为本地 Webhook 提供公网可访问地址",
     "accessPolicyDesc": "访问策略将按渠道独立保存，互不影响。",
     "requireMention": "群聊中需要 @机器人",

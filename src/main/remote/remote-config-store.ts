@@ -14,6 +14,7 @@ import type {
   WecomChannelConfig,
   TelegramChannelConfig,
   DingtalkChannelConfig,
+  ChannelConfig,
   ControllableChannelType,
   WebSocketChannelConfig,
   PairedUser,
@@ -149,7 +150,10 @@ class RemoteConfigStore {
    * Set wechat channel config
    */
   setWechatConfig(config: WechatChannelConfig): void {
-    this.store.set('channels.wechat', config);
+    this.store.set(
+      'channels.wechat',
+      this.withPreservedChannelEnabled(config, this.getWechatConfig())
+    );
     log('[RemoteConfig] WeChat config updated');
   }
 
@@ -196,9 +200,72 @@ class RemoteConfigStore {
     log('[RemoteConfig] DingTalk config updated');
   }
 
+  /** The envelope is a view of the existing flat record, not a second copy on disk. */
+  getChannelConfig(type: ControllableChannelType): ChannelConfig | undefined {
+    const config = this.store.get(`channels.${type}`);
+    if (!config) return undefined;
+    if (
+      config.type !== type ||
+      (config.enabled !== undefined && typeof config.enabled !== 'boolean')
+    ) {
+      throw new Error('Invalid stored channel configuration');
+    }
+    return { type, enabled: config.enabled ?? true, config };
+  }
+
+  /** A credentials edit (including QR registration) is not a request to toggle a bot. */
+  saveChannelCredentials(
+    config: NonNullable<RemoteConfig['channels'][ControllableChannelType]>,
+    gatewayConfig?: Partial<GatewayConfig>
+  ): void {
+    const current = this.getChannelConfig(config.type);
+    this.saveChannelConfig(
+      { type: config.type, enabled: current?.enabled ?? config.enabled ?? true, config },
+      gatewayConfig
+    );
+  }
+
+  /** Only the five controllable types have an independently persisted on/off switch. */
+  saveChannelConfig(
+    { type, enabled, config }: ChannelConfig,
+    gatewayConfig?: Partial<GatewayConfig>
+  ): void {
+    if (!config || type !== config.type || typeof enabled !== 'boolean') {
+      throw new Error('Invalid channel configuration');
+    }
+    if (!['feishu', 'lark', 'wechat', 'wecom', 'dingtalk'].includes(type)) {
+      throw new Error('Unsupported channel control');
+    }
+    if (gatewayConfig) {
+      // The channel and edited Webhook settings must land in a single disk write.
+      this.store.set({
+        pairedUsers: this.getPairedUsers(),
+        channels: { ...this.store.get('channels'), [type]: { ...config, enabled } },
+        gateway: {
+          ...this.getGatewayConfig(),
+          ...this.filterProtoPollution(gatewayConfig as Record<string, unknown>),
+        },
+      });
+      return;
+    }
+    switch (config.type) {
+      case 'feishu':
+      case 'lark':
+        return this.setFeishuConfig({ ...config, enabled });
+      case 'wechat':
+        return this.setWechatConfig({ ...config, enabled });
+      case 'wecom':
+        return this.setWecomConfig({ ...config, enabled });
+      case 'dingtalk':
+        return this.setDingtalkConfig({ ...config, enabled });
+      default:
+        throw new Error('Unsupported channel control');
+    }
+  }
+
   /** Persist the desired state of a configured, user-controllable channel. */
   setChannelEnabled(type: ControllableChannelType, enabled: boolean): void {
-    const config = this.store.get(`channels.${type}`);
+    const config = this.getChannelConfig(type);
     if (!config) {
       throw new Error(`Channel is not configured: ${type}`);
     }

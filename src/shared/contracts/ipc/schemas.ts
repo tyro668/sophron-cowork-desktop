@@ -300,11 +300,12 @@ const gatewayConfigPatch = z.looseObject({
   autoApproveSafeTools: boolOpt,
 });
 
+const channelCredential = str.trim().min(1);
 const feishuChannelConfig = z.looseObject({
   type: z.enum(['feishu', 'lark']),
   enabled: boolOpt,
-  appId: str,
-  appSecret: str,
+  appId: channelCredential,
+  appSecret: channelCredential,
   verificationToken: strOpt,
   encryptKey: strOpt,
   useWebSocket: boolOpt,
@@ -316,26 +317,35 @@ const dingtalkChannelConfig = z.looseObject({
   type: z.literal('dingtalk'),
   enabled: boolOpt,
   receiveMode: z.enum(['stream', 'webhook']).optional(),
-  appKey: str,
-  appSecret: str,
+  appKey: channelCredential,
+  appSecret: channelCredential,
   robotCode: strOpt,
   dm: dmPolicy,
   groups: channelGroups,
   defaultGroupSettings,
 });
-const wecomChannelConfig = z.looseObject({
-  type: z.literal('wecom'),
-  enabled: boolOpt,
-  receiveMode: z.enum(['websocket', 'webhook']).optional(),
-  botId: str,
-  secret: str,
-  wsUrl: strOpt,
-  webhookToken: strOpt,
-  webhookEncodingAESKey: strOpt,
-  dm: dmPolicy,
-  groups: channelGroups,
-  defaultGroupSettings,
-});
+const wecomChannelConfig = z
+  .looseObject({
+    type: z.literal('wecom'),
+    enabled: boolOpt,
+    receiveMode: z.enum(['websocket', 'webhook']).optional(),
+    botId: str,
+    secret: str,
+    wsUrl: strOpt,
+    webhookToken: strOpt,
+    webhookEncodingAESKey: strOpt,
+    dm: dmPolicy,
+    groups: channelGroups,
+    defaultGroupSettings,
+  })
+  .refine(
+    (config) =>
+      config.receiveMode === 'webhook'
+        ? /^[a-zA-Z0-9]{1,32}$/.test(config.webhookToken?.trim() ?? '') &&
+          /^[a-zA-Z0-9]{43}$/.test(config.webhookEncodingAESKey?.trim() ?? '')
+        : !!config.botId.trim() && !!config.secret.trim(),
+    'Invalid WeCom credentials'
+  );
 
 const cloudDatasourceGroupInput = z.object({
   sourceName: z.string().max(100),
@@ -550,7 +560,10 @@ export const IPC_INPUT_SCHEMAS = {
   'remote.getQrSetup': [z.string().uuid()],
   'remote.submitQrSetupCode': [z.string().uuid(), z.string().regex(/^\d{4,12}$/)],
   'remote.cancelQrSetup': [z.string().uuid()],
-  'remote.updateFeishuConfig': [feishuChannelConfig],
+  'remote.updateFeishuConfig': [
+    feishuChannelConfig,
+    gatewayConfigPatch.pick({ tunnel: true }).optional(),
+  ],
   'remote.updateDingtalkConfig': [dingtalkChannelConfig, gatewayConfigPatch.optional()],
   'remote.updateWecomConfig': [wecomChannelConfig, gatewayConfigPatch.optional()],
   'remote.getPairedUsers': [],

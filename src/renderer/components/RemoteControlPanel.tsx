@@ -105,6 +105,11 @@ export function RemoteControlPanel({ isActive }: { isActive: boolean }) {
   const [autoApproveSafeTools, setAutoApproveSafeTools] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [useLongConnection, setUseLongConnection] = useState(true);
+  const [savedTunnel, setSavedTunnel] = useState<{ enabled: boolean; token: string }>({
+    enabled: false,
+    token: '',
+  });
+  const [tunnelEdited, setTunnelEdited] = useState(false);
   const [tunnelEnabled, setTunnelEnabled] = useState(false);
   const [ngrokAuthToken, setNgrokAuthToken] = useState('');
   const [tunnelStatus, setTunnelStatus] = useState<TunnelStatus | null>(null);
@@ -120,7 +125,15 @@ export function RemoteControlPanel({ isActive }: { isActive: boolean }) {
     setGatewayPort(String(configResult.gateway?.port ?? 18789));
     setDefaultWorkingDirectory(configResult.gateway?.defaultWorkingDirectory || '');
     setAutoApproveSafeTools(configResult.gateway?.autoApproveSafeTools !== false);
-    setTunnelEnabled(configResult.gateway?.tunnel?.enabled || false);
+    setSavedTunnel({
+      enabled:
+        configResult.gateway?.tunnel?.type === 'ngrok' && configResult.gateway.tunnel.enabled,
+      token: configResult.gateway?.tunnel?.ngrok?.authToken || '',
+    });
+    setTunnelEdited(false);
+    setTunnelEnabled(
+      configResult.gateway?.tunnel?.type === 'ngrok' && configResult.gateway.tunnel.enabled
+    );
     setNgrokAuthToken(configResult.gateway?.tunnel?.ngrok?.authToken || '');
 
     if (configResult.channels?.feishu) {
@@ -260,14 +273,6 @@ export function RemoteControlPanel({ isActive }: { isActive: boolean }) {
       port: Number(gatewayPort),
       defaultWorkingDirectory: defaultWorkingDirectory || undefined,
       autoApproveSafeTools,
-      tunnel:
-        tunnelEnabled && ngrokAuthToken
-          ? {
-              enabled: true as const,
-              type: 'ngrok' as const,
-              ngrok: { authToken: ngrokAuthToken, region: 'us' },
-            }
-          : { enabled: false as const, type: 'ngrok' as const },
     };
   }
 
@@ -295,27 +300,60 @@ export function RemoteControlPanel({ isActive }: { isActive: boolean }) {
     }
   }
 
+  // The channel dialog edits only the tunnel. Do not replay a stale snapshot of global settings.
+  function webhookPatch() {
+    return tunnelEdited
+      ? {
+          tunnel:
+            tunnelEnabled && ngrokAuthToken
+              ? {
+                  enabled: true as const,
+                  type: 'ngrok' as const,
+                  ngrok: { authToken: ngrokAuthToken.trim(), region: 'us' },
+                }
+              : { enabled: false as const, type: 'ngrok' as const },
+        }
+      : undefined;
+  }
+
+  function validateWebhook() {
+    if (!portValid) {
+      setError({ key: 'remote.invalidGatewayPort' });
+      return false;
+    }
+    if (tunnelEdited && tunnelEnabled && !ngrokAuthToken.trim()) {
+      setError({ key: 'remote.ngrokTokenRequired' });
+      return false;
+    }
+    return true;
+  }
+
   async function saveFeishuConfig() {
-    if (!isElectron) return;
-    if (!feishuAppId || !feishuAppSecret) {
+    if (!isElectron || isSaving) return;
+    if (!useLongConnection && !validateWebhook()) return;
+    if (!feishuAppId.trim() || !feishuAppSecret.trim()) {
       setError({ key: 'remote.feishuCredentialsRequired' });
       return;
     }
 
-    const previous = savedChannels.feishu?.appId === feishuAppId ? savedChannels.feishu : undefined;
+    const previous =
+      savedChannels.feishu?.appId === feishuAppId.trim() ? savedChannels.feishu : undefined;
     setIsSaving(true);
     setError(null);
     try {
-      const result = await remoteClient.updateFeishuConfig({
-        ...previous,
-        type: 'feishu',
-        enabled: feishuEnabled,
-        appId: feishuAppId,
-        appSecret: feishuAppSecret,
-        useWebSocket: useLongConnection,
-        defaultGroupSettings: { requireMention: feishuRequireMention },
-        dm: { ...previous?.dm, policy: feishuDmPolicy as 'open' | 'pairing' | 'allowlist' },
-      });
+      const result = await remoteClient.updateFeishuConfig(
+        {
+          ...previous,
+          type: 'feishu',
+          enabled: feishuEnabled,
+          appId: feishuAppId.trim(),
+          appSecret: feishuAppSecret.trim(),
+          useWebSocket: useLongConnection,
+          defaultGroupSettings: { requireMention: feishuRequireMention },
+          dm: { ...previous?.dm, policy: feishuDmPolicy as 'open' | 'pairing' | 'allowlist' },
+        },
+        useLongConnection ? undefined : webhookPatch()
+      );
       if (!result.success) {
         setError({ key: 'remote.saveFailed' });
         return;
@@ -333,17 +371,14 @@ export function RemoteControlPanel({ isActive }: { isActive: boolean }) {
 
   async function saveDingtalkConfig() {
     if (!isElectron || isSaving) return;
-    if (dingtalkReceiveMode === 'webhook' && !portValid) {
-      setError({ key: 'remote.invalidGatewayPort' });
-      return;
-    }
-    if (!dingtalkAppKey || !dingtalkAppSecret) {
+    if (dingtalkReceiveMode === 'webhook' && !validateWebhook()) return;
+    if (!dingtalkAppKey.trim() || !dingtalkAppSecret.trim()) {
       setError({ key: 'remote.dingtalkCredentialsRequired' });
       return;
     }
 
     const previous =
-      savedChannels.dingtalk?.appKey === dingtalkAppKey ? savedChannels.dingtalk : undefined;
+      savedChannels.dingtalk?.appKey === dingtalkAppKey.trim() ? savedChannels.dingtalk : undefined;
     setIsSaving(true);
     setError(null);
     try {
@@ -353,13 +388,13 @@ export function RemoteControlPanel({ isActive }: { isActive: boolean }) {
           type: 'dingtalk',
           enabled: dingtalkEnabled,
           receiveMode: dingtalkReceiveMode,
-          appKey: dingtalkAppKey,
-          appSecret: dingtalkAppSecret,
-          robotCode: dingtalkRobotCode || undefined,
+          appKey: dingtalkAppKey.trim(),
+          appSecret: dingtalkAppSecret.trim(),
+          robotCode: dingtalkRobotCode.trim() || undefined,
           dm: { ...previous?.dm, policy: dingtalkDmPolicy as 'open' | 'pairing' | 'allowlist' },
           defaultGroupSettings: { requireMention: dingtalkRequireMention },
         },
-        dingtalkReceiveMode === 'webhook' ? gatewayConfigPatch() : undefined
+        dingtalkReceiveMode === 'webhook' ? webhookPatch() : undefined
       );
       if (!result.success) {
         setError(result.error ? { text: result.error } : { key: 'remote.saveFailed' });
@@ -377,10 +412,7 @@ export function RemoteControlPanel({ isActive }: { isActive: boolean }) {
 
   async function saveWecomConfig() {
     if (!isElectron || isSaving) return;
-    if (wecomReceiveMode === 'webhook' && !portValid) {
-      setError({ key: 'remote.invalidGatewayPort' });
-      return;
-    }
+    if (wecomReceiveMode === 'webhook' && !validateWebhook()) return;
     if (wecomReceiveMode === 'websocket' && (!wecomBotId || !wecomSecret)) {
       setError({ key: 'remote.wecomCredentialsRequired' });
       return;
@@ -411,7 +443,7 @@ export function RemoteControlPanel({ isActive }: { isActive: boolean }) {
           dm: { ...previous?.dm, policy: wecomDmPolicy as 'open' | 'pairing' | 'allowlist' },
           defaultGroupSettings: { requireMention: wecomRequireMention },
         },
-        wecomReceiveMode === 'webhook' ? gatewayConfigPatch() : undefined
+        wecomReceiveMode === 'webhook' ? webhookPatch() : undefined
       );
       if (!result.success) {
         setError(result.error ? { text: result.error } : { key: 'remote.saveFailed' });
@@ -617,6 +649,9 @@ export function RemoteControlPanel({ isActive }: { isActive: boolean }) {
   );
   const openSetup = (type: RemoteChannelType, manual = false) => {
     setError(null);
+    setTunnelEdited(false);
+    setTunnelEnabled(savedTunnel.enabled);
+    setNgrokAuthToken(savedTunnel.token);
     setSelectedChannel(type);
     setSetupMode(manual ? 'manual' : 'scan');
   };
@@ -793,8 +828,14 @@ export function RemoteControlPanel({ isActive }: { isActive: boolean }) {
                       onWecomDmPolicyChange={setWecomDmPolicy}
                       onWecomRequireMentionChange={setWecomRequireMention}
                       onLongConnectionChange={setUseLongConnection}
-                      onTunnelEnabledChange={setTunnelEnabled}
-                      onNgrokAuthTokenChange={setNgrokAuthToken}
+                      onTunnelEnabledChange={(value) => {
+                        setTunnelEnabled(value);
+                        setTunnelEdited(true);
+                      }}
+                      onNgrokAuthTokenChange={(value) => {
+                        setNgrokAuthToken(value);
+                        setTunnelEdited(true);
+                      }}
                       onCopy={copyToClipboard}
                       onSaveFeishu={saveFeishuConfig}
                       onSaveDingtalk={saveDingtalkConfig}

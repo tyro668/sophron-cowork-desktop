@@ -542,7 +542,8 @@ export interface ElectronApi {
       config: Partial<GatewayConfig>
     ) => Promise<{ success: boolean; error?: string }>;
     updateFeishuConfig: (
-      config: FeishuChannelConfig
+      config: FeishuChannelConfig,
+      gatewayConfig?: Pick<GatewayConfig, 'tunnel'>
     ) => Promise<{ success: boolean; error?: string }>;
     updateDingtalkConfig: (
       config: DingtalkChannelConfig,

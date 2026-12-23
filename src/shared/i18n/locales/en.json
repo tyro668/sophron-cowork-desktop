@@ -4502,6 +4502,7 @@
     },
     "webhookChannelDesc": "The platform pushes messages to a public callback endpoint.",
     "wecomWebhookChannelDesc": "WeCom pushes encrypted callbacks and refreshes streaming replies.",
+    "ngrokTokenRequired": "Enter an ngrok token or turn off the built-in tunnel.",
     "ngrokChannelHint": "Expose the local webhook through a public endpoint.",
     "accessPolicyDesc": "Access policies will be stored per channel and will not affect other channels.",
     "requireMention": "Require @mention in group chats",
