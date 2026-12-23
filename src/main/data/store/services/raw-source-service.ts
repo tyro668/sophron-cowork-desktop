@@ -53,6 +53,7 @@ import { RawTableRepository } from '../repositories/raw-table-repository';
 import {
   RawTableService,
   SOURCE_FILE_SYSTEM_COLUMN,
+  validateSelectedSheet,
   findFilledColumns,
   findTypeConflicts,
 } from './raw-table-service';
@@ -269,18 +270,7 @@ export class RawSourceService {
             },
             'import'
           );
-          if (parsed.sheetName !== sheetName)
-            throw new Error(`E_SHEET_NOT_FOUND: 找不到工作表“${sheetName}”`);
-          if (!parsed.rows.length) throw new Error(`E_EMPTY_SHEET: 工作表“${sheetName}”没有数据行`);
-          if (
-            expected &&
-            (parsed.columns.length !== expected.length ||
-              parsed.columns.some((name, index) => name !== expected?.[index]))
-          ) {
-            throw new Error(
-              `E_MERGE_COLUMNS: 工作表“${sheetName}”的列名或顺序与首张表不同，请检查表头行`
-            );
-          }
+          validateSelectedSheet(parsed, sheetName, expected);
           expected = parsed.columns;
         }
       }

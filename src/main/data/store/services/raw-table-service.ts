@@ -834,16 +834,41 @@ export class RawTableService {
   ): Promise<{ tempTables: string[]; report: DataRawFolderMergeReport | null }> {
     const tempTables: string[] = [];
     if (config.sourceKind === 'excel' && config.mergeSheets && config.mergeSheets.length > 1) {
-      for (const [index, sheetName] of config.mergeSheets.entries()) {
-        const tempTable = tableNameFromId(prefix, `${uuidv4()}_${index}`);
-        const headerRow = config.mergeHeaderRows?.[sheetName];
-        await this.createImportTempTable(tempTable, sourcePath, index, {
-          ...config,
-          sheetName,
-          ...(typeof headerRow === 'number' ? { headerMode: 'manual' as const, headerRow } : {}),
-        });
-        tempTables.push(tempTable);
-        await this.appendConstantColumn(tempTable, SHEET_SYSTEM_COLUMN, sheetName);
+      // Validate exactly the parsed data used for this import. Do not silently
+      // union a renamed or missing Excel column, even during unattended refresh.
+      let expected: string[] | undefined;
+      try {
+        for (const [index, sheetName] of config.mergeSheets.entries()) {
+          const headerRow = config.mergeHeaderRows?.[sheetName];
+          const parsed = parseWorkbookRows(
+            sourcePath,
+            {
+              ...config,
+              sheetName,
+              ...(typeof headerRow === 'number'
+                ? { headerMode: 'manual' as const, headerRow }
+                : {}),
+            },
+            'import'
+          );
+          validateSelectedSheet(parsed, sheetName, expected);
+          expected = parsed.columns;
+          const tempTable = tableNameFromId(prefix, `${uuidv4()}_${index}`);
+          tempTables.push(tempTable);
+          const allText = config.fieldStrategy === 'all_text';
+          await this.createTempTableFromWorkbookRows(
+            tempTable,
+            parsed,
+            allText ? undefined : config.columnTypeOverrides,
+            allText
+          );
+          await this.appendConstantColumn(tempTable, SHEET_SYSTEM_COLUMN, sheetName);
+        }
+      } catch (error) {
+        // The caller only owns these tables once this method has returned.
+        for (const table of tempTables)
+          await this.ctx.dropTableIfExists(table).catch(() => undefined);
+        throw error;
       }
       return { tempTables, report: null };
     }
@@ -1470,4 +1495,21 @@ export function isCloudRawTableConfig(config: DataRawTableConfig | null | undefi
   if (!config) return false;
   if (config.sourceKind === 'cloud') return true;
   return Boolean((config as { cloudMirror?: unknown }).cloudMirror);
+}
+
+export function validateSelectedSheet(
+  parsed: ParsedWorkbookRows,
+  sheetName: string,
+  expected?: readonly string[]
+): void {
+  if (parsed.sheetName !== sheetName)
+    throw new Error(`E_SHEET_NOT_FOUND: 找不到工作表“${sheetName}”`);
+  if (!parsed.rows.length) throw new Error(`E_EMPTY_SHEET: 工作表“${sheetName}”没有数据行`);
+  if (
+    expected &&
+    (parsed.columns.length !== expected.length ||
+      parsed.columns.some((name, index) => name !== expected[index]))
+  ) {
+    throw new Error(`E_MERGE_COLUMNS: 工作表“${sheetName}”的列名或顺序与首张表不同，请检查表头行`);
+  }
 }
