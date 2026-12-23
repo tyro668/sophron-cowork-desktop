@@ -117,6 +117,18 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
     viewMode === 'detail' && detail?.id === selectedId ? detail : listedAutomation;
   // Poll the run lock independently of the saved baseline used to compare drafts.
   const liveAutomation = listedAutomation ?? selectedAutomation;
+  // Keep the saved draft baseline, but do not hold on to a stale run lock after polling.
+  const editorAutomation = useMemo(
+    () =>
+      selectedAutomation && liveAutomation
+        ? {
+            ...selectedAutomation,
+            status: liveAutomation.status,
+            lockedRunId: liveAutomation.lockedRunId,
+          }
+        : selectedAutomation,
+    [selectedAutomation, liveAutomation]
+  );
   const isRunning = liveAutomation?.status === 'running' || !!liveAutomation?.lockedRunId;
   // Save affordance is driven by whether the draft actually differs from what
   // would be persisted — compare normalized payloads, same as save().
@@ -658,7 +670,7 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
             isRunning={isRunning}
             picking={picking}
             setPicking={setPicking}
-            selectedAutomation={selectedAutomation}
+            selectedAutomation={editorAutomation}
             draft={draft}
             projects={projects}
             actionDefinitions={actionDefinitions}
