@@ -11,6 +11,7 @@ import {
   JoinConfigSchema,
   MAX_PIVOT_VALUES_PER_FIELD,
   PivotConfigSchema,
+  UnnestConfigSchema,
   parseOperatorConfig,
 } from '../../../../shared/operator-schemas';
 import type { WorkflowDiagnostic } from '../../../../shared/workflow-diagnostics';
@@ -33,6 +34,9 @@ import { CacheRepository } from '../repositories/cache-repository';
 import { RawTableRepository } from '../repositories/raw-table-repository';
 import { getWorkflowInputSource } from '../workflow-model';
 import { dataOperationMessage } from '../../../utils/harness-messages';
+
+// Bound the projection generated for a dynamic JSON schema; never truncate it.
+const MAX_UNNEST_JSON_KEYS = 1024;
 
 export function requireWorkflowInputSource(
   node: DataWorkflowNode,
@@ -228,38 +232,53 @@ export class WorkflowCompiler {
       compileConfig = { ...pivotConfig, on, [RESOLVED_DYNAMIC_PIVOT_VALUES]: true };
     }
     if (node.type === 'unnest' && node.config.sourceKind === 'json') {
-      const columnName = String(node.config.field ?? '');
-      const jsonPath = String(node.config.path ?? '$');
-      if (columnName) {
-        const columnExpression =
-          jsonPath === '$'
-            ? quoteIdentifier(columnName)
-            : `json_extract(${quoteIdentifier(columnName)}, ${literalToSql(jsonPath)})`;
-        const invalidRows = await this.ctx.queryRows<{ bad: boolean }>(
-          `SELECT ${columnExpression} IS NOT NULL AND TRY_CAST(${columnExpression} AS JSON) IS NULL AS bad FROM ${input} WHERE ${columnExpression} IS NOT NULL LIMIT 1`
-        );
-        if (invalidRows[0]?.bad) {
-          throw new Error(
-            `"${columnName}" is not valid JSON. Use standard JSON format: {"Key":"Value"} or {"Key":1}`
-          );
-        }
-        const typeRows = await this.ctx.queryRows<{ t: string }>(
-          `SELECT json_type(${columnExpression}) AS t FROM ${input} WHERE ${columnExpression} IS NOT NULL AND TRY_CAST(${columnExpression} AS JSON) IS NOT NULL LIMIT 1`
-        );
-        const jsonType = typeRows[0]?.t ?? '';
-        const jsonKeys =
-          jsonType === 'OBJECT'
-            ? ((
-                await this.ctx.queryRows<{ keys: string[] }>(
-                  `SELECT json_keys(${columnExpression}) AS keys FROM ${input} WHERE ${columnExpression} IS NOT NULL AND TRY_CAST(${columnExpression} AS JSON) IS NOT NULL LIMIT 1`
-                )
-              )[0]?.keys ?? [])
-            : [];
-        compileConfig = { ...node.config, _jsonType: jsonType, _jsonKeys: jsonKeys };
-      }
+      const config = parseOperatorConfig(UnnestConfigSchema, node.config);
+      const keys = await this.resolveJsonObjectKeys(input, config.field, config.path);
+      compileConfig = { ...config, _jsonType: 'OBJECT', _jsonKeys: keys };
     }
     return strategy.compile(output, input, columns, compileConfig, columnTypeMap);
   }
+
+  private async resolveJsonObjectKeys(
+    input: string,
+    field: string,
+    path: string
+  ): Promise<string[]> {
+    const column = quoteIdentifier(field);
+    const invalidJson = literalToSql(
+      `"${field}" is not valid JSON. Use standard JSON format: {"Key":1}`
+    );
+    const json = `COALESCE(TRY_CAST(${column} AS JSON), error(${invalidJson}))`;
+    const target = path === '$' ? json : `json_extract(${json}, ${literalToSql(path)})`;
+    // Discover keys across the entire input in DuckDB. Keep first-seen column order,
+    // including within an object, and bring only distinct names back to the host.
+    const rows = await this.ctx.queryRows<{ name: string }>(`
+      WITH objects AS (
+        SELECT row_number() OVER () AS row_idx, ${target} AS doc
+        FROM ${input} WHERE ${column} IS NOT NULL
+      ), key_lists AS (
+        SELECT row_idx, CASE
+          WHEN doc IS NULL OR json_type(doc) = 'NULL' THEN []
+          WHEN json_type(doc) <> 'OBJECT' THEN error('Expand-to-columns requires a JSON object, but found ' || json_type(doc))
+          ELSE json_keys(doc)
+        END AS names FROM objects
+      ), expanded AS (
+        SELECT row_idx, generate_subscripts(names, 1) AS key_idx,
+          unnest(CASE WHEN len(names) <> list_unique(names)
+            THEN error('Unnest JSON object contains duplicate keys') ELSE names END) AS name
+        FROM key_lists
+      )
+      SELECT name FROM expanded GROUP BY name
+      ORDER BY min((row_idx, key_idx)) LIMIT ${MAX_UNNEST_JSON_KEYS + 1}
+    `);
+    if (rows.length > MAX_UNNEST_JSON_KEYS) {
+      throw new Error(
+        `Unnest JSON field "${field}" has more than ${MAX_UNNEST_JSON_KEYS} distinct keys`
+      );
+    }
+    return rows.map((row) => row.name);
+  }
+
   private async compileSetOpSql(
     node: DataWorkflowNode,
     outputRelation: string,

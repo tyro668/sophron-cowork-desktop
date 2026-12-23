@@ -37,7 +37,8 @@ export function compileDeduplicateSql(
       ? validOrderBy.map((key) => ({
           ...key,
           direction: key.direction === 'desc' ? 'asc' : 'desc',
-          nulls: key.nulls === 'first' ? 'last' : key.nulls === 'last' ? 'first' : undefined,
+          // DuckDB defaults to NULLS LAST in both directions. Reverse that default too.
+          nulls: key.nulls === 'first' ? 'last' : 'first',
         }))
       : validOrderBy;
   const orderBySql = sortKeysToSql(adjustedOrderBy);
