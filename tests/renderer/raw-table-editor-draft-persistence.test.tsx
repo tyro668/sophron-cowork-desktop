@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { useAppStore } from '../../src/renderer/store';
 /**
  * Input-table workbench draft persistence: a customize draft must survive a
  * failed save. The parent hook reloads rawTables on update errors, which used
@@ -647,3 +648,270 @@ it('工作台：文件刷新失败提示且可重试，不以旧数据冒充刷�
   await waitFor(() => expect(p.source).toHaveBeenCalledTimes(2));
   expect(screen.queryByText(/Source locked/)).toBeNull();
 });
+
+async function switchKind(from: string, to: string) {
+  const trigger = screen.getAllByRole('combobox').find((c) => c.textContent === from)!;
+  fireEvent.keyDown(trigger, { key: 'Enter' });
+  wbClick(await screen.findByRole('option', { name: to }));
+}
+it('工作台联动：自动化与配置往返，未保存的规则不丢失，不触发预览或执行', async () => {
+  const p = localWorkbench();
+  const list = vi.fn(async () => ({ automations: [] }));
+  Object.assign(
+    (window as unknown as { electronAPI: { automation: object; data: object } }).electronAPI
+      .automation,
+    { list, getTablePolicy: async () => ({ runOnTrigger: true, runOnChange: false }) }
+  );
+  await chooseStrategy('Custom');
+  fireEvent.change(promptTextarea(), { target: { value: 'keep 001' } });
+  wbClick(screen.getByRole('tab', { name: 'Automation' }));
+  expect(await screen.findByTestId('table-automation-grid')).toBeTruthy();
+  await waitFor(() => expect(list).toHaveBeenCalledOnce());
+  wbClick(screen.getByRole('tab', { name: 'Configuration' }));
+  expect(promptTextarea().value).toBe('keep 001');
+  expect(p.update).not.toHaveBeenCalled();
+  expect(p.source).not.toHaveBeenCalled();
+});
+it('工作台联动：切换为云表后关闭选择器，不写入来源且可回到原文件', async () => {
+  const p = localWorkbench();
+  const spaces = vi.fn(async () => ({ spaces: [] }));
+  Object.assign(
+    (window as unknown as { electronAPI: { automation: object; data: object } }).electronAPI.data,
+    { listCloudSpaces: spaces }
+  );
+  await switchKind('Excel file', 'Cloud table');
+  wbClick(screen.getByTestId('raw-source-change'));
+  await screen.findByTestId('cloud-source-dialog-actions');
+  wbClick(screen.getByRole('button', { name: 'Cancel' }));
+  await waitFor(() => expect(screen.queryByTestId('cloud-source-dialog-actions')).toBeNull());
+  expect(p.choose).not.toHaveBeenCalled();
+  await switchKind('Cloud table', 'Excel file');
+  expect(saveFile().disabled).toBe(true);
+  expect(p.update).not.toHaveBeenCalled();
+});
+it('工作台联动：工作簿多表切换合并，取消后恢复原模式不重建', async () => {
+  const rebuilt = vi.fn();
+  const raw = { ...makeRawTable(AUTO_CONFIG), sourceId: 's1' };
+  Object.assign(window, {
+    electronAPI: {
+      data: {
+        previewRawTable: vi.fn(),
+        inspectRawTableSource: vi.fn(async () => ({ sheets: [] })),
+      },
+      skills: { getAll: async () => [] },
+    },
+  });
+  render(
+    <ConfirmDialogProvider>
+      <RawTableEditorWorkbench
+        rawTable={raw}
+        rawSource={
+          {
+            id: 's1',
+            name: 'Orders',
+            sourceKind: 'excel',
+            sourcePath: raw.sourcePath,
+            buildMode: 'excel_per_sheet',
+            memberIds: [raw.id],
+            config: { knownMembers: ['Sheet1', 'Sheet2'], autoInclude: true, lastScannedAt: 1 },
+            createdAt: 1,
+            updatedAt: 1,
+          } as never
+        }
+        onBuildModeRebuilt={rebuilt}
+        isBusy={false}
+        onBack={vi.fn()}
+        onRenameRawTable={vi.fn()}
+        onUpdateRawTableConfig={vi.fn()}
+        onChooseRawTableSource={vi.fn()}
+        onSyncCloudSource={vi.fn()}
+      />
+    </ConfirmDialogProvider>
+  );
+  await switchKind('One table per sheet', 'Sheets merged into one table');
+  expect((await screen.findByTestId('raw-source-mode-change-hint')).textContent).toContain(
+    'Sheets merged'
+  );
+  wbClick(screen.getByTestId('raw-source-mode-cancel'));
+  expect(screen.queryByTestId('raw-source-mode-change')).toBeNull();
+  expect(screen.getByText('One table per sheet')).toBeTruthy();
+  expect(rebuilt).not.toHaveBeenCalled();
+});
+it.each(['apply', 'reset'] as const)(
+  '工作台联动：字段类型 %s 与配置的实际提交值一致',
+  async (mode) => {
+    const p = localWorkbench();
+    p.stored.mockResolvedValue({
+      ...sample('Code'),
+      columnTypes: [{ name: 'Code', type: 'integer' }],
+    });
+    p.source.mockResolvedValue({
+      ...sample('Code'),
+      columnTypes: [{ name: 'Code', type: 'text' }],
+    });
+    const select = async (name: RegExp) => {
+      const trigger = await screen.findByRole('combobox', { name: /Code ·/ });
+      fireEvent.keyDown(trigger, { key: 'Enter' });
+      wbClick(await screen.findByRole('option', { name }));
+    };
+    await select(/Text/);
+    await waitFor(() => expect(p.source).toHaveBeenCalled());
+    const fields = [{ name: 'Code', type: 'text' }];
+    expect(p.source.mock.calls[0][0].config.columnTypeOverrides).toEqual(fields);
+    if (mode === 'reset') {
+      await select(/^Auto/);
+      expect(saveFile().disabled).toBe(true);
+      expect(p.update).not.toHaveBeenCalled();
+    } else {
+      wbClick(saveFile());
+      await waitFor(() => expect(p.update).toHaveBeenCalledOnce());
+      expect(p.update.mock.calls[0][1].columnTypeOverrides).toEqual(fields);
+    }
+  }
+);
+it.each(['/tmp/scripts/p-10/.sophron/output.csv', 'C:\\tmp\\scripts\\p-10\\.sophron\\output.csv'])(
+  '工作台异常修复：脚本路径 %s 只打开对应脚本不执行',
+  (path) => {
+    const p = localWorkbench();
+    const spy = vi.spyOn(useAppStore.getState(), 'openScriptEditor').mockImplementation(() => {});
+    try {
+      p.switchTo({ ...p.raw, sourcePath: path, health: { reason: 'missing' } as never });
+      wbClick(screen.getByTestId('raw-table-abnormal').querySelector('button')!);
+      expect(spy).toHaveBeenCalledWith({ packageId: 'p-10' });
+      expect(p.refresh).not.toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+    }
+  }
+);
+function reviewDraft(abnormal = false) {
+  const publish = vi.fn().mockResolvedValue({
+      artifact: { id: 'art_1' },
+      version: { ...DRAFT_VERSION, status: 'published' },
+    }),
+    preview = vi.fn().mockResolvedValue({ preview: sample('Code') }),
+    update = vi.fn().mockResolvedValue(true),
+    generate = vi.fn();
+  renderWorkbench({
+    rawTable: {
+      ...makeRawTable({ ...AUTO_CONFIG, dataProcessing: CUSTOMIZE_DRAFT_PROCESSING }),
+      ...(abnormal ? { health: { reason: 'broken source' } as never } : {}),
+    },
+    versions: [DRAFT_VERSION],
+    publish,
+    preview,
+    generate,
+    onUpdateRawTableConfig: update,
+  }).render();
+  return { publish, preview, update, generate };
+}
+it('工作台异常修复：健康提示只打开修复面板，不生成不应用', async () => {
+  const p = reviewDraft(true);
+  wbClick(screen.getByTestId('raw-table-abnormal').querySelector('button')!);
+  expect((await screen.findByTestId('fix-error-panel')).textContent).toContain('broken source');
+  expect(p.generate).not.toHaveBeenCalled();
+  expect(p.publish).not.toHaveBeenCalled();
+  expect(p.preview).not.toHaveBeenCalled();
+});
+it('工作台异常修复：预览失败关闭再打开报错，保留原错误且不重新发起', async () => {
+  const p = reviewDraft();
+  p.preview.mockRejectedValueOnce(Error('column missing'));
+  wbClick(await screen.findByTestId('raw-customize-preview-result'));
+  await screen.findByTestId('fix-error-panel');
+  wbClick(screen.getByRole('button', { name: /^Close$/ }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  wbClick(screen.getByTestId('raw-customize-preview-failure'));
+  expect((await screen.findByTestId('fix-error-panel')).textContent).toContain('column missing');
+  expect(p.preview).toHaveBeenCalledOnce();
+  expect(p.generate).not.toHaveBeenCalled();
+});
+it('工作台异常修复：结果不对进入人工描述，不自动请求修复', async () => {
+  const p = reviewDraft();
+  wbClick(await screen.findByTestId('raw-customize-preview-result'));
+  wbClick(await screen.findByTestId('raw-result-wrong'));
+  expect(await screen.findByTestId('fix-error-panel')).toBeTruthy();
+  expect(p.generate).not.toHaveBeenCalled();
+  expect(p.publish).not.toHaveBeenCalled();
+});
+it.each(['normal', 'retry'])(
+  '工作台弹窗内确认使用 %s：失败不提交配置，可手动再试同一版本',
+  async (mode) => {
+    const p = reviewDraft();
+    if (mode === 'retry') p.publish.mockRejectedValueOnce(Error('version busy'));
+    const apply = async () => {
+      wbClick(await screen.findByTestId('raw-customize-preview-result'));
+      wbClick(await screen.findByTestId('raw-preview-publish'));
+    };
+    await apply();
+    if (mode === 'retry') {
+      await screen.findByText(/version busy/);
+      expect(p.update).not.toHaveBeenCalled();
+      await apply();
+    }
+    await waitFor(() => expect(p.update).toHaveBeenCalledOnce());
+    expect(p.publish).toHaveBeenCalledTimes(mode === 'retry' ? 2 : 1);
+    expect(p.publish).toHaveBeenLastCalledWith({ versionId: 'ver_1' });
+    expect(p.update.mock.calls[0][1].dataProcessing).toMatchObject({
+      artifactVersionId: 'ver_1',
+      artifactVersionStatus: 'published',
+    });
+  }
+);
+it.each(['generate', 'fix'])(
+  '工作台取消 %s：连点仅取消当前请求一次，迟到的成功不切换版本或开始验证',
+  async (mode) => {
+    let done!: () => void;
+    const generate = vi.fn(
+      () =>
+        new Promise((resolve) => {
+          done = () =>
+            resolve({
+              artifact: { id: 'art_1' },
+              version: { ...DRAFT_VERSION, id: 'ver_2', version: 2 },
+              summary: { hash: 'abc' },
+              changedFiles: ['main.py'],
+            });
+        })
+    );
+    const cancel = vi.fn(async () => true),
+      preview = vi.fn().mockRejectedValue(Error('bad row')),
+      publish = vi.fn();
+    renderWorkbench({
+      rawTable: makeRawTable(
+        mode === 'fix'
+          ? { ...AUTO_CONFIG, dataProcessing: CUSTOMIZE_DRAFT_PROCESSING }
+          : AUTO_CONFIG
+      ),
+      generate,
+      preview,
+      publish,
+      versions: [DRAFT_VERSION],
+      onUpdateRawTableConfig: vi.fn(),
+    }).render();
+    Object.assign(
+      (window as unknown as { electronAPI: { automation: object; data: object } }).electronAPI.data,
+      { cancelRawTableNormalizerDraft: cancel }
+    );
+    if (mode === 'fix') {
+      wbClick(await screen.findByTestId('raw-customize-preview-result'));
+      wbClick(await screen.findByTestId('fix-error-fix'));
+    } else {
+      await chooseStrategy('Custom');
+      fireEvent.change(promptTextarea(), { target: { value: 'keep paid' } });
+      wbClick(screen.getByTestId('raw-customize-generate'));
+    }
+    const stop = await screen.findByTestId('raw-agent-cancel');
+    wbClick(stop);
+    wbClick(stop);
+    await act(async () => done());
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(cancel.mock.calls[0]).toEqual([
+      (generate.mock.calls as unknown as [{ progressId: string }][])[0][0].progressId,
+    ]);
+    expect(generate).toHaveBeenCalledOnce();
+    expect(preview).toHaveBeenCalledTimes(mode === 'fix' ? 1 : 0);
+    expect(screen.queryByTestId('raw-customize-review')).toBeNull();
+    expect(publish).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain('Cancelled');
+  }
+);

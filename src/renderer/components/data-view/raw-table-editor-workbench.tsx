@@ -4,7 +4,7 @@ import { getAutomationTableBindings } from '../../../shared/automation/table-bin
 import { useNormalizerVersions } from '../../features/data/hooks/use-normalizer-versions';
 import { useGenerationLog } from '../../hooks/use-generation-log';
 import { formatIpcError, ipcErrorMessage } from '../../utils/ipc-error';
-import { isCancelledError } from '../../../shared/cancel';
+import { cancelledError, isCancelledError } from '../../../shared/cancel';
 import { isRawTableUnavailable } from '../../../shared/contracts';
 import { modesForSource } from './raw-source-detail';
 import { useInlineModeChange } from './raw-source-mode-change';
@@ -458,6 +458,8 @@ export function RawTableEditorWorkbench({
       setPreviewError(null);
       setPreviewPage(1);
     }
+    activeAgentProgressRef.current = null;
+    setFixing(false);
     setLocalName(initialName);
     setIsNameEditing(false);
     setLocalSourceKind(initialSourceKind);
@@ -654,9 +656,11 @@ export function RawTableEditorWorkbench({
     const progressId = createNormalizerGenerationProgressId();
     activeAgentProgressRef.current = progressId;
     cancelRequestedRef.current = false;
+    const stopped = () =>
+      cancelRequestedRef.current || activeAgentProgressRef.current !== progressId;
     const unsubscribeProgress = dataClient.onRawTableNormalizerDraftProgress(
       (event: DataRawTableNormalizerDraftProgressEvent) => {
-        if (event.progressId !== progressId) return;
+        if (event.progressId !== progressId || stopped()) return;
         if (typeof event.text !== 'string' || event.text.length === 0) return;
         applyNormalizerGenerationProgress(log, event);
         scheduleGenerationLogFlush();
@@ -678,6 +682,7 @@ export function RawTableEditorWorkbench({
         secrets: reviewed.secrets,
         secretsReviewed: reviewed.secretsReviewed,
       });
+      if (stopped()) throw cancelledError();
       updateDataProcessing({
         ...dataProcessing,
         rulePrompt: result.version.rulePrompt,
@@ -707,7 +712,8 @@ export function RawTableEditorWorkbench({
       });
       setCustomizeStep('review');
     } catch (err) {
-      if (isCancelledError(err)) {
+      if (activeAgentProgressRef.current !== progressId) return;
+      if (cancelRequestedRef.current || isCancelledError(err)) {
         markNormalizerGenerationCancelled(log, t('fixError.cancelled'));
         return;
       }
@@ -716,17 +722,19 @@ export function RawTableEditorWorkbench({
       markNormalizerGenerationError(log, message);
     } finally {
       unsubscribeProgress?.();
-      if (activeAgentProgressRef.current === progressId) activeAgentProgressRef.current = null;
-      setCustomizeGenerating(false);
-      flushGenerationLog();
+      if (activeAgentProgressRef.current === progressId) {
+        activeAgentProgressRef.current = null;
+        setCustomizeGenerating(false);
+        flushGenerationLog();
+      }
     }
   };
 
   const cancelNormalizerAgent = () => {
-    cancelRequestedRef.current = true;
     const progressId = activeAgentProgressRef.current;
-    if (progressId)
-      void dataClient.cancelRawTableNormalizerDraft(progressId).catch(() => undefined);
+    if (!progressId || cancelRequestedRef.current) return;
+    cancelRequestedRef.current = true;
+    void dataClient.cancelRawTableNormalizerDraft(progressId).catch(() => undefined);
   };
 
   const previewVersion = previewRun
@@ -1159,6 +1167,8 @@ export function RawTableEditorWorkbench({
     const progressId = createNormalizerGenerationProgressId();
     activeAgentProgressRef.current = progressId;
     cancelRequestedRef.current = false;
+    const stopped = () =>
+      cancelRequestedRef.current || activeAgentProgressRef.current !== progressId;
     const notes = [...fixNotesRef.current, (input.request ?? input.note ?? '').trim()].filter(
       Boolean
     );
@@ -1166,7 +1176,7 @@ export function RawTableEditorWorkbench({
       ((event: { phase: string; kind: 'message' | 'delta'; text: string }) => void) | null = null;
     const unsubscribe = dataClient.onRawTableNormalizerDraftProgress(
       (event: DataRawTableNormalizerDraftProgressEvent) => {
-        if (event.progressId !== progressId) return;
+        if (event.progressId !== progressId || stopped()) return;
         if (typeof event.text !== 'string' || event.text.length === 0) return;
         forward?.(event);
       }
@@ -1187,7 +1197,7 @@ export function RawTableEditorWorkbench({
         note: notes.join('\n') || undefined,
         verifyKind: 'preview',
         t,
-        cancelled: () => denied || cancelRequestedRef.current,
+        cancelled: () => denied || stopped(),
         fix: async (request, onProgress) => {
           forward = onProgress;
           const fixed = await dataClient
@@ -1214,6 +1224,7 @@ export function RawTableEditorWorkbench({
               },
             })
             .catch(checkDenial);
+          if (stopped()) throw cancelledError();
           saved = fixed;
           targetId = fixed.version.id;
           return {
@@ -1224,6 +1235,7 @@ export function RawTableEditorWorkbench({
           };
         },
         verify: async () => {
+          if (stopped()) throw cancelledError();
           const version = saved!.version;
           const startedAt = Date.now();
           try {
@@ -1236,6 +1248,7 @@ export function RawTableEditorWorkbench({
               limit: RAW_TABLE_PREVIEW_PAGE_SIZE,
               offset: 0,
             });
+            if (stopped()) throw cancelledError();
             setPreviewData(run.preview);
             setPreviewError(null);
             setPreviewPage(1);
@@ -1257,6 +1270,7 @@ export function RawTableEditorWorkbench({
                 }
               : { passed: true, rows: run.preview.totalRows, cols: run.preview.columns.length };
           } catch (err) {
+            if (stopped()) throw cancelledError();
             if (isPreviewDenied(err)) checkDenial(err);
             const message = formatIpcError(err, String(err));
             setPreviewData(null);
@@ -1273,6 +1287,7 @@ export function RawTableEditorWorkbench({
           }
         },
       });
+      if (stopped()) throw cancelledError();
       const last = saved as Awaited<
         ReturnType<typeof dataClient.generateRawTableNormalizerDraft>
       > | null;
@@ -1328,7 +1343,8 @@ export function RawTableEditorWorkbench({
       }
       if (result.error) setCustomizeGenerationError(result.error);
     } catch (err) {
-      if (isCancelledError(err)) {
+      if (activeAgentProgressRef.current !== progressId) return;
+      if (cancelRequestedRef.current || isCancelledError(err)) {
         markNormalizerGenerationCancelled(log, t('fixError.cancelled'));
         return;
       }
@@ -1337,9 +1353,11 @@ export function RawTableEditorWorkbench({
       setCustomizeGenerationError(message);
     } finally {
       unsubscribe?.();
-      if (activeAgentProgressRef.current === progressId) activeAgentProgressRef.current = null;
-      setFixing(false);
-      flushGenerationLog();
+      if (activeAgentProgressRef.current === progressId) {
+        activeAgentProgressRef.current = null;
+        setFixing(false);
+        flushGenerationLog();
+      }
     }
   };
 
