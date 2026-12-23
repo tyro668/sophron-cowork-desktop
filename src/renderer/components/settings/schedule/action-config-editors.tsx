@@ -123,6 +123,7 @@ export function ActionChainSection({
         <button
           type="button"
           data-testid="automation-add-action"
+          disabled={!menuActionTypes.length}
           className={`${pillAccentClass} h-8 px-3 text-xs`}
         >
           <Plus size={13} />

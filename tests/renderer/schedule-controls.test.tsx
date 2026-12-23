@@ -1,4 +1,9 @@
 // @vitest-environment happy-dom
+import { RawTableAutomations } from '../../src/renderer/components/data-view/table-automations';
+import { act, waitFor } from '@testing-library/react';
+import { useAppStore } from '../../src/renderer/store';
+import { ConfirmDialogProvider } from '../../src/renderer/components/ConfirmDialog';
+import { dataClient } from '../../src/renderer/features/data/api/data-client';
 import { writeFileSync, appendFileSync, unlinkSync } from 'node:fs';
 import { AutomationService } from '../../src/main/automation/automation-service';
 import { AutomationRunner } from '../../src/main/automation/automation-runner';
@@ -693,3 +698,448 @@ it('主编辑器：对话动作编辑提示词，保存并重开，不启动会�
   expect(p.save.mock.results[0].value.actionGraph.nodes[0].config.prompt).toBe('Summarize locally');
   expect(p.run).not.toHaveBeenCalled();
 });
+
+// The association dialog talks to a local adapter, never a channel.
+it.each(['raw', 'result'] as const)(
+  '主编辑器关联 %s：从选择器进入，关闭后只刷新一次',
+  async (kind) => {
+    const linked = vi.fn();
+    const policy = vi.fn(async () => ({ runOnTrigger: false, runOnChange: true }));
+    const list = vi.fn().mockResolvedValue({ automations: [task] });
+    vi.stubGlobal('electronAPI', { automation: { list, getTablePolicy: policy } });
+    try {
+      const props = editor();
+      cleanup();
+      render(
+        <AutomationEditor
+          {...props}
+          selectedAutomation={task}
+          draft={automationToDraft(task)}
+          isDraftDirty={false}
+          rawTables={[{ id: 'in', name: 'Receipts', groupId: null }] as never}
+          resultTables={[{ id: 'out', name: 'Total', groupId: null }] as never}
+          onBindingsChange={linked}
+        />,
+        { wrapper: ConfirmDialogProvider }
+      );
+      press(screen.getByTestId('both-table-tree-select-trigger'));
+      if (kind === 'result') press(await screen.findByText(tr('data.tabs.resultTables')));
+      const name = kind === 'result' ? 'Total' : 'Receipts';
+      press(await screen.findByText(name));
+      const modal = await screen.findByRole('dialog');
+      expect(policy).toHaveBeenCalledWith({ kind, tableId: kind === 'raw' ? 'in' : 'out' });
+      expect(list).toHaveBeenCalledOnce();
+      if (kind === 'result') fireEvent.keyDown(modal, { key: 'Escape' });
+      else press(within(modal).getByText(tr('common.close')));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(linked).toHaveBeenCalledOnce();
+      expect(props.onSave).not.toHaveBeenCalled();
+      expect(props.onRun).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  }
+);
+it('主编辑器云资源：模拟首次读取错误，重试消除提示，不执行动作', async () => {
+  const prior = useAppStore.getState().desktopAuthStatus;
+  useAppStore.setState({
+    desktopAuthStatus: { ...prior, authenticated: true, apiOrigin: 'https://offline.invalid' },
+  });
+  const spaces = vi
+    .spyOn(dataClient, 'listCloudSpaces')
+    .mockRejectedValueOnce(Error('offline'))
+    .mockResolvedValue({ spaces: [] } as never);
+  try {
+    const job = createEmptyDraft('offline');
+    job.actionGraph = {
+      version: 1,
+      nodes: [
+        {
+          id: 'c',
+          enabled: true,
+          type: 'cloud.sync',
+          config: { direction: 'input', type: 'cloud_table' },
+        },
+      ],
+      edges: [],
+    };
+    const p = interactive([], false, job);
+    const error = await screen.findByTestId('automation-cloud-error-pill');
+    expect(error.textContent?.trim()).toBeTruthy();
+    press(screen.getByTestId('cloud-retry'));
+    await waitFor(() => expect(spaces).toHaveBeenCalledTimes(2));
+    expect(screen.queryByTestId('automation-cloud-error-pill')).toBeNull();
+    expect(p.run).not.toHaveBeenCalled();
+    expect(p.save).not.toHaveBeenCalled();
+  } finally {
+    cleanup();
+    useAppStore.setState({ desktopAuthStatus: prior });
+    spaces.mockRestore();
+  }
+});
+it('动作链菜单：只显示注册动作，Enter 打开后追加并连接两项', async () => {
+  const base = createEmptyDraft('New');
+  base.actionGraph = { version: 1, nodes: [], edges: [] };
+  let current = base;
+  function Host() {
+    const [draft, set] = useState(base);
+    current = draft;
+    return (
+      <ActionChainSection
+        draft={draft}
+        actionDefinitions={[{ type: pipeline }] as never}
+        dataPipelines={[]}
+        rawTables={[]}
+        resultTables={[]}
+        appConfig={null}
+        onDraftChange={set}
+        onGeneratedPipelineSuccess={vi.fn()}
+        tr={tr}
+      />
+    );
+  }
+  render(<Host />);
+  for (let n = 1; n <= 2; n++) {
+    fireEvent.keyDown(byId('add-action'), { key: 'Enter' });
+    const item = await screen.findByRole('menuitem');
+    expect(item.textContent).toContain(tr('schedule.dataProcessActionTitle'));
+    press(item);
+    expect(current.actionGraph.nodes).toHaveLength(n);
+  }
+  const { edges, nodes } = current.actionGraph;
+  expect(nodes.map((n) => n.type)).toEqual([pipeline, pipeline]);
+  expect(edges).toMatchObject([{ sourceNodeId: nodes[0].id, targetNodeId: nodes[1].id }]);
+  const dep = within(screen.getByTestId('automation-action-connector')).getByRole('button');
+  await menuItem(dep, 'schedule.dependencyAlways');
+  expect(nodes[0].failurePolicy).toBeUndefined();
+  expect(current.actionGraph.nodes[0].failurePolicy?.onFailure).toBe('continue');
+});
+it('动作链菜单：无注册类型时不可打开空白菜单', () => {
+  chain();
+  expect(byId('add-action').disabled).toBe(true);
+});
+it.each(['stop', 'continue'])(
+  '动作链独立策略 %s：落盘重开，不改变依赖边及其它节点',
+  async (mode) => {
+    const read = chain();
+    const before = read();
+    const select = async (key: string) => {
+      const target = within(screen.getAllByTestId('automation-action-step')[1]).getByLabelText(
+        tr('schedule.onFailureLabel')
+      );
+      fireEvent.keyDown(target, { key: 'Enter' });
+      press(await screen.findByRole('option', { name: tr('schedule.' + key) }));
+    };
+    await select('onFailureContinue');
+    if (mode === 'stop') await select('onFailureStop');
+    const loaded = diskRoundTrip({ ...createEmptyDraft('Chain'), actionGraph: read() });
+    expect(loaded.actionGraph.nodes[1].failurePolicy?.onFailure ?? 'stop').toBe(mode);
+    expect(loaded.actionGraph.edges).toEqual(before.edges);
+    expect(loaded.actionGraph.nodes[0].failurePolicy).toBeUndefined();
+  }
+);
+it('脚本动作：切换输出原始表，保存重开不调用脚本', async () => {
+  const list = vi.fn(async () => [{ id: 'pack', name: 'Offline', runtime: 'python' }]);
+  vi.stubGlobal('electronAPI', { automation: { scripts: { list } } });
+  try {
+    const draft = createEmptyDraft('Script');
+    draft.actionGraph = {
+      version: 1,
+      nodes: [{ id: 'n', enabled: true, type: 'script.run', config: { packageId: 'pack' } }],
+      edges: [],
+    };
+    const p = interactive([], false, draft);
+    press(screen.getByTestId('raw-table-tree-select-trigger'));
+    press(await screen.findByText('Raw orders'));
+    press(byId('save'));
+    expect(p.save.mock.results[0].value.actionGraph.nodes[0].config).toMatchObject({
+      packageId: 'pack',
+      rawTableId: 'src',
+      rawTableName: 'Raw orders',
+    });
+    expect(list).toHaveBeenCalled();
+    expect(p.run).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+it('旧云加工：显式迁移为本地结果表，重开不带错误的云端目标', () => {
+  const draft = createEmptyDraft('Old');
+  draft.actionGraph = {
+    version: 1,
+    nodes: [
+      {
+        id: 'n',
+        enabled: true,
+        type: 'cloud.table.process',
+        config: {
+          pipelineId: 'a',
+          output: {
+            location: 'cloud',
+            targetTableId: 'remote',
+            localResultTableId: 'out',
+            writeMode: 'append',
+          },
+        },
+      },
+    ],
+    edges: [],
+  };
+  const p = interactive([], false, draft);
+  press(screen.getByRole('button', { name: tr('schedule.cloudSync.useLocalOutput') }));
+  press(byId('save'));
+  expect(p.save.mock.results[0].value.actionGraph.nodes[0].config.output).toMatchObject({
+    location: 'local',
+    targetTableId: 'out',
+    writeMode: 'replace',
+  });
+  expect(p.run).not.toHaveBeenCalled();
+});
+it('动作配置：切换加工后丢弃迟到的旧 DSL，读取失败可以收起重试', async () => {
+  const graph = jflowTestWorkflow(
+    "source x = @id('local:raw/sku')\nx | select [id] | write @new('Local')"
+  );
+  const has = vi
+    .spyOn(dataClient, 'has')
+    .mockImplementation((name) => name === 'getPipelineWorkflow');
+  let reject!: (e: Error) => void;
+  const load = vi
+    .spyOn(dataClient, 'getPipelineWorkflow')
+    .mockImplementationOnce(
+      () =>
+        new Promise((_, r) => {
+          reject = r;
+        })
+    )
+    .mockRejectedValueOnce(Error('offline'))
+    .mockResolvedValue(graph as never);
+  try {
+    const p = interactive([pipeline]);
+    const toggle = () => press(screen.getByText(tr('schedule.currentWorkflowDslPreview')));
+    toggle();
+    expect(screen.getByRole('status')).toBeTruthy();
+    await selectAction('Alpha', 'Bravo');
+    await act(async () => reject(Error('stale')));
+    expect(screen.queryByText(tr('schedule.workflowDslLoadFailed'))).toBeNull();
+    toggle();
+    expect(await screen.findByText(tr('schedule.workflowDslLoadFailed'))).toBeTruthy();
+    toggle();
+    toggle();
+    await screen.findByText(/local:raw\/sku/);
+    expect(load.mock.calls).toEqual([['a'], ['b'], ['b']]);
+    expect(p.run).not.toHaveBeenCalled();
+  } finally {
+    has.mockRestore();
+    load.mockRestore();
+  }
+});
+
+it('动作配置：切换云同步方向只改当前草稿，不连接云服务', async () => {
+  const job = createEmptyDraft('Draft');
+  job.actionGraph = {
+    version: 1,
+    nodes: [
+      {
+        id: 'a',
+        enabled: true,
+        type: 'cloud.sync',
+        config: { direction: 'input', rawTableId: 'old' },
+      },
+    ],
+    edges: [],
+  };
+  const p = interactive([], false, job);
+  const pick = await screen.findByRole('combobox', { name: tr('schedule.cloudSync.direction') });
+  fireEvent.keyDown(pick, { key: 'Enter' });
+  press(await screen.findByRole('option', { name: tr('schedule.cloudSync.title') }));
+  const config = p.read().actionGraph.nodes[0].config;
+  expect(config.direction).toBe('output');
+  expect(config.rawTableId).toBeUndefined();
+  expect(p.run).not.toHaveBeenCalled();
+  expect(p.save).not.toHaveBeenCalled();
+});
+// Entire local business loop: UI bridges call real service methods; manual trigger only.
+it.each(['replace', 'recover', 'unbind'])(
+  '订单组合 %s：原始表关联→实际加工执行→结果表与运行账本双库重开',
+  async (mode) => {
+    const home = mkdtempSync(join(tmpdir(), 'bound-job-'));
+    const file = join(home, 'sales.csv');
+    const warehouse = join(home, 'sales.db');
+    const jobs = join(home, 'jobs.sqlite');
+    let db = new Database(jobs);
+    migrateMainSchema(db);
+    let data = createDataPipelineStore(warehouse);
+    function local() {
+      const store = createAutomationStore({ raw: db } as never);
+      const registry = createDefaultAutomationActionRegistry({
+        automationStore: store,
+        dataPipelineStore: data,
+        sessionManager: {} as never,
+        dataCommandService: {} as never,
+      });
+      const service = new AutomationService({
+        store,
+        registry,
+        runner: new AutomationRunner({ store, registry }),
+      });
+      return { store, service };
+    }
+    let backend = local();
+    const reopen = async () => {
+      cleanup();
+      await data.close();
+      db.close();
+      db = new Database(jobs);
+      data = createDataPipelineStore(warehouse);
+      backend = local();
+    };
+    const runNow = vi.fn((id: string) => backend.service.runNow(id));
+    vi.stubGlobal('electronAPI', {
+      automation: {
+        list: async () => backend.service.list(),
+        get: async (id: string) => backend.service.get(id),
+        update: async (...args: Parameters<AutomationService['update']>) =>
+          backend.service.update(...args),
+        getTablePolicy: async (...args: Parameters<AutomationService['getTablePolicy']>) =>
+          backend.service.getTablePolicy(...args),
+        setTablePolicy: async (...args: Parameters<AutomationService['setTablePolicy']>) =>
+          backend.service.setTablePolicy(...args),
+        runNow,
+      },
+    });
+    try {
+      const header = 'ticket,stage,amount\n';
+      writeFileSync(file, header + 'X,paid,125\nY,refund,800\nZ,paid,35\n');
+      const [table] = (await data.createRawSource({ sourcePath: file, buildMode: 'single' }))
+        .tables;
+      const flow = await data.createPipeline({ name: 'Bravo' });
+      const dest = await data.createResultTable({ name: 'paid_orders' });
+      const graph = jflowTestWorkflow(
+        `source orders = @id('local:raw/${table.id}')\norders | where [stage] = 'paid' | select [ticket], [amount] | write @new('paid_orders')`
+      );
+      await data.savePipelineWorkflow(flow.id, {
+        nodes: graph.nodes.map((n) =>
+          n.type === 'output'
+            ? { ...n, config: { outputResultTableId: dest.id, mode: 'replace' } }
+            : n
+        ),
+        edges: graph.edges,
+      });
+      const ui = interactive([pipeline], false, undefined, flow.id);
+      press(screen.getByText(tr('schedule.triggerManual')));
+      await selectAction('Alpha', 'Bravo');
+      ui.save.mockImplementation(() =>
+        automationToDraft(
+          backend.service.create(draftToPayload(ui.read(), null) as AutomationCreateInput)
+        )
+      );
+      press(byId('save'));
+      expect(ui.save).toHaveBeenCalledOnce();
+      cleanup();
+      const [task] = backend.service.list().automations;
+      const ref = { kind: 'raw' as const, tableId: table.id };
+      const open = async () => {
+        render(<RawTableAutomations grid rawTable={table} />, { wrapper: ConfirmDialogProvider });
+        await act(async () => {});
+      };
+      const row = () => screen.findByRole('listitem', { name: task.name });
+      await open();
+      const flag = screen.getByRole('checkbox', {
+        name: 'Run with the automation',
+      }) as HTMLInputElement;
+      const next = !flag.checked;
+      press(flag);
+      await waitFor(() => expect(flag.disabled).toBe(false));
+      expect(backend.service.getTablePolicy(ref).runOnTrigger).toBe(next);
+      if (!next) {
+        press(flag);
+        await waitFor(() => expect(flag.disabled).toBe(false));
+      }
+      fireEvent.keyDown(screen.getByRole('button', { name: 'Add link' }), { key: 'Enter' });
+      press(await screen.findByRole('menuitem', { name: task.name }));
+      await row();
+      expect(runNow).not.toHaveBeenCalled();
+      await reopen();
+      const taskFromDb = backend.store.get(task.id)!;
+      expect(taskFromDb.tableBindings).toMatchObject([{ ...ref, runOnTrigger: true }]);
+      expect(taskFromDb.actionGraph.nodes[0].config.pipelineId).toBe(flow.id);
+      expect(backend.service.getTablePolicy(ref).runOnTrigger).toBe(true);
+      expect(backend.store.listRuns(task.id)).toHaveLength(0);
+      await open();
+      if (mode === 'unbind') {
+        press(within(await row()).getByRole('button', { name: 'Unlink' }));
+        await waitFor(() => expect(screen.queryByRole('listitem', { name: task.name })).toBeNull());
+        await reopen();
+        expect(backend.store.get(task.id)?.tableBindings).toEqual([]);
+        expect(backend.store.get(task.id)?.actionGraph).toEqual(taskFromDb.actionGraph);
+        expect(backend.store.listRuns(task.id)).toHaveLength(0);
+        expect(runNow).not.toHaveBeenCalled();
+        expect((await data.getResultTableRecord(dest.id))?.rowCount).toBe(0);
+        return;
+      }
+      async function run(status: string) {
+        const b = within(await row()).getByRole('button', {
+          name: tr('data.resultTables.automation.run'),
+        }) as HTMLButtonElement;
+        await waitFor(() => expect(b.disabled).toBe(false));
+        const count = runNow.mock.calls.length;
+        press(b);
+        expect(runNow).toHaveBeenCalledTimes(count + 1);
+        expect(runNow).toHaveBeenLastCalledWith(task.id);
+        let id = '';
+        await act(async () => {
+          const log = await runNow.mock.results[count].value;
+          expect(log.status).toBe(status);
+          id = log.id;
+        });
+        await waitFor(() => expect(b.disabled).toBe(false));
+        return id;
+      }
+      const verify = async (expected: string[]) => {
+        const result = await data.previewBoundTable('result', dest.id);
+        expect(result.rows.map((r) => `${r.ticket}:${r.amount}`).sort()).toEqual(expected);
+        expect(result.rows[0]).not.toHaveProperty('stage');
+      };
+      const first = await run('succeeded');
+      const prior = ['X:125', 'Z:35'];
+      await verify(prior);
+      expect(backend.store.listArtifacts(first)[0].dataRef).toEqual({
+        kind: 'result_table',
+        id: dest.id,
+      });
+      let failed = '';
+      if (mode === 'recover') {
+        unlinkSync(file);
+        failed = await run('failed');
+        expect((await screen.findByRole('alert')).textContent?.trim()).toBeTruthy();
+        await reopen();
+        expect(backend.store.listArtifacts(failed)).toHaveLength(0);
+        expect(backend.store.get(task.id)?.lockedRunId).toBeNull();
+        await verify(prior);
+        await open();
+      }
+      writeFileSync(file, header + 'N,paid,68\nM,refund,22\n');
+      const last = await run('succeeded');
+      expect(screen.queryByRole('alert')).toBeNull();
+      await reopen();
+      await verify(['N:68']);
+      const history = backend.store.listRuns(task.id);
+      expect(history.map((log) => log.status)).toEqual(
+        mode === 'recover' ? ['succeeded', 'failed', 'succeeded'] : ['succeeded', 'succeeded']
+      );
+      expect(history.map((log) => log.id)).toEqual(failed ? [last, failed, first] : [last, first]);
+      expect(backend.store.listArtifacts(last)[0].dataRef).toEqual({
+        kind: 'result_table',
+        id: dest.id,
+      });
+      expect(backend.store.get(task.id)?.lockedRunId).toBeNull();
+    } finally {
+      cleanup();
+      vi.unstubAllGlobals();
+      if (db.open) db.close();
+      await data.close();
+      rmSync(home, { recursive: true, force: true });
+    }
+  },
+  30000
+);
