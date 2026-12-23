@@ -1,4 +1,4 @@
-import { Check, Trash2 } from 'lucide-react';
+import { Check, Clock3, MessageSquareText, ShieldCheck, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '../../ui';
 import { SettingsFlushButton } from '../SettingsSectionPrimitives';
@@ -19,28 +19,33 @@ export function MemoryListItem({
   selected: boolean;
   onSelect: () => void;
 }) {
-  const needsConfirm = isRecordConfirmable(record);
-
+  const { t } = useTranslation();
   return (
     <button
       type="button"
       onClick={onSelect}
       aria-pressed={selected}
-      className={`flex w-full min-w-0 flex-col gap-0.5 rounded-xl px-3 py-2 text-left transition-colors ${
-        selected ? 'bg-accent-muted text-accent' : 'text-text-primary hover:bg-surface-hover'
+      className={`ps-memory-item relative flex w-full flex-col gap-1 rounded-[10px] px-3 text-left transition-colors ${
+        selected ? 'bg-accent-muted text-accent-text' : 'hover:bg-surface-hover'
       }`}
     >
-      <div className="flex min-w-0 items-center gap-1.5">
+      <span className="flex w-full items-center gap-2">
         <span
-          className={`min-w-0 flex-1 truncate text-[12.5px] leading-4 ${
-            selected ? 'font-semibold text-accent' : 'font-medium text-text-primary'
-          }`}
+          className={`flex-1 truncate ${selected ? 'font-semibold' : 'font-medium'}`}
+          title={record.title}
         >
           {record.title}
         </span>
-        {needsConfirm && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning" />}
-      </div>
-      <p className="truncate text-[11.5px] leading-4 text-text-muted">{record.summary}</p>
+        {isRecordConfirmable(record) && (
+          <span className="size-1.5 shrink-0 rounded-full bg-warning">
+            <span className="sr-only">{t('memory.confidencePending')}</span>
+          </span>
+        )}
+      </span>
+      <span className="w-full truncate text-text-secondary">
+        {record.category && `${record.category} · `}
+        {record.summary}
+      </span>
     </button>
   );
 }
@@ -60,83 +65,77 @@ export function MemoryDetailPanel({
 
   if (!record) {
     return (
-      <div className="flex min-h-0 flex-1 items-center justify-center p-6 text-center text-[12.5px] text-text-muted">
+      <div className="grid place-items-center p-6 text-center text-text-muted">
         {t('memory.noSelection')}
       </div>
     );
   }
 
-  const confidenceLevel = getConfidenceLevel(record.confidence);
+  const needsConfirm = isRecordConfirmable(record);
+  const confidenceLevel = needsConfirm ? 'pending' : getConfidenceLevel(record.confidence);
   const confidenceTone =
     confidenceLevel === 'high' ? 'success' : confidenceLevel === 'medium' ? 'default' : 'warning';
-  const firstEvidence = record.evidence[0];
-  const sourceText = firstEvidence?.sourceSessionTitle || record.sourceLabel || '—';
+  const sourceText = record.evidence[0]?.sourceSessionTitle || record.sourceLabel || '—';
   const updatedText = formatMemoryDate(record.raw.updatedAt || record.raw.createdAt);
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background-secondary">
-      {/* Header */}
-      <div className="flex min-h-12 shrink-0 items-center justify-between gap-3 border-b border-border-muted bg-surface px-5 py-2">
-        <div className="flex min-w-0 flex-1 items-center gap-2">
-          <Badge tone={record.kind === 'core' ? 'accent' : 'default'}>
-            {record.kind === 'core' ? t('memory.coreCapabilityTab') : t('memory.projectContextTab')}
-          </Badge>
-          <h3 className="truncate text-[13.5px] font-semibold text-text-primary">{record.title}</h3>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-2">
-          {isRecordConfirmable(record) && (
-            <SettingsFlushButton variant="primary" onClick={onConfirm} disabled={isBusy}>
-              <Check className="h-3.5 w-3.5" />
-              {t('memory.confirmAction')}
-            </SettingsFlushButton>
-          )}
-          <SettingsFlushButton
-            variant="danger"
-            className="w-8 px-0"
-            onClick={onDelete}
-            disabled={isBusy}
-            title={t('common.delete')}
-            aria-label={t('memory.deleteEntryConfirm')}
-          >
-            <Trash2 className="h-3.5 w-3.5" />
+    <article className="flex min-h-0 min-w-0 flex-col">
+      <div className="ps-memory-detail scrollbar-hover min-h-0 flex-1 overflow-y-auto [overflow-wrap:anywhere]">
+        <header>
+          <div className="flex items-center gap-3 font-medium text-text-secondary">
+            <span className="rounded-md bg-accent-muted px-2.5 py-0.5 text-accent-text">
+              {record.kind === 'core'
+                ? t('memory.coreCapabilityTab')
+                : t('memory.projectContextTab')}
+            </span>
+            {record.kind === 'core' && record.category && (
+              <span className="border-l border-border pl-3 leading-none">{record.category}</span>
+            )}
+          </div>
+          <h3 className="mt-3 font-semibold">{record.title}</h3>
+        </header>
+        <section>
+          <h4>{t('memory.memoryContent')}</h4>
+          <p className="whitespace-pre-wrap">{record.summary}</p>
+        </section>
+        <section>
+          <h4>{t('memory.memoryInfo')}</h4>
+          <dl>
+            <dt>
+              <ShieldCheck size={16} />
+              {t('memory.confidenceLabel')}
+            </dt>
+            <dd>
+              <Badge tone={confidenceTone} className="gap-1.5 rounded-lg border-0 px-2.5 py-1">
+                <span className="size-1.5 rounded-full bg-current" />
+                {getConfidenceLevelLabel(confidenceLevel, t)}
+              </Badge>
+            </dd>
+            <dt>
+              <MessageSquareText size={16} />
+              {t('memory.source')}
+            </dt>
+            <dd>{sourceText}</dd>
+            <dt>
+              <Clock3 size={16} />
+              {t('memory.updatedAt')}
+            </dt>
+            <dd className="tabular-nums">{updatedText}</dd>
+          </dl>
+        </section>
+      </div>
+      <footer className="ps-memory-footer">
+        <SettingsFlushButton variant="danger" onClick={onDelete} disabled={isBusy}>
+          <Trash2 size={16} />
+          {t('common.delete')}
+        </SettingsFlushButton>
+        {needsConfirm && (
+          <SettingsFlushButton variant="primary" onClick={onConfirm} disabled={isBusy}>
+            <Check size={16} />
+            {t('memory.confirmAction')}
           </SettingsFlushButton>
-        </div>
-      </div>
-
-      {/* Body */}
-      <div className="scrollbar-hover min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
-        <div className="rounded-2xl border border-border-muted bg-surface p-4 shadow-soft">
-          <p className="whitespace-pre-wrap break-words text-[13.5px] leading-6 text-text-primary">
-            {record.summary}
-          </p>
-        </div>
-
-        <div className="ps-detail-fields ui-form-flush overflow-hidden rounded-2xl border border-border-muted bg-surface py-2 shadow-soft">
-          <div className="ui-form-row">
-            <span className="ui-form-label items-center">{t('memory.confidenceLabel')}</span>
-            <div className="ui-form-value !flex-row items-center">
-              <Badge tone={confidenceTone}>{getConfidenceLevelLabel(confidenceLevel, t)}</Badge>
-            </div>
-          </div>
-
-          <div className="ui-form-row">
-            <span className="ui-form-label items-center">{t('memory.source')}</span>
-            <div className="ui-form-value">
-              <span className="ui-flush-text truncate text-text-primary" title={sourceText}>
-                {sourceText}
-              </span>
-            </div>
-          </div>
-
-          <div className="ui-form-row">
-            <span className="ui-form-label items-center">{t('memory.updatedAt')}</span>
-            <div className="ui-form-value">
-              <span className="ui-flush-text tabular-nums">{updatedText}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+        )}
+      </footer>
+    </article>
   );
 }

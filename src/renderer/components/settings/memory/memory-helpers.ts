@@ -10,6 +10,7 @@ export interface MemoryRecord {
   id: string;
   kind: 'core' | 'project';
   title: string;
+  category: string;
   summary: string;
   confidence: number;
   sourceLabel?: string;
@@ -21,41 +22,37 @@ export function isRecordConfirmable(record: MemoryRecord): boolean {
   return getConfidenceLevel(record.confidence) === 'pending' || record.raw.status === 'pending';
 }
 
-export function toMemoryRecord(
-  entry: ManagedMemoryEntry,
-  kind: MemoryRecord['kind'],
-  t: TFunction
-): MemoryRecord {
-  const title =
-    kind === 'core'
-      ? formatCoreTitle(entry as CoreMemoryEntry)
-      : formatProjectTitle(entry as ProjectMemoryEntry, t);
-  const sourceLabel =
-    kind === 'project'
-      ? (entry as ProjectMemoryEntry).workspaceLabel || (entry as ProjectMemoryEntry).workspaceKey
-      : (entry as CoreMemoryEntry).combinedKey;
+export function toMemoryRecord(entry: ManagedMemoryEntry, t: TFunction): MemoryRecord {
+  const isCore = 'combinedKey' in entry;
+  const kind = isCore ? 'core' : 'project';
+  const category = isCore ? coreCategory(entry.category, t) : t('memory.projectPrefix');
 
   return {
-    id: `${kind}:${kind === 'core' ? (entry as CoreMemoryEntry).combinedKey : (entry as ProjectMemoryEntry).id}`,
+    id: `${kind}:${isCore ? entry.combinedKey : entry.id}`,
     kind,
-    title,
+    title: entry.key || (isCore ? entry.combinedKey : entry.id),
+    category,
     summary: entry.value,
     confidence: normalizeConfidence(entry.confidence),
-    sourceLabel,
+    sourceLabel: isCore ? entry.combinedKey : entry.workspaceLabel || entry.workspaceKey,
     evidence: entry.evidence || [],
     raw: entry,
   };
 }
 
-function formatCoreTitle(entry: CoreMemoryEntry): string {
-  if (entry.category && entry.key) {
-    return `${entry.category} · ${entry.key}`;
+function coreCategory(category: CoreMemoryEntry['category'], t: TFunction): string {
+  switch (category) {
+    case 'skills':
+      return t('memory.categorySkills');
+    case 'preferences':
+      return t('memory.categoryPreferences');
+    case 'identity':
+      return t('memory.categoryIdentity');
+    case 'interests':
+      return t('memory.categoryInterests');
+    default:
+      return '';
   }
-  return entry.combinedKey || entry.key;
-}
-
-function formatProjectTitle(entry: ProjectMemoryEntry, t: TFunction): string {
-  return `${t('memory.projectPrefix')} · ${entry.key}`;
 }
 
 function normalizeConfidence(value: number): number {

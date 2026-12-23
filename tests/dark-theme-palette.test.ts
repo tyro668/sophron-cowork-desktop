@@ -26,7 +26,7 @@ describe('dark theme palette', () => {
     expect(source).toContain('--color-accent: #00d5c3;');
     expect(source).toContain('--color-accent-hover: #39e6d1;');
     expect(source).toContain('--color-accent: #00796f;');
-    expect(source).toContain('--color-cta: #38edd6;');
+    expect(source).toContain('--color-cta: #75dfc1;');
     for (const theme of ['lake', 'lavender', 'orange', 'rose']) {
       expect(source).toContain(`:root:not(.light)[data-accent-theme='${theme}']`);
       expect(source).toContain(`:root.light[data-accent-theme='${theme}']`);

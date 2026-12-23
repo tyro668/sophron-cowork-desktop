@@ -33,21 +33,28 @@ body {
   --jade-rail-start: color-mix(in srgb, var(--color-accent) 56%, #10131a);
   --jade-rail-end: color-mix(in srgb, var(--color-accent) 35%, #10131a);
 }
+/* Mint uses a quiet solid rail. Keep contrast on the active glyph, not the backdrop. */
+:root:not([data-accent-theme]) .jade-rail {
+  background: #173430;
+  color: #c3e2db;
+}
 :root.light:not([data-accent-theme]) {
-  /* FineBI Cloud primary gradient, oriented vertically for the activity rail. */
   --jade-tint: #e3fcf5;
-  --jade-rail-start: #00c5ca;
-  --jade-rail-end: #78f794;
 }
 :root.light:not([data-accent-theme]) .jade-rail {
-  background: linear-gradient(178.7deg, var(--jade-rail-start), #00d5c3 64%, var(--jade-rail-end));
-  color: #063d3b;
+  background: #d4f1e8;
+  color: #315d54;
 }
 :root.light:not([data-accent-theme]) .jade-rail button:is(:hover, [aria-current='page']) {
-  color: #022927;
+  color: var(--color-accent-text-hover);
 }
-:root.light:not([data-accent-theme]) .jade-rail button:hover span:first-child {
-  background-color: #ffffff66;
+:root.light:not([data-accent-theme])
+  .jade-rail
+  :is(.jade-rail-logo, button:not([aria-current='page']):hover span:first-child) {
+  background-color: #ffffff99;
+}
+:root.light:not([data-accent-theme]) .jade-rail-foot > div:first-of-type {
+  background-color: #00796f26;
 }
 :root:not([data-accent-theme]) .jade-rail button[aria-current='page'] span:first-child {
   background-color: var(--color-accent);
