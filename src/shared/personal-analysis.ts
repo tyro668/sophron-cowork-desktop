@@ -1,5 +1,7 @@
 import type { PersonalAnalysisConfig } from './personal-analysis-types';
 
+export const MAX_CLOUD_UPLOAD_BYTES = 20 * 1024 * 1024;
+
 export const EMPTY_PERSONAL_ANALYSIS_CONFIG: PersonalAnalysisConfig = {
   apiOrigin: '',
   apiKey: '',
@@ -77,6 +79,11 @@ export function getPersonalAnalysisErrorMessage(error: unknown, t: Translate): s
   const taskId = TASK_TIMEOUT.exec(message)?.[1];
   if (taskId) return `${t('analysisSpace.taskTimeout')} ${taskId}`;
   const normalized = message.toLowerCase();
+  if (normalized.includes('cloud_save_exists')) return t('analysisSpace.saveExists');
+  if (normalized.includes('cloud_save_failed')) return t('analysisSpace.saveFailed');
+  if (normalized.includes('cloud_csv_encoding')) return t('analysisSpace.csvEncoding');
+  if (normalized.includes('cloud_publication_unconfirmed'))
+    return t('analysisSpace.checkPublication');
   if (message.includes('LOCAL_ANALYSIS_SERVICE_MISMATCH'))
     return t('analysisSpace.localServiceMismatch');
   if (/invalid json response|expected json/i.test(message)) return t('analysisSpace.cloudFormat');

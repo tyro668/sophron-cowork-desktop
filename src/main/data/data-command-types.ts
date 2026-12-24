@@ -388,6 +388,7 @@ export interface PreviewCloudDriveFileCommand extends PersonalAnalysisConnection
 }
 
 export interface PreviewCloudDriveFileResult {
+  sheetName?: string;
   file: PersonalAnalysisDriveFile;
   preview: DataRawTablePreview;
 }

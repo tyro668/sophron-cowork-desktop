@@ -1,3 +1,5 @@
+import { CloudTransferActions } from './CloudTransferActions';
+import type { ComponentProps } from 'react';
 import type { ReactNode } from 'react';
 import {
   Database,
@@ -70,6 +72,7 @@ function HeaderAction({
 }
 
 interface AnalysisSpaceContentListProps {
+  transfer?: Omit<ComponentProps<typeof CloudTransferActions>, 'tab' | 'download'> | null;
   listTab: ListTab;
   onListTabChange: (tab: ListTab) => void;
   selectedProject: SelectedProject | null;
@@ -114,6 +117,7 @@ interface AnalysisSpaceContentListProps {
 }
 
 export function AnalysisSpaceContentList({
+  transfer,
   listTab,
   onListTabChange,
   selectedProject,
@@ -161,7 +165,9 @@ export function AnalysisSpaceContentList({
   return (
     <section className="flex min-w-0 flex-1 flex-col bg-surface">
       <div
-        className="flex h-12 flex-shrink-0 items-center justify-between gap-2 border-b border-border-subtle bg-surface px-3"
+        className={`flex flex-shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-surface px-3 ${
+          showListLocator ? 'h-12' : '!h-auto min-h-[var(--jade-toolbar)] py-1'
+        }`}
         data-testid="analysis-space-content-header"
       >
         <div className="flex min-w-0 items-center gap-3">
@@ -232,7 +238,32 @@ export function AnalysisSpaceContentList({
           )}
         </div>
         {!showListLocator && (
-          <div className="flex flex-shrink-0 items-center gap-1.5">
+          <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1.5">
+            {transfer && !batchSelectMode && (
+              <CloudTransferActions
+                key={JSON.stringify([transfer.connection, selectedProject, listTab])}
+                {...transfer}
+                tab={listTab}
+                download={
+                  listTab === 'files'
+                    ? singleSelectedFile &&
+                      selectedProject && {
+                        ...transfer.connection,
+                        spaceId: selectedProject.spaceId,
+                        projectId: selectedProject.projectId,
+                        kind: 'file',
+                        fileId: singleSelectedFile.fileId,
+                        fileName: singleSelectedFile.fileName,
+                      }
+                    : singleSelectedTable && {
+                        ...transfer.connection,
+                        kind: 'table',
+                        tableId: singleSelectedTable.tableId,
+                        tableName: singleSelectedTable.tableName,
+                      }
+                }
+              />
+            )}
             <HeaderAction
               testId="analysis-space-preview"
               disabled={listTab === 'files' ? !singleSelectedFile : !singleSelectedTable}
@@ -356,7 +387,7 @@ export function AnalysisSpaceContentList({
                         </th>
                       )}
                       <th className="whitespace-nowrap px-3">{t('analysisSpace.fileName')}</th>
-                      <th className="w-[14%] whitespace-nowrap px-3">
+                      <th className="w-[120px] whitespace-nowrap px-3">
                         {t('analysisSpace.fileType')}
                       </th>
                       <th className="w-[13%] whitespace-nowrap px-3">
@@ -416,7 +447,10 @@ export function AnalysisSpaceContentList({
                               fileMeta.badgeClassName
                             )}
                           >
-                            <span className="truncate">{fileMeta.label}</span>
+                            <span className="truncate">
+                              {file.extension?.toUpperCase() || fileMeta.label}
+                              {file.version != null ? ` · v${file.version}` : ''}
+                            </span>
                           </span>
                         </td>
                         <td className="whitespace-nowrap px-3 text-[13px] font-medium tabular-nums text-text-secondary">
@@ -459,7 +493,7 @@ export function AnalysisSpaceContentList({
                       </th>
                     )}
                     <th className="whitespace-nowrap px-3">{t('analysisSpace.tableName')}</th>
-                    <th className="w-[14%] whitespace-nowrap px-3">
+                    <th className="w-[120px] whitespace-nowrap px-3">
                       {t('analysisSpace.sourceType')}
                     </th>
                     <th className="w-[13%] whitespace-nowrap px-3">{t('analysisSpace.rows')}</th>
@@ -528,7 +562,10 @@ export function AnalysisSpaceContentList({
                               : 'bg-accent-muted text-accent'
                           )}
                         >
-                          <span className="truncate">{kindLabel ?? sourceType}</span>
+                          <span className="truncate">
+                            {kindLabel ?? sourceType}
+                            {table.version != null ? ` · v${table.version}` : ''}
+                          </span>
                         </span>
                       </td>
                       <td className="whitespace-nowrap px-3 text-[13px] font-medium tabular-nums text-text-secondary">

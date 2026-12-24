@@ -3,7 +3,11 @@ import type {
   CloudOutputSyncConfig,
 } from '../../shared/automation/cloud-sync';
 import { dirname, join } from 'path';
-import type { DataPipeline } from '../../shared/contracts';
+import type {
+  CreateCloudResourceInput,
+  DataPipeline,
+  SaveCloudResourceInput,
+} from '../../shared/contracts';
 import type {
   PersonalAnalysisConnectionInput,
   StoredPersonalAnalysisConfig,
@@ -334,6 +338,14 @@ export class DataCommandService {
 
   async listCloudDriveFiles(input: ListCloudDriveFilesCommand): Promise<ListCloudDriveFilesResult> {
     return this.analysisSpace.listCloudDriveFiles(input);
+  }
+
+  downloadCloudResource(input: SaveCloudResourceInput) {
+    return this.analysisSpace.downloadCloudResource(input);
+  }
+
+  createCloudResource(input: CreateCloudResourceInput) {
+    return this.analysisSpace.createCloudResource(input);
   }
 
   async previewCloudDriveFile(

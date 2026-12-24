@@ -43,6 +43,7 @@ export interface PersonalAnalysisDatasource {
 export interface PersonalAnalysisTable {
   tableId: string;
   sheetId?: string;
+  version?: number;
   kind?: 'base' | 'analysis';
   tableName: string;
   spaceId?: string;
@@ -111,7 +112,7 @@ export interface PersonalAnalysisDriveFile {
   spaceId?: string;
   fileName: string;
   fileType: 'csv' | 'excel';
-  extension: 'csv' | 'xlsx';
+  extension: 'csv' | 'xls' | 'xlsx';
   mimeType?: string;
   writable?: boolean;
   size?: number;

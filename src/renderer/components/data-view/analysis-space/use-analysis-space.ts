@@ -1011,6 +1011,17 @@ export function useAnalysisSpace({
     ]
   );
 
+  function refreshAfterCreate(published: boolean) {
+    const target = selectedProjectRef.current;
+    if (!target) return;
+    if (published) {
+      clearTableSearchTimer();
+      tableSearchQueryRef.current = '';
+      setTableSearchQuery('');
+    }
+    refreshProjectTables(target);
+  }
+
   const handleTableSearchChange = useCallback(
     (nextQuery: string) => {
       clearTableSearchTimer();
@@ -1155,21 +1166,32 @@ export function useAnalysisSpace({
   );
 
   const previewFile = useCallback(
-    async (file: PersonalAnalysisDriveFile) => {
+    async (file: PersonalAnalysisDriveFile, sheetName?: string) => {
       if (!dataClient.isAvailable() || !selectedProjectRef.current) return;
       const requestId = ++previewRequestSeq.current;
       setPreviewPage(1);
-      setPreview({ kind: 'file', name: file.fileName, loading: true, error: null, data: null });
+      setPreview({
+        kind: 'file',
+        file,
+        sheetName,
+        name: file.fileName,
+        loading: true,
+        error: null,
+        data: null,
+      });
       try {
         const result = await dataClient.previewCloudDriveFile({
           ...connectionPayload,
           spaceId: selectedProjectRef.current.spaceId,
           projectId: selectedProjectRef.current.projectId,
           fileId: file.fileId,
+          ...(sheetName ? { sheetName } : {}),
         });
         if (requestId !== previewRequestSeq.current) return;
         setPreview({
           kind: 'file',
+          file: result.file,
+          sheetName: result.sheetName || sheetName || result.file.sheets?.[0]?.name,
           name: file.fileName,
           loading: false,
           error: null,
@@ -1184,6 +1206,8 @@ export function useAnalysisSpace({
         }
         setPreview({
           kind: 'file',
+          file,
+          sheetName,
           name: file.fileName,
           loading: false,
           error: getPersonalAnalysisErrorMessage(error, t),
@@ -1393,6 +1417,24 @@ export function useAnalysisSpace({
 
   const singleSelectedTable = selectedTables.length === 1 ? selectedTables[0] : null;
   const singleSelectedFile = selectedFiles.length === 1 ? selectedFiles[0] : null;
+  const transfer =
+    connectionPayload.apiOrigin && effectiveConnectionMode
+      ? {
+          connection: {
+            apiOrigin: connectionPayload.apiOrigin,
+            connectionMode: effectiveConnectionMode,
+          } as const,
+          project:
+            selectedProjectRecord && selectedProject
+              ? {
+                  ...selectedProjectRecord,
+                  spaceId: selectedProject.spaceId,
+                  folderId: selectedProjectRecord.folderId || selectedProjectRecord.projectId,
+                }
+              : null,
+          onRefresh: refreshAfterCreate,
+        }
+      : null;
   const visibleTableIds = tables.map((table) => table.tableId);
   const allVisibleTablesSelected =
     visibleTableIds.length > 0 && visibleTableIds.every((id) => selectedTableIdSet.has(id));
@@ -1418,6 +1460,7 @@ export function useAnalysisSpace({
   };
 
   return {
+    transfer,
     isConnected,
     serverUnavailable,
     catalogError: catalogError ?? accountFailure,

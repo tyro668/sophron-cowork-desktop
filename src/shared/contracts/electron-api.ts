@@ -134,6 +134,10 @@ import type {
   ListCloudSpacesResult,
   ListCloudTablesInput,
   ListCloudTablesResult,
+  SaveCloudResourceInput,
+  SaveCloudResourceResult,
+  CreateCloudResourceInput,
+  CreateCloudResourceResult,
   PreviewCloudDriveFileInput,
   PreviewCloudDriveFileResult,
   PreviewCloudTableInput,
@@ -324,6 +328,8 @@ export interface ElectronApi {
       payload: UploadDataTableToCloudInput
     ) => Promise<UploadDataTableToCloudResult>;
     listCloudDriveFiles: (payload: ListCloudDriveFilesInput) => Promise<ListCloudDriveFilesResult>;
+    saveCloudResource: (payload: SaveCloudResourceInput) => Promise<SaveCloudResourceResult>;
+    createCloudResource: (payload: CreateCloudResourceInput) => Promise<CreateCloudResourceResult>;
     previewCloudDriveFile: (
       payload: PreviewCloudDriveFileInput
     ) => Promise<PreviewCloudDriveFileResult>;

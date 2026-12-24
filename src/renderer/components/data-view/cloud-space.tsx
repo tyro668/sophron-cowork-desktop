@@ -22,7 +22,7 @@ import {
   waitForCloudDatasourceResult,
 } from '../../features/cloud-datasource/hooks/use-cloud-datasource';
 import { showToast } from '../../utils/toast';
-import { Badge } from '../ui';
+import { Badge, Button } from '../ui';
 import { RawTablePreviewDialog } from './raw-tables';
 import { AnalysisSpaceContentList } from './analysis-space/AnalysisSpaceContentList';
 import { AnalysisSpaceSidebar } from './analysis-space/AnalysisSpaceSidebar';
@@ -439,6 +439,7 @@ export function CloudSpacePanel({
                 onRefreshProject={analysis.refreshProjectTables}
               />
               <AnalysisSpaceContentList
+                transfer={analysis.transfer}
                 listTab={analysis.listTab}
                 onListTabChange={analysis.setListTab}
                 selectedProject={analysis.selectedProject}
@@ -549,6 +550,31 @@ export function CloudSpacePanel({
         <RawTablePreviewDialog
           tableKind="raw"
           title={analysis.preview.name}
+          footer={
+            (analysis.preview.file?.sheets?.length ?? 0) > 1 && (
+              <div
+                className="flex w-full items-center gap-2 overflow-x-auto"
+                role="group"
+                aria-label={t('analysisSpace.sheetLabel')}
+              >
+                {analysis.preview.file?.sheets?.map((sheet) => (
+                  <Button
+                    key={sheet.name}
+                    size="sm"
+                    variant={sheet.name === analysis.preview?.sheetName ? 'secondary' : 'ghost'}
+                    aria-pressed={sheet.name === analysis.preview?.sheetName}
+                    disabled={analysis.preview?.loading}
+                    onClick={() => {
+                      if (analysis.preview?.file)
+                        void analysis.previewFile(analysis.preview.file, sheet.name);
+                    }}
+                  >
+                    {sheet.name}
+                  </Button>
+                ))}
+              </div>
+            )
+          }
           preview={analysis.preview.data}
           isLoading={analysis.preview.loading}
           error={analysis.preview.error}

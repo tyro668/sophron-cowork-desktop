@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from './i18n-test';
 import { useAppStore } from '../../src/renderer/store';
 import { CloudSpacePanel } from '../../src/renderer/components/data-view/cloud-space';
 
 vi.mock('../../src/renderer/components/data-view/raw-tables', () => ({
-  RawTablePreviewDialog: () => null,
+  RawTablePreviewDialog: ({ footer }: { footer?: import('react').ReactNode }) => <>{footer}</>,
 }));
 
 const listCloudSpaces = vi.fn();
@@ -14,6 +14,9 @@ const listCloudProjects = vi.fn();
 const listCloudTables = vi.fn();
 const searchCloudTables = vi.fn();
 const listCloudDriveFiles = vi.fn();
+const saveCloudResource = vi.fn();
+const createCloudResource = vi.fn();
+const previewCloudDriveFile = vi.fn();
 
 beforeEach(() => {
   useAppStore.setState({
@@ -30,6 +33,9 @@ beforeEach(() => {
       listCloudTables,
       searchCloudTables,
       listCloudDriveFiles,
+      saveCloudResource,
+      createCloudResource,
+      previewCloudDriveFile,
     },
     auth: { login: vi.fn() },
   };
@@ -413,4 +419,138 @@ describe('cloud analysis account gate', () => {
     await screen.findByText('月度销售表');
     expect(screen.getByText('库存明细表')).toBeTruthy();
   });
+});
+
+describe('analysis space transfer controls', () => {
+  const file = {
+    fileId: 'f1',
+    fileName: 'budget.xlsx',
+    extension: 'xlsx',
+    fileType: 'excel',
+    version: 2,
+    sheets: [{ name: 'Main' }, { name: 'Channels' }],
+  };
+  const page = { page: 1, pageSize: 10, total: 1, hasMore: false };
+  const connection = { apiOrigin: 'https://cloud.example', connectionMode: 'account' };
+  const project = { spaceId: 's1', projectId: 'p1', folderId: 'folder' };
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    listCloudProjects.mockResolvedValue({ projects: [{ ...project, projectName: 'Retail' }] });
+    listCloudTables.mockResolvedValue({
+      ...page,
+      tables: [
+        { tableId: 'a1', tableName: 'Cities', kind: 'analysis', version: 1 },
+        { tableId: 'b1', tableName: 'Orders', kind: 'base', version: 3 },
+      ],
+      total: 2,
+    });
+    listCloudDriveFiles.mockResolvedValue({ ...page, files: [file] });
+    saveCloudResource.mockResolvedValue({ canceled: true });
+    signIn();
+    render(<CloudSpacePanel initialArea="analysis_space" />);
+    fireEvent.click(await screen.findByText('Private space'));
+    fireEvent.click(await screen.findByText('Retail'));
+    await screen.findByText('Cities');
+  });
+  function openFiles() {
+    fireEvent.click(screen.getByRole('tab', { name: i18n.t('analysisSpace.filesTab') }));
+  }
+  it('distinguishes versions and exports exactly the selected table or original file', async () => {
+    expect(screen.getByText('Cities').closest('tr')?.textContent).toContain(
+      i18n.t('analysisSpace.kindAnalysis') + ' · v1'
+    );
+    expect(screen.getByText('Orders').closest('tr')?.textContent).toContain(
+      i18n.t('analysisSpace.kindBase') + ' · v3'
+    );
+    const button = screen.getByRole('button', { name: i18n.t('analysisSpace.exportCsv') });
+    expect(button.hasAttribute('disabled')).toBe(true);
+    fireEvent.click(screen.getByText('Cities'));
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    expect(saveCloudResource).toHaveBeenCalledWith({
+      ...connection,
+      kind: 'table',
+      tableId: 'a1',
+      tableName: 'Cities',
+    });
+    openFiles();
+    fireEvent.click(await screen.findByText('budget.xlsx'));
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: i18n.t('analysisSpace.downloadOriginal') })
+      );
+    });
+    expect(saveCloudResource).toHaveBeenLastCalledWith({
+      ...connection,
+      kind: 'file',
+      spaceId: 's1',
+      projectId: 'p1',
+      fileId: 'f1',
+      fileName: 'budget.xlsx',
+    });
+    expect(createCloudResource).not.toHaveBeenCalled();
+  });
+  it('selects the second worksheet in the original preview dialog', async () => {
+    previewCloudDriveFile.mockResolvedValue({ file, sheetName: 'Main', preview: {} });
+    openFiles();
+    fireEvent.click(await screen.findByText('budget.xlsx'));
+    fireEvent.click(screen.getByTestId('analysis-space-preview'));
+    const channels = await screen.findByRole('button', { name: 'Channels' });
+    previewCloudDriveFile.mockResolvedValue({ file, sheetName: 'Channels', preview: {} });
+    await act(async () => {
+      fireEvent.click(channels);
+    });
+    expect(previewCloudDriveFile).toHaveBeenLastCalledWith({
+      ...connection,
+      fileId: 'f1',
+      spaceId: 's1',
+      projectId: 'p1',
+      sheetName: 'Channels',
+    });
+    expect(channels.getAttribute('aria-pressed')).toBe('true');
+  });
+  it.each(['file', 'table'])(
+    'creates only a new %s and reloads both lists after confirmation',
+    async (kind) => {
+      if (kind === 'file') openFiles();
+      const label = i18n.t(
+        kind === 'file' ? 'analysisSpace.uploadFile' : 'analysisSpace.publishBase'
+      );
+      fireEvent.click(screen.getByRole('button', { name: label }));
+      const dialog = within(screen.getByRole('dialog', { name: label }));
+      const choose = dialog.getByLabelText(i18n.t('analysisSpace.localSource'));
+      const button = dialog.getByRole('button', { name: label });
+      fireEvent.change(choose, { target: { files: [new File(['bytes'], 'invalid.txt')] } });
+      expect(button.hasAttribute('disabled')).toBe(true);
+      const data = new Uint8Array([65, 10, 48, 10]);
+      fireEvent.change(choose, { target: { files: [new File([data], 'original.csv')] } });
+      const name = kind === 'file' ? 'other.csv' : 'Other';
+      fireEvent.change(dialog.getByRole('textbox'), { target: { value: name } });
+      let resolve!: (value: unknown) => void;
+      createCloudResource.mockImplementationOnce(
+        () =>
+          new Promise((done) => {
+            resolve = done;
+          })
+      );
+      listCloudDriveFiles.mockClear();
+      listCloudTables.mockClear();
+      fireEvent.click(button);
+      await waitFor(() => expect(createCloudResource).toHaveBeenCalledTimes(1));
+      expect(createCloudResource).toHaveBeenCalledWith({
+        ...connection,
+        ...project,
+        kind,
+        name,
+        bytes: data,
+      });
+      expect(listCloudDriveFiles).not.toHaveBeenCalled();
+      expect(button.hasAttribute('disabled')).toBe(true);
+      await act(async () => resolve({ id: 'new', name, version: 1 }));
+      expect(listCloudDriveFiles).toHaveBeenCalledTimes(1);
+      expect(listCloudTables).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole('dialog', { name: label })).toBeNull();
+    }
+  );
 });

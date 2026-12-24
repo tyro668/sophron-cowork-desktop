@@ -6,6 +6,7 @@
  * Schemas are intentionally "loose" (z.looseObject) at the top level so that
  * forward-compatible extra fields are preserved rather than stripped.
  */
+import { MAX_CLOUD_UPLOAD_BYTES } from '../../personal-analysis';
 import { z } from 'zod';
 import {
   automationTableBindingsSchema,
@@ -390,6 +391,13 @@ const dataPreviewWorkflowNodeInput = z.looseObject({
   limit: numOpt,
   offset: numOpt,
 });
+
+const transferConnection = {
+  apiOrigin: str.min(1),
+  connectionMode: z.enum(['account', 'apiKey']),
+};
+const transferProject = { spaceId: str.min(1), projectId: str.min(1) };
+const transferFileName = str.trim().regex(/^[^/\\]+\.(csv|xlsx?)$/i);
 
 const personalAnalysisConnection = z.looseObject({
   apiOrigin: strOpt,
@@ -1069,6 +1077,41 @@ export const IPC_INPUT_SCHEMAS = {
       page: numOpt,
       pageSize: numOpt,
     }),
+  ],
+  'data.saveCloudResource': [
+    z.discriminatedUnion('kind', [
+      z.strictObject({
+        ...transferConnection,
+        kind: z.literal('table'),
+        tableId: str.min(1),
+        tableName: str.min(1),
+      }),
+      z.strictObject({
+        ...transferConnection,
+        ...transferProject,
+        kind: z.literal('file'),
+        fileId: str.min(1),
+        fileName: transferFileName,
+      }),
+    ]),
+  ],
+  'data.createCloudResource': [
+    z
+      .strictObject({
+        ...transferConnection,
+        ...transferProject,
+        folderId: str.min(1),
+        kind: z.enum(['table', 'file']),
+        name: str
+          .trim()
+          .min(1)
+          .max(100)
+          .regex(/^[^/\\]+$/),
+        bytes: z
+          .instanceof(Uint8Array)
+          .refine((value) => value.byteLength >= 2 && value.byteLength <= MAX_CLOUD_UPLOAD_BYTES),
+      })
+      .refine((input) => input.kind === 'table' || transferFileName.safeParse(input.name).success),
   ],
   'data.previewCloudDriveFile': [
     personalAnalysisConnection.extend({

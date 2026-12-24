@@ -60,6 +60,10 @@ import type {
   ListCloudSpacesResult,
   ListCloudTablesInput,
   ListCloudTablesResult,
+  SaveCloudResourceInput,
+  SaveCloudResourceResult,
+  CreateCloudResourceInput,
+  CreateCloudResourceResult,
   PreviewCloudDriveFileInput,
   PreviewCloudDriveFileResult,
   PreviewCloudTableInput,
@@ -273,6 +277,10 @@ export function createDataApi(): ElectronApi['data'] {
       invokeDataCommand('data.uploadDataTableToCloud', payload),
     listCloudDriveFiles: (payload: ListCloudDriveFilesInput): Promise<ListCloudDriveFilesResult> =>
       invokeDataCommand('data.listCloudDriveFiles', payload),
+    saveCloudResource: (payload: SaveCloudResourceInput): Promise<SaveCloudResourceResult> =>
+      invokeDataCommand('data.saveCloudResource', payload),
+    createCloudResource: (payload: CreateCloudResourceInput): Promise<CreateCloudResourceResult> =>
+      invokeDataCommand('data.createCloudResource', payload),
     previewCloudDriveFile: (
       payload: PreviewCloudDriveFileInput
     ): Promise<PreviewCloudDriveFileResult> =>

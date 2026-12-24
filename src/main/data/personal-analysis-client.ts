@@ -183,12 +183,47 @@ export class PersonalAnalysisClient {
   }
 
   async downloadDriveCsv(spaceId: string, projectId: string, fileId: string): Promise<string> {
+    return (await this.downloadDriveFile(spaceId, projectId, fileId)).text();
+  }
+
+  async downloadDriveFile(spaceId: string, projectId: string, fileId: string): Promise<Response> {
     const { downloadUrl } = await this.apiJson<{ downloadUrl: string }>(
       `/spaces/${encodeURIComponent(spaceId)}/projects/${encodeURIComponent(projectId)}/drive/files/${encodeURIComponent(fileId)}/download`
     );
-    const response = await fetchWithTimeout(downloadUrl, {}, 'Download drive Csv');
-    if (!response.ok) throw new Error(`Download drive Csv failed: HTTP ${response.status}`);
-    return response.text();
+    return this.transfer(downloadUrl, 'Download drive file');
+  }
+
+  async createDriveFile(
+    spaceId: string,
+    projectId: string,
+    fileName: string,
+    bytes: Uint8Array
+  ): Promise<PersonalAnalysisDriveFile> {
+    const path = `/spaces/${encodeURIComponent(spaceId)}/projects/${encodeURIComponent(projectId)}/drive/files`;
+    const { uploadUrl, uploadId } = await this.apiJson<{ uploadUrl: string; uploadId: string }>(
+      `${path}/upload/url`,
+      { method: 'POST', body: { fileName } }
+    );
+    if (!uploadId || !uploadUrl) throw new Error('Missing drive upload ticket');
+    await this.transfer(uploadUrl, 'Upload drive file', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: Buffer.from(bytes),
+    });
+    // Never pass a destination id: this path can only create a new file.
+    const file = await this.apiJson<PersonalAnalysisDriveFile>(path, {
+      method: 'POST',
+      body: { uploadId, expectedVersion: 0 },
+    });
+    if (
+      !file?.fileId ||
+      !file.fileName ||
+      file.projectId !== projectId ||
+      (file.spaceId && file.spaceId !== spaceId)
+    ) {
+      throw new Error('Invalid drive creation receipt');
+    }
+    return file;
   }
 
   async syncDriveCsv(
@@ -251,6 +286,10 @@ export class PersonalAnalysisClient {
   }
 
   async exportTableCsv(tableId: string): Promise<string> {
+    return (await this.exportTableFile(tableId)).text();
+  }
+
+  async exportTableFile(tableId: string): Promise<Response> {
     const created = await this.apiJson<{
       taskId?: string;
       pipelineId?: string;
@@ -279,11 +318,7 @@ export class PersonalAnalysisClient {
         : null;
     });
 
-    const response = await fetchWithTimeout(download.downloadUrl, {}, 'Download cloud Csv');
-    if (!response.ok) {
-      throw new Error(`Download cloud Csv failed: HTTP ${response.status} ${response.statusText}`);
-    }
-    return response.text();
+    return this.transfer(download.downloadUrl, 'Download cloud Csv');
   }
 
   async uploadCsv(input: PersonalAnalysisUploadInput): Promise<PersonalAnalysisUploadResult> {
@@ -315,20 +350,11 @@ export class PersonalAnalysisClient {
       throw new Error('Cloud upload-url response is missing uploadUrl, uploadTaskId, or tableId');
     }
 
-    const uploadResponse = await fetchWithTimeout(
-      uploadInfo.uploadUrl,
-      {
-        method: 'PUT',
-        headers: { 'Content-Type': 'text/csv; charset=utf-8' },
-        body: input.csv,
-      },
-      'Upload cloud Csv'
-    );
-    if (!uploadResponse.ok) {
-      throw new Error(
-        `Upload cloud Csv failed: HTTP ${uploadResponse.status} ${await uploadResponse.text()}`
-      );
-    }
+    await this.transfer(uploadInfo.uploadUrl, 'Upload cloud Csv', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'text/csv; charset=utf-8' },
+      body: input.csv,
+    });
 
     const submitted = await this.apiJson<{
       taskId?: string;
@@ -379,6 +405,34 @@ export class PersonalAnalysisClient {
     }
 
     return result;
+  }
+
+  // Signed transfers are separate from API calls: no bearer, redirects, or URL in errors.
+  private async transfer(url: string, label: string, init: RequestInit = {}): Promise<Response> {
+    if (!URL.canParse(url)) throw new Error(`${label}: invalid transfer address`);
+    const target = new URL(url);
+    if (
+      target.username ||
+      target.password ||
+      (target.protocol !== 'https:' &&
+        !(target.protocol === 'http:' && this.apiOrigin.startsWith('http://')))
+    ) {
+      throw new Error(`${label}: unsupported transfer address`);
+    }
+    const signal = AbortSignal.timeout(TASK_DEADLINE_MS);
+    const response = await fetch(url, {
+      ...init,
+      redirect: 'error',
+      credentials: 'omit',
+      signal,
+    }).catch(() => {
+      throw new Error(`${label}: ${signal.aborted ? 'timed out' : 'network error'}`);
+    });
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => undefined);
+      throw new Error(`${label} failed: HTTP ${response.status}`);
+    }
+    return response;
   }
 
   private async apiJson<T>(

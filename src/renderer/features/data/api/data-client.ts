@@ -189,6 +189,10 @@ export const dataClient = {
     dataApi().uploadDataTableToCloud(...args),
   listCloudDriveFiles: (...args: Parameters<DataApi['listCloudDriveFiles']>) =>
     dataApi().listCloudDriveFiles(...args),
+  saveCloudResource: (...args: Parameters<DataApi['saveCloudResource']>) =>
+    dataApi().saveCloudResource(...args),
+  createCloudResource: (...args: Parameters<DataApi['createCloudResource']>) =>
+    dataApi().createCloudResource(...args),
   previewCloudDriveFile: (...args: Parameters<DataApi['previewCloudDriveFile']>) =>
     dataApi().previewCloudDriveFile(...args),
   // ---- host pickers / auth used by the data feature ----

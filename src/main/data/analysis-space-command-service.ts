@@ -52,6 +52,9 @@ import type {
   StoredPersonalAnalysisConfig,
 } from '../../shared/personal-analysis-types';
 import type {
+  SaveCloudResourceInput,
+  CreateCloudResourceInput,
+  CreateCloudResourceResult,
   DataRawTableConfig,
   DataRawTableCloudConfig,
   DataRawTablePreview,
@@ -273,6 +276,64 @@ export class AnalysisSpaceCommandService {
     }
   }
 
+  private async transferClient(input: SaveCloudResourceInput | CreateCloudResourceInput) {
+    if (input.connectionMode === 'apiKey') {
+      const config = this.getPersonalAnalysisConfig();
+      if (!hasPersonalAnalysisConnection(config) || input.apiOrigin !== config.apiOrigin) {
+        throw new DataCommandError('RUN_FAILED', 'LOCAL_ANALYSIS_SERVICE_MISMATCH');
+      }
+    }
+    return this.createPersonalAnalysisClient({
+      connectionMode: input.connectionMode,
+      apiOrigin: input.apiOrigin,
+    });
+  }
+
+  async downloadCloudResource(input: SaveCloudResourceInput): Promise<Response> {
+    const client = await this.transferClient(input);
+    return input.kind === 'table'
+      ? client.exportTableFile(input.tableId)
+      : client.downloadDriveFile(input.spaceId, input.projectId, input.fileId);
+  }
+
+  async createCloudResource(input: CreateCloudResourceInput): Promise<CreateCloudResourceResult> {
+    const { spaceId, projectId, folderId, name, bytes } = input;
+    const client = await this.transferClient(input);
+    if (input.kind === 'file') {
+      const file = await client.createDriveFile(spaceId, projectId, name, bytes);
+      return { id: file.fileId, name: file.fileName, version: file.version };
+    }
+    let csv: string;
+    try {
+      csv = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+    } catch {
+      throw new DataCommandError('INVALID_ARGUMENT', 'CLOUD_CSV_ENCODING');
+    }
+    const result = await client.uploadCsv({
+      spaceId,
+      projectId,
+      folderId,
+      datasourceId: await this.resolveUploadDatasourceId(client, undefined),
+      writeMode: 'CREATE',
+      tableName: name,
+      fileName: `${name}.csv`,
+      csv,
+      waitForDone: true,
+    });
+    const { table } = result;
+    if (
+      result.status !== 'DONE' ||
+      !table?.tableId ||
+      table.tableId !== result.tableId ||
+      table.kind !== 'base' ||
+      table.projectId !== projectId ||
+      (table.spaceId && table.spaceId !== spaceId)
+    ) {
+      throw new DataCommandError('RUN_FAILED', 'CLOUD_PUBLICATION_UNCONFIRMED');
+    }
+    return { id: table.tableId, name: table.tableName, version: table.version };
+  }
+
   async previewCloudDriveFile(
     input: PreviewCloudDriveFileCommand
   ): Promise<PreviewCloudDriveFileResult> {
@@ -282,7 +343,11 @@ export class AnalysisSpaceCommandService {
     try {
       const client = await this.createPersonalAnalysisClient(input);
       const result = await client.previewDriveFile(spaceId, projectId, fileId, input.sheetName);
-      return { file: result.file, preview: driveFilePreviewToDataPreview(result) };
+      return {
+        file: result.file,
+        sheetName: result.sheetName,
+        preview: driveFilePreviewToDataPreview(result),
+      };
     } catch (error) {
       throw toCommandError(error, 'RUN_FAILED');
     }

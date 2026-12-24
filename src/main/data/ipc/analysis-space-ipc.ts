@@ -1,4 +1,10 @@
+import { dialog } from 'electron';
+import { appContext } from '../../app/context';
+import { cloudSaveOptions, saveNewCloudDownload } from '../cloud-download';
 import type {
+  SaveCloudResourceInput,
+  SaveCloudResourceResult,
+  CreateCloudResourceInput,
   ImportCloudTableInput,
   ListCloudDriveFilesInput,
   ListCloudProjectsInput,
@@ -97,6 +103,24 @@ export function registerAnalysisSpaceIpc({
       throw error;
     }
   });
+
+  handleIpc(
+    'data.saveCloudResource',
+    async (_event, payload: SaveCloudResourceInput): Promise<SaveCloudResourceResult> => {
+      const parent = appContext.mainWindow;
+      if (!parent) throw new Error('Main window is not available');
+      const options = cloudSaveOptions(payload);
+      const choice = await dialog.showSaveDialog(parent, options);
+      if (choice.canceled || !choice.filePath) return { canceled: true };
+      return saveNewCloudDownload(choice.filePath, options.filters[0].extensions[0], () =>
+        requireDataCommandService().downloadCloudResource(payload)
+      );
+    }
+  );
+
+  handleIpc('data.createCloudResource', (_event, payload: CreateCloudResourceInput) =>
+    requireDataCommandService().createCloudResource(payload)
+  );
 
   handleIpc('data.previewCloudDriveFile', async (_event, payload: PreviewCloudDriveFileInput) => {
     try {

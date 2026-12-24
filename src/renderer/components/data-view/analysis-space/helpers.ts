@@ -52,6 +52,8 @@ export interface PreviewState {
   kind: 'table' | 'file';
   name: string;
   table?: PersonalAnalysisTable;
+  file?: PersonalAnalysisDriveFile;
+  sheetName?: string;
   loading: boolean;
   error: string | null;
   data: DataRawTablePreview | null;

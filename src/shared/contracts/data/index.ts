@@ -1275,6 +1275,36 @@ export interface ListCloudDriveFilesInput
 
 export type ListCloudDriveFilesResult = PersonalAnalysisDriveFileListResult;
 
+// Transfers resolve the authenticated session or stored key in main. No paths or tickets cross IPC.
+interface CloudTransferConnection {
+  apiOrigin: string;
+  connectionMode: 'account' | 'apiKey';
+}
+
+export type SaveCloudResourceInput = CloudTransferConnection &
+  (
+    | { kind: 'table'; tableId: string; tableName: string }
+    | { kind: 'file'; spaceId: string; projectId: string; fileId: string; fileName: string }
+  );
+
+export type SaveCloudResourceResult =
+  { canceled: true } | { canceled: false; name: string; bytes: number };
+
+export interface CreateCloudResourceInput extends CloudTransferConnection {
+  spaceId: string;
+  projectId: string;
+  folderId: string;
+  kind: 'table' | 'file';
+  name: string;
+  bytes: Uint8Array;
+}
+
+export interface CreateCloudResourceResult {
+  id: string;
+  name: string;
+  version?: number;
+}
+
 export interface PreviewCloudDriveFileInput extends PersonalAnalysisConnectionInput {
   spaceId: string;
   projectId: string;
@@ -1283,6 +1313,7 @@ export interface PreviewCloudDriveFileInput extends PersonalAnalysisConnectionIn
 }
 
 export interface PreviewCloudDriveFileResult {
+  sheetName?: string;
   file: PersonalAnalysisDriveFile;
   preview: DataRawTablePreview;
 }
