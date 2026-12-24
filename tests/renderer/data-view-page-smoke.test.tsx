@@ -177,12 +177,10 @@ it.each(['denied', 'failed', 'pending'] as const)(
       preview.mockRejectedValueOnce(
         Error(mode === 'denied' ? '[SANDBOX_DENIED] refused' : 'invalid decimal')
       );
-    const publish = vi
-      .fn()
-      .mockResolvedValue({
-        artifact: { id: 'notes' },
-        version: { ...version, status: 'published' },
-      });
+    const publish = vi.fn().mockResolvedValue({
+      artifact: { id: 'notes' },
+      version: { ...version, status: 'published' },
+    });
     const update = vi.fn().mockResolvedValue({ rawTable });
     const data = new Proxy<Record<string, unknown>>(
       {
