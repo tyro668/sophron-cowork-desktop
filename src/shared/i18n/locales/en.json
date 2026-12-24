@@ -2730,6 +2730,7 @@
     "serverUnavailable": "Server unavailable. Please try again.",
     "serverUnavailableBadge": "Unavailable",
     "retryConnection": "Retry",
+    "taskTimeout": "The cloud task may still be running. Check its status before resubmitting. Task ID:",
     "errorTimeout": "Connection timed out. Check the Analysis Space service and try again.",
     "errorApiKey": "The API Key is invalid or expired. Change the connection and try again.",
     "errorAuth": "Your account session is no longer valid. Sign in again and retry.",

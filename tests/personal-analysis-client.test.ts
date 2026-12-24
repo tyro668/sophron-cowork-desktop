@@ -250,6 +250,156 @@ describe('PersonalAnalysisClient', () => {
     expect(result.tableId).toBe('table-created');
   });
 
+  describe('bounded task polling', () => {
+    const client = () =>
+      new PersonalAnalysisClient({
+        apiOrigin: 'https://cloud.example',
+        accessToken: 'account-token',
+      });
+    const ok = (data: unknown) => jsonResponse({ success: true, data });
+    const upload = () =>
+      client().uploadCsv({
+        writeMode: 'CREATE',
+        datasourceId: 'ds',
+        fileName: 'one.csv',
+        tableName: 'one',
+        csv: 'a\n1\n',
+      });
+    function mockImport() {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(
+          ok({ tableId: 't', uploadTaskId: 'upload1', uploadUrl: 'https://cloud.example/put' })
+        )
+        .mockResolvedValueOnce(new Response(''))
+        .mockResolvedValueOnce(ok({ taskId: 'import1', status: 'RUNNING', tableId: 't' }));
+      vi.stubGlobal('fetch', fetchMock);
+      return fetchMock;
+    }
+    it('waits past five seconds and tolerates a temporary gateway error without resubmitting an export', async () => {
+      vi.useFakeTimers();
+      const start = Date.now();
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(ok({ pipelineId: 'export1', status: 'QUEUED' }))
+        .mockResolvedValueOnce(new Response('unavailable', { status: 503 }))
+        .mockImplementation((url: string) => {
+          if (url === 'https://cloud.example/download')
+            return Promise.resolve(new Response('a\n1\n'));
+          return Promise.resolve(
+            ok(
+              Date.now() - start >= 32_000
+                ? { status: 'DONE', downloadUrl: 'https://cloud.example/download' }
+                : { status: 'RUNNING' }
+            )
+          );
+        });
+      vi.stubGlobal('fetch', fetchMock);
+      const pending = expect(client().exportTableCsv('t')).resolves.toBe('a\n1\n');
+      await vi.advanceTimersByTimeAsync(36_000);
+      await pending;
+      expect(fetchMock.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
+      expect(fetchMock.mock.calls.length).toBeLessThan(24);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+    it('keeps polling only the submitted import through a long computation', async () => {
+      vi.useFakeTimers();
+      const start = Date.now();
+      const fetchMock = mockImport().mockImplementation(async () =>
+        ok({ tableId: 't', status: Date.now() - start >= 90_000 ? 'DONE' : 'RUNNING' })
+      );
+      const pending = expect(upload()).resolves.toMatchObject({
+        status: 'DONE',
+        importPipelineId: 'import1',
+        tableId: 't',
+      });
+      await vi.advanceTimersByTimeAsync(95_000);
+      await pending;
+      expect(
+        fetchMock.mock.calls
+          .slice(3)
+          .every(([url, init]) => url.endsWith('/imports/import1') && init.method === 'GET')
+      ).toBe(true);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+    it('preserves the submitted import id at the deadline and never writes twice', async () => {
+      vi.useFakeTimers();
+      const fetchMock = mockImport().mockImplementation(async () => ok({ status: 'RUNNING' }));
+      const pending = expect(upload()).rejects.toMatchObject({
+        taskId: 'import1',
+        operation: 'import',
+        message: expect.stringContaining('taskId: import1'),
+      });
+      await vi.advanceTimersByTimeAsync(300_000);
+      await pending;
+      expect(
+        fetchMock.mock.calls
+          .filter(([, init]) => init.method !== 'GET')
+          .map(([, init]) => init.method)
+      ).toEqual(['POST', 'PUT', 'POST']);
+      expect(fetchMock.mock.calls.length).toBeLessThan(110);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+    it('retains the task id if consecutive status requests individually time out', async () => {
+      vi.useFakeTimers();
+      const fetchMock = mockImport().mockImplementation(
+        (_url: string, init: RequestInit) =>
+          new Promise<Response>((_resolve, reject) =>
+            init.signal?.addEventListener('abort', () => reject(new Error('aborted')))
+          )
+      );
+      const pending = expect(upload()).rejects.toMatchObject({
+        taskId: 'import1',
+        operation: 'import',
+      });
+      await vi.advanceTimersByTimeAsync(125_000);
+      await pending;
+      expect(fetchMock.mock.calls.slice(3).map(([, init]) => init.method)).toEqual([
+        'GET',
+        'GET',
+        'GET',
+        'GET',
+      ]);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('bounds even a hung status body and aborts the request at the overall deadline', async () => {
+      vi.useFakeTimers();
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(ok({ taskId: 'export1', status: 'RUNNING' }))
+        .mockResolvedValueOnce({ text: () => new Promise(() => {}) });
+      vi.stubGlobal('fetch', fetchMock);
+      const pending = expect(client().exportTableCsv('t')).rejects.toMatchObject({
+        taskId: 'export1',
+        operation: 'export',
+      });
+      await vi.advanceTimersByTimeAsync(300_000);
+      await pending;
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(fetchMock.mock.calls[1][1].signal.aborted).toBe(true);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+    it.each([401, 403, 409])('stops immediately on HTTP %i during polling', async (status) => {
+      const fetchMock = mockImport().mockResolvedValueOnce(new Response('denied', { status }));
+      await expect(upload()).rejects.toMatchObject({ status });
+      expect(fetchMock).toHaveBeenCalledTimes(4);
+    });
+    it('does not retry a failed job', async () => {
+      const fetchMock = mockImport().mockResolvedValueOnce(
+        ok({ status: 'FAILED', errorMsg: 'job failed' })
+      );
+      await expect(upload()).rejects.toThrow('job failed');
+      expect(fetchMock).toHaveBeenCalledTimes(4);
+    });
+    it('does not poll a job already rejected on submission', async () => {
+      const fetchMock = vi.fn().mockResolvedValueOnce(ok({ status: 'FAILED', taskId: 'export1' }));
+      vi.stubGlobal('fetch', fetchMock);
+      await expect(client().exportTableCsv('t')).rejects.toThrow('Cloud export export1 failed');
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('times out hung fetch requests', async () => {
     vi.useFakeTimers();
     const fetchMock = vi.fn(

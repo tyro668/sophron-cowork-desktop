@@ -8,7 +8,10 @@ import {
 } from '../../shared/automation/cloud-sync';
 import { appendCloudCsv } from './cloud-drive-csv';
 import { DataCommandLockCoordinator } from './data-command-lock-coordinator';
-import { hasPersonalAnalysisConnection } from '../../shared/personal-analysis';
+import {
+  hasPersonalAnalysisConnection,
+  PersonalAnalysisTaskTimeoutError,
+} from '../../shared/personal-analysis';
 import { mkdir, writeFile } from 'fs/promises';
 import { tmpdir } from 'os';
 import { join } from 'path';
@@ -709,6 +712,12 @@ function formatDatasourceForError(datasource: PersonalAnalysisDatasource): strin
 function toCommandError(error: unknown, fallbackCode: DataCommandError['code']): DataCommandError {
   if (error instanceof DataCommandError) {
     return error;
+  }
+  if (error instanceof PersonalAnalysisTaskTimeoutError) {
+    return new DataCommandError(fallbackCode, error.message, {
+      taskId: error.taskId,
+      operation: error.operation,
+    });
   }
   const status = getErrorStatus(error);
   const apiCode = getErrorApiCode(error);

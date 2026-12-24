@@ -1,7 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { getPersonalAnalysisErrorMessage } from '../src/shared/personal-analysis';
+import {
+  getPersonalAnalysisErrorMessage,
+  isPersonalAnalysisServerError,
+  PersonalAnalysisTaskTimeoutError,
+} from '../src/shared/personal-analysis';
 const t = (key: string) => key;
 describe('cloud authorization error messages', () => {
+  it('preserves only a safe task id across IPC without disconnecting a slow account', () => {
+    const timeout = new PersonalAnalysisTaskTimeoutError('import', 'task-1_a');
+    const message = `IPC: [RUN_FAILED] ${timeout.message}`;
+    expect(getPersonalAnalysisErrorMessage(message, t)).toBe('analysisSpace.taskTimeout task-1_a');
+    expect(isPersonalAnalysisServerError(message)).toBe(false);
+    expect(
+      getPersonalAnalysisErrorMessage(
+        new PersonalAnalysisTaskTimeoutError('export', 'https://example.org/?private'),
+        t
+      )
+    ).toBe('analysisSpace.errorTimeout');
+  });
   it.each([
     ['fetch failed', 'analysisSpace.errorNetwork'],
     ['request timed out', 'analysisSpace.errorTimeout'],

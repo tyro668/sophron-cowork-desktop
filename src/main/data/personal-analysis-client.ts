@@ -1,4 +1,7 @@
-import { normalizePersonalAnalysisApiOrigin } from '../../shared/personal-analysis';
+import {
+  normalizePersonalAnalysisApiOrigin,
+  PersonalAnalysisTaskTimeoutError,
+} from '../../shared/personal-analysis';
 import type {
   PersonalAnalysisConnectionInput,
   PersonalAnalysisDatasource,
@@ -51,8 +54,8 @@ interface PaginatedDriveFileApiResult {
   hasMore?: boolean;
 }
 
-const DEFAULT_RETRY_ATTEMPTS = 20;
-const DEFAULT_RETRY_DELAY_MS = 250;
+const TASK_DEADLINE_MS = 5 * 60_000;
+const MAX_POLL_INTERVAL_MS = 3_000;
 const DEFAULT_FETCH_TIMEOUT_MS = 30_000;
 
 export class PersonalAnalysisHttpError extends Error {
@@ -252,28 +255,29 @@ export class PersonalAnalysisClient {
       taskId?: string;
       pipelineId?: string;
       status: string;
+      errorMsg?: string;
     }>(`/tables/${encodeURIComponent(tableId)}/exports`, { method: 'POST' });
     const exportTaskId = created.taskId ?? created.pipelineId;
     if (!exportTaskId) {
       throw new Error(`Export task was not created for cloud table ${tableId}`);
     }
 
-    const download = await retry(
-      `cloud export ${exportTaskId}`,
-      async (): Promise<{ downloadUrl: string } | null> => {
-        const result = await this.apiJson<{
-          status: string;
-          downloadUrl?: string;
-          errorMsg?: string;
-        }>(`/exports/${encodeURIComponent(exportTaskId)}/download`);
-        if (result.status === 'FAILED') {
-          throw new Error(result.errorMsg || `Cloud export ${exportTaskId} failed`);
-        }
-        return result.status === 'DONE' && result.downloadUrl
-          ? { downloadUrl: result.downloadUrl }
-          : null;
+    if (created.status === 'FAILED') {
+      throw new Error(created.errorMsg || `Cloud export ${exportTaskId} failed`);
+    }
+    const download = await pollTask('export', exportTaskId, async (signal) => {
+      const result = await this.apiJson<{
+        status: string;
+        downloadUrl?: string;
+        errorMsg?: string;
+      }>(`/exports/${encodeURIComponent(exportTaskId)}/download`, { signal });
+      if (result.status === 'FAILED') {
+        throw new Error(result.errorMsg || `Cloud export ${exportTaskId} failed`);
       }
-    );
+      return result.status === 'DONE' && result.downloadUrl
+        ? { downloadUrl: result.downloadUrl }
+        : null;
+    });
 
     const response = await fetchWithTimeout(download.downloadUrl, {}, 'Download cloud Csv');
     if (!response.ok) {
@@ -332,6 +336,7 @@ export class PersonalAnalysisClient {
       tableId: string;
       sheetId?: string;
       status: string;
+      errorMsg?: string;
     }>('/imports', {
       method: 'POST',
       body: {
@@ -353,8 +358,14 @@ export class PersonalAnalysisClient {
     };
 
     if (input.waitForDone !== false) {
-      const completed = await retry(`cloud import ${importTaskId}`, async () => {
-        const pipeline = await this.getImportStatus(importTaskId);
+      if (submitted.status === 'FAILED') {
+        throw new Error(submitted.errorMsg || `Cloud import ${importTaskId} failed`);
+      }
+      const completed = await pollTask('import', importTaskId, async (signal) => {
+        const pipeline = await this.apiJson<PersonalAnalysisImportStatus>(
+          `/imports/${encodeURIComponent(importTaskId)}`,
+          { signal }
+        );
         if (pipeline.status === 'FAILED') {
           throw new Error(pipeline.errorMsg || `Cloud import ${importTaskId} failed`);
         }
@@ -370,13 +381,9 @@ export class PersonalAnalysisClient {
     return result;
   }
 
-  private async getImportStatus(taskId: string): Promise<PersonalAnalysisImportStatus> {
-    return this.apiJson<PersonalAnalysisImportStatus>(`/imports/${encodeURIComponent(taskId)}`);
-  }
-
   private async apiJson<T>(
     path: string,
-    options: { method?: string; body?: Record<string, unknown> } = {}
+    options: { method?: string; body?: Record<string, unknown>; signal?: AbortSignal } = {}
   ): Promise<T> {
     if (!this.apiOrigin) {
       throw new Error('Cloud Space apiOrigin is not configured');
@@ -388,6 +395,7 @@ export class PersonalAnalysisClient {
         `${this.apiOrigin}/api/personal/analysis/v1${path}`,
         {
           method,
+          signal: options.signal,
           redirect: 'error',
           headers: {
             Authorization: `Bearer ${bearer}`,
@@ -463,6 +471,8 @@ export function createPersonalAnalysisClient(
   return new PersonalAnalysisClient(input);
 }
 
+class RequestTimeoutError extends Error {}
+
 async function fetchWithTimeout(
   url: string | URL,
   init: RequestInit,
@@ -475,11 +485,11 @@ async function fetchWithTimeout(
   try {
     return await fetch(url, {
       ...init,
-      signal: controller.signal,
+      signal: init.signal ? AbortSignal.any([init.signal, controller.signal]) : controller.signal,
     });
   } catch (error) {
     if (controller.signal.aborted) {
-      throw new Error(`${label} timed out after ${timeoutMs}ms`, { cause: error });
+      throw new RequestTimeoutError(`${label} timed out after ${timeoutMs}ms`, { cause: error });
     }
     throw error;
   } finally {
@@ -593,28 +603,56 @@ function parsePaginatedDriveFileResult(
   };
 }
 
-async function retry<T>(
-  label: string,
-  fn: () => Promise<T | null>,
-  attempts = DEFAULT_RETRY_ATTEMPTS,
-  delayMs = DEFAULT_RETRY_DELAY_MS
+// Only the status GET is repeated. A slow job may still commit after the client stops waiting.
+async function pollTask<T>(
+  operation: 'export' | 'import',
+  taskId: string,
+  read: (signal: AbortSignal) => Promise<T | null>
 ): Promise<T> {
-  let lastError: unknown;
-  for (let attempt = 0; attempt < attempts; attempt += 1) {
-    try {
-      const value = await fn();
-      if (value) {
-        return value;
+  const controller = new AbortController();
+  const { signal } = controller;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      const error = new PersonalAnalysisTaskTimeoutError(operation, taskId);
+      reject(error);
+      controller.abort(error);
+    }, TASK_DEADLINE_MS);
+  });
+  let pause: ReturnType<typeof setTimeout> | undefined;
+  const poll = async () => {
+    let transientFailures = 0;
+    for (let delay = 250; ; delay = Math.min(delay * 2, MAX_POLL_INTERVAL_MS)) {
+      signal.throwIfAborted();
+      try {
+        const result = await read(signal);
+        if (result !== null) return result;
+        transientFailures = 0;
+      } catch (error) {
+        // Never hide a terminal FAILED state, a permissions error or an exhausted auth refresh.
+        const transient =
+          error instanceof RequestTimeoutError ||
+          (error instanceof PersonalAnalysisHttpError &&
+            [408, 429, 500, 502, 503, 504].includes(error.status));
+        if (!transient) throw error;
+        if (++transientFailures > 3) {
+          if (error instanceof RequestTimeoutError)
+            throw new PersonalAnalysisTaskTimeoutError(operation, taskId);
+          throw error;
+        }
       }
-    } catch (error) {
-      lastError = error;
+      signal.throwIfAborted();
+      await new Promise<void>((resolve) => {
+        pause = setTimeout(resolve, delay);
+      });
     }
-    await new Promise((resolve) => setTimeout(resolve, delayMs));
+  };
+  try {
+    return await Promise.race([poll(), deadline]);
+  } finally {
+    clearTimeout(timer);
+    clearTimeout(pause);
   }
-  if (lastError instanceof Error) {
-    throw lastError;
-  }
-  throw new Error(`Timed out waiting for ${label}`);
 }
 
 function isAuthenticationRejection(error: unknown): boolean {

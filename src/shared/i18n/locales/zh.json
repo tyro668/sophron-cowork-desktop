@@ -2730,6 +2730,7 @@
     "serverUnavailable": "服务器异常，请重试",
     "serverUnavailableBadge": "服务异常",
     "retryConnection": "重试",
+    "taskTimeout": "云端任务仍可能在运行，请先核对结果，避免重复提交。任务 ID：",
     "errorTimeout": "连接超时，请检查分析空间服务状态后重试。",
     "errorApiKey": "API Key 无效或已过期，请在连接管理中更换后重试。",
     "errorAuth": "账号登录凭证已失效，请重新登录后重试。",

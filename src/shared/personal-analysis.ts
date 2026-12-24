@@ -56,8 +56,26 @@ export function validatePersonalAnalysisConnection(
   };
 }
 
+export class PersonalAnalysisTaskTimeoutError extends Error {
+  constructor(
+    readonly operation: 'export' | 'import',
+    readonly taskId: string
+  ) {
+    super(
+      `Timed out waiting for cloud ${operation} (taskId: ${taskId}). Check the existing task before resubmitting.`
+    );
+    this.name = 'PersonalAnalysisTaskTimeoutError';
+  }
+}
+
+// Electron IPC may only preserve the error message. Never display a raw server response or a URL.
+const TASK_TIMEOUT =
+  /Timed out waiting for cloud (?:export|import) \(taskId: ([a-zA-Z0-9_-]{1,128})\)/;
+
 export function getPersonalAnalysisErrorMessage(error: unknown, t: Translate): string {
   const message = error instanceof Error ? error.message : String(error);
+  const taskId = TASK_TIMEOUT.exec(message)?.[1];
+  if (taskId) return `${t('analysisSpace.taskTimeout')} ${taskId}`;
   const normalized = message.toLowerCase();
   if (message.includes('LOCAL_ANALYSIS_SERVICE_MISMATCH'))
     return t('analysisSpace.localServiceMismatch');
@@ -116,6 +134,7 @@ export function hasPersonalAnalysisConnection(
 
 export function isPersonalAnalysisServerError(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error);
+  if (TASK_TIMEOUT.test(message)) return false;
   return /HTTP\s+5\d\d|network|econnrefused|econnreset|enotfound|ehostunreach|failed to fetch|fetch failed|timeout|timed out|load failed/i.test(
     message
   );
