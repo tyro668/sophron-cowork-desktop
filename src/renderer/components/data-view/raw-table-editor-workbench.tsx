@@ -134,10 +134,8 @@ import {
   withRawTableDataProcessing,
 } from './raw-table-normalizer-utils';
 
-export type PreviewCheckBlocks = ReadonlyMap<string, 'denied' | 'failed' | 'checking'>;
+import { previewJournal, previewScope, type CheckBlock } from './preview-checks';
 export type RawTableEditorProps = {
-  initialBlocks?: PreviewCheckBlocks;
-  onBlocksChange?: (blocks: PreviewCheckBlocks) => void;
   draft?: RawTableDraft;
   rawTable?: DataRawTable;
   isBusy: boolean;
@@ -187,8 +185,6 @@ function initialCustomizeStepFor(config: DataRawTableConfig): RawTableCustomizeS
 }
 
 export function RawTableEditorWorkbench({
-  initialBlocks,
-  onBlocksChange,
   draft,
   rawTable,
   isBusy,
@@ -305,29 +301,6 @@ export function RawTableEditorWorkbench({
     durationMs: number;
     suspicious?: { reason: string; sample: string };
   } | null>(null);
-  // Keep failed checks per version during this editing session. Closing the report,
-  // switching drafts or visiting history must not enable an unchecked retry.
-  const [blockedVersions, setBlockedVersions] = useState<PreviewCheckBlocks>(
-    () => initialBlocks ?? new Map()
-  );
-  const checkSession = useRef<PreviewCheckBlocks>(blockedVersions);
-  const checkActive = useRef(false);
-  useLayoutEffect(() => {
-    checkActive.current = true;
-    return () => {
-      checkActive.current = false;
-    };
-  }, []);
-  const recordCheck = (id: string, reason: 'denied' | 'failed' | 'checking' | null) => {
-    // A late preview result must never clear a block after the editor closed.
-    if (!checkActive.current) return;
-    const next = new Map(checkSession.current);
-    if (reason) next.set(id, reason);
-    else next.delete(id);
-    checkSession.current = next;
-    setBlockedVersions(next);
-    onBlocksChange?.(next);
-  };
   const [fixNote, setFixNote] = useState('');
   const [autoFixRounds, setAutoFixRounds] = useState<AutoFixRounds>(0);
   const [fixing, setFixing] = useState(false);
@@ -395,20 +368,6 @@ export function RawTableEditorWorkbench({
     Boolean(rawTable) &&
     localSourceKind === initialSourceKind &&
     !isRawTableConfigEqual(localConfig, rawTable?.inputConfig);
-  const checkBlock =
-    dataProcessing.strategy === 'customize' && dataProcessing.artifactVersionId
-      ? blockedVersions.get(dataProcessing.artifactVersionId)
-      : undefined;
-  const previewDenied = checkBlock === 'denied';
-  const canSave = Boolean(
-    rawTable &&
-    trimmedName &&
-    !isBusy &&
-    !customizeGenerating &&
-    !fixing &&
-    !checkBlock &&
-    (hasNameChanges || canSaveConfig)
-  );
   const hasUnsavedWork = Boolean(draft ? false : hasNameChanges || canSaveConfig);
   const canPreview = Boolean(
     rawTable &&
@@ -432,6 +391,61 @@ export function RawTableEditorWorkbench({
       : undefined;
   const customizeArtifactVersionId =
     dataProcessing.strategy === 'customize' ? dataProcessing.artifactVersionId : undefined;
+  const [, refreshChecks] = useState(0);
+  const [storageError, setStorageError] = useState(false);
+  const scopeFor = useCallback(
+    (version?: DataRawTableNormalizerArtifactVersion) =>
+      previewScope(rawTable?.sourcePath ?? '', localSourceKind, localConfig, version),
+    [rawTable?.sourcePath, localConfig, localSourceKind]
+  );
+  const currentScope = useMemo(
+    () => scopeFor(currentNormalizerVersion),
+    [scopeFor, currentNormalizerVersion]
+  );
+  // A→B→A must not revive an in-flight run started in the first A.
+  const identity = useMemo(
+    () => ({ targetId, customizeArtifactVersionId, currentScope }),
+    [targetId, customizeArtifactVersionId, currentScope]
+  );
+  const activeCheck = useRef<typeof identity | null>(null);
+  useLayoutEffect(() => {
+    activeCheck.current = identity;
+    const changed = () => refreshChecks((n) => n + 1);
+    window.addEventListener('storage', changed);
+    return () => {
+      activeCheck.current = null;
+      window.removeEventListener('storage', changed);
+    };
+  }, [identity]);
+  const blockedVersions = (() => {
+    const blocks = new Map<string, CheckBlock>();
+    const check = (id: string, scope: string) => {
+      const reason = storageError ? 'storage' : previewJournal(targetId, id).block(scope);
+      if (reason) blocks.set(id, reason);
+    };
+    if (customizeArtifactVersionId) check(customizeArtifactVersionId, currentScope);
+    if (versionsDialogOpen)
+      for (const version of normalizerVersions)
+        if (version.id !== customizeArtifactVersionId) check(version.id, scopeFor(version));
+    return blocks;
+  })();
+  const checkBlock = customizeArtifactVersionId
+    ? blockedVersions.get(customizeArtifactVersionId)
+    : undefined;
+  const recordCheck = (id: string, reason: 'denied' | 'failed') => {
+    if (activeCheck.current !== identity) return;
+    if (!previewJournal(targetId, id).start(currentScope, reason)) setStorageError(true);
+    refreshChecks((n) => n + 1);
+  };
+  const canSave = Boolean(
+    rawTable &&
+    trimmedName &&
+    !isBusy &&
+    !customizeGenerating &&
+    !fixing &&
+    !checkBlock &&
+    (hasNameChanges || canSaveConfig)
+  );
   const normalizerProjectFiles = useMemo(() => {
     if (dataProcessing.strategy !== 'customize') return [];
     // Code is read from the normalizer's git repo (via the version list), never from config.
@@ -655,8 +669,8 @@ export function RawTableEditorWorkbench({
 
   // No second execution or repair from this request. Leave the saved project open for an
   // explicit retry of this exact version, never the stale error/report from an older run.
-  const stopDeniedPreview = (versionId: string) => {
-    recordCheck(versionId, 'denied');
+  const stopDeniedPreview = (versionId: string, persist = true) => {
+    if (persist) recordCheck(versionId, 'denied');
     setPreviewOpen(false);
     setPreviewRun(null);
     setPreviewData(null);
@@ -869,7 +883,13 @@ export function RawTableEditorWorkbench({
   };
 
   const saveRawTable = () => {
-    if (!rawTable || !canSave) return;
+    if (
+      !rawTable ||
+      !canSave ||
+      (customizeArtifactVersionId &&
+        previewJournal(targetId, customizeArtifactVersionId).block(currentScope))
+    )
+      return;
     setCustomizeGenerationError(null);
     if (canSaveConfig && onUpdateRawTableConfig) {
       // A customize config backed by an unpublished draft cannot reimport — the
@@ -1090,9 +1110,16 @@ export function RawTableEditorWorkbench({
     if (dataProcessing.strategy !== 'customize' || !dataProcessing.artifactVersionId || !rawTable) {
       return;
     }
-    if (previewLoading) return;
+    if (previewLoading || activeCheck.current !== identity) return;
     const versionId = dataProcessing.artifactVersionId;
-    if (page === 1) recordCheck(versionId, 'checking');
+    const journal = previewJournal(targetId, versionId);
+    const ticket = page === 1 ? journal.start(currentScope) : null;
+    if (page === 1 && !ticket) {
+      setStorageError(true);
+      return;
+    }
+    setStorageError(false);
+    refreshChecks((n) => n + 1);
     setPreviewOpen(true);
     setPreviewLoading(true);
     setPreviewError(null);
@@ -1111,13 +1138,20 @@ export function RawTableEditorWorkbench({
         offset: (page - 1) * RAW_TABLE_PREVIEW_PAGE_SIZE,
       });
 
+      if (activeCheck.current !== identity) return;
       setPreviewData(result.preview);
-      if (page === 1) {
+      if (ticket) {
         const suspicious = judgeNormalizerPreview(
           result.preview,
           normalizerVersions.find((version) => version.id === versionId)?.files
         );
-        recordCheck(versionId, suspicious ? 'failed' : null);
+        if (!journal.finish(ticket, suspicious ? 'failed' : 'passed')) {
+          setPreviewData(null);
+          setPreviewOpen(false);
+          refreshChecks((n) => n + 1);
+          return;
+        }
+        refreshChecks((n) => n + 1);
         setPreviewRun({
           versionId,
           durationMs: Date.now() - startedAt,
@@ -1125,11 +1159,17 @@ export function RawTableEditorWorkbench({
         });
       }
     } catch (err) {
-      if (isPreviewDenied(err)) {
-        stopDeniedPreview(versionId);
+      if (activeCheck.current !== identity) return;
+      const reason = isPreviewDenied(err) ? 'denied' : 'failed';
+      if (ticket) {
+        const saved = journal.finish(ticket, reason);
+        refreshChecks((n) => n + 1);
+        if (!saved) return;
+      } else recordCheck(versionId, reason);
+      if (reason === 'denied') {
+        stopDeniedPreview(versionId, false);
         return;
       }
-      recordCheck(versionId, 'failed');
       // Keep the raw message: the 报错 panel strips the IPC prefix and absolute paths itself.
       setPreviewError(formatDataErrorMessage(err, t));
       setPreviewRun({ versionId, durationMs: Date.now() - startedAt });
@@ -1296,7 +1336,8 @@ export function RawTableEditorWorkbench({
             setPreviewError(null);
             setPreviewPage(1);
             const suspicious = judgeNormalizerPreview(run.preview, version.files);
-            recordCheck(version.id, suspicious ? 'failed' : null);
+            // An automatic repair cannot clear an outstanding manual check.
+            if (suspicious) recordCheck(version.id, 'failed');
             setPreviewRun({
               versionId: version.id,
               durationMs: Date.now() - startedAt,
@@ -1417,7 +1458,12 @@ export function RawTableEditorWorkbench({
     if (dataProcessing.strategy !== 'customize' || !rawTable) {
       return;
     }
-    if (blockedVersions.has(version.id)) return;
+    if (
+      activeCheck.current !== identity ||
+      blockedVersions.has(version.id) ||
+      previewJournal(targetId, version.id).block(scopeFor(version))
+    )
+      return;
     setCustomizeVersionActionId(version.id);
     setCustomizeGenerationError(null);
     try {
@@ -1427,6 +1473,15 @@ export function RawTableEditorWorkbench({
           : await dataClient
               .publishRawTableNormalizerVersion({ versionId: version.id })
               .then((result) => ({ artifactId: result.artifact.id, version: result.version }));
+      // The choice, receipt or revision may have changed while the service was busy.
+      if (
+        activeCheck.current !== identity ||
+        published.version.id !== version.id ||
+        previewJournal(targetId, version.id).block(scopeFor(published.version))
+      ) {
+        refreshChecks((n) => n + 1);
+        return;
+      }
       const next: Extract<DataRawTableProcessingConfig, { strategy: 'customize' }> = {
         ...dataProcessing,
         artifactId: published.artifactId,
@@ -2046,13 +2101,19 @@ export function RawTableEditorWorkbench({
                   ) : null}
                 </section>
 
-                {previewDenied && customizeStep === 'review' ? (
+                {checkBlock && customizeStep === 'review' ? (
                   <div
                     role="alert"
-                    data-testid="raw-preview-denied"
+                    data-testid={
+                      checkBlock === 'denied' ? 'raw-preview-denied' : 'raw-preview-blocked'
+                    }
                     className="px-4 py-2 text-xs text-text-secondary"
                   >
-                    {t('data.rawTables.editor.previewDenied')}
+                    {checkBlock === 'denied'
+                      ? t('data.rawTables.editor.previewDenied')
+                      : checkBlock === 'storage'
+                        ? t('data.rawTables.editor.previewStorageError')
+                        : t('data.rawTables.editor.previewRetryRequired')}
                   </div>
                 ) : null}
                 {(() => {
@@ -2437,6 +2498,35 @@ export function RawTableEditorWorkbench({
           )
         }
         onDelete={(version) => void deleteSpecificNormalizerVersion(version)}
+        onOpen={(version) => {
+          if (
+            dataProcessing.strategy !== 'customize' ||
+            previewLoading ||
+            fixing ||
+            customizeGenerating
+          )
+            return;
+          if (version.id !== customizeArtifactVersionId)
+            updateDataProcessing({
+              ...dataProcessing,
+              artifactId: version.artifactId,
+              artifactVersionId: version.id,
+              artifactVersionStatus: version.status,
+              rulePrompt: version.rulePrompt,
+              fileTreeHash: version.fileTreeHash,
+              dependencyLockHash: version.dependencyLockHash ?? undefined,
+              runtime: version.runtime,
+              entrypoint: version.entrypoint,
+              dependencyPrepare: version.dependencyPrepare,
+              sourceSummaryHash: version.sourceSummaryHash ?? undefined,
+            });
+          setPreviewRun(null);
+          setPreviewData(null);
+          setPreviewError(null);
+          setFixInfo(null);
+          setCustomizeStep('review');
+          setVersionsDialogOpen(false);
+        }}
         onPublish={(version) => void applyNormalizerVersion(version)}
       />
       {secretReview.dialog}
@@ -2539,7 +2629,7 @@ export function RawTableEditorWorkbench({
                   {currentNormalizerVersion && !isCustomizeConfirmed ? (
                     <button
                       type="button"
-                      disabled={!!customizeVersionActionId}
+                      disabled={!!customizeVersionActionId || !!checkBlock}
                       onClick={() => {
                         setPreviewOpen(false);
                         void applyNormalizerVersion(currentNormalizerVersion);

@@ -507,6 +507,8 @@
         "resultExplain": "Processing gives {{rows}} rows × {{cols}} columns.",
         "resultLooksRight": "Look right?",
         "resultWrong": "No, let AI fix it",
+        "previewRetryRequired": "The last preview failed, did not finish, or the inputs changed. Click View result to verify this version before applying it.",
+        "previewStorageError": "Could not save the preview status. Check local storage and retry.",
         "previewDenied": "Execution declined. Preview stopped and the current version was kept. When a sandbox is available, click View result to retry.",
         "viewResult": "View result",
         "viewCodeAdvanced": "Code (advanced)",

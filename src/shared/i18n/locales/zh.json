@@ -507,6 +507,8 @@
         "resultExplain": "按你的描述处理后得到 {{rows}} 行 × {{cols}} 列。",
         "resultLooksRight": "看起来对吗？",
         "resultWrong": "不对，交给 AI 修复",
+        "previewRetryRequired": "上次试跑未通过、尚未完成或配置已更改。请点击「查看结果」重新验证，再使用此版本。",
+        "previewStorageError": "无法保存试跑状态，请检查本地存储后重试。",
         "previewDenied": "已拒绝运行，本次预览已停止，当前版本已保留。隔离环境可用后，点击「查看结果」重试。",
         "viewResult": "查看结果",
         "viewCodeAdvanced": "代码（高级）",

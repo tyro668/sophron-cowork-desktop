@@ -55,12 +55,7 @@ import { useAppStore } from '../../../store';
 import { DataPipelineAiGenerateDialog } from '../../../components/data-view/data-pipelines/DataPipelineAiGenerateDialog';
 import type { DataTab } from '../model/types';
 
-import type { PreviewCheckBlocks } from '../../../components/data-view/raw-table-editor-workbench';
 export function DataViewPage() {
-  // Back to list unmounts the editor. Keep failed checks per table until this workspace closes.
-  const [tableChecks, setTableChecks] = useState<ReadonlyMap<string, PreviewCheckBlocks>>(
-    () => new Map()
-  );
   const { t } = useTranslation();
   const tabBarAction = useTabBarActionSlot();
   const { confirmDelete } = useConfirmDialog();
@@ -416,17 +411,6 @@ export function DataViewPage() {
         ) : editors.editingRawTable ? (
           <RawTableEditor
             key={editors.editingRawTable.id}
-            initialBlocks={tableChecks.get(editors.editingRawTable.id)}
-            onBlocksChange={(blocks) => {
-              const tableId = editors.editingRawTable?.id;
-              if (!tableId) return;
-              setTableChecks((current) => {
-                const next = new Map(current);
-                if (blocks.size) next.set(tableId, blocks);
-                else next.delete(tableId);
-                return next;
-              });
-            }}
             rawTable={editors.editingRawTable}
             isBusy={actionId === editors.editingRawTable.id}
             onBack={() => closeEditorWithReturn(() => editors.setEditingRawTableId(null))}
