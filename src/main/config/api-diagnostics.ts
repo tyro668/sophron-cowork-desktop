@@ -38,6 +38,8 @@ import { ensureCodexCredentials, OPENAI_CODEX_PROVIDER } from './codex-auth';
 import { fetchOllamaModelIndex } from './ollama-api';
 import { getLmbpGateway } from './lmbp-gateway';
 import { harnessMessage } from '../utils/harness-messages';
+import { resolveProxyForUrl, type ResolvedProxy } from '../network/system-proxy';
+import { openProxyTunnel, probeProxyReachability } from '../network/proxy-tunnel';
 
 const STEP_NAMES: DiagnosticStepName[] = ['dns', 'tcp', 'tls', 'auth', 'model'];
 const TCP_TIMEOUT_MS = 5000;
@@ -250,8 +252,15 @@ function resolveClientBaseUrl(input: DiagnosticInput): string | undefined {
 // Individual diagnostic steps
 // ---------------------------------------------------------------------------
 
-async function stepDns(hostname: string, step: DiagnosticStep): Promise<void> {
-  if (isLoopback(hostname)) {
+async function stepDns(
+  hostname: string,
+  proxy: ResolvedProxy | null,
+  step: DiagnosticStep
+): Promise<void> {
+  // When routing through a proxy, the client only connects to the proxy host;
+  // external target DNS resolution is performed by the proxy itself.
+  const lookupHost = proxy ? proxy.host : hostname;
+  if (isLoopback(lookupHost) || net.isIP(lookupHost) !== 0) {
     step.status = 'ok';
     step.latencyMs = 0;
     return;
@@ -259,19 +268,43 @@ async function stepDns(hostname: string, step: DiagnosticStep): Promise<void> {
 
   const start = Date.now();
   try {
-    await dns.promises.lookup(hostname);
+    await dns.promises.lookup(lookupHost);
     step.status = 'ok';
   } catch (err) {
     step.status = 'fail';
     step.error = getErrorMessage(err);
-    step.fix = `dns_resolve_failed:${hostname}`;
+    step.fix = `dns_resolve_failed:${lookupHost}`;
   }
   step.latencyMs = Date.now() - start;
 }
 
-async function stepTcp(hostname: string, port: number, step: DiagnosticStep): Promise<void> {
+async function stepTcp(
+  hostname: string,
+  port: number,
+  isHttps: boolean,
+  proxy: ResolvedProxy | null,
+  step: DiagnosticStep
+): Promise<net.Socket | null> {
   const start = Date.now();
   try {
+    if (proxy) {
+      if (isHttps || proxy.protocol === 'socks5:') {
+        const tunnelSocket = await openProxyTunnel(proxy, hostname, port, TCP_TIMEOUT_MS);
+        step.status = 'ok';
+        step.latencyMs = Date.now() - start;
+        if (!isHttps) {
+          tunnelSocket.destroy();
+          return null;
+        }
+        return tunnelSocket;
+      }
+
+      await probeProxyReachability(proxy, TCP_TIMEOUT_MS);
+      step.status = 'ok';
+      step.latencyMs = Date.now() - start;
+      return null;
+    }
+
     await new Promise<void>((resolve, reject) => {
       const socket = net.createConnection({ host: hostname, port, timeout: TCP_TIMEOUT_MS });
       socket.once('connect', () => {
@@ -294,15 +327,18 @@ async function stepTcp(hostname: string, port: number, step: DiagnosticStep): Pr
     step.fix = `tcp_connect_failed:${hostname}:${port}`;
   }
   step.latencyMs = Date.now() - start;
+  return null;
 }
 
 async function stepTls(
   hostname: string,
   port: number,
   isHttps: boolean,
+  tunnelSocket: net.Socket | null,
   step: DiagnosticStep
 ): Promise<void> {
   if (!isHttps) {
+    tunnelSocket?.destroy();
     step.status = 'skip';
     step.latencyMs = 0;
     return;
@@ -316,28 +352,37 @@ async function stepTls(
       const finish = (error?: Error) => {
         if (settled) return;
         settled = true;
+        clearTimeout(timer);
         socket.destroy();
+        tunnelSocket?.destroy();
         if (error) {
           reject(error);
           return;
         }
         resolve();
       };
-      const socket = tls.connect(
-        {
-          host: hostname,
-          port,
-          timeout: TLS_TIMEOUT_MS,
-          ...(servername ? { servername } : {}),
-        },
-        () => {
-          if (!socket.authorized && socket.authorizationError) {
-            finish(new Error(String(socket.authorizationError)));
-            return;
+      const timer = setTimeout(() => {
+        finish(new Error('TLS handshake timed out'));
+      }, TLS_TIMEOUT_MS);
+      const connectOptions: tls.ConnectionOptions = tunnelSocket
+        ? {
+            socket: tunnelSocket,
+            timeout: TLS_TIMEOUT_MS,
+            ...(servername ? { servername } : {}),
           }
-          finish();
+        : {
+            host: hostname,
+            port,
+            timeout: TLS_TIMEOUT_MS,
+            ...(servername ? { servername } : {}),
+          };
+      const socket = tls.connect(connectOptions, () => {
+        if (!socket.authorized && socket.authorizationError) {
+          finish(new Error(String(socket.authorizationError)));
+          return;
         }
-      );
+        finish();
+      });
       socket.once('secureConnect', () => {
         if (!socket.authorized && socket.authorizationError) {
           finish(new Error(String(socket.authorizationError)));
@@ -677,39 +722,54 @@ async function runDiagnosticsImpl(input: DiagnosticInput): Promise<DiagnosticRes
   const hostname = normalizeNetworkHostname(url.hostname);
   const isHttps = url.protocol === 'https:';
   const port = url.port ? Number(url.port) : defaultPort(url.protocol, input.provider, hostname);
-
-  // Step 1: DNS
-  if (!failed) {
-    stepMap.dns.status = 'running';
-    await stepDns(hostname, stepMap.dns);
-    if (isFail(stepMap.dns)) failed = true;
+  const proxy = await resolveProxyForUrl(url);
+  if (proxy) {
+    log('[Diagnostics] Routing network checks through proxy', {
+      protocol: proxy.protocol,
+      host: proxy.host,
+      port: proxy.port,
+    });
   }
 
-  // Step 2: TCP
-  if (!failed) {
-    stepMap.tcp.status = 'running';
-    await stepTcp(hostname, port, stepMap.tcp);
-    if (isFail(stepMap.tcp)) failed = true;
-  }
+  let tunnelSocket: net.Socket | null = null;
+  try {
+    // Step 1: DNS
+    if (!failed) {
+      stepMap.dns.status = 'running';
+      await stepDns(hostname, proxy, stepMap.dns);
+      if (isFail(stepMap.dns)) failed = true;
+    }
 
-  // Step 3: TLS
-  if (!failed) {
-    stepMap.tls.status = 'running';
-    await stepTls(hostname, port, isHttps, stepMap.tls);
-    if (isFail(stepMap.tls)) failed = true;
-  }
+    // Step 2: TCP
+    if (!failed) {
+      stepMap.tcp.status = 'running';
+      tunnelSocket = await stepTcp(hostname, port, isHttps, proxy, stepMap.tcp);
+      if (isFail(stepMap.tcp)) failed = true;
+    }
 
-  // Step 4: Auth
-  if (!failed) {
-    stepMap.auth.status = 'running';
-    await stepAuth(input, stepMap.auth);
-    if (isFail(stepMap.auth)) failed = true;
-  }
+    // Step 3: TLS
+    if (!failed) {
+      stepMap.tls.status = 'running';
+      const activeTunnel = tunnelSocket;
+      tunnelSocket = null;
+      await stepTls(hostname, port, isHttps, activeTunnel, stepMap.tls);
+      if (isFail(stepMap.tls)) failed = true;
+    }
 
-  // Step 5: Model
-  if (!failed) {
-    stepMap.model.status = 'running';
-    await stepModel(input, stepMap.model);
+    // Step 4: Auth
+    if (!failed) {
+      stepMap.auth.status = 'running';
+      await stepAuth(input, stepMap.auth);
+      if (isFail(stepMap.auth)) failed = true;
+    }
+
+    // Step 5: Model
+    if (!failed) {
+      stepMap.model.status = 'running';
+      await stepModel(input, stepMap.model);
+    }
+  } finally {
+    tunnelSocket?.destroy();
   }
 
   // Mark remaining pending steps as skipped

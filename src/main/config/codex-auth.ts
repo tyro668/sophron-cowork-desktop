@@ -176,7 +176,21 @@ function storedSource(
 ): 'codex-cli' | 'app' {
   const tag = stored[SOURCE_FIELD];
   if (tag === 'codex-cli' || tag === 'app') return tag;
-  return cli && cli.refresh === stored.refresh ? 'codex-cli' : 'app';
+  if (!cli) return 'app';
+  if (cli.refresh === stored.refresh) return 'codex-cli';
+  // Older refreshes stripped `codexAuthSource`; treat an untagged credential
+  // belonging to the same ChatGPT account as the local CLI login as CLI-sourced
+  // so rotated CLI tokens can recover it instead of refreshing a dead token.
+  const storedAccountId =
+    typeof stored.accountId === 'string' && stored.accountId.length > 0
+      ? stored.accountId
+      : typeof stored.access === 'string'
+        ? accountIdFromAccessToken(stored.access)
+        : undefined;
+  if (storedAccountId && cli.accountId && storedAccountId === cli.accountId) {
+    return 'codex-cli';
+  }
+  return 'app';
 }
 
 /**
@@ -237,6 +251,10 @@ export async function loginCodex(hooks: CodexLoginHooks): Promise<CodexAuthStatu
       if (event.type === 'auth_url') hooks.onAuthUrl?.(event.url);
     },
     async prompt(prompt) {
+      if (prompt.type === 'select') {
+        const browserOption = prompt.options.find((option) => option.id === 'browser');
+        return browserOption?.id ?? prompt.options[0]?.id ?? 'browser';
+      }
       if (!hooks.onPromptCode) {
         throw new Error('OAuth callback server unavailable and no manual code handler configured');
       }

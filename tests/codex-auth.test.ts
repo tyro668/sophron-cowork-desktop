@@ -5,8 +5,10 @@ import * as path from 'path';
 
 const mocks = vi.hoisted(() => {
   const store = new Map<string, unknown>();
+  const login = vi.fn();
   return {
     store,
+    login,
     get: (provider: string) => store.get(provider),
     set: (provider: string, credential: unknown) => {
       store.set(provider, credential);
@@ -17,22 +19,31 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-vi.mock('../src/main/agent/shared-auth', () => ({
-  getSharedAuthStorage: () => ({
-    get: mocks.get,
-    set: mocks.set,
-    remove: mocks.remove,
-  }),
-}));
+vi.mock('../src/main/agent/shared-auth', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/main/agent/shared-auth')>();
+  return {
+    ...actual,
+    getSharedAuthStorage: () => ({
+      get: mocks.get,
+      set: mocks.set,
+      remove: mocks.remove,
+    }),
+    getSharedModelRuntime: async () => ({
+      login: mocks.login,
+    }),
+  };
+});
 
 import {
   ensureCodexCredentials,
   getCodexAuthStatus,
   hasCodexCredentials,
+  loginCodex,
   logoutCodex,
   OPENAI_CODEX_PROVIDER,
   readCodexCliCredentials,
 } from '../src/main/config/codex-auth';
+import { preserveOAuthCredentialMetadata } from '../src/main/agent/shared-auth';
 
 function makeJwt(payload: Record<string, unknown>): string {
   const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -223,15 +234,49 @@ describe('ensureCodexCredentials', () => {
       access: 'a-app',
       refresh: 'r-app',
       expires: 1,
+      accountId: 'acct-shared',
       codexAuthSource: 'app',
     });
     writeCliAuth(tmpDir, {
-      tokens: { access_token: ACCESS_TOKEN, refresh_token: 'refresh-cli' },
+      tokens: {
+        access_token: ACCESS_TOKEN,
+        refresh_token: 'refresh-cli',
+        account_id: 'acct-shared',
+      },
     });
     process.env.SOPHRON_CODEX_AUTH_PATH = path.join(tmpDir, 'auth.json');
 
     expect(ensureCodexCredentials()).toBe(true);
     expect((mocks.store.get(OPENAI_CODEX_PROVIDER) as { refresh: string }).refresh).toBe('r-app');
+  });
+
+  it('recovers untagged stored credentials for the same CLI account after token rotation', () => {
+    const staleAccess = makeJwt({ exp: 1_700_000_000 });
+    mocks.store.set(OPENAI_CODEX_PROVIDER, {
+      type: 'oauth',
+      access: staleAccess,
+      refresh: 'refresh-old-stripped',
+      expires: 1_700_000_000_000,
+      accountId: 'acct-same',
+    });
+    writeCliAuth(tmpDir, {
+      tokens: {
+        access_token: ACCESS_TOKEN,
+        refresh_token: 'refresh-new-cli',
+        account_id: 'acct-same',
+      },
+    });
+    process.env.SOPHRON_CODEX_AUTH_PATH = path.join(tmpDir, 'auth.json');
+
+    expect(ensureCodexCredentials()).toBe(true);
+    expect(mocks.store.get(OPENAI_CODEX_PROVIDER)).toMatchObject({
+      access: ACCESS_TOKEN,
+      refresh: 'refresh-new-cli',
+      expires: ACCESS_EXP_MS,
+      accountId: 'acct-same',
+      codexAuthSource: 'codex-cli',
+    });
+    expect(getCodexAuthStatus().source).toBe('codex-cli');
   });
 
   it('keeps the stored pair when the CLI file holds the same generation', () => {
@@ -344,5 +389,70 @@ describe('getCodexAuthStatus / hasCodexCredentials / logoutCodex', () => {
     const status = logoutCodex();
     expect(mocks.store.has(OPENAI_CODEX_PROVIDER)).toBe(false);
     expect(status).toEqual({ connected: false, source: null });
+  });
+
+  it('preserves codexAuthSource when OAuth refresh returns a fresh credential object', () => {
+    const current = {
+      type: 'oauth' as const,
+      access: 'old-access',
+      refresh: 'old-refresh',
+      expires: 100,
+      codexAuthSource: 'codex-cli',
+    };
+    const refreshed = {
+      type: 'oauth' as const,
+      access: 'new-access',
+      refresh: 'new-refresh',
+      expires: 200,
+    };
+
+    expect(preserveOAuthCredentialMetadata(current, refreshed)).toMatchObject({
+      type: 'oauth',
+      access: 'new-access',
+      refresh: 'new-refresh',
+      expires: 200,
+      codexAuthSource: 'codex-cli',
+    });
+  });
+
+  it('selects browser login automatically when pi-ai prompts for login method', async () => {
+    mocks.login.mockReset();
+    let selectedMethod: string | undefined;
+    mocks.login.mockImplementation(
+      async (
+        _provider: string,
+        _type: string,
+        interaction: {
+          prompt: (prompt: {
+            type: 'select';
+            message: string;
+            options: Array<{ id: string; label: string }>;
+          }) => Promise<string>;
+        }
+      ) => {
+        selectedMethod = await interaction.prompt({
+          type: 'select',
+          message: 'Select OpenAI Codex login method:',
+          options: [
+            { id: 'browser', label: 'Browser login (default)' },
+            { id: 'device-code', label: 'Device code login' },
+          ],
+        });
+        mocks.store.set(OPENAI_CODEX_PROVIDER, {
+          type: 'oauth',
+          access: ACCESS_TOKEN,
+          refresh: 'app-refresh',
+          expires: ACCESS_EXP_MS,
+        });
+      }
+    );
+
+    const onPromptCode = vi.fn();
+    const status = await loginCodex({ onPromptCode });
+
+    expect(selectedMethod).toBe('browser');
+    expect(onPromptCode).not.toHaveBeenCalled();
+    expect(status.connected).toBe(true);
+    expect(status.source).toBe('app');
   });
 });

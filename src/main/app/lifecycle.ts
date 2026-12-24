@@ -4,6 +4,7 @@ import { closeDatabase } from '../db/database';
 import { stopLmbpGateway } from '../config/lmbp-gateway';
 import { stopNavServer } from '../nav-server';
 import { stopCloudDatasource } from '../features/cloud-datasource/runtime';
+import { closeSystemProxyDispatcher } from '../network/system-proxy';
 import { remoteManager } from '../remote/remote-manager';
 import { shutdownSandbox } from '../sandbox/sandbox-adapter';
 import { SandboxSync } from '../sandbox/sandbox-sync';
@@ -119,6 +120,12 @@ async function cleanupAppResources(): Promise<void> {
     appContext.appDatabase = null;
   }
 
+  try {
+    await withTimeout(closeSystemProxyDispatcher(), 3000, 'HTTP dispatcher shutdown');
+  } catch (error) {
+    logError('[App] Error closing HTTP dispatcher:', error);
+  }
+
   closeLogFile();
 
   // pi-ai doesn't need proxy shutdown
@@ -219,6 +226,7 @@ export function registerAppLifecycle(): void {
       } finally {
         appContext.appDatabase = null;
       }
+      void closeSystemProxyDispatcher().catch(() => {});
       closeLogFile();
       appContext.tray?.destroy();
       appContext.tray = null;

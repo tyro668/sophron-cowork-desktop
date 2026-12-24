@@ -1,6 +1,10 @@
 // Left-gutter minimalist turn progress ticks (Codex-style)
 import { useEffect, useState, type RefObject } from 'react';
 
+// Only show the left-gutter ticks when the scroll pane has enough horizontal
+// margin around the centered 980px message column so ticks never overlap content.
+const MIN_TURN_NAV_CONTAINER_WIDTH = 1040;
+
 export interface ChatTurnItem {
   id: string;
   label: string;
@@ -13,10 +17,26 @@ interface ChatTurnNavProps {
 
 export function ChatTurnNav({ turns, scrollContainerRef }: ChatTurnNavProps) {
   const [activeIndex, setActiveIndex] = useState(turns.length - 1);
+  const [hasGutterRoom, setHasGutterRoom] = useState(false);
 
   useEffect(() => {
     const container = scrollContainerRef.current;
-    if (!container || turns.length < 2) return;
+    if (!container) return;
+
+    const updateWidth = () => {
+      setHasGutterRoom(container.clientWidth >= MIN_TURN_NAV_CONTAINER_WIDTH);
+    };
+    updateWidth();
+
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(updateWidth);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [scrollContainerRef]);
+
+  useEffect(() => {
+    const container = scrollContainerRef.current;
+    if (!container || turns.length < 2 || !hasGutterRoom) return;
 
     const updateActive = () => {
       const containerRect = container.getBoundingClientRect();
@@ -52,9 +72,9 @@ export function ChatTurnNav({ turns, scrollContainerRef }: ChatTurnNavProps) {
       container.removeEventListener('scroll', onScroll);
       if (frameId !== null) cancelAnimationFrame(frameId);
     };
-  }, [scrollContainerRef, turns]);
+  }, [scrollContainerRef, turns, hasGutterRoom]);
 
-  if (turns.length < 2) return null;
+  if (turns.length < 2 || !hasGutterRoom) return null;
 
   const scrollToTurn = (id: string) => {
     const container = scrollContainerRef.current;
@@ -65,7 +85,7 @@ export function ChatTurnNav({ turns, scrollContainerRef }: ChatTurnNavProps) {
   return (
     <nav
       aria-label="Conversation turns"
-      className="pointer-events-auto absolute left-3 top-1/2 z-10 hidden -translate-y-1/2 flex-col items-start gap-1.5 py-2 xl:flex"
+      className="pointer-events-auto absolute left-3 top-1/2 z-10 flex -translate-y-1/2 flex-col items-start gap-1.5 py-2"
     >
       {turns.map((turn, index) => {
         const isActive = index === activeIndex;

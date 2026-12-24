@@ -11,6 +11,35 @@ import type {
   CredentialStore,
 } from '@earendil-works/pi-ai';
 
+const CODEX_AUTH_SOURCE_FIELD = 'codexAuthSource';
+
+/**
+ * OAuth refresh handlers return a fresh credential object without app-specific
+ * metadata, which would otherwise strip `codexAuthSource` and break CLI token
+ * rotation tracking.
+ */
+export function preserveOAuthCredentialMetadata(
+  current: Credential | undefined,
+  next: Credential
+): Credential {
+  if (current?.type !== 'oauth' || next.type !== 'oauth') {
+    return next;
+  }
+  const currentRecord = current as unknown as Record<string, unknown>;
+  const nextRecord = next as unknown as Record<string, unknown>;
+  const source = currentRecord[CODEX_AUTH_SOURCE_FIELD];
+  if (
+    (source === 'codex-cli' || source === 'app') &&
+    nextRecord[CODEX_AUTH_SOURCE_FIELD] === undefined
+  ) {
+    return {
+      ...next,
+      [CODEX_AUTH_SOURCE_FIELD]: source,
+    } as Credential;
+  }
+  return next;
+}
+
 /**
  * In-process credential store shared with ModelRuntime.
  * Synchronous get/set/remove keep the existing Codex login helpers and tests
@@ -67,11 +96,13 @@ class SharedCredentialStore implements CredentialStore {
     _options?: AuthOperationOptions
   ): Promise<Credential | undefined> {
     const run = this.queue.then(async () => {
-      const next = await fn(this.data[providerId]);
-      if (next === undefined) return this.data[providerId];
-      this.data[providerId] = next;
+      const current = this.data[providerId];
+      const next = await fn(current);
+      if (next === undefined) return current;
+      const merged = preserveOAuthCredentialMetadata(current, next);
+      this.data[providerId] = merged;
       this.flush();
-      return next;
+      return merged;
     });
     this.queue = run.then(
       () => undefined,

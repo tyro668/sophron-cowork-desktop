@@ -38,10 +38,16 @@ function extractPreviewSnippet(text: string, isStreaming?: boolean): string {
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter(Boolean);
-  const source = isStreaming ? (lines.at(-1) ?? text.trim()) : (lines[0] ?? text.trim());
+  const rawSource = isStreaming ? (lines.at(-1) ?? text.trim()) : (lines[0] ?? text.trim());
+  const source = rawSource.replace(/^#{1,6}\s+/, '');
   let preview = source.length > 96 ? `${source.substring(0, 93)}...` : source;
   // Strip a trailing unclosed ** that truncation may have created
   preview = preview.replace(/\*{1,2}(?:\.{3})?$/, (m) => (m.endsWith('...') ? '...' : ''));
+  // Strip an unmatched leading ** (e.g. a bold title whose closing ** was truncated or on the next line)
+  const boldMarkerCount = (preview.match(/\*\*/g) ?? []).length;
+  if (boldMarkerCount % 2 === 1 && preview.startsWith('**')) {
+    preview = preview.slice(2).trimStart();
+  }
   return preview;
 }
 

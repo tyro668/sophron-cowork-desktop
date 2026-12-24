@@ -9,6 +9,9 @@ const mocks = vi.hoisted(() => {
   const probeWithPiAi = vi.fn();
   const ensureCodexCredentials = vi.fn();
   const codexGetApiKey = vi.fn();
+  const resolveProxyForUrl = vi.fn();
+  const openProxyTunnel = vi.fn();
+  const probeProxyReachability = vi.fn();
 
   return {
     dnsLookup,
@@ -19,6 +22,9 @@ const mocks = vi.hoisted(() => {
     probeWithPiAi,
     ensureCodexCredentials,
     codexGetApiKey,
+    resolveProxyForUrl,
+    openProxyTunnel,
+    probeProxyReachability,
   };
 });
 
@@ -92,6 +98,15 @@ vi.mock('../src/main/utils/logger', () => ({
   logWarn: vi.fn(),
 }));
 
+vi.mock('../src/main/network/system-proxy', () => ({
+  resolveProxyForUrl: mocks.resolveProxyForUrl,
+}));
+
+vi.mock('../src/main/network/proxy-tunnel', () => ({
+  openProxyTunnel: mocks.openProxyTunnel,
+  probeProxyReachability: mocks.probeProxyReachability,
+}));
+
 import { discoverLocalOllama, runDiagnostics } from '../src/main/config/api-diagnostics';
 import { resetOllamaModelIndexCache } from '../src/main/config/ollama-api';
 
@@ -128,8 +143,12 @@ describe('runDiagnostics TLS step', () => {
     mocks.probeWithPiAi.mockReset();
     mocks.ensureCodexCredentials.mockReset();
     mocks.codexGetApiKey.mockReset();
+    mocks.resolveProxyForUrl.mockReset();
+    mocks.openProxyTunnel.mockReset();
+    mocks.probeProxyReachability.mockReset();
     global.fetch = mocks.fetch;
 
+    mocks.resolveProxyForUrl.mockResolvedValue(null);
     mocks.dnsLookup.mockResolvedValue({ address: '127.0.0.1', family: 4 });
     mocks.openaiModelsList.mockResolvedValue({});
     mocks.probeWithPiAi.mockResolvedValue({ ok: true, latencyMs: 10 });
@@ -456,7 +475,11 @@ describe('runDiagnostics codex auth step', () => {
     mocks.probeWithPiAi.mockReset();
     mocks.ensureCodexCredentials.mockReset();
     mocks.codexGetApiKey.mockReset();
+    mocks.resolveProxyForUrl.mockReset();
+    mocks.openProxyTunnel.mockReset();
+    mocks.probeProxyReachability.mockReset();
 
+    mocks.resolveProxyForUrl.mockResolvedValue(null);
     mocks.dnsLookup.mockResolvedValue({ address: '93.184.216.34', family: 4 });
     mocks.probeWithPiAi.mockResolvedValue({ ok: true, latencyMs: 10 });
 
@@ -529,5 +552,81 @@ describe('runDiagnostics codex auth step', () => {
     expect(result.failedAt).toBe('auth');
     const authStep = result.steps.find((s) => s.name === 'auth');
     expect(authStep?.fix).toBe('codex_auth_invalid');
+  });
+
+  it('routes DNS, TCP tunnel, and TLS upgrade through the resolved proxy for codex endpoints', async () => {
+    const fakeTunnelSocket = { destroy: vi.fn() };
+    mocks.resolveProxyForUrl.mockResolvedValue({
+      protocol: 'http:',
+      host: '127.0.0.1',
+      port: 7890,
+      uri: 'http://127.0.0.1:7890',
+    });
+    mocks.openProxyTunnel.mockResolvedValue(fakeTunnelSocket);
+    mocks.ensureCodexCredentials.mockReturnValue(true);
+    mocks.codexGetApiKey.mockResolvedValue('codex-access-token');
+
+    const result = await runDiagnostics(codexInput);
+
+    expect(result.overallOk).toBe(true);
+    expect(mocks.dnsLookup).not.toHaveBeenCalled();
+    expect(mocks.tcpConnect).not.toHaveBeenCalled();
+    expect(mocks.openProxyTunnel).toHaveBeenCalledWith(
+      expect.objectContaining({ protocol: 'http:', host: '127.0.0.1', port: 7890 }),
+      'chatgpt.com',
+      443,
+      5000
+    );
+    const [tlsOptions] = mocks.tlsConnect.mock.calls[0];
+    expect(tlsOptions).toMatchObject({
+      socket: fakeTunnelSocket,
+      servername: 'chatgpt.com',
+      timeout: 5000,
+    });
+    expect(tlsOptions.host).toBeUndefined();
+    expect(fakeTunnelSocket.destroy).toHaveBeenCalled();
+  });
+
+  it('resolves proxy hostname DNS when the configured proxy host is a domain name', async () => {
+    const fakeTunnelSocket = { destroy: vi.fn() };
+    mocks.resolveProxyForUrl.mockResolvedValue({
+      protocol: 'http:',
+      host: 'proxy.corp.internal',
+      port: 8080,
+      uri: 'http://proxy.corp.internal:8080',
+    });
+    mocks.openProxyTunnel.mockResolvedValue(fakeTunnelSocket);
+    mocks.ensureCodexCredentials.mockReturnValue(true);
+    mocks.codexGetApiKey.mockResolvedValue('codex-access-token');
+
+    const result = await runDiagnostics(codexInput);
+
+    expect(result.overallOk).toBe(true);
+    expect(mocks.dnsLookup).toHaveBeenCalledWith('proxy.corp.internal');
+  });
+
+  it('probes proxy reachability without CONNECT tunneling for plain HTTP targets behind an HTTP proxy', async () => {
+    mocks.resolveProxyForUrl.mockResolvedValue({
+      protocol: 'http:',
+      host: '127.0.0.1',
+      port: 7890,
+      uri: 'http://127.0.0.1:7890',
+    });
+    mocks.probeProxyReachability.mockResolvedValue(undefined);
+    mocks.openaiModelsList.mockResolvedValue({});
+
+    const result = await runDiagnostics({
+      provider: 'openai',
+      apiKey: 'sk-test',
+      baseUrl: 'http://api.example.com/v1',
+    });
+
+    expect(result.overallOk).toBe(true);
+    expect(mocks.probeProxyReachability).toHaveBeenCalledWith(
+      expect.objectContaining({ host: '127.0.0.1', port: 7890 }),
+      5000
+    );
+    expect(mocks.openProxyTunnel).not.toHaveBeenCalled();
+    expect(result.steps.find((s) => s.name === 'tls')?.status).toBe('skip');
   });
 });

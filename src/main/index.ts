@@ -21,6 +21,7 @@ import { configStore } from './config/config-store';
 import { bootstrap, handleBootstrapFailure } from './app/bootstrap';
 import { registerAppLifecycle } from './app/lifecycle';
 import { registerAllIpc } from './features';
+import { installSystemProxyDispatcher } from './network/system-proxy';
 import { log, logWarn } from './utils/logger';
 
 // Load .env file from project root (for development)
@@ -30,6 +31,10 @@ const dotenvResult = config({ path: envPath });
 if (dotenvResult.error) {
   logWarn('[dotenv] Failed to load .env:', dotenvResult.error.message);
 }
+
+// Route Node fetch/WebSocket in the main process through explicit env proxies or
+// Electron's OS-level proxy settings so API probes and LLM calls match system routing.
+installSystemProxyDispatcher();
 
 // Apply saved config (this overrides .env if config exists)
 if (configStore.isConfigured()) {

@@ -14,6 +14,8 @@ import { ChatScriptCards, type ChatScriptMessageInfo } from './message/ChatScrip
 interface MessageCardProps {
   message: Message;
   isStreaming?: boolean;
+  /** Whether this assistant message opens a new turn and should render the quiet turn header. */
+  showAssistantHeader?: boolean;
   /** User message: load its text back into the composer. */
   onEdit?: (text: string) => void;
   /** Send the original user content, including attachments, as a new turn. */
@@ -57,6 +59,7 @@ function formatMessageTimestamp(timestamp?: number): string {
 export const MessageCard = memo(function MessageCard({
   message,
   isStreaming,
+  showAssistantHeader = true,
   onEdit,
   onResend,
   onRegenerate,
@@ -231,13 +234,27 @@ export const MessageCard = memo(function MessageCard({
           </div>
         </div>
       ) : (
-        // Assistant message — flat Codex-style flow: quiet grouped activity rows, airy prose.
-        <div className="min-w-0">
-          <div className="mb-6 flex items-center gap-2 text-[17px] font-semibold">
-            <BrandMark variant={logoVariant} className="size-8" />
-            {t('common.appName')}
-            <span className="ml-2 text-sm font-normal text-text-muted">{formattedTimestamp}</span>
-          </div>
+        // Assistant message — flat Codex-style flow: quiet turn-scoped header, grouped activity rows, airy prose.
+        <div className="group/assistant min-w-0">
+          {showAssistantHeader && (
+            <div
+              data-testid="assistant-turn-header"
+              className="mb-2 flex items-center gap-1.5 leading-4"
+            >
+              <BrandMark
+                variant={logoVariant}
+                className={logoVariant === 'mark' ? 'h-3.5 w-[24px]' : 'h-4 w-4'}
+              />
+              <span className="text-[length:var(--mac-caption,12px)] font-medium text-text-secondary">
+                {t('common.appName')}
+              </span>
+              {formattedTimestamp && (
+                <span className="select-none text-[length:var(--mac-caption,12px)] font-normal tabular-nums text-text-muted opacity-0 transition-opacity group-hover/assistant:opacity-100 group-focus-within/assistant:opacity-100">
+                  {formattedTimestamp}
+                </span>
+              )}
+            </div>
+          )}
           {assistantItems.map((item, visibleIndex) => {
             const prevItem = visibleIndex > 0 ? assistantItems[visibleIndex - 1] : null;
             const spacingClass =

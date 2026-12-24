@@ -32,10 +32,41 @@ import { chatScriptAnchors, detectScheduleTime } from '../../shared/chat-to-scri
 import type { ScriptPackageSummary } from '../../shared/automation/script-package';
 import { TaskActivity } from './message/TaskActivity';
 import { Button } from './ui';
-import type { CloudTableChatAttachment, ContentBlock, Message } from '../types';
+import type {
+  CloudTableChatAttachment,
+  ContentBlock,
+  Message,
+  ToolResultContent,
+  ToolUseContent,
+} from '../types';
 import { Clock, ArrowUp, ArrowDown } from 'lucide-react';
 
 const EMPTY_CLOUD_TABLE_ATTACHMENTS: CloudTableChatAttachment[] = [];
+
+function getMessageContentBlocks(message: Message): ContentBlock[] {
+  const rawContent = message.content as unknown;
+  if (Array.isArray(rawContent)) {
+    return rawContent as ContentBlock[];
+  }
+  const text = String(rawContent ?? '');
+  return text ? [{ type: 'text', text }] : [];
+}
+
+function hasVisibleAssistantBlocks(message: Message, toolUseIds: Set<string>): boolean {
+  const blocks = getMessageContentBlocks(message);
+  return blocks.some((block) => {
+    if (block.type === 'tool_result') {
+      return !toolUseIds.has((block as ToolResultContent).toolUseId);
+    }
+    if (block.type === 'text') {
+      return Boolean((block as { type: 'text'; text?: string }).text?.trim());
+    }
+    if (block.type === 'thinking') {
+      return Boolean((block as { type: 'thinking'; thinking?: string }).thinking?.trim());
+    }
+    return true;
+  });
+}
 
 interface ChatViewProps {
   contextPanel?: ReactNode;
@@ -441,76 +472,116 @@ export function ChatView({ contextPanel }: ChatViewProps = {}) {
     return items;
   }, [displayedMessages, t]);
 
-  const messageElements = useMemo(
-    () =>
-      displayedMessages.map((message, index) => {
-        const isPendingReply = typeof message.id === 'string' && message.id.startsWith('partial-');
-        const previous = index > 0 ? displayedMessages[index - 1] : null;
-        const startsTurn = message.role === 'user' || previous?.role === 'user';
-        const regenerateContent =
-          canActOnMessages &&
-          message.role === 'assistant' &&
-          !isPendingReply &&
-          displayedMessages[index + 1]?.role !== 'assistant'
-            ? findPreviousUserContent(index)
-            : undefined;
-        return (
-          <div
-            key={message.id}
-            data-turn-id={message.role === 'user' ? String(message.id) : undefined}
-            className={`chat-message-row ${index === 0 ? '' : startsTurn ? 'mt-5' : 'mt-2.5'}`}
-          >
-            <MessageCard
-              message={message}
-              isStreaming={isPendingReply}
-              chatScript={
-                displayedMessages[index + 1]?.role === 'assistant'
-                  ? undefined
-                  : chatScriptByMessage.get(String(message.id))
-              }
-              sessionTitle={activeSession?.title}
-              onConvertToScript={
-                activeSessionId
-                  ? () =>
-                      openChatScriptDialog({
-                        sessionId: activeSessionId,
-                        messageId: String(message.id),
-                      })
-                  : undefined
-              }
-              onEdit={canActOnMessages && message.role === 'user' ? editIntoComposer : undefined}
-              onResend={canActOnMessages && message.role === 'user' ? resendContent : undefined}
-              onRegenerate={regenerateContent ? () => resendContent(regenerateContent) : undefined}
+  const toolUseIdsInSession = useMemo(() => {
+    const ids = new Set<string>();
+    for (const msg of displayedMessages) {
+      for (const block of getMessageContentBlocks(msg)) {
+        if (block.type === 'tool_use') {
+          ids.add((block as ToolUseContent).id);
+        }
+      }
+    }
+    return ids;
+  }, [displayedMessages]);
+
+  const messageElements = useMemo(() => {
+    const rows: ReactNode[] = [];
+    let hasShownHeaderInCurrentTurn = false;
+    let renderedCount = 0;
+
+    displayedMessages.forEach((message, index) => {
+      const isPendingReply = typeof message.id === 'string' && message.id.startsWith('partial-');
+      if (message.role === 'user') {
+        hasShownHeaderInCurrentTurn = false;
+      }
+
+      const isLastInAssistantRun =
+        message.role === 'assistant' && displayedMessages[index + 1]?.role !== 'assistant';
+      const chatScriptInfo = isLastInAssistantRun
+        ? chatScriptByMessage.get(String(message.id))
+        : undefined;
+      const regenerateContent =
+        canActOnMessages && isLastInAssistantRun && !isPendingReply
+          ? findPreviousUserContent(index)
+          : undefined;
+
+      // Skip intermediate assistant rows whose only blocks are tool_results already merged
+      // into an earlier ToolUseBlock/ToolActivityGroup, preventing empty gaps in a turn.
+      if (
+        message.role === 'assistant' &&
+        !isPendingReply &&
+        !chatScriptInfo &&
+        !regenerateContent &&
+        !hasVisibleAssistantBlocks(message, toolUseIdsInSession)
+      ) {
+        return;
+      }
+
+      const showAssistantHeader = message.role === 'assistant' && !hasShownHeaderInCurrentTurn;
+      if (message.role === 'assistant') {
+        hasShownHeaderInCurrentTurn = true;
+      }
+
+      const startsTurn = message.role === 'user' || showAssistantHeader;
+      const rowSpacingClass = renderedCount === 0 ? '' : startsTurn ? 'mt-5' : 'mt-2';
+      renderedCount += 1;
+
+      rows.push(
+        <div
+          key={message.id}
+          data-turn-id={message.role === 'user' ? String(message.id) : undefined}
+          className={`chat-message-row ${rowSpacingClass}`}
+        >
+          <MessageCard
+            message={message}
+            isStreaming={isPendingReply}
+            showAssistantHeader={showAssistantHeader}
+            chatScript={chatScriptInfo}
+            sessionTitle={activeSession?.title}
+            onConvertToScript={
+              activeSessionId
+                ? () =>
+                    openChatScriptDialog({
+                      sessionId: activeSessionId,
+                      messageId: String(message.id),
+                    })
+                : undefined
+            }
+            onEdit={canActOnMessages && message.role === 'user' ? editIntoComposer : undefined}
+            onResend={canActOnMessages && message.role === 'user' ? resendContent : undefined}
+            onRegenerate={regenerateContent ? () => resendContent(regenerateContent) : undefined}
+          />
+          {isPendingReply && activeSessionId && activeTurn && (
+            <TaskActivity
+              sessionId={activeSessionId}
+              activeTurnStepId={activeTurn.stepId}
+              hasStreamingText={Boolean(partialMessage.trim() || partialThinking.trim())}
+              elapsedMs={liveElapsed}
+              now={clockNow}
             />
-            {isPendingReply && activeSessionId && activeTurn && (
-              <TaskActivity
-                sessionId={activeSessionId}
-                activeTurnStepId={activeTurn.stepId}
-                hasStreamingText={Boolean(partialMessage.trim() || partialThinking.trim())}
-                elapsedMs={liveElapsed}
-                now={clockNow}
-              />
-            )}
-          </div>
-        );
-      }),
+          )}
+        </div>
+      );
+    });
+
+    return rows;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [
-      displayedMessages,
-      chatScriptByMessage,
-      openChatScriptDialog,
-      activeSession?.title,
-      canActOnMessages,
-      editIntoComposer,
-      resendContent,
-      activeSessionId,
-      activeTurn,
-      partialMessage,
-      partialThinking,
-      liveElapsed,
-      clockNow,
-    ]
-  );
+  }, [
+    displayedMessages,
+    toolUseIdsInSession,
+    chatScriptByMessage,
+    openChatScriptDialog,
+    activeSession?.title,
+    canActOnMessages,
+    editIntoComposer,
+    resendContent,
+    activeSessionId,
+    activeTurn,
+    partialMessage,
+    partialThinking,
+    liveElapsed,
+    clockNow,
+  ]);
 
   // Fallback only when the turn's anchor message isn't in the list (no pending
   // reply row was inserted) — otherwise the indicator lives inside the reply.

@@ -71,6 +71,7 @@ export const app = {
   getName: () => 'sophron-test',
   getLocale: () => 'en',
   getAppPath: () => process.cwd(),
+  isReady: () => false,
   whenReady: () => Promise.resolve(),
   on: noop,
   once: noop,
@@ -125,6 +126,12 @@ export const contextBridge = {
   exposeInMainWorld: noop,
 };
 
+export const session = {
+  defaultSession: {
+    resolveProxy: async (_url: string): Promise<string> => 'DIRECT',
+  },
+};
+
 const electron = {
   app,
   ipcMain,
@@ -136,6 +143,7 @@ const electron = {
   BrowserWindow,
   Tray,
   contextBridge,
+  session,
 };
 
 export default electron;
