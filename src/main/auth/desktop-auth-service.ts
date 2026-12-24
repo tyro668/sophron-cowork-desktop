@@ -34,9 +34,16 @@ async function checkLocalAccountService(origin: string) {
 }
 
 const CLIENT_ID = 'sophorn-desktop';
+const METIS_SCOPES = ['profile', 'read', 'write'];
 const CALLBACK_PATH = '/callback';
 const LOGIN_TIMEOUT_MS = 2 * 60 * 1000;
 const REFRESH_LEEWAY_MS = 60_000;
+
+function hasMetisScopes(scope: string | undefined): boolean {
+  if (typeof scope !== 'string') return false;
+  const granted = new Set(scope.trim().split(/[\s,]+/));
+  return granted.size === METIS_SCOPES.length && METIS_SCOPES.every((item) => granted.has(item));
+}
 
 class DesktopAuthRequestError extends Error {
   constructor(
@@ -65,6 +72,7 @@ interface HiResponse<T> {
 }
 
 interface DesktopAuthTokenResponse {
+  scope?: string;
   accessToken: string;
   tokenType?: string;
   expiresIn?: number;
@@ -151,28 +159,53 @@ interface LoginAttempt {
 }
 
 export class DesktopAuthService {
-  private store: Store<DesktopAuthStoreSchema>;
+  private profile?: { metisOrigin?: string; store: Store<DesktopAuthStoreSchema> };
   private loginAttempt: LoginAttempt | null = null;
   private refreshInFlight: { token: string; promise: Promise<DesktopAuthSession> } | null = null;
   private sessionGeneration = 0;
 
-  constructor(private readonly resolveApiOrigin: () => string) {
+  constructor(
+    private readonly resolveApiOrigin: () => string,
+    private readonly resolveMetisOrigin: () => string | undefined = () => undefined
+  ) {}
+
+  // Context is imported before dotenv runs. Pin the issuer on first use, and never
+  // open another issuer's store, even when switching back to the built-in account.
+  private get authProfile() {
+    if (this.profile) return this.profile;
+    const metisOrigin = this.resolveMetisOrigin();
+    const name = metisOrigin
+      ? `desktop-auth-metis-${crypto.createHash('sha256').update(metisOrigin).digest('hex')}`
+      : 'desktop-auth';
     type DesktopAuthStoreRecord = DesktopAuthStoreSchema & Record<string, unknown>;
     const storeOptions: StoreOptions<DesktopAuthStoreRecord> & { projectName?: string } = {
-      name: 'desktop-auth',
+      name,
       projectName: 'sophron',
       defaults: {
         session: null,
       },
     };
-    this.store = createEncryptedStoreWithKeyRotation<DesktopAuthStoreRecord>({
-      stableKey: 'sophron-desktop-auth-stable-v1',
+    const store = createEncryptedStoreWithKeyRotation<DesktopAuthStoreRecord>({
+      stableKey: `sophron-${name}-stable-v1`,
       legacyKeys: [],
       storeOptions,
       logPrefix: '[DesktopAuth]',
       log,
       warn: logWarn,
     }) as unknown as Store<DesktopAuthStoreSchema>;
+    this.profile = { metisOrigin, store };
+    return this.profile;
+  }
+
+  private get store() {
+    return this.authProfile.store;
+  }
+
+  private readSession() {
+    const { store, metisOrigin } = this.authProfile;
+    const session = store.get('session');
+    if (metisOrigin && session?.apiOrigin !== metisOrigin) return null;
+    return session;
   }
 
   async login(): Promise<DesktopAuthStatus> {
@@ -203,7 +236,7 @@ export class DesktopAuthService {
     this.loginAttempt = null;
     attempt?.cancel(new Error('Login cancelled'));
 
-    const session = this.store.get('session');
+    const session = this.readSession();
     if (session?.accessToken) {
       return this.sessionToStatus(session);
     }
@@ -214,7 +247,7 @@ export class DesktopAuthService {
   async getPersonalAnalysisConnection(
     rejectedAccessToken?: string
   ): Promise<PersonalAnalysisConnectionInput | null> {
-    if (!this.store.get('session')?.accessToken) return null;
+    if (!this.readSession()?.accessToken) return null;
     const session = await this.getValidSession(rejectedAccessToken);
     return {
       apiOrigin: session.apiOrigin,
@@ -224,7 +257,7 @@ export class DesktopAuthService {
   }
 
   async getStatus(): Promise<DesktopAuthStatus> {
-    if (!this.store.get('session')?.accessToken) return this.emptyStatus();
+    if (!this.readSession()?.accessToken) return this.emptyStatus();
     let checkedToken: string | undefined;
     try {
       let session = await this.getValidSession();
@@ -238,14 +271,8 @@ export class DesktopAuthService {
         checkedToken = session.accessToken;
         me = await this.getCurrentUser(session);
       }
-      if (!this.hasRequiredAiScope(me.scope)) {
-        throw new DesktopAuthRequestError(
-          'Login token is missing AI scope; please sign in again',
-          403
-        );
-      }
-      if (this.store.get('session')?.accessToken !== session.accessToken)
-        return this.currentStatus();
+      this.validateIdentity(session, me);
+      if (this.readSession()?.accessToken !== session.accessToken) return this.currentStatus();
       const nextSession = {
         ...session,
         user: this.normalizeUser(me.user, me),
@@ -253,15 +280,16 @@ export class DesktopAuthService {
         updatedAt: Date.now(),
       };
       this.store.set('session', nextSession);
-      const credits = await this.tryFetchAiCredits(nextSession);
-      if (this.store.get('session')?.accessToken !== nextSession.accessToken)
-        return this.currentStatus();
+      const credits = this.authProfile.metisOrigin
+        ? undefined
+        : await this.tryFetchAiCredits(nextSession);
+      if (this.readSession()?.accessToken !== nextSession.accessToken) return this.currentStatus();
       return this.sessionToStatus(nextSession, credits);
     } catch (error) {
       if (
         isAuthRejection(error) &&
         checkedToken &&
-        this.store.get('session')?.accessToken === checkedToken
+        this.readSession()?.accessToken === checkedToken
       )
         this.store.set('session', null);
       logWarn('[DesktopAuth] Failed to refresh auth status:', error);
@@ -275,14 +303,14 @@ export class DesktopAuthService {
   }
 
   private currentStatus(): DesktopAuthStatus {
-    const session = this.store.get('session');
+    const session = this.readSession();
     return session ? this.sessionToStatus(session) : this.emptyStatus();
   }
 
   private async getValidSession(rejectedAccessToken?: string): Promise<DesktopAuthSession> {
     let session = this.requireSession();
     const generation = this.sessionGeneration;
-    if (isDefaultLocalService(session.apiOrigin)) {
+    if (!this.authProfile.metisOrigin && isDefaultLocalService(session.apiOrigin)) {
       await checkLocalAccountService(session.apiOrigin);
       // A concurrent refresh may have rotated this same account's token during the probe.
       const current = this.requireSession();
@@ -320,9 +348,14 @@ export class DesktopAuthService {
           }
         );
         if (!token.accessToken) throw new Error('Refresh response is missing accessToken');
+        if (this.authProfile.metisOrigin) {
+          this.validateMetisGrant(token);
+          if (token.user && token.user.userId !== session.user.userId)
+            throw new DesktopAuthRequestError(harnessMessage('metisInvalidGrant'), 403);
+        }
         if (
           generation !== this.sessionGeneration ||
-          this.store.get('session')?.accessToken !== session.accessToken
+          this.readSession()?.accessToken !== session.accessToken
         ) {
           throw new Error('Login session changed during refresh');
         }
@@ -341,7 +374,7 @@ export class DesktopAuthService {
         if (
           isAuthRejection(error) &&
           generation === this.sessionGeneration &&
-          this.store.get('session')?.accessToken === session.accessToken
+          this.readSession()?.accessToken === session.accessToken
         ) {
           this.store.set('session', null);
         }
@@ -362,12 +395,12 @@ export class DesktopAuthService {
     this.loginAttempt = null;
     attempt?.cancel(new Error('Login cancelled'));
 
-    const session = this.store.get('session');
+    const session = this.readSession();
     this.sessionGeneration += 1;
     this.store.set('session', null);
     if (session?.accessToken) {
       try {
-        if (isDefaultLocalService(session.apiOrigin))
+        if (!this.authProfile.metisOrigin && isDefaultLocalService(session.apiOrigin))
           await checkLocalAccountService(session.apiOrigin);
         await this.requestJson<{ loggedOut?: boolean }>(
           `${session.apiOrigin}/api/desktop/auth/logout`,
@@ -389,28 +422,31 @@ export class DesktopAuthService {
   }
 
   async getAccessToken(): Promise<string | null> {
-    if (!this.store.get('session')?.accessToken) return null;
+    if (this.authProfile.metisOrigin) return null;
+    if (!this.readSession()?.accessToken) return null;
     return (await this.getValidSession()).accessToken;
   }
 
   async requireAccessToken(): Promise<string> {
-    const token = await this.getAccessToken();
-    if (!token) {
-      throw new Error(harnessMessage('modelSetupRequired'));
-    }
-    return token;
+    return this.requireLlmAccessToken();
+  }
+
+  private requireModelSession(): Promise<DesktopAuthSession> {
+    if (this.authProfile.metisOrigin) throw new Error(harnessMessage('metisDataOnly'));
+    return this.getValidSession();
   }
 
   async requireLlmAccessToken(): Promise<string> {
-    return (await this.getValidSession()).accessToken;
+    return (await this.requireModelSession()).accessToken;
   }
 
   getApiOrigin(): string {
-    return this.store.get('session')?.apiOrigin || this.resolveAuthOrigin();
+    return this.readSession()?.apiOrigin || this.resolveAuthOrigin();
   }
 
   async listLlmModels(): Promise<ProviderModelInfo[]> {
-    const session = await this.getValidSession();
+    if (this.authProfile.metisOrigin) return [];
+    const session = await this.requireModelSession();
     const data = await this.requestJson<DesktopLlmModelsResponse>(
       `${session.apiOrigin}/api/llm/v1/models`,
       {
@@ -441,18 +477,21 @@ export class DesktopAuthService {
   }
 
   async getAiCreditUsage(limit = 50): Promise<AiCreditUsageSummary> {
-    return this.fetchAiCreditUsage(await this.getValidSession(), limit);
+    return this.fetchAiCreditUsage(await this.requireModelSession(), limit);
   }
 
   async getAiCredits(): Promise<AiCreditBalance> {
-    return this.fetchAiCredits(await this.getValidSession());
+    return this.fetchAiCredits(await this.requireModelSession());
   }
 
   private async runLogin(loginCancelled: Promise<never>): Promise<DesktopAuthStatus> {
     const generation = ++this.sessionGeneration;
     const apiOrigin = this.resolveAuthOrigin();
-    if (isDefaultLocalService(apiOrigin))
+    if (!this.authProfile.metisOrigin && isDefaultLocalService(apiOrigin))
       await Promise.race([checkLocalAccountService(apiOrigin), loginCancelled]);
+    const verifier = this.authProfile.metisOrigin
+      ? crypto.randomBytes(32).toString('base64url')
+      : undefined;
     const state = crypto.randomBytes(16).toString('hex');
     const callbackServer = await this.createCallbackServer(state);
 
@@ -461,7 +500,17 @@ export class DesktopAuthService {
       authorizeUrl.searchParams.set('clientId', CLIENT_ID);
       authorizeUrl.searchParams.set('redirectUri', callbackServer.redirectUri);
       authorizeUrl.searchParams.set('state', state);
-      authorizeUrl.searchParams.set('scope', 'profile read write ai');
+      authorizeUrl.searchParams.set(
+        'scope',
+        verifier ? METIS_SCOPES.join(' ') : 'profile read write ai'
+      );
+      if (verifier) {
+        authorizeUrl.searchParams.set('codeChallengeMethod', 'S256');
+        authorizeUrl.searchParams.set(
+          'codeChallenge',
+          crypto.createHash('sha256').update(verifier).digest('base64url')
+        );
+      }
 
       await shell.openExternal(authorizeUrl.toString());
       const callbackUrl = await Promise.race([callbackServer.waitForCallback, loginCancelled]);
@@ -485,6 +534,7 @@ export class DesktopAuthService {
             code,
             clientId: CLIENT_ID,
             redirectUri: callbackServer.redirectUri,
+            codeVerifier: verifier,
           }),
         }
       );
@@ -493,6 +543,7 @@ export class DesktopAuthService {
         throw new Error('Login token response is missing accessToken or user');
       }
 
+      if (this.authProfile.metisOrigin) this.validateMetisGrant(token);
       const session: DesktopAuthSession = {
         accessToken: token.accessToken,
         refreshToken: token.refreshToken,
@@ -503,8 +554,17 @@ export class DesktopAuthService {
         updatedAt: Date.now(),
       };
       if (generation !== this.sessionGeneration) throw new Error('Login cancelled');
+      // Do not expose an unverified data session to concurrent sync jobs.
+      if (this.authProfile.metisOrigin) {
+        const me = await this.getCurrentUser(session);
+        this.validateIdentity(session, me);
+        if (generation !== this.sessionGeneration) throw new Error('Login cancelled');
+        session.user = this.normalizeUser(me.user);
+        if (me.expiresAt) session.expiresAt = Date.parse(me.expiresAt);
+        this.store.set('session', session);
+        return this.sessionToStatus(session);
+      }
       this.store.set('session', session);
-
       return this.getStatus();
     } finally {
       await callbackServer.close();
@@ -512,6 +572,7 @@ export class DesktopAuthService {
   }
 
   private resolveAuthOrigin(): string {
+    if (this.authProfile.metisOrigin) return this.authProfile.metisOrigin;
     const configured = this.resolveApiOrigin()?.trim().replace(/\/+$/, '');
     if (!configured) {
       throw new Error('Desktop auth origin is not configured');
@@ -526,6 +587,7 @@ export class DesktopAuthService {
   ): DesktopAuthStatus {
     return {
       authenticated: true,
+      dataOnly: Boolean(this.authProfile.metisOrigin),
       connectionStatus: 'connected',
       user: session.user,
       aiCredits,
@@ -538,13 +600,14 @@ export class DesktopAuthService {
   private emptyStatus(): DesktopAuthStatus {
     return {
       authenticated: false,
+      dataOnly: Boolean(this.authProfile.metisOrigin),
       apiOrigin: this.resolveAuthOrigin(),
       updatedAt: Date.now(),
     };
   }
 
   private requireSession(): DesktopAuthSession {
-    const session = this.store.get('session');
+    const session = this.readSession();
     if (!session?.accessToken) {
       throw new Error(harnessMessage('modelSetupRequired'));
     }
@@ -602,6 +665,10 @@ export class DesktopAuthService {
   }
 
   private normalizeUser(user: DesktopAuthUser, fallbackSource?: unknown): DesktopAuthUser {
+    if (this.authProfile.metisOrigin) {
+      const { userId, username, displayName, email, avatarUrl } = user;
+      return { userId, username, displayName, email, avatarUrl };
+    }
     const remainingCredits =
       this.readRemainingCredits(user) ?? this.readRemainingCredits(fallbackSource);
 
@@ -669,11 +736,36 @@ export class DesktopAuthService {
     return null;
   }
 
-  private hasRequiredAiScope(scope: string | undefined): boolean {
-    if (typeof scope !== 'string' || !scope.trim()) {
-      return true;
+  private validateMetisGrant(token: DesktopAuthTokenResponse): void {
+    if (
+      (token.scope !== undefined && !hasMetisScopes(token.scope)) ||
+      (token.tokenType !== undefined &&
+        (typeof token.tokenType !== 'string' || token.tokenType.toLowerCase() !== 'bearer'))
+    ) {
+      throw new DesktopAuthRequestError(harnessMessage('metisInvalidGrant'), 403);
     }
-    return scope.split(/[\s,]+/).includes('ai');
+  }
+
+  private validateIdentity(session: DesktopAuthSession, me: DesktopAuthMeResponse): void {
+    if (this.authProfile.metisOrigin) {
+      if (
+        !me.user?.userId ||
+        me.user.userId !== session.user.userId ||
+        (me.clientId !== undefined && me.clientId !== CLIENT_ID) ||
+        !hasMetisScopes(me.scope)
+      ) {
+        throw new DesktopAuthRequestError(harnessMessage('metisInvalidGrant'), 403);
+      }
+    } else if (
+      typeof me.scope === 'string' &&
+      me.scope.trim() &&
+      !me.scope.split(/[\s,]+/).includes('ai')
+    ) {
+      throw new DesktopAuthRequestError(
+        'Login token is missing AI scope; please sign in again',
+        403
+      );
+    }
   }
 
   private async getCurrentUser(session: DesktopAuthSession): Promise<DesktopAuthMeResponse> {
@@ -686,7 +778,11 @@ export class DesktopAuthService {
   }
 
   private async requestJson<T>(url: string, init: RequestInit): Promise<T> {
-    const response = await fetch(url, { ...init, signal: AbortSignal.timeout(30_000) });
+    const response = await fetch(url, {
+      ...init,
+      redirect: 'error',
+      signal: AbortSignal.timeout(30_000),
+    });
     const text = await response.text();
     let payload: HiResponse<T>;
     try {

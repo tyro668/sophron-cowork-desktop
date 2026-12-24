@@ -175,6 +175,12 @@ npm run dev
 
 Installation prepares Electron and native modules. Development startup prepares the Node runtime, agent bundles and MCP tools. Use `npm run dev:with-python` if your document workflow needs the bundled Python environment.
 
+### Connect to Metis Analysis Space (optional)
+
+Before starting the app, set `SOPHRON_METIS_ORIGIN=https://metis.example.com` to your Metis origin without an API path. For local development, `http://127.0.0.1:PORT` also works. Fully quit and reopen the app, sign in from the sidebar account menu, then open Analysis Space. An independently connected API key still takes precedence over the account.
+
+Metis sign-in uses PKCE S256 and requests only `profile read write`. It supplies neither a model nor AI credits. Configure a model separately in Settings. Do not point `SOPHRON_DESKTOP_AUTH_ORIGIN` at Metis. Remove `SOPHRON_METIS_ORIGIN` and restart to return to the original account channel. Each origin has its own session.
+
 ## Installation and releases
 
 For a first install or a build without online updates (including v10.1.0), use **Download installers** above to install a release with update support. For manual downloads, compare the SHA-256 digest with `SHA256SUMS.txt` from the same release.

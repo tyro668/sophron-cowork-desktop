@@ -7,7 +7,7 @@
  * module-level `let` variables while making the dependencies explicit.
  */
 import type { BrowserWindow, Tray } from 'electron';
-import { resolveDesktopAuthOrigin } from '../config/desktop-auth-config';
+import { resolveDesktopAuthOrigin, resolveMetisOrigin } from '../config/desktop-auth-config';
 import { DesktopAuthService } from '../auth/desktop-auth-service';
 import type { DatabaseInstance } from '../db/database';
 import type { DataPipelineStore } from '../data/data-pipeline-store';
@@ -72,4 +72,7 @@ export const appContext: AppContext = {
   currentWorkingDir: null,
 };
 
-export const desktopAuthService = new DesktopAuthService(() => resolveDesktopAuthOrigin());
+export const desktopAuthService = new DesktopAuthService(
+  resolveDesktopAuthOrigin,
+  resolveMetisOrigin
+);

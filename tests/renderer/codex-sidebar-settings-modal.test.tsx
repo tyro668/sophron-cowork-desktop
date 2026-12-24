@@ -267,6 +267,39 @@ describe('Codex activity rail, search modal & Settings modal layout', () => {
     expect(await screen.findByTestId('sidebar-search-dialog')).toBeTruthy();
   });
 
+  it('identifies the Metis login destination before authorization', async () => {
+    useAppStore.setState({
+      desktopAuthStatus: { authenticated: false, dataOnly: true, updatedAt: 0 },
+    });
+    render(
+      <ConfirmDialogProvider>
+        <Sidebar />
+      </ConfirmDialogProvider>
+    );
+    const trigger = screen.getByTestId('rail-personal-settings-trigger');
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+    fireEvent.click(trigger);
+    const menu = await screen.findByTestId('sidebar-personal-menu');
+    expect(menu.textContent).toContain('Metis');
+  });
+
+  it('does not show model credits for a Metis data account', async () => {
+    useAppStore.setState({
+      desktopAuthStatus: { ...useAppStore.getState().desktopAuthStatus, dataOnly: true },
+    });
+    render(
+      <ConfirmDialogProvider>
+        <Sidebar />
+      </ConfirmDialogProvider>
+    );
+    const trigger = screen.getByTestId('rail-personal-settings-trigger');
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+    fireEvent.click(trigger);
+    const menu = await screen.findByTestId('sidebar-personal-menu');
+    expect(menu.textContent).toContain('richer ji');
+    expect(menu.textContent).not.toMatch(/1,280|AI credits|AI 积分/i);
+  });
+
   it('opens personal settings menu with account info, theme, settings (⌘,), and logout', async () => {
     render(
       <ConfirmDialogProvider>

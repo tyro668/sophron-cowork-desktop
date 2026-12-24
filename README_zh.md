@@ -175,6 +175,12 @@ npm run dev
 
 安装阶段会准备 Electron 并重建原生模块。开发启动时还会准备 Node 运行时、代理程序和 MCP 工具。需要打包的 Python 环境来处理文档时，使用 `npm run dev:with-python`。
 
+### 连接 Metis 分析空间（可选）
+
+在启动九思前设置环境变量 `SOPHRON_METIS_ORIGIN=https://metis.example.com`，把示例替换为实际的 Metis 根地址，不带 API 路径。本机联调允许 `http://127.0.0.1:端口`。完全退出并重新启动应用，在左侧个人菜单中登录，再打开分析空间。已连接的独立 API Key 仍优先于账号。
+
+Metis 登录使用 PKCE S256，只申请 `profile read write`。它不提供模型或 AI 积分，模型请在「设置 → 模型配置」中另行配置。不要用 `SOPHRON_DESKTOP_AUTH_ORIGIN` 指定 Metis。移除 `SOPHRON_METIS_ORIGIN` 后重启即可切回原账号通道；不同根地址不共用会话。
+
 ## 安装与发布
 
 首次安装或使用 v10.1.0 等没有在线更新入口的旧版时，请从页首「下载安装包」手动安装一次带更新功能的正式版。手动下载时，可用同一版本的 `SHA256SUMS.txt` 核对 SHA-256。

@@ -22,6 +22,8 @@
     "accessDenied": "Only regular files and directories within this workspace are allowed."
   },
   "agentHarness": {
+    "metisInvalidGrant": "The Metis account or its permissions changed. Sign in again with data access only.",
+    "metisDataOnly": "Metis sign-in is for data only. Configure a model separately in Settings → Model Settings.",
     "modelSetupRequired": "Sign in and select a built-in model, or configure and select a third-party model in Settings → Model Settings.",
     "lmbpInvalidCode": "The pairing code is invalid or expired. Enter the current code from Avora.",
     "lmbpCodeRateLimited": "Too many pairing attempts. Wait a minute before trying again.",
@@ -3609,6 +3611,7 @@
     "settings": "Settings",
     "themeToggle": "Toggle theme",
     "login": "Sign in",
+    "metisLoginDesc": "Sign in to Metis to access Analysis Space",
     "loginDesc": "Sync identity after sign-in",
     "loggedInDisconnected": "Signed in (disconnected)",
     "loggedIn": "Signed in",

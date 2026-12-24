@@ -88,7 +88,7 @@ export interface SidebarPersonalMenuProps {
   authAvatarUrl: string;
   authDisplayName: string;
   authSecondaryText: string;
-  authCreditsLabel: string;
+  authCreditsLabel?: string;
   authCreditsText: string;
   onAvatarError: (avatarUrl: string) => void;
   onLoginEntryClick: () => void;
@@ -144,15 +144,17 @@ export function SidebarPersonalMenu({
               </div>
             </div>
           </div>
-          <div className="flex items-center justify-between gap-3 border-t border-border-subtle bg-surface-muted/60 px-3 py-1.5 text-[12px]">
-            <span className="flex min-w-0 items-center gap-2 font-medium text-text-secondary">
-              <CircleDollarSign className="h-3.5 w-3.5 flex-shrink-0 text-accent" />
-              <span className="truncate">{authCreditsLabel}</span>
-            </span>
-            <span className="flex-shrink-0 font-semibold tabular-nums text-text-primary">
-              {authCreditsText}
-            </span>
-          </div>
+          {authCreditsLabel && (
+            <div className="flex items-center justify-between gap-3 border-t border-border-subtle bg-surface-muted/60 px-3 py-1.5 text-[12px]">
+              <span className="flex min-w-0 items-center gap-2 font-medium text-text-secondary">
+                <CircleDollarSign className="h-3.5 w-3.5 flex-shrink-0 text-accent" />
+                <span className="truncate">{authCreditsLabel}</span>
+              </span>
+              <span className="flex-shrink-0 font-semibold tabular-nums text-text-primary">
+                {authCreditsText}
+              </span>
+            </div>
+          )}
         </>
       ) : (
         <GlassMenuItem

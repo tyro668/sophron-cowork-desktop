@@ -30,3 +30,24 @@ export function resolveDesktopAuthOrigin(configuredOrigin?: string | null): stri
 export function resolveDesktopLlmBaseUrl(configuredOrigin?: string | null): string {
   return `${resolveDesktopAuthOrigin(configuredOrigin)}/api/llm/v1`;
 }
+
+/** The data-only issuer is opt-in and must never become the desktop LLM base URL. */
+export function resolveMetisOrigin(): string | undefined {
+  const value = process.env.SOPHRON_METIS_ORIGIN?.trim();
+  if (!value) return undefined;
+  const url = URL.parse(value);
+  const local = url && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  if (
+    !url ||
+    !(url.protocol === 'https:' || (local && url.protocol === 'http:')) ||
+    url.username ||
+    url.password ||
+    url.pathname !== '/' ||
+    url.search ||
+    url.hash ||
+    !/^https?:\/\/[^/?#\\\s@]+\/*$/i.test(value)
+  ) {
+    throw new Error('SOPHRON_METIS_ORIGIN must be an HTTPS origin or an HTTP loopback origin');
+  }
+  return url.origin;
+}

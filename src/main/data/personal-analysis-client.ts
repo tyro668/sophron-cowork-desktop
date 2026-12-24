@@ -388,6 +388,7 @@ export class PersonalAnalysisClient {
         `${this.apiOrigin}/api/personal/analysis/v1${path}`,
         {
           method,
+          redirect: 'error',
           headers: {
             Authorization: `Bearer ${bearer}`,
             ...(options.body ? { 'Content-Type': 'application/json' } : {}),
@@ -435,6 +436,7 @@ export class PersonalAnalysisClient {
       `${this.apiOrigin}/api/personal/keys/token`,
       {
         method: 'POST',
+        redirect: 'error',
         headers: { 'X-API-Key': this.apiKey },
       },
       'POST /api/personal/keys/token'
