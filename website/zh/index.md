@@ -2,19 +2,19 @@
 layout: home
 
 hero:
-  name: Metis Cowork
+  name: 九思助理
   text: 专注数据处理的本地 Agent
   tagline: 在 Windows 与 macOS 上用沙盒化 AI Agent 处理本地文件、表格、报告和数据集。
   image:
     src: /logo.png
-    alt: Metis Cowork Logo
+    alt: 九思助理图标
   actions:
     - theme: brand
       text: 立即下载
       link: '#quick-install'
     - theme: alt
       text: 源码仓库
-      link: ssh://git@code.fineres.com:7999/res/metis-cowork.git
+      link: https://github.com/tyro668/sophron-cowork-desktop
 
 features:
   - icon: 🚀
@@ -40,7 +40,7 @@ features:
     details: 支持通过飞书和 Slack 发送指令、接收执行结果，实现跨平台工作流自动化。
   - icon: 🛡️
     title: 免费开源
-    details: MIT 协议开源，代码完全透明。数据全部本地运行，无遥测，不向任何外部服务器发送数据。
+    details: 采用 MIT 协议开源。在本地处理文件，也可以登录符合分析空间协议的服务，同步选定的数据。
 ---
 
 <style>
@@ -131,7 +131,7 @@ features:
 |                 | MCP & Skills | 远程控制 | GUI 自动化 |
 | --------------- | :----------: | :------: | :--------: |
 | Claude Cowork   |      ✓       |    ✗     |     ✗      |
-| **Metis Cowork** |    **✓**     |  **✓**   |   **✓**    |
+| **九思助理** |    **✓**     |  **✓**   |   **✓**    |
 
 </div>
 
@@ -155,13 +155,13 @@ features:
 
 **Windows / macOS 安装包**
 
-请通过 Metis Cowork 官方发布渠道获取。
+[下载最新版本](https://github.com/tyro668/sophron-cowork-desktop/releases/latest)。
 
 **源码构建**
 
 ```bash
-git clone ssh://git@code.fineres.com:7999/res/metis-cowork.git
-cd metis-cowork
+git clone https://github.com/tyro668/sophron-cowork-desktop
+cd sophron-cowork-desktop
 npm install
 npm run rebuild
 npm run dev
@@ -171,13 +171,17 @@ npm run dev
 
 <div class="faq-section">
 
+## 连接分析空间
+
+将 `SOPHRON_ANALYSIS_ORIGIN` 设为兼容服务的 HTTPS 根地址，完全退出并重启应用，再从侧栏个人菜单登录。登录和同步不依赖模型服务。查看[接口协议与配置说明](https://github.com/tyro668/sophron-cowork-desktop/blob/main/README_zh.md)。
+
 ## 常见问题
 
 <div class="faq-item">
 
-### Metis Cowork 是什么？
+### 九思助理是什么？
 
-Metis Cowork 是一款免费开源、专注本地数据处理的 AI Agent 桌面应用。它帮助你分析、清洗、转换、总结和整理工作区内的文件、表格、报告和数据集，无需命令行或编程知识。
+九思助理是一款免费开源、专注本地数据处理的 AI Agent 桌面应用。它帮助你分析、清洗、转换、总结和整理工作区内的文件、表格、报告和数据集，无需命令行或编程知识。
 
 </div>
 
@@ -193,7 +197,7 @@ Metis Cowork 是一款免费开源、专注本地数据处理的 AI Agent 桌面
 
 ### 免费吗？
 
-Metis Cowork 本身完全免费，采用 MIT 开源协议。你只需为所选 AI 模型服务商的 API 调用付费。
+九思助理本身完全免费，采用 MIT 开源协议。你只需为所选 AI 模型服务商的 API 调用付费。
 
 </div>
 
@@ -201,7 +205,7 @@ Metis Cowork 本身完全免费，采用 MIT 开源协议。你只需为所选 A
 
 ### 沙盒隔离是怎么工作的？
 
-Metis Cowork 使用 WSL2 (Windows) 或 Lima (macOS) 在隔离的 Linux 虚拟机中执行所有 AI 命令。即使 AI 操作失误，你的宿主机文件系统也不会受到影响。
+九思助理使用 WSL2 (Windows) 或 Lima (macOS) 在隔离的 Linux 虚拟机中执行所有 AI 命令。即使 AI 操作失误，你的宿主机文件系统也不会受到影响。
 
 </div>
 
@@ -209,7 +213,7 @@ Metis Cowork 使用 WSL2 (Windows) 或 Lima (macOS) 在隔离的 Linux 虚拟机
 
 ### 数据安全吗？
 
-Metis Cowork 在本机运行，你的工作区文件由你控制。唯一的外部通信是与你配置的 AI 模型 API 之间的交互。没有任何数据被发送到 Metis Cowork 的服务器。
+九思助理在本地处理文件。登录和同步时，客户端向你配置的分析空间服务发送授权请求和选定的数据。模型请求发往你选择的模型服务。
 
 </div>
 

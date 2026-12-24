@@ -34,18 +34,18 @@ async function checkLocalAccountService(origin: string) {
 }
 
 const CLIENT_ID = 'sophorn-desktop';
-const METIS_SCOPES = ['profile', 'read', 'write'];
+const DATA_SCOPES = ['profile', 'read', 'write'];
 const CALLBACK_PATH = '/callback';
 const LOGIN_TIMEOUT_MS = 2 * 60 * 1000;
-// Metis requires a new browser sign-in and consent even with an active web session.
+// Allow time for an external identity provider and interactive consent.
 // Only the loopback listener waits longer; the code is still exchanged immediately.
-const METIS_LOGIN_TIMEOUT_MS = 10 * 60 * 1000;
+const DATA_LOGIN_TIMEOUT_MS = 10 * 60 * 1000;
 const REFRESH_LEEWAY_MS = 60_000;
 
-function hasMetisScopes(scope: string | undefined): boolean {
+function hasDataScopes(scope: string | undefined): boolean {
   if (typeof scope !== 'string') return false;
   const granted = new Set(scope.trim().split(/[\s,]+/));
-  return granted.size === METIS_SCOPES.length && METIS_SCOPES.every((item) => granted.has(item));
+  return granted.size === DATA_SCOPES.length && DATA_SCOPES.every((item) => granted.has(item));
 }
 
 class DesktopAuthRequestError extends Error {
@@ -162,23 +162,26 @@ interface LoginAttempt {
 }
 
 export class DesktopAuthService {
-  private profile?: { metisOrigin?: string; store: Store<DesktopAuthStoreSchema> };
+  private profile?: { apiOrigin: string; dataOnly: boolean; store: Store<DesktopAuthStoreSchema> };
   private loginAttempt: LoginAttempt | null = null;
   private refreshInFlight: { token: string; promise: Promise<DesktopAuthSession> } | null = null;
   private sessionGeneration = 0;
 
   constructor(
     private readonly resolveApiOrigin: () => string,
-    private readonly resolveMetisOrigin: () => string | undefined = () => undefined
+    private readonly resolveAnalysisOrigin: () => string | undefined = () => undefined
   ) {}
 
   // Context is imported before dotenv runs. Pin the issuer on first use, and never
   // open another issuer's store, even when switching back to the built-in account.
   private get authProfile() {
     if (this.profile) return this.profile;
-    const metisOrigin = this.resolveMetisOrigin();
-    const name = metisOrigin
-      ? `desktop-auth-metis-${crypto.createHash('sha256').update(metisOrigin).digest('hex')}`
+    const analysisOrigin = this.resolveAnalysisOrigin();
+    const apiOrigin = analysisOrigin ?? this.resolveApiOrigin()?.trim().replace(/\/+$/, '');
+    if (!apiOrigin) throw new Error('Desktop auth origin is not configured');
+    const dataOnly = analysisOrigin !== undefined;
+    const name = dataOnly
+      ? `desktop-auth-analysis-${crypto.createHash('sha256').update(apiOrigin).digest('hex')}`
       : 'desktop-auth';
     type DesktopAuthStoreRecord = DesktopAuthStoreSchema & Record<string, unknown>;
     const storeOptions: StoreOptions<DesktopAuthStoreRecord> & { projectName?: string } = {
@@ -196,7 +199,7 @@ export class DesktopAuthService {
       log,
       warn: logWarn,
     }) as unknown as Store<DesktopAuthStoreSchema>;
-    this.profile = { metisOrigin, store };
+    this.profile = { apiOrigin, dataOnly, store };
     return this.profile;
   }
 
@@ -205,9 +208,9 @@ export class DesktopAuthService {
   }
 
   private readSession() {
-    const { store, metisOrigin } = this.authProfile;
+    const { store, apiOrigin } = this.authProfile;
     const session = store.get('session');
-    if (metisOrigin && session?.apiOrigin !== metisOrigin) return null;
+    if (session?.apiOrigin !== apiOrigin) return null;
     return session;
   }
 
@@ -283,7 +286,7 @@ export class DesktopAuthService {
         updatedAt: Date.now(),
       };
       this.store.set('session', nextSession);
-      const credits = this.authProfile.metisOrigin
+      const credits = this.authProfile.dataOnly
         ? undefined
         : await this.tryFetchAiCredits(nextSession);
       if (this.readSession()?.accessToken !== nextSession.accessToken) return this.currentStatus();
@@ -313,7 +316,7 @@ export class DesktopAuthService {
   private async getValidSession(rejectedAccessToken?: string): Promise<DesktopAuthSession> {
     let session = this.requireSession();
     const generation = this.sessionGeneration;
-    if (!this.authProfile.metisOrigin && isDefaultLocalService(session.apiOrigin)) {
+    if (!this.authProfile.dataOnly && isDefaultLocalService(session.apiOrigin)) {
       await checkLocalAccountService(session.apiOrigin);
       // A concurrent refresh may have rotated this same account's token during the probe.
       const current = this.requireSession();
@@ -351,10 +354,10 @@ export class DesktopAuthService {
           }
         );
         if (!token.accessToken) throw new Error('Refresh response is missing accessToken');
-        if (this.authProfile.metisOrigin) {
-          this.validateMetisGrant(token);
+        if (this.authProfile.dataOnly) {
+          this.validateDataGrant(token);
           if (token.user && token.user.userId !== session.user.userId)
-            throw new DesktopAuthRequestError(harnessMessage('metisInvalidGrant'), 403);
+            throw new DesktopAuthRequestError(harnessMessage('analysisInvalidGrant'), 403);
         }
         if (
           generation !== this.sessionGeneration ||
@@ -403,7 +406,7 @@ export class DesktopAuthService {
     this.store.set('session', null);
     if (session?.accessToken) {
       try {
-        if (!this.authProfile.metisOrigin && isDefaultLocalService(session.apiOrigin))
+        if (!this.authProfile.dataOnly && isDefaultLocalService(session.apiOrigin))
           await checkLocalAccountService(session.apiOrigin);
         await this.requestJson<{ loggedOut?: boolean }>(
           `${session.apiOrigin}/api/desktop/auth/logout`,
@@ -425,7 +428,7 @@ export class DesktopAuthService {
   }
 
   async getAccessToken(): Promise<string | null> {
-    if (this.authProfile.metisOrigin) return null;
+    if (this.authProfile.dataOnly) return null;
     if (!this.readSession()?.accessToken) return null;
     return (await this.getValidSession()).accessToken;
   }
@@ -435,7 +438,7 @@ export class DesktopAuthService {
   }
 
   private requireModelSession(): Promise<DesktopAuthSession> {
-    if (this.authProfile.metisOrigin) throw new Error(harnessMessage('metisDataOnly'));
+    if (this.authProfile.dataOnly) throw new Error(harnessMessage('analysisDataOnly'));
     return this.getValidSession();
   }
 
@@ -444,11 +447,11 @@ export class DesktopAuthService {
   }
 
   getApiOrigin(): string {
-    return this.readSession()?.apiOrigin || this.resolveAuthOrigin();
+    return this.readSession()?.apiOrigin || this.authProfile.apiOrigin;
   }
 
   async listLlmModels(): Promise<ProviderModelInfo[]> {
-    if (this.authProfile.metisOrigin) return [];
+    if (this.authProfile.dataOnly) return [];
     const session = await this.requireModelSession();
     const data = await this.requestJson<DesktopLlmModelsResponse>(
       `${session.apiOrigin}/api/llm/v1/models`,
@@ -489,10 +492,10 @@ export class DesktopAuthService {
 
   private async runLogin(loginCancelled: Promise<never>): Promise<DesktopAuthStatus> {
     const generation = ++this.sessionGeneration;
-    const apiOrigin = this.resolveAuthOrigin();
-    if (!this.authProfile.metisOrigin && isDefaultLocalService(apiOrigin))
+    const apiOrigin = this.authProfile.apiOrigin;
+    if (!this.authProfile.dataOnly && isDefaultLocalService(apiOrigin))
       await Promise.race([checkLocalAccountService(apiOrigin), loginCancelled]);
-    const verifier = this.authProfile.metisOrigin
+    const verifier = this.authProfile.dataOnly
       ? crypto.randomBytes(32).toString('base64url')
       : undefined;
     const state = crypto.randomBytes(16).toString('hex');
@@ -505,7 +508,7 @@ export class DesktopAuthService {
       authorizeUrl.searchParams.set('state', state);
       authorizeUrl.searchParams.set(
         'scope',
-        verifier ? METIS_SCOPES.join(' ') : 'profile read write ai'
+        this.authProfile.dataOnly ? DATA_SCOPES.join(' ') : [...DATA_SCOPES, 'ai'].join(' ')
       );
       if (verifier) {
         authorizeUrl.searchParams.set('codeChallengeMethod', 'S256');
@@ -546,7 +549,7 @@ export class DesktopAuthService {
         throw new Error('Login token response is missing accessToken or user');
       }
 
-      if (this.authProfile.metisOrigin) this.validateMetisGrant(token);
+      if (this.authProfile.dataOnly) this.validateDataGrant(token);
       const session: DesktopAuthSession = {
         accessToken: token.accessToken,
         refreshToken: token.refreshToken,
@@ -558,7 +561,7 @@ export class DesktopAuthService {
       };
       if (generation !== this.sessionGeneration) throw new Error('Login cancelled');
       // Do not expose an unverified data session to concurrent sync jobs.
-      if (this.authProfile.metisOrigin) {
+      if (this.authProfile.dataOnly) {
         const me = await this.getCurrentUser(session);
         this.validateIdentity(session, me);
         if (generation !== this.sessionGeneration) throw new Error('Login cancelled');
@@ -574,23 +577,13 @@ export class DesktopAuthService {
     }
   }
 
-  private resolveAuthOrigin(): string {
-    if (this.authProfile.metisOrigin) return this.authProfile.metisOrigin;
-    const configured = this.resolveApiOrigin()?.trim().replace(/\/+$/, '');
-    if (!configured) {
-      throw new Error('Desktop auth origin is not configured');
-    }
-
-    return configured;
-  }
-
   private sessionToStatus(
     session: DesktopAuthSession,
     aiCredits?: AiCreditBalance
   ): DesktopAuthStatus {
     return {
       authenticated: true,
-      dataOnly: Boolean(this.authProfile.metisOrigin),
+      dataOnly: this.authProfile.dataOnly,
       connectionStatus: 'connected',
       user: session.user,
       aiCredits,
@@ -603,8 +596,8 @@ export class DesktopAuthService {
   private emptyStatus(): DesktopAuthStatus {
     return {
       authenticated: false,
-      dataOnly: Boolean(this.authProfile.metisOrigin),
-      apiOrigin: this.resolveAuthOrigin(),
+      dataOnly: this.authProfile.dataOnly,
+      apiOrigin: this.authProfile.apiOrigin,
       updatedAt: Date.now(),
     };
   }
@@ -668,7 +661,7 @@ export class DesktopAuthService {
   }
 
   private normalizeUser(user: DesktopAuthUser, fallbackSource?: unknown): DesktopAuthUser {
-    if (this.authProfile.metisOrigin) {
+    if (this.authProfile.dataOnly) {
       const { userId, username, displayName, email, avatarUrl } = user;
       return { userId, username, displayName, email, avatarUrl };
     }
@@ -739,25 +732,25 @@ export class DesktopAuthService {
     return null;
   }
 
-  private validateMetisGrant(token: DesktopAuthTokenResponse): void {
+  private validateDataGrant(token: DesktopAuthTokenResponse): void {
     if (
-      (token.scope !== undefined && !hasMetisScopes(token.scope)) ||
+      (token.scope !== undefined && !hasDataScopes(token.scope)) ||
       (token.tokenType !== undefined &&
         (typeof token.tokenType !== 'string' || token.tokenType.toLowerCase() !== 'bearer'))
     ) {
-      throw new DesktopAuthRequestError(harnessMessage('metisInvalidGrant'), 403);
+      throw new DesktopAuthRequestError(harnessMessage('analysisInvalidGrant'), 403);
     }
   }
 
   private validateIdentity(session: DesktopAuthSession, me: DesktopAuthMeResponse): void {
-    if (this.authProfile.metisOrigin) {
+    if (this.authProfile.dataOnly) {
       if (
         !me.user?.userId ||
         me.user.userId !== session.user.userId ||
         (me.clientId !== undefined && me.clientId !== CLIENT_ID) ||
-        !hasMetisScopes(me.scope)
+        !hasDataScopes(me.scope)
       ) {
-        throw new DesktopAuthRequestError(harnessMessage('metisInvalidGrant'), 403);
+        throw new DesktopAuthRequestError(harnessMessage('analysisInvalidGrant'), 403);
       }
     } else if (
       typeof me.scope === 'string' &&
@@ -863,7 +856,7 @@ export class DesktopAuthService {
       });
     });
 
-    const waitMs = this.authProfile.metisOrigin ? METIS_LOGIN_TIMEOUT_MS : LOGIN_TIMEOUT_MS;
+    const waitMs = this.authProfile.dataOnly ? DATA_LOGIN_TIMEOUT_MS : LOGIN_TIMEOUT_MS;
     timeout = setTimeout(() => {
       if (!settled) {
         settled = true;

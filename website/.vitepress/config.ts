@@ -1,10 +1,9 @@
 import { defineConfig } from 'vitepress';
 
-const SITE_ORIGIN = 'https://code.fineres.com';
-const SITE_BASE = '/metis-cowork/';
-const SITE_URL = `${SITE_ORIGIN}${SITE_BASE}`;
+const SITE_URL = `${(process.env.SOPHRON_SITE_URL ?? '').replace(/\/+$/, '')}/`;
+const SITE_BASE = new URL(SITE_URL, 'https://localhost').pathname;
 const OG_IMAGE = `${SITE_URL}og-image.png`;
-const REPOSITORY_URL = 'ssh://git@code.fineres.com:7999/res/metis-cowork.git';
+const REPOSITORY_URL = 'https://github.com/tyro668/sophron-cowork-desktop';
 const PROJECT_DESCRIPTION =
   'Local data-processing AI agent desktop app for Windows and macOS with sandbox isolation, multi-model support, built-in Skills, MCP integration, GUI automation, and remote control.';
 const FEATURE_LIST = [
@@ -16,33 +15,33 @@ const FEATURE_LIST = [
   'MCP integration for browsers, Notion, and other desktop tools',
   'GUI automation through computer use',
   'Remote control through Feishu (Lark) and Slack',
-  'Local-first operation with no Metis Cowork telemetry',
+  'Sign-in and sync with compatible Analysis Space services',
 ];
 const FAQ_ITEMS = [
   {
-    question: 'What is Metis Cowork?',
+    question: 'What is sophron cowork?',
     answer:
-      'Metis Cowork is a free, open-source local data-processing agent for Windows and macOS. It helps analyze, clean, transform, summarize, and organize workspace files.',
+      'sophron cowork is a free, open-source local data-processing agent for Windows and macOS. It helps analyze, clean, transform, summarize, and organize workspace files.',
   },
   {
     question: 'What AI models are supported?',
     answer:
-      'Metis Cowork supports Claude through Anthropic or OpenRouter, OpenAI-compatible APIs, and models such as Gemini, DeepSeek, GLM, MiniMax, and Kimi.',
+      'sophron cowork supports Claude through Anthropic or OpenRouter, OpenAI-compatible APIs, and models such as Gemini, DeepSeek, GLM, MiniMax, and Kimi.',
   },
   {
-    question: 'Is Metis Cowork free?',
+    question: 'Is sophron cowork free?',
     answer:
-      'Yes. Metis Cowork is free and open-source under the MIT license. Users pay only for usage from their chosen AI model provider.',
+      'Yes. sophron cowork is free and open-source under the MIT license. Users pay only for usage from their chosen AI model provider.',
   },
   {
     question: 'How does sandbox isolation work?',
     answer:
-      'Metis Cowork uses WSL2 on Windows and Lima on macOS to run AI-executed commands inside an isolated Linux VM when available, with path-based workspace restrictions as a baseline.',
+      'sophron cowork uses WSL2 on Windows and Lima on macOS to run AI-executed commands inside an isolated Linux VM when available, with path-based workspace restrictions as a baseline.',
   },
   {
-    question: 'Does Metis Cowork send data to its own servers?',
+    question: 'Where does the app send data?',
     answer:
-      'No. Metis Cowork runs locally. The only external communication is with the AI model API configured by the user.',
+      'The app processes files locally. Sign-in sends authorization requests to the configured Analysis Space service. Sync transfers the data you select. Model requests use the provider you choose.',
   },
 ];
 const STRUCTURED_DATA = {
@@ -51,13 +50,13 @@ const STRUCTURED_DATA = {
     {
       '@type': 'Organization',
       '@id': `${SITE_URL}#organization`,
-      name: 'Metis Cowork Team',
+      name: 'sophron cowork contributors',
       url: SITE_URL,
     },
     {
       '@type': 'WebSite',
       '@id': `${SITE_URL}#website`,
-      name: 'Metis Cowork',
+      name: 'sophron cowork',
       url: SITE_URL,
       inLanguage: ['en', 'zh-CN'],
       publisher: { '@id': `${SITE_URL}#organization` },
@@ -65,7 +64,7 @@ const STRUCTURED_DATA = {
     {
       '@type': 'SoftwareApplication',
       '@id': `${SITE_URL}#software`,
-      name: 'Metis Cowork',
+      name: 'sophron cowork',
       description: PROJECT_DESCRIPTION,
       url: SITE_URL,
       image: OG_IMAGE,
@@ -74,7 +73,7 @@ const STRUCTURED_DATA = {
       codeRepository: REPOSITORY_URL,
       downloadUrl: `${SITE_URL}#quick-install`,
       license: 'https://opensource.org/licenses/MIT',
-      softwareVersion: '3.3.0',
+      softwareVersion: '10.1.7',
       isAccessibleForFree: true,
       featureList: FEATURE_LIST,
       author: { '@id': `${SITE_URL}#organization` },
@@ -98,17 +97,17 @@ const STRUCTURED_DATA = {
 };
 
 export default defineConfig({
-  title: 'Metis Cowork',
+  title: 'sophron cowork',
   description:
     'Local data-processing AI agent desktop app for Windows & macOS with sandbox isolation, multi-model support, MCP tools, and Skills.',
 
   base: SITE_BASE,
 
   head: [
-    ['link', { rel: 'icon', href: '/metis-cowork/logo.png' }],
+    ['link', { rel: 'icon', href: `${SITE_BASE}logo.png` }],
     [
       'link',
-      { rel: 'alternate', type: 'text/plain', title: 'llms.txt', href: '/metis-cowork/llms.txt' },
+      { rel: 'alternate', type: 'text/plain', title: 'llms.txt', href: `${SITE_BASE}llms.txt` },
     ],
     [
       'link',
@@ -116,7 +115,7 @@ export default defineConfig({
         rel: 'alternate',
         type: 'text/markdown',
         title: 'Full AI context',
-        href: '/metis-cowork/llms-full.txt',
+        href: `${SITE_BASE}llms-full.txt`,
       },
     ],
     [
@@ -124,11 +123,11 @@ export default defineConfig({
       {
         rel: 'alternate',
         type: 'application/json',
-        title: 'Metis Cowork project metadata',
-        href: '/metis-cowork/project.json',
+        title: 'sophron cowork project metadata',
+        href: `${SITE_BASE}project.json`,
       },
     ],
-    ['meta', { name: 'application-name', content: 'Metis Cowork' }],
+    ['meta', { name: 'application-name', content: 'sophron cowork' }],
     [
       'meta',
       {
@@ -138,7 +137,7 @@ export default defineConfig({
     ],
     // Open Graph
     ['meta', { property: 'og:type', content: 'website' }],
-    ['meta', { property: 'og:title', content: 'Metis Cowork — Local Data Agent Desktop App' }],
+    ['meta', { property: 'og:title', content: 'sophron cowork — Local Data Agent Desktop App' }],
     [
       'meta',
       {
@@ -151,7 +150,7 @@ export default defineConfig({
     ['meta', { property: 'og:url', content: SITE_URL }],
     // Twitter Card
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
-    ['meta', { name: 'twitter:title', content: 'Metis Cowork — Local Data Agent Desktop App' }],
+    ['meta', { name: 'twitter:title', content: 'sophron cowork — Local Data Agent Desktop App' }],
     [
       'meta',
       {
@@ -167,14 +166,14 @@ export default defineConfig({
       {
         name: 'keywords',
         content:
-          'Metis Cowork, local data agent, data processing, AI agent, desktop app, spreadsheet analysis, report generation, MCP, Skills, sandbox, open source, Windows, macOS, multi-model',
+          'sophron cowork, local data agent, data processing, AI agent, desktop app, spreadsheet analysis, report generation, MCP, Skills, sandbox, open source, Windows, macOS, multi-model',
       },
     ],
     // Schema.org JSON-LD
     ['script', { type: 'application/ld+json' }, JSON.stringify(STRUCTURED_DATA)],
   ],
 
-  sitemap: { hostname: SITE_URL },
+  sitemap: process.env.SOPHRON_SITE_URL ? { hostname: SITE_URL } : undefined,
 
   themeConfig: {
     logo: '/logo.png',
@@ -189,7 +188,7 @@ export default defineConfig({
 
     footer: {
       message: 'Released under the MIT License.',
-      copyright: '© 2025-present Metis Cowork Team',
+      copyright: '© 2025-present sophron cowork contributors',
     },
 
     search: { provider: 'local' },
@@ -203,16 +202,17 @@ export default defineConfig({
     zh: {
       label: '中文',
       lang: 'zh-CN',
+      title: '九思助理',
       description: '免费开源、专注本地数据处理的 AI Agent 桌面应用，支持 Windows 和 macOS。',
       themeConfig: {
         nav: [
           { text: '首页', link: '/zh/' },
-          { text: '下载', link: '/#quick-install' },
+          { text: '下载', link: '/zh/#quick-install' },
           { text: '源码', link: REPOSITORY_URL },
         ],
         footer: {
           message: '基于 MIT 协议开源。',
-          copyright: '© 2025-present Metis Cowork Team',
+          copyright: '© 2025-present sophron cowork contributors',
         },
       },
     },

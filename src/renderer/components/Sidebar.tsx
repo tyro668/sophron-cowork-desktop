@@ -186,7 +186,9 @@ export function Sidebar() {
             ? 'sidebar.loggedInDisconnected'
             : 'sidebar.loggedIn'
         )
-      : t(desktopAuthStatus.dataOnly ? 'sidebar.metisLoginDesc' : 'sidebar.loginDesc');
+      : desktopAuthStatus.dataOnly
+        ? t('sidebar.analysisLoginDesc', { origin: desktopAuthStatus.apiOrigin })
+        : t('sidebar.loginDesc');
   const authCreditsLabel = t('sidebar.aiCredits');
   const authCreditsText = useMemo(() => {
     const value = desktopAuthStatus.aiCredits?.availableCredits;

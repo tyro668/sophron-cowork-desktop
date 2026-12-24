@@ -22,8 +22,8 @@
     "accessDenied": "仅允许访问当前脚本工作目录中的普通文件和目录"
   },
   "agentHarness": {
-    "metisInvalidGrant": "Metis 账号或权限不符，请重新登录并仅授权数据访问。",
-    "metisDataOnly": "Metis 登录仅用于数据访问。请在「设置 → 模型配置」中单独配置模型。",
+    "analysisInvalidGrant": "分析空间账号或权限不符，请重新登录并仅授权数据访问。",
+    "analysisDataOnly": "分析空间账号仅用于数据访问。请在「设置 → 模型配置」中单独配置模型。",
     "modelSetupRequired": "请登录后选择内置模型，或在「设置 → 模型配置」中配置并选择第三方模型。",
     "lmbpInvalidCode": "配对码无效或已过期，请输入 Avora 当前显示的配对码。",
     "lmbpCodeRateLimited": "配对尝试过于频繁，请在一分钟后重试。",
@@ -2633,7 +2633,7 @@
     "newDriveName": "新文件名",
     "localSource": "本地文件",
     "uploadHint": "上传 CSV 或 Excel 原件（最大 20 MiB）。只新建，不替换已有文件。",
-    "publishHint": "使用 UTF-8 CSV 新建基础表（最大 20 MiB），不更新已有表。Metis 会在网盘另存来源文件。",
+    "publishHint": "使用 UTF-8 CSV 新建基础表（最大 20 MiB），不更新已有表。服务端可能在网盘另存来源文件。",
     "saveExists": "本地文件已存在，请另选文件名。",
     "saveFailed": "无法写入本地文件，请另选位置。",
     "csvEncoding": "请选择 UTF-8 编码的 CSV 文件。",
@@ -3635,7 +3635,7 @@
     "settings": "设置",
     "themeToggle": "切换主题",
     "login": "登录",
-    "metisLoginDesc": "登录 Metis，访问分析空间",
+    "analysisLoginDesc": "分析空间 · {{origin}}",
     "loginDesc": "登录后同步身份",
     "loggedInDisconnected": "已登录（未连接）",
     "loggedIn": "已登录",

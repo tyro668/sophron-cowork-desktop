@@ -175,11 +175,24 @@ npm run dev
 
 Installation prepares Electron and native modules. Development startup prepares the Node runtime, agent bundles and MCP tools. Use `npm run dev:with-python` if your document workflow needs the bundled Python environment.
 
-### Connect to Metis Analysis Space (optional)
+### Connect to Analysis Space (optional)
 
-Before starting the app, set `SOPHRON_METIS_ORIGIN=https://metis.example.com` to your Metis origin without an API path. For local development, `http://127.0.0.1:PORT` also works. Fully quit and reopen the app, sign in from the sidebar account menu, then open Analysis Space. An independently connected API key still takes precedence over the account.
+Any service implementing the protocol below can handle sign-in and sync. Before launch, set `SOPHRON_ANALYSIS_ORIGIN=https://data.example.com` to the HTTPS origin of your service, without an API path. Local development also accepts `http://127.0.0.1:PORT`. Fully quit and reopen the app, check the address in the sidebar account menu, sign in, then open **Data → Cloud Space → Analysis Space**. An independently connected API key takes precedence. Disconnect it first to sync with the signed-in account.
 
-Metis sign-in uses PKCE S256 and requests only `profile read write`. It supplies neither a model nor AI credits. Configure a model separately in Settings. Do not point `SOPHRON_DESKTOP_AUTH_ORIGIN` at Metis. Remove `SOPHRON_METIS_ORIGIN` and restart to return to the original account channel. Each origin has its own session.
+Sessions are isolated by origin. Unset the variable and restart to return to the built-in account. Analysis Space authorizes data access only. The service does not need to supply models or AI credits; configure a model separately in Settings.
+
+#### Service integration: sign-in and result table sync
+
+Paths below are relative to the configured origin. Apart from browser redirects, endpoints use JSON and return `{"success":true,"data":…}` on success. The client uses `clientId=sophorn-desktop` and `scope=profile read write`.
+
+1. **Authorize**: the browser opens `GET /api/desktop/auth/authorize` with `clientId`, `scope`, `state`, `redirectUri`, `codeChallenge` and `codeChallengeMethod=S256`. Redirect to `http://127.0.0.1:<dynamic-port>/callback` with a single-use `code` and the original `state`.
+2. **Exchange**: `POST /api/desktop/auth/token` accepts `grantType=authorization_code`, `clientId`, `code`, `redirectUri` and `codeVerifier`. Verify PKCE and return `accessToken` and `user.userId` in `data`, optionally with `expiresIn` (seconds) and `refreshToken`. Refresh requests use the same endpoint with `grantType=refresh_token`, `clientId` and `refreshToken`.
+3. **Verify identity**: `GET /api/desktop/auth/me` returns the same `user.userId` and the exact scopes above. If present, `clientId` must also match. This request, data requests and `POST /api/desktop/auth/logout` use `Authorization: Bearer <accessToken>`.
+4. **Sync**: under `/api/personal/analysis/v1`, `GET /spaces` lists spaces and `GET /spaces/{spaceId}/projects` lists projects. `POST /spaces/{spaceId}/projects/{projectId}/drive/files/sync` accepts `outputId`, `csvContent` and `expectedVersion`. Creates use `fileName` and version `0`; updates use `fileId` and the current version. Return `fileId`, `fileName` and `version`. Deduplicate creates by `outputId` and reject writes on version conflicts.
+
+Before updating a file, the client calls `GET /spaces/{spaceId}/projects/{projectId}/drive/files/{fileId}` to check its type, write access and version. A writable CSV must report `fileType: "csv"`, `writable: true` and an integer `version`. For append, `GET …/download` under the file path also returns a `downloadUrl` so the client can merge the existing content.
+
+See the [Analysis Space client](src/main/data/personal-analysis-client.ts) for additional endpoints and fields, and the [integration tests](tests/analysis-desktop-auth.test.ts) for sign-in and sync against two independent services.
 
 ## Installation and releases
 

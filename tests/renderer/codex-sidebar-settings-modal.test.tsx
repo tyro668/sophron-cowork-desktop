@@ -267,9 +267,14 @@ describe('Codex activity rail, search modal & Settings modal layout', () => {
     expect(await screen.findByTestId('sidebar-search-dialog')).toBeTruthy();
   });
 
-  it('identifies the Metis login destination before authorization', async () => {
+  it('identifies the configured data service before authorization', async () => {
     useAppStore.setState({
-      desktopAuthStatus: { authenticated: false, dataOnly: true, updatedAt: 0 },
+      desktopAuthStatus: {
+        authenticated: false,
+        dataOnly: true,
+        apiOrigin: 'https://data.example:8443',
+        updatedAt: 0,
+      },
     });
     render(
       <ConfirmDialogProvider>
@@ -280,10 +285,10 @@ describe('Codex activity rail, search modal & Settings modal layout', () => {
     fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
     fireEvent.click(trigger);
     const menu = await screen.findByTestId('sidebar-personal-menu');
-    expect(menu.textContent).toContain('Metis');
+    expect(menu.textContent).toContain('https://data.example:8443');
   });
 
-  it('does not show model credits for a Metis data account', async () => {
+  it('does not show model credits for a data-only account', async () => {
     useAppStore.setState({
       desktopAuthStatus: { ...useAppStore.getState().desktopAuthStatus, dataOnly: true },
     });

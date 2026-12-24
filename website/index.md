@@ -2,19 +2,19 @@
 layout: home
 
 hero:
-  name: Metis Cowork
+  name: sophron cowork
   text: Local Data Agent Desktop App
   tagline: Process local files, spreadsheets, reports, and datasets with a sandboxed AI agent for Windows & macOS.
   image:
     src: /logo.png
-    alt: Metis Cowork Logo
+    alt: sophron cowork Logo
   actions:
     - theme: brand
       text: Download
       link: '#quick-install'
     - theme: alt
       text: Source Repository
-      link: ssh://git@code.fineres.com:7999/res/metis-cowork.git
+      link: https://github.com/tyro668/sophron-cowork-desktop
 
 features:
   - icon: 🚀
@@ -40,7 +40,7 @@ features:
     details: Send commands and receive results via Feishu (Lark) and Slack integration. Automate workflows across collaboration platforms.
   - icon: 🛡️
     title: Free & Open Source
-    details: MIT licensed. Fully transparent codebase. Your data stays local — no telemetry, no data sent to Metis Cowork servers.
+    details: MIT licensed. Work locally or sign in to a compatible Analysis Space service to sync selected data.
 ---
 
 <style>
@@ -108,7 +108,7 @@ features:
 |                 | MCP & Skills | Remote Control | GUI Automation |
 | --------------- | :----------: | :------------: | :------------: |
 | Claude Cowork   |      ✓       |       ✗        |       ✗        |
-| **Metis Cowork** |    **✓**     |     **✓**      |     **✓**      |
+| **sophron cowork** |    **✓**     |     **✓**      |     **✓**      |
 
 </div>
 
@@ -118,13 +118,13 @@ features:
 
 **Windows / macOS installers**
 
-Available from the official Metis Cowork release channel.
+[Download the latest release](https://github.com/tyro668/sophron-cowork-desktop/releases/latest).
 
 **Build from source**
 
 ```bash
-git clone ssh://git@code.fineres.com:7999/res/metis-cowork.git
-cd metis-cowork
+git clone https://github.com/tyro668/sophron-cowork-desktop
+cd sophron-cowork-desktop
 npm install
 npm run rebuild
 npm run dev
@@ -134,13 +134,17 @@ npm run dev
 
 <div class="faq-section">
 
+## Connect to Analysis Space
+
+Set `SOPHRON_ANALYSIS_ORIGIN` to the HTTPS origin of a compatible service. Fully quit and reopen the app, then sign in from the sidebar account menu. No model service is needed for sign-in or sync. See the [protocol and setup instructions](https://github.com/tyro668/sophron-cowork-desktop/blob/main/readme.md).
+
 ## Frequently Asked Questions
 
 <div class="faq-item">
 
-### What is Metis Cowork?
+### What is sophron cowork?
 
-Metis Cowork is a free, open-source local data-processing agent for Windows and macOS. It helps analyze, clean, transform, summarize, and organize workspace files, spreadsheets, reports, and datasets — no terminal or coding knowledge required.
+sophron cowork is a free, open-source local data-processing agent for Windows and macOS. It helps analyze, clean, transform, summarize, and organize workspace files, spreadsheets, reports, and datasets — no terminal or coding knowledge required.
 
 </div>
 
@@ -156,7 +160,7 @@ Claude (via Anthropic or OpenRouter), OpenAI-compatible APIs, and Chinese models
 
 ### Is it free?
 
-Yes. Metis Cowork is completely free and open-source under the MIT license. You only pay for AI model API usage from your chosen provider.
+Yes. sophron cowork is completely free and open-source under the MIT license. You only pay for AI model API usage from your chosen provider.
 
 </div>
 
@@ -164,7 +168,7 @@ Yes. Metis Cowork is completely free and open-source under the MIT license. You 
 
 ### How does sandbox isolation work?
 
-Metis Cowork uses WSL2 (Windows) or Lima (macOS) to run all AI-executed commands inside an isolated Linux VM. Even if the AI makes a mistake, your host system files remain protected.
+sophron cowork uses WSL2 (Windows) or Lima (macOS) to run all AI-executed commands inside an isolated Linux VM. Even if the AI makes a mistake, your host system files remain protected.
 
 </div>
 
@@ -172,7 +176,7 @@ Metis Cowork uses WSL2 (Windows) or Lima (macOS) to run all AI-executed commands
 
 ### Is my data safe?
 
-Metis Cowork runs on your local machine and keeps workspace files under your control. The only external communication is with the AI model API you configure. No data is sent to Metis Cowork servers.
+The app processes files locally. Sign-in sends authorization requests to the configured Analysis Space service. Sync transfers the data you select. Model requests use the provider you choose.
 
 </div>
 

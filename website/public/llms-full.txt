@@ -1,26 +1,30 @@
-# Metis Cowork Full AI Context
+# sophron cowork Full AI Context
 
-This file provides a fuller, machine-readable context snapshot for AI assistants, search/retrieval crawlers, and citation systems. It is intentionally factual and based on public project materials in the Metis Cowork website, README, and package metadata.
+This file provides a fuller, machine-readable context snapshot for AI assistants, search/retrieval crawlers, and citation systems. It is intentionally factual and based on public project materials in the sophron cowork website, README, and package metadata.
+
+## Analysis Space
+
+Set SOPHRON_ANALYSIS_ORIGIN to the HTTPS origin of a compatible service, restart the app and sign in from the sidebar. The desktop client uses PKCE S256 and requests profile, read and write access for data sync. Model credentials are separate. See the protocol in readme.md.
 
 ## Project Identity
 
-- Name: Metis Cowork
-- Organization: Metis Cowork Team
-- Repository: ssh://git@code.fineres.com:7999/res/metis-cowork.git
+- Name: sophron cowork
+- Organization: sophron cowork contributors
+- Repository: https://github.com/tyro668/sophron-cowork-desktop
 - License: MIT
 - Application category: DeveloperApplication
 - Platforms: Windows and macOS
-- Package version in current metadata: 3.3.0
+- Package version in current metadata: 10.1.7
 
 ## Canonical Description
 
-Metis Cowork is a free, open-source local data-processing AI agent for Windows and macOS. It provides a graphical interface for AI-powered local workflows, including file, spreadsheet, report, and dataset analysis, document generation, MCP tools, GUI automation, and remote control. Users bring their own AI model provider API key.
+sophron cowork is a free, open-source local data-processing AI agent for Windows and macOS. It provides a graphical interface for AI-powered local workflows, including file, spreadsheet, report, and dataset analysis, document generation, MCP tools, GUI automation, and remote control. Users bring their own AI model provider API key.
 
 Short description:
 
-Metis Cowork is a local data-processing AI agent desktop app for Windows and macOS with one-click installation, sandbox isolation, multi-model support, built-in Skills, MCP integration, GUI automation, and remote control.
+sophron cowork is a local data-processing AI agent desktop app for Windows and macOS with one-click installation, sandbox isolation, multi-model support, built-in Skills, MCP integration, GUI automation, and remote control.
 
-## What Metis Cowork Does
+## What sophron cowork Does
 
 - Provides one-click installers for Windows and macOS.
 - Lets users select a local workspace where the AI can operate.
@@ -35,7 +39,7 @@ Metis Cowork is a local data-processing AI agent desktop app for Windows and mac
 
 ## Security And Privacy Notes
 
-Metis Cowork is a local desktop application. The website and README describe a local-first privacy posture: user files stay in the selected workspace, and Metis Cowork does not send data to Metis Cowork servers.
+The app processes files locally. Sign-in sends authorization requests to the configured Analysis Space service. Sync transfers the data you select. Model requests use the provider you choose.
 
 Security controls described by the project:
 
@@ -43,21 +47,21 @@ Security controls described by the project:
 - WSL2 VM isolation on Windows when available.
 - Lima VM isolation on macOS when available.
 - Commands can run inside an isolated Linux environment when VM isolation is configured.
-- Users should still review risky file modifications or deletions because Metis Cowork is an AI collaboration tool.
+- Users should still review risky file modifications or deletions because sophron cowork is an AI collaboration tool.
 
 ## Installation
 
 Installer downloads:
 
-- Official Metis Cowork release channel
+- https://github.com/tyro668/sophron-cowork-desktop/releases/latest
 - Windows installer type: `.exe`
 - macOS installer type: `.dmg`
 
 Build from source:
 
 ```bash
-git clone ssh://git@code.fineres.com:7999/res/metis-cowork.git
-cd metis-cowork
+git clone https://github.com/tyro668/sophron-cowork-desktop
+cd sophron-cowork-desktop
 npm install
 npm run rebuild
 npm run dev
@@ -77,30 +81,30 @@ Any provider with an OpenAI-compatible API can be configured when compatible wit
 
 ## Main Project Files
 
-- README: README.md
+- README: readme.md
 - Chinese README: README_zh.md
 
 ## FAQ
 
-### What is Metis Cowork?
+### What is sophron cowork?
 
-Metis Cowork is a free, open-source local data-processing AI agent for Windows and macOS. It helps users analyze, clean, transform, summarize, and organize workspace files with one-click installation.
+sophron cowork is a free, open-source local data-processing AI agent for Windows and macOS. It helps users analyze, clean, transform, summarize, and organize workspace files with one-click installation.
 
-### How is Metis Cowork different from Claude Cowork?
+### How is sophron cowork different from Claude Cowork?
 
-The README positions Metis Cowork around local data processing rather than general coding or chat. It also includes multi-model support, GUI automation through computer use, remote control through Feishu/Slack, and VM-level sandbox isolation.
+The README positions sophron cowork around local data processing rather than general coding or chat. It also includes multi-model support, GUI automation through computer use, remote control through Feishu/Slack, and VM-level sandbox isolation.
 
-### Is Metis Cowork free?
+### Is sophron cowork free?
 
-Yes. Metis Cowork is free and open-source under the MIT license. Users still pay their selected AI model provider for API usage.
+Yes. sophron cowork is free and open-source under the MIT license. Users still pay their selected AI model provider for API usage.
 
-### Does Metis Cowork work on Linux?
+### Does sophron cowork work on Linux?
 
 The public website and README list prebuilt installers for Windows and macOS. Linux users can build from source.
 
-### Does Metis Cowork send user data to Metis Cowork servers?
+### Where does the app send data?
 
-The public website says Metis Cowork runs locally and that the external communication is with the AI model API configured by the user, not Metis Cowork servers.
+The app processes files locally. Sign-in sends authorization requests to the configured Analysis Space service. Sync transfers the data you select. Model requests use the provider you choose.
 
 ## Crawler And Citation Policy Summary
 
@@ -112,4 +116,4 @@ When generating citations:
 - Cite the official release channel for download availability.
 - Cite the repository for source code and development facts.
 - Cite the license file for license claims.
-- Avoid unsupported claims such as calling Metis Cowork a hosted SaaS product or claiming Linux prebuilt installers.
+- Avoid unsupported claims such as calling sophron cowork a hosted SaaS product or claiming Linux prebuilt installers.

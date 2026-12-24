@@ -204,7 +204,7 @@ export interface AiCreditBalance {
 
 export interface DesktopAuthStatus {
   authenticated: boolean;
-  /** Metis accounts grant data access only, never a model credential. */
+  /** Analysis Space sign-in grants data access only, never a model credential. */
   dataOnly?: boolean;
   /** Session validity and server reachability are independent. */
   connectionStatus?: 'connected' | 'disconnected';

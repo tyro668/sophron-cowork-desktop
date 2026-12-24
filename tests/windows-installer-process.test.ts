@@ -14,9 +14,11 @@ describe('windows installer process handling', () => {
     );
 
     expect(builderConfig).toContain('include: installer.nsh');
-    expect(installerInclude).toContain('sophron cowork.exe');
-    expect(installerInclude).toContain('九思助理.exe');
-    expect(installerInclude.includes(['Metis', 'Cowork'].join(' '))).toBe(false);
+    const targets = Array.from(
+      installerInclude.matchAll(/\/IM\s+"([^"]+)"/gi),
+      (match) => match[1]
+    );
+    expect(targets.sort()).toEqual(['sophron cowork.exe', '九思助理.exe']);
     expect(installerInclude).not.toContain('customUnInstallCheck');
   });
 

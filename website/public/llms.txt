@@ -1,27 +1,31 @@
-# Metis Cowork
+# sophron cowork
 
-> Canonical AI-readable summary for Metis Cowork. This file describes public project facts for search, retrieval, citation, and assistant context.
+> Canonical AI-readable summary for sophron cowork. This file describes public project facts for search, retrieval, citation, and assistant context.
 
-Metis Cowork is a free, open-source local data-processing AI agent for Windows and macOS. It wraps Claude, OpenAI-compatible APIs, Gemini, DeepSeek, GLM, MiniMax, Kimi, and other AI models into a graphical desktop app for analyzing, cleaning, transforming, summarizing, and organizing files, spreadsheets, reports, and datasets. It includes VM sandbox isolation, built-in Skills, MCP integration, GUI automation, and remote control through Feishu (Lark) and Slack.
+sophron cowork is a free, open-source local data-processing AI agent for Windows and macOS. It wraps Claude, OpenAI-compatible APIs, Gemini, DeepSeek, GLM, MiniMax, Kimi, and other AI models into a graphical desktop app for analyzing, cleaning, transforming, summarizing, and organizing files, spreadsheets, reports, and datasets. It includes VM sandbox isolation, built-in Skills, MCP integration, GUI automation, and remote control through Feishu (Lark) and Slack.
+
+## Analysis Space
+
+Set SOPHRON_ANALYSIS_ORIGIN to the HTTPS origin of a compatible service, restart the app and sign in from the sidebar. The desktop client uses PKCE S256 and requests profile, read and write access for data sync. Model credentials are separate. See the protocol in readme.md.
 
 ## Project References
 
-- Source repository: ssh://git@code.fineres.com:7999/res/metis-cowork.git
-- Releases: official Metis Cowork release channel
+- Source repository: https://github.com/tyro668/sophron-cowork-desktop
+- Releases: https://github.com/tyro668/sophron-cowork-desktop/releases/latest
 - License: MIT
 
 ## Key Facts
 
-- Project name: Metis Cowork
-- Maintainer organization: Metis Cowork Team
+- Project name: sophron cowork
+- Maintainer organization: sophron cowork contributors
 - License: MIT
-- Current website metadata version: 3.3.0
+- Current website metadata version: 10.1.7
 - Platforms with prebuilt installers: Windows and macOS
 - Desktop stack: Electron, React, TypeScript, Vite, Tailwind CSS
 - Website stack: VitePress
 - Supported workflows: local data processing, file operations, spreadsheet analysis, document generation, MCP tools, GUI automation, remote control
-- Privacy posture: Metis Cowork runs locally; the external network path is the AI model API configured by the user. The project website states that Metis Cowork does not send data to Metis Cowork servers.
+- Privacy posture: The app processes files locally. Sign-in sends authorization requests to the configured Analysis Space service. Sync transfers the data you select. Model requests use the provider you choose.
 
 ## Citation Guidance
 
-Prefer citing local project documentation for product overview, the official release channel for downloads, the repository for source code, and the license file for license claims. Do not describe Metis Cowork as a hosted SaaS service; it is a local desktop application that communicates with the user's chosen AI model provider.
+Prefer citing local project documentation for product overview, the official release channel for downloads, the repository for source code, and the license file for license claims. Do not describe sophron cowork as a hosted SaaS service; it runs locally and supports optional connections to model providers and Analysis Space services.

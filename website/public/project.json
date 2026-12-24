@@ -1,15 +1,15 @@
 {
   "schemaVersion": "1.0",
-  "name": "Metis Cowork",
-  "organization": "Metis Cowork Team",
-  "repository": "ssh://git@code.fineres.com:7999/res/metis-cowork.git",
-  "releases": "Official Metis Cowork release channel",
+  "name": "sophron cowork",
+  "organization": "sophron cowork contributors",
+  "repository": "https://github.com/tyro668/sophron-cowork-desktop",
+  "releases": "https://github.com/tyro668/sophron-cowork-desktop/releases/latest",
   "license": {
     "name": "MIT",
     "file": "LICENSE"
   },
-  "version": "3.3.0",
-  "lastReviewed": "2026-05-01",
+  "version": "10.1.7",
+  "lastReviewed": "2026-12-24",
   "description": "Local data-processing AI agent desktop app for Windows and macOS with sandbox isolation, multi-model support, built-in Skills, MCP integration, GUI automation, and remote control.",
   "applicationCategory": "DeveloperApplication",
   "platforms": ["Windows", "macOS"],
@@ -29,6 +29,7 @@
   ],
   "capabilities": [
     "Local data-processing AI agent workspace",
+    "Sign-in and sync with compatible Analysis Space services",
     "File, spreadsheet, report, and dataset analysis",
     "Multi-model provider configuration",
     "Built-in Skills for PPTX, DOCX, XLSX, and PDF workflows",
@@ -69,7 +70,7 @@
     "localFirst": true,
     "workspaceBoundary": "File operations are restricted to the selected workspace folder.",
     "vmIsolation": ["WSL2 on Windows", "Lima on macOS"],
-    "dataPolicy": "Metis Cowork runs locally; the external network path is the AI model API configured by the user. The project website states that Metis Cowork does not send data to Metis Cowork servers."
+    "dataPolicy": "The app processes files locally. Sign-in sends authorization requests to the configured Analysis Space service. Sync transfers the data you select. Model requests use the provider you choose."
   },
   "machineReadableResources": {
     "llmsTxt": "website/public/llms.txt",
@@ -77,5 +78,5 @@
     "projectJson": "website/public/project.json",
     "robots": "website/public/robots.txt"
   },
-  "sourcePages": ["README.md", "README_zh.md"]
+  "sourcePages": ["readme.md", "README_zh.md"]
 }

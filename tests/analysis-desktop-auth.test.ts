@@ -6,9 +6,10 @@ import { DesktopAuthService } from '../src/main/auth/desktop-auth-service';
 import {
   resolveDesktopAuthOrigin,
   resolveDesktopLlmBaseUrl,
-  resolveMetisOrigin,
+  resolveAnalysisOrigin,
 } from '../src/main/config/desktop-auth-config';
 import { AnalysisSpaceCommandService } from '../src/main/data/analysis-space-command-service';
+import { harnessMessage } from '../src/main/utils/harness-messages';
 import type { DataPipelineStore } from '../src/main/data/data-pipeline-store';
 
 const { sessions } = vi.hoisted(() => ({ sessions: new Map<string, unknown>() }));
@@ -24,7 +25,7 @@ vi.mock('../src/main/utils/store-encryption', () => ({
   }),
 }));
 
-const origin = 'https://metis.example';
+const origin = 'https://data.example';
 const auth = `${origin}/api/desktop/auth`;
 const scope = 'profile read write';
 const user = { userId: 'alice', username: 'alice' };
@@ -33,9 +34,9 @@ const me = { user, scope, clientId: 'sophorn-desktop' };
 const token = { user, accessToken: 'data-only', refreshToken: 'first', expiresIn: 3600 };
 const loopback = globalThis.fetch;
 function fixture() {
-  vi.stubEnv('SOPHRON_METIS_ORIGIN', `${origin}/`);
+  vi.stubEnv('SOPHRON_ANALYSIS_ORIGIN', `${origin}/`);
   vi.stubEnv('SOPHRON_DESKTOP_AUTH_ORIGIN', 'https://models.example');
-  const service = new DesktopAuthService(resolveDesktopAuthOrigin, resolveMetisOrigin);
+  const service = new DesktopAuthService(resolveDesktopAuthOrigin, resolveAnalysisOrigin);
   const request = vi.fn<typeof fetch>();
   vi.stubGlobal('fetch', request);
   // Replace the authorization page and remote origin, but exercise the real callback server.
@@ -53,9 +54,9 @@ function fixture() {
 }
 
 // Keep the actual HTTP listener and let the test decide when the browser returns.
-async function pendingLogin(metis = true) {
+async function pendingLogin(dataOnly = true) {
   const { service, request, open } = fixture();
-  if (!metis) vi.stubEnv('SOPHRON_METIS_ORIGIN', '');
+  if (!dataOnly) vi.stubEnv('SOPHRON_ANALYSIS_ORIGIN', '');
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   const complete = open.getMockImplementation()!;
   const opened = new Promise<string>((resolve) => {
@@ -74,7 +75,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('Metis desktop data account', () => {
+describe('Analysis Space desktop account', () => {
   it('accepts a real callback after a slow enterprise sign-in without retrying the exchange', async () => {
     const { request, login, complete } = await pendingLogin();
     request.mockResolvedValueOnce(reply(token)).mockResolvedValueOnce(reply(me));
@@ -87,22 +88,25 @@ describe('Metis desktop data account', () => {
   });
 
   it.each([
-    { metis: true, minutes: 10 },
-    { metis: false, minutes: 2 },
-  ])('closes the listener after $minutes minutes (Metis: $metis)', async ({ metis, minutes }) => {
-    const { request, login, link } = await pendingLogin(metis);
-    const failed = vi.fn();
-    const outcome = login.catch(failed);
-    await vi.advanceTimersByTimeAsync(minutes * 60_000 - 1);
-    expect(failed).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(1);
-    await outcome;
-    expect(failed).toHaveBeenCalledWith(new Error('Login timed out'));
-    const callback = new URL(link).searchParams.get('redirectUri')!;
-    await expect(loopback(callback)).rejects.toThrow();
-    expect(request).not.toHaveBeenCalled();
-    expect(sessions.size).toBe(0);
-  });
+    { dataOnly: true, minutes: 10 },
+    { dataOnly: false, minutes: 2 },
+  ])(
+    'closes the listener after $minutes minutes (data only: $dataOnly)',
+    async ({ dataOnly, minutes }) => {
+      const { request, login, link } = await pendingLogin(dataOnly);
+      const failed = vi.fn();
+      const outcome = login.catch(failed);
+      await vi.advanceTimersByTimeAsync(minutes * 60_000 - 1);
+      expect(failed).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      await outcome;
+      expect(failed).toHaveBeenCalledWith(new Error('Login timed out'));
+      const callback = new URL(link).searchParams.get('redirectUri')!;
+      await expect(loopback(callback)).rejects.toThrow();
+      expect(request).not.toHaveBeenCalled();
+      expect(sessions.size).toBe(0);
+    }
+  );
 
   it('still cancels immediately after two minutes and requires a fresh authorization', async () => {
     const { request, login, service, link, complete } = await pendingLogin();
@@ -155,10 +159,12 @@ describe('Metis desktop data account', () => {
       url.searchParams.get('codeChallenge')
     );
     expect(resolveDesktopLlmBaseUrl()).toBe('https://models.example/api/llm/v1');
-    await expect(service.requireLlmAccessToken()).rejects.toThrow(/Metis/);
-    await expect(service.requireAccessToken()).rejects.toThrow(/Metis/);
-    await expect(service.getAiCredits()).rejects.toThrow(/Metis/);
-    await expect(service.getAiCreditUsage()).rejects.toThrow(/Metis/);
+    await expect(service.requireLlmAccessToken()).rejects.toThrow(
+      harnessMessage('analysisDataOnly')
+    );
+    await expect(service.requireAccessToken()).rejects.toThrow(harnessMessage('analysisDataOnly'));
+    await expect(service.getAiCredits()).rejects.toThrow(harnessMessage('analysisDataOnly'));
+    await expect(service.getAiCreditUsage()).rejects.toThrow(harnessMessage('analysisDataOnly'));
     expect(await service.getAccessToken()).toBeNull();
     expect(await service.listLlmModels()).toEqual([]);
     expect(request).toHaveBeenCalledTimes(2);
@@ -225,7 +231,7 @@ describe('Metis desktop data account', () => {
     request
       .mockResolvedValueOnce(reply(token))
       .mockResolvedValueOnce(reply({ ...me, ...override }));
-    await expect(service.login()).rejects.toThrow(/Metis/);
+    await expect(service.login()).rejects.toThrow(harnessMessage('analysisInvalidGrant'));
     expect(await service.getPersonalAnalysisConnection()).toBeNull();
     expect(sessions.size).toBe(0);
   });
@@ -251,8 +257,12 @@ describe('Metis desktop data account', () => {
       expect(await withSophronRuntimeAuth(config)).toBe(config);
       expect(await resolveApiTestInputForAuth(config)).toBe(config);
       const builtin = { ...config, provider: 'sophron', apiKey: '' } as const;
-      await expect(withSophronRuntimeAuth(builtin)).rejects.toThrow(/Metis/);
-      await expect(resolveApiTestInputForAuth(builtin)).rejects.toThrow(/Metis/);
+      await expect(withSophronRuntimeAuth(builtin)).rejects.toThrow(
+        harnessMessage('analysisDataOnly')
+      );
+      await expect(resolveApiTestInputForAuth(builtin)).rejects.toThrow(
+        harnessMessage('analysisDataOnly')
+      );
       expect(request).toHaveBeenCalledTimes(2);
     } finally {
       vi.doUnmock('../src/main/app/context');
@@ -270,15 +280,135 @@ describe('Metis desktop data account', () => {
         .mockResolvedValueOnce(reply({ ...token, ...change, accessToken: 'rotated' }));
       await service.login();
       await expect(service.getPersonalAnalysisConnection(token.accessToken)).rejects.toThrow(
-        /Metis/
+        harnessMessage('analysisInvalidGrant')
       );
       expect(await service.getPersonalAnalysisConnection()).toBeNull();
     }
   );
 
-  it('leaves the built-in scope requirement in place outside Metis', async () => {
+  it('signs in and syncs output to independent protocol servers without shared credentials', async () => {
+    vi.spyOn(shell, 'openExternal').mockImplementation(async (url) => {
+      const response = await loopback(url);
+      await response.text();
+      expect(response.status).toBe(200);
+    });
+    for (const id of ['east', 'west']) {
+      const csv = `region,count\n${id},1`;
+      const identity = { userId: id, username: id };
+      const writes: unknown[] = [];
+      const spaces = '/api/personal/analysis/v1/spaces';
+      const files = `${spaces}/s/projects/p/drive/files`;
+      const file = { fileId: id, fileName: 'total.csv', fileType: 'csv', writable: true };
+      let challenge: string | null = null;
+      const server = createServer((req, res) => {
+        const url = new URL(req.url!, 'http://localhost');
+        const send = (data: unknown) => res.end(JSON.stringify({ success: true, data }));
+        if (req.method === 'GET' && url.pathname === '/api/desktop/auth/authorize') {
+          challenge = url.searchParams.get('codeChallenge');
+          const callback = new URL(url.searchParams.get('redirectUri')!);
+          callback.searchParams.set('state', url.searchParams.get('state')!);
+          callback.searchParams.set('code', id);
+          res.writeHead(302, { Location: callback.href }).end();
+          return;
+        }
+        let body = '';
+        req.setEncoding('utf8');
+        req.on('data', (chunk) => (body += chunk));
+        req.on('end', () => {
+          if (req.method === 'POST' && url.pathname === '/api/desktop/auth/token') {
+            const { code, codeVerifier } = JSON.parse(body);
+            if (
+              code !== id ||
+              createHash('sha256')
+                .update(codeVerifier ?? '')
+                .digest('base64url') !== challenge
+            ) {
+              res.writeHead(400).end();
+              return;
+            }
+            challenge = null;
+            send({ accessToken: `access-${id}`, user: identity, scope });
+          } else if (req.headers.authorization !== `Bearer access-${id}`) {
+            res.writeHead(401).end();
+          } else if (req.method === 'GET' && url.pathname === '/api/desktop/auth/me') {
+            send({ user: identity, scope });
+          } else if (req.method === 'GET' && url.pathname === spaces) {
+            send([{ spaceId: 's', spaceName: id }]);
+          } else if (req.method === 'GET' && url.pathname === `${files}/${id}`) {
+            send({ ...file, version: writes.length });
+          } else if (req.method === 'POST' && url.pathname === `${files}/sync`) {
+            writes.push(JSON.parse(body));
+            send({ ...file, version: writes.length, created: writes.length === 1 });
+          } else {
+            res.writeHead(404).end();
+          }
+        });
+      });
+      await new Promise<void>((resolve, reject) => {
+        server.once('error', reject);
+        server.listen(0, '127.0.0.1', resolve);
+      });
+      try {
+        const address = server.address();
+        if (!address || typeof address === 'string') throw new Error('Missing server address');
+        const apiOrigin = `http://127.0.0.1:${address.port}`;
+        vi.stubEnv('SOPHRON_ANALYSIS_ORIGIN', apiOrigin);
+        const service = new DesktopAuthService(resolveDesktopAuthOrigin, resolveAnalysisOrigin);
+        expect(await service.getPersonalAnalysisConnection()).toBeNull();
+        expect(await service.login()).toMatchObject({
+          authenticated: true,
+          dataOnly: true,
+          user: identity,
+          apiOrigin,
+        });
+        const data = new AnalysisSpaceCommandService(
+          {
+            getResultTableRecord: async () => ({ name: 'total' }),
+            exportRawTableCsv: async () => ({ csv }),
+          } as unknown as DataPipelineStore,
+          () => ({ apiOrigin: '', apiKey: '', updatedAt: 0 }),
+          {
+            createRawTable: vi.fn(),
+            getPersonalAnalysisConnection: (rejected) =>
+              service.getPersonalAnalysisConnection(rejected),
+          }
+        );
+        expect(await data.listCloudSpaces({})).toEqual({
+          spaces: [{ spaceId: 's', spaceName: id }],
+        });
+        const target = {
+          resultTableId: 'total',
+          type: 'drive_file',
+          spaceId: 's',
+          projectId: 'p',
+        } as const;
+        const receipt = await data.syncResultTableToCloud('total', {
+          ...target,
+          writeMode: 'create',
+        });
+        expect(receipt).toMatchObject({ fileId: id, version: 1 });
+        expect(await data.syncResultTableToCloud('total', { ...target, ...receipt })).toMatchObject(
+          { fileId: id, version: 2 }
+        );
+        expect(writes).toEqual([
+          {
+            outputId: 'cowork-output-total',
+            expectedVersion: 0,
+            fileName: 'total.csv',
+            csvContent: csv,
+          },
+          { outputId: 'cowork-output-total', expectedVersion: 1, fileId: id, csvContent: csv },
+        ]);
+      } finally {
+        server.close();
+        server.closeAllConnections();
+      }
+    }
+  });
+
+  it('still requires the AI scope for the built-in account', async () => {
     const { service, open, request } = fixture();
-    vi.stubEnv('SOPHRON_METIS_ORIGIN', '');
+    vi.stubEnv('SOPHRON_ANALYSIS_ORIGIN', '');
     request.mockResolvedValueOnce(reply(token)).mockResolvedValueOnce(reply(me));
     const status = await service.login();
     expect(status.authenticated).toBe(false);
@@ -287,7 +417,7 @@ describe('Metis desktop data account', () => {
     expect(await service.getPersonalAnalysisConnection()).toBeNull();
   });
 
-  it('isolates the original account and every Metis origin across instances', async () => {
+  it('isolates the original account and every data service origin across instances', async () => {
     const { service, request } = fixture();
     sessions.set('desktop-auth', {
       ...token,
@@ -297,13 +427,15 @@ describe('Metis desktop data account', () => {
     expect((await service.getStatus()).authenticated).toBe(false);
     request.mockResolvedValueOnce(reply(token)).mockResolvedValueOnce(reply(me));
     await service.login();
-    const load = () => new DesktopAuthService(resolveDesktopAuthOrigin, resolveMetisOrigin);
+    const load = () => new DesktopAuthService(resolveDesktopAuthOrigin, resolveAnalysisOrigin);
     expect((await load().getPersonalAnalysisConnection())?.apiOrigin).toBe(origin);
-    vi.stubEnv('SOPHRON_METIS_ORIGIN', 'https://other.example');
+    vi.stubEnv('SOPHRON_ANALYSIS_ORIGIN', 'https://other.example');
     expect(await load().getPersonalAnalysisConnection()).toBeNull();
-    vi.stubEnv('SOPHRON_METIS_ORIGIN', '');
+    vi.stubEnv('SOPHRON_ANALYSIS_ORIGIN', '');
     expect(await load().requireLlmAccessToken()).toBe('original');
-    await expect(service.requireLlmAccessToken()).rejects.toThrow(/Metis/);
+    await expect(service.requireLlmAccessToken()).rejects.toThrow(
+      harnessMessage('analysisDataOnly')
+    );
     expect(request).toHaveBeenCalledTimes(2);
   });
 
@@ -336,7 +468,7 @@ describe('Metis desktop data account', () => {
       if (!address || typeof address === 'string') throw new Error('Missing local port');
       const { service } = fixture();
       vi.unstubAllGlobals();
-      vi.stubEnv('SOPHRON_METIS_ORIGIN', `http://127.0.0.1:${address.port}`);
+      vi.stubEnv('SOPHRON_ANALYSIS_ORIGIN', `http://127.0.0.1:${address.port}`);
       await expect(service.login()).rejects.toThrow();
       expect(requests).toEqual(['/api/desktop/auth/token']);
       expect(await service.getPersonalAnalysisConnection()).toBeNull();
@@ -345,7 +477,7 @@ describe('Metis desktop data account', () => {
     }
   });
 
-  it('does not restore an account whose saved origin differs from the active Metis origin', async () => {
+  it('does not restore an account whose saved origin differs from the active data service origin', async () => {
     const { service, request } = fixture();
     request.mockResolvedValueOnce(reply(token)).mockResolvedValueOnce(reply(me));
     await service.login();
@@ -360,7 +492,7 @@ describe('Metis desktop data account', () => {
   it('accepts a loopback origin without probing a mock service', async () => {
     const { service, request } = fixture();
     vi.stubEnv('VITE_DEV_SERVER_URL', 'http://localhost:5173');
-    vi.stubEnv('SOPHRON_METIS_ORIGIN', 'http://127.0.0.1:3000/');
+    vi.stubEnv('SOPHRON_ANALYSIS_ORIGIN', 'http://127.0.0.1:3000/');
     request.mockResolvedValueOnce(reply(token)).mockResolvedValueOnce(reply(me));
     expect((await service.login()).apiOrigin).toBe('http://127.0.0.1:3000');
     expect(request).toHaveBeenCalledTimes(2);
@@ -368,14 +500,14 @@ describe('Metis desktop data account', () => {
 
   it.each([
     'https://user@example.org',
-    'http://metis.example',
-    'https://metis.example/api',
-    'https://metis.example/?a=1',
+    'http://data.example',
+    'https://data.example/api',
+    'https://data.example/?a=1',
     'not-a-url',
   ])('rejects invalid origins without falling back: %s', async (value) => {
     const { service, request, open } = fixture();
-    vi.stubEnv('SOPHRON_METIS_ORIGIN', value);
-    await expect(service.login()).rejects.toThrow(/SOPHRON_METIS_ORIGIN/);
+    vi.stubEnv('SOPHRON_ANALYSIS_ORIGIN', value);
+    await expect(service.login()).rejects.toThrow(/SOPHRON_ANALYSIS_ORIGIN/);
     expect(request).not.toHaveBeenCalled();
     expect(open).not.toHaveBeenCalled();
   });

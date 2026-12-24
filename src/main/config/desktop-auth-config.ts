@@ -32,8 +32,8 @@ export function resolveDesktopLlmBaseUrl(configuredOrigin?: string | null): stri
 }
 
 /** The data-only issuer is opt-in and must never become the desktop LLM base URL. */
-export function resolveMetisOrigin(): string | undefined {
-  const value = process.env.SOPHRON_METIS_ORIGIN?.trim();
+export function resolveAnalysisOrigin(): string | undefined {
+  const value = process.env.SOPHRON_ANALYSIS_ORIGIN?.trim();
   if (!value) return undefined;
   const url = URL.parse(value);
   const local = url && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
@@ -47,7 +47,7 @@ export function resolveMetisOrigin(): string | undefined {
     url.hash ||
     !/^https?:\/\/[^/?#\\\s@]+\/*$/i.test(value)
   ) {
-    throw new Error('SOPHRON_METIS_ORIGIN must be an HTTPS origin or an HTTP loopback origin');
+    throw new Error('SOPHRON_ANALYSIS_ORIGIN must be an HTTPS origin or an HTTP loopback origin');
   }
   return url.origin;
 }

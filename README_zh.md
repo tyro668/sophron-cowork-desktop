@@ -175,11 +175,24 @@ npm run dev
 
 安装阶段会准备 Electron 并重建原生模块。开发启动时还会准备 Node 运行时、代理程序和 MCP 工具。需要打包的 Python 环境来处理文档时，使用 `npm run dev:with-python`。
 
-### 连接 Metis 分析空间（可选）
+### 连接分析空间（可选）
 
-在启动九思前设置环境变量 `SOPHRON_METIS_ORIGIN=https://metis.example.com`，把示例替换为实际的 Metis 根地址，不带 API 路径。本机联调允许 `http://127.0.0.1:端口`。完全退出并重新启动应用，在左侧个人菜单中登录，再打开分析空间。已连接的独立 API Key 仍优先于账号。
+九思按接口协议登录和同步，不限制服务提供方。启动前设置 `SOPHRON_ANALYSIS_ORIGIN=https://data.example.com`，将示例换成服务的 HTTPS 根地址，不带 API 路径。本机调试也可以用 `http://127.0.0.1:端口`。完全退出并重新启动九思，在左侧个人菜单核对地址并登录，再打开「数据 → 云空间 → 分析空间」。已连接的独立 API Key 优先于账号，使用账号同步前请先断开该连接。
 
-Metis 登录使用 PKCE S256，只申请 `profile read write`。它不提供模型或 AI 积分，模型请在「设置 → 模型配置」中另行配置。不要用 `SOPHRON_DESKTOP_AUTH_ORIGIN` 指定 Metis。移除 `SOPHRON_METIS_ORIGIN` 后重启即可切回原账号通道；不同根地址不共用会话。
+不同服务的会话互不通用。移除该环境变量后重启，即可切回内置账号。分析空间账号只授权数据访问，无需服务提供 AI 模型或积分；模型在「设置 → 模型配置」单独配置。
+
+#### 服务端接入：登录和结果表同步
+
+以下路径均相对于上述根地址。除浏览器授权跳转外，接口使用 JSON，成功响应为 `{"success":true,"data":…}`。`clientId` 固定为 `sophorn-desktop`，`scope` 为 `profile read write`。
+
+1. **授权**：浏览器打开 `GET /api/desktop/auth/authorize`，携带 `clientId`、`scope`、`state`、`redirectUri`、`codeChallenge` 和 `codeChallengeMethod=S256`。授权后回跳到 `http://127.0.0.1:<动态端口>/callback`，返回一次性 `code` 和原始 `state`。
+2. **换令牌**：`POST /api/desktop/auth/token` 接收 `grantType=authorization_code`、`clientId`、`code`、`redirectUri`、`codeVerifier`。服务端校验 PKCE 后在 `data` 中返回 `accessToken`、`user.userId`，可附 `expiresIn`（秒）和 `refreshToken`。刷新时同一路径接收 `grantType=refresh_token`、`clientId`、`refreshToken`。
+3. **核验身份**：`GET /api/desktop/auth/me` 返回与令牌一致的 `user.userId` 和上述 `scope`，如返回 `clientId` 也须一致。此接口、后续数据请求和 `POST /api/desktop/auth/logout` 均使用 `Authorization: Bearer <accessToken>`。
+4. **同步**：数据接口前缀为 `/api/personal/analysis/v1`。`GET /spaces` 列出空间，`GET /spaces/{spaceId}/projects` 列出项目。`POST /spaces/{spaceId}/projects/{projectId}/drive/files/sync` 接收 `outputId`、`csvContent`、`expectedVersion`，新建时传 `fileName` 和版本 `0`，更新时传 `fileId` 和当前版本。返回 `fileId`、`fileName`、`version`。服务端应按 `outputId` 防止重复创建，并拒绝版本冲突的写入。
+
+更新前，客户端通过 `GET /spaces/{spaceId}/projects/{projectId}/drive/files/{fileId}` 核对文件类型、写权限和版本。请返回 `fileType: "csv"`、`writable: true` 和整数 `version`。追加时还需通过同一路径下的 `GET …/download` 返回 `downloadUrl`，供客户端下载原文件并合并。
+
+更多数据接口及字段见[分析空间客户端](src/main/data/personal-analysis-client.ts)；[接入测试](tests/analysis-desktop-auth.test.ts)展示了两个独立服务的登录和同步流程。
 
 ## 安装与发布
 

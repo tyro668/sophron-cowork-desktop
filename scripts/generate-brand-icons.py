@@ -14,9 +14,10 @@ import argparse
 from io import BytesIO
 from pathlib import Path
 import re
+from shutil import copyfile
 from xml.etree import ElementTree
 
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageOps
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -69,44 +70,6 @@ def save_png(image: Image.Image, relative_path: str, size: int) -> None:
     destination = ROOT / relative_path
     destination.parent.mkdir(parents=True, exist_ok=True)
     image.resize((size, size), RESAMPLE).save(destination, format="PNG", optimize=True)
-
-
-def find_font(bold: bool) -> str:
-    candidates = (
-        [
-            "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
-            "/Library/Fonts/Arial Bold.ttf",
-            "C:/Windows/Fonts/arialbd.ttf",
-            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-        ]
-        if bold
-        else [
-            "/System/Library/Fonts/Supplemental/Arial.ttf",
-            "/Library/Fonts/Arial.ttf",
-            "C:/Windows/Fonts/arial.ttf",
-            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-        ]
-    )
-    for candidate in candidates:
-        if Path(candidate).is_file():
-            return candidate
-    raise FileNotFoundError("Arial or DejaVu Sans is required to export the social preview")
-
-
-def save_social_preview(icon: Image.Image) -> None:
-    # This is a deterministic composition of the approved logo and exact
-    # existing website text, not a separate hand-drawn variation of the mark.
-    preview = Image.new("RGB", (1280, 640), (248, 253, 250))
-    tile = icon.resize((360, 360), RESAMPLE)
-    preview.paste(tile, (140, 140), tile)
-    draw = ImageDraw.Draw(preview)
-    title_font = ImageFont.truetype(find_font(bold=True), 74)
-    subtitle_font = ImageFont.truetype(find_font(bold=False), 33)
-    draw.text((575, 248), "Metis Cowork", fill=(36, 54, 46), font=title_font)
-    draw.text(
-        (579, 348), "Local data agent workspace", fill=(82, 103, 93), font=subtitle_font
-    )
-    preview.save(ROOT / "website/public/og-image.png", format="PNG", optimize=True)
 
 
 def render_fold_source(mark_only: bool = False) -> Image.Image:
@@ -235,7 +198,7 @@ def main() -> None:
         sizes=[(size, size) for size in (16, 24, 32, 48, 64)],
     )
 
-    save_social_preview(icon)
+    copyfile(ROOT / "resources/social-preview.png", ROOT / "website/public/og-image.png")
 
 
 if __name__ == "__main__":

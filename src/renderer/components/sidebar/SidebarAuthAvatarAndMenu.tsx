@@ -166,7 +166,7 @@ export function SidebarPersonalMenu({
               <LogIn className="h-4 w-4 shrink-0" />
             )
           }
-          description={authSecondaryText}
+          description={<span title={authSecondaryText}>{authSecondaryText}</span>}
           onSelect={onLoginEntryClick}
         >
           {isLoginBusy ? t('sidebar.cancelLogin') : t('sidebar.login')}
