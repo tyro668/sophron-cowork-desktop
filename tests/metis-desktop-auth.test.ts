@@ -52,7 +52,22 @@ function fixture() {
   return { service, open, request };
 }
 
+// Keep the actual HTTP listener and let the test decide when the browser returns.
+async function pendingLogin(metis = true) {
+  const { service, request, open } = fixture();
+  if (!metis) vi.stubEnv('SOPHRON_METIS_ORIGIN', '');
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  const complete = open.getMockImplementation()!;
+  const opened = new Promise<string>((resolve) => {
+    open.mockImplementationOnce(async (url) => resolve(url));
+  });
+  const login = service.login();
+  const link = await opened;
+  return { service, request, login, link, complete: () => complete(link) };
+}
+
 afterEach(() => {
+  vi.useRealTimers();
   sessions.clear();
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
@@ -60,6 +75,53 @@ afterEach(() => {
 });
 
 describe('Metis desktop data account', () => {
+  it('accepts a real callback after a slow enterprise sign-in without retrying the exchange', async () => {
+    const { request, login, complete } = await pendingLogin();
+    request.mockResolvedValueOnce(reply(token)).mockResolvedValueOnce(reply(me));
+    const outcome = login.catch(() => null);
+    await vi.advanceTimersByTimeAsync(3 * 60_000);
+    expect(request).not.toHaveBeenCalled();
+    await complete();
+    expect(await outcome).toMatchObject({ authenticated: true, dataOnly: true });
+    expect(request.mock.calls.map(([url]) => url)).toEqual([`${auth}/token`, `${auth}/me`]);
+  });
+
+  it.each([
+    { metis: true, minutes: 10 },
+    { metis: false, minutes: 2 },
+  ])('closes the listener after $minutes minutes (Metis: $metis)', async ({ metis, minutes }) => {
+    const { request, login, link } = await pendingLogin(metis);
+    const failed = vi.fn();
+    const outcome = login.catch(failed);
+    await vi.advanceTimersByTimeAsync(minutes * 60_000 - 1);
+    expect(failed).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    await outcome;
+    expect(failed).toHaveBeenCalledWith(new Error('Login timed out'));
+    const callback = new URL(link).searchParams.get('redirectUri')!;
+    await expect(loopback(callback)).rejects.toThrow();
+    expect(request).not.toHaveBeenCalled();
+    expect(sessions.size).toBe(0);
+  });
+
+  it('still cancels immediately after two minutes and requires a fresh authorization', async () => {
+    const { request, login, service, link, complete } = await pendingLogin();
+    const outcome = login.catch((error: Error) => error);
+    await vi.advanceTimersByTimeAsync(130_000);
+    service.cancelLogin();
+    expect(await outcome).toEqual(new Error('Login cancelled'));
+    await expect(complete()).rejects.toThrow();
+    expect(request).not.toHaveBeenCalled();
+    request.mockResolvedValueOnce(reply(token)).mockResolvedValueOnce(reply(me));
+    expect((await service.login()).authenticated).toBe(true);
+    const retry = vi.mocked(shell.openExternal).mock.calls[1][0];
+    for (const param of ['state', 'codeChallenge']) {
+      expect(new URL(retry).searchParams.get(param)).not.toBe(
+        new URL(link).searchParams.get(param)
+      );
+    }
+  });
+
   it('binds the code, uses the desktop bearer, rotates on 401 and logs out without AI calls', async () => {
     const { service, open, request } = fixture();
     request

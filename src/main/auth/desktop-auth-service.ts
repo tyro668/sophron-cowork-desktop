@@ -37,6 +37,9 @@ const CLIENT_ID = 'sophorn-desktop';
 const METIS_SCOPES = ['profile', 'read', 'write'];
 const CALLBACK_PATH = '/callback';
 const LOGIN_TIMEOUT_MS = 2 * 60 * 1000;
+// Metis requires a new browser sign-in and consent even with an active web session.
+// Only the loopback listener waits longer; the code is still exchanged immediately.
+const METIS_LOGIN_TIMEOUT_MS = 10 * 60 * 1000;
 const REFRESH_LEEWAY_MS = 60_000;
 
 function hasMetisScopes(scope: string | undefined): boolean {
@@ -860,12 +863,13 @@ export class DesktopAuthService {
       });
     });
 
+    const waitMs = this.authProfile.metisOrigin ? METIS_LOGIN_TIMEOUT_MS : LOGIN_TIMEOUT_MS;
     timeout = setTimeout(() => {
       if (!settled) {
         settled = true;
         rejectCallback(new Error('Login timed out'));
       }
-    }, LOGIN_TIMEOUT_MS);
+    }, waitMs);
 
     return {
       redirectUri,
