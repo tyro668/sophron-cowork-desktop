@@ -1,3 +1,4 @@
+import { dataOperationMessage } from '../utils/harness-messages';
 import { registerCloudSyncAction } from './cloud-sync-action';
 import { registerScriptRunAction } from './script-run-action';
 import { waitForSessionTurn } from './wait-for-session';
@@ -10,6 +11,7 @@ import type { SessionManager } from '../session/session-manager';
 import { isRawTableUnavailable, type AgentRuntimeConfig } from '../../shared/contracts';
 import { buildScheduledTaskFallbackTitle } from '../../shared/schedule/task-title';
 import {
+  DEFAULT_PERMISSION_POLICY,
   getPermissionRulesForPolicy,
   normalizePermissionPolicy,
 } from '../../shared/permission-policies';
@@ -31,6 +33,13 @@ interface DefaultAutomationActionOptions {
   /** Script generation agent for 执行脚本's onScriptError 'ai_repair'. */
   scriptGenerator?: ScriptFilesGenerator;
   now?: () => number;
+}
+
+function temporaryOutputSummary(pipeline: { rowCount: number | null; columnCount: number | null }) {
+  const label = dataOperationMessage('temporaryOutput');
+  return pipeline.rowCount === null
+    ? label
+    : `${label} · ${pipeline.rowCount} rows, ${pipeline.columnCount ?? 0} columns`;
 }
 
 export function createDefaultAutomationActionRegistry(
@@ -55,7 +64,7 @@ export function createDefaultAutomationActionRegistry(
       completionMode: 'wait',
       timeoutMs: 30 * 60 * 1000,
       collectArtifacts: true,
-      permissionPolicy: 'auto_review',
+      permissionPolicy: DEFAULT_PERMISSION_POLICY,
     },
     configSchema: objectSchema(
       {
@@ -81,7 +90,7 @@ export function createDefaultAutomationActionRegistry(
           type: 'string',
           title: 'Permission policy',
           enum: ['default', 'auto_review', 'full_access'],
-          default: 'auto_review',
+          default: DEFAULT_PERMISSION_POLICY,
         },
       },
       ['prompt']
@@ -98,6 +107,11 @@ export function createDefaultAutomationActionRegistry(
           ? config.projectId.trim()
           : context.projectId;
       const cwd = projectId ? (options.resolveProjectCwd?.(projectId) ?? undefined) : undefined;
+      if (projectId && !cwd?.trim()) {
+        throw new Error(
+          `E_AUTOMATION_PROJECT_UNAVAILABLE: ${dataOperationMessage('automationProjectUnavailable')}`
+        );
+      }
       const modelConfigSetId =
         typeof config.modelConfigSetId === 'string' && config.modelConfigSetId.trim()
           ? config.modelConfigSetId.trim()
@@ -105,6 +119,11 @@ export function createDefaultAutomationActionRegistry(
       const runtimeConfig = modelConfigSetId
         ? ((await options.resolveModelRuntimeConfig?.(modelConfigSetId)) ?? undefined)
         : undefined;
+      if (modelConfigSetId && !runtimeConfig) {
+        throw new Error(
+          `E_AUTOMATION_MODEL_UNAVAILABLE: ${dataOperationMessage('automationModelUnavailable')}`
+        );
+      }
       const selectedSkillNames = Array.isArray(config.selectedSkillNames)
         ? config.selectedSkillNames
             .map((name) => (typeof name === 'string' ? name.trim() : ''))
@@ -129,12 +148,14 @@ export function createDefaultAutomationActionRegistry(
         }
       );
       options.sendSessionUpdate?.(session);
-      context.emitArtifact({
-        kind: 'session',
-        title: session.title,
-        summary: prompt.slice(0, 160),
-        dataRef: { kind: 'session', id: session.id },
-      });
+      if (config.collectArtifacts !== false) {
+        context.emitArtifact({
+          kind: 'session',
+          title: session.title,
+          summary: prompt.slice(0, 160),
+          dataRef: { kind: 'session', id: session.id },
+        });
+      }
       if (config.completionMode !== 'fire_and_forget') {
         await waitForSessionTurn(turn, Number(config.timeoutMs) || 30 * 60 * 1000);
       }
@@ -177,8 +198,20 @@ export function createDefaultAutomationActionRegistry(
       const pipelineId = String(config.pipelineId);
       const pipeline = await options.dataPipelineStore.runPipeline(pipelineId, {
         refreshLocalInputs: config.inputVersion !== 'imported',
+        ...context.tableAccess,
         outputMode: config.outputMode === 'temporary' ? 'temporary' : 'persisted',
       });
+      // Temporary execution drops its output. The saved workflow's destination
+      // still points at the last persisted result, not this run.
+      if (config.outputMode === 'temporary') {
+        context.emitArtifact({
+          sourceNodeId: node.id,
+          kind: 'data_output',
+          title: pipeline.name,
+          summary: temporaryOutputSummary(pipeline),
+        });
+        return { ...pipeline, resultTable: null };
+      }
       const workflow = await options.dataPipelineStore.getPipelineWorkflow(pipelineId);
       const outputNode = workflow.nodes.find((workflowNode) => workflowNode.type === 'output');
       const resultTableId =
@@ -276,7 +309,9 @@ export function createDefaultAutomationActionRegistry(
         message: 'Running generated data pipeline without model tokens',
         details: { tokenUsage: 0 },
       });
+      const mode = config.outputMode === 'temporary' ? 'temporary' : 'persisted';
       const result = await options.dataCommandService.runGeneratedPipeline({
+        ...context.tableAccess,
         pipelineId: String(config.pipelineId),
         source: config.source as never,
         output: config.output as never,
@@ -287,8 +322,21 @@ export function createDefaultAutomationActionRegistry(
           ? (config.expectedOutputSchema as never)
           : [],
         schemaPolicy: config.schemaPolicy === 'strict' ? 'strict' : 'required_subset',
-        mode: config.outputMode === 'temporary' ? 'temporary' : 'persisted',
+        mode,
       });
+      if (mode === 'temporary') {
+        context.emitArtifact({
+          sourceNodeId: node.id,
+          kind: 'data_output',
+          title: result.pipeline.name,
+          summary: `${temporaryOutputSummary(result.pipeline)}, 0 model tokens`,
+        });
+        return {
+          ...result,
+          resultTableId: undefined,
+          pipeline: { ...result.pipeline, resultTable: null },
+        };
+      }
       context.emitArtifact({
         sourceNodeId: node.id,
         kind: 'data_output',
@@ -297,7 +345,9 @@ export function createDefaultAutomationActionRegistry(
           result.pipeline.rowCount === null
             ? 'Generated data pipeline completed with 0 model tokens'
             : `${result.pipeline.rowCount} rows, ${result.pipeline.columnCount ?? 0} columns, 0 model tokens`,
-        dataRef: { kind: 'result_table', id: result.resultTableId },
+        dataRef: result.resultTableId
+          ? { kind: 'result_table', id: result.resultTableId }
+          : undefined,
       });
       return result;
     },
@@ -305,6 +355,8 @@ export function createDefaultAutomationActionRegistry(
 
   registry.register({
     type: 'data.raw.preview',
+    retrySafe: true,
+    bindableInputs: ['limit'],
     title: 'Preview input table',
     category: 'data',
     icon: 'table',
@@ -317,6 +369,13 @@ export function createDefaultAutomationActionRegistry(
       },
       ['rawTableId']
     ),
+    validate: (config) => {
+      if (typeof config.rawTableId !== 'string' || !config.rawTableId.trim()) {
+        throw new Error(
+          `E_PREVIEW_TABLE_REQUIRED: ${dataOperationMessage('previewTableRequired')}`
+        );
+      }
+    },
     execute: async (config, context, node) => {
       const rawTableId = String(config.rawTableId);
       const rawTable = await options.dataPipelineStore.getRawTableRecord(rawTableId);
@@ -343,6 +402,8 @@ export function createDefaultAutomationActionRegistry(
 
   registry.register({
     type: 'data.result.preview',
+    retrySafe: true,
+    bindableInputs: ['limit'],
     title: 'Preview output table',
     category: 'data',
     icon: 'table',
@@ -355,6 +416,13 @@ export function createDefaultAutomationActionRegistry(
       },
       ['resultTableId']
     ),
+    validate: (config) => {
+      if (typeof config.resultTableId !== 'string' || !config.resultTableId.trim()) {
+        throw new Error(
+          `E_PREVIEW_TABLE_REQUIRED: ${dataOperationMessage('previewTableRequired')}`
+        );
+      }
+    },
     execute: async (config, context, node) => {
       const preview = await options.dataPipelineStore.previewRawTable({
         id: String(config.resultTableId),

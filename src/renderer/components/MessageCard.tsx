@@ -177,7 +177,7 @@ export const MessageCard = memo(function MessageCard({
         // User message - right-aligned flat tinted bubble in the conversation flow.
         <div className="group flex flex-col items-end">
           <div
-            className={`message-user max-w-[min(44rem,88%)] min-w-0 space-y-2 break-words px-6 py-5 text-[17px] leading-6 ${
+            className={`message-user max-w-[min(44rem,88%)] min-w-0 space-y-2 break-words px-4 py-2.5 text-[17px] leading-6 ${
               isQueued ? 'opacity-70 border-dashed' : ''
             } ${isCancelled ? 'opacity-60' : ''}`}
           >

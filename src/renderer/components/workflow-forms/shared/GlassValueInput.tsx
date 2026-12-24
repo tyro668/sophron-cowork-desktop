@@ -140,6 +140,7 @@ export function GlassValueInput({
   }
 
   function handleKeyDown(e: React.KeyboardEvent) {
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
     if (multi) {
       if (e.key === 'Enter') {
         e.preventDefault();

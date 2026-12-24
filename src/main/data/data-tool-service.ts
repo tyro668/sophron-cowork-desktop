@@ -460,6 +460,11 @@ export class DataToolService {
     const result = await this.commandService.generateRawTableNormalizerDraft(input);
     return toolResult(
       [
+        ...(result.previewDenied
+          ? [
+              'Execution declined. Keep the draft; do not retry, preview or publish it without a new user request.',
+            ]
+          : []),
         `Generated normalizer draft: artifact=${result.artifact.id} version=${result.version.id} language=${result.artifact.primaryLanguage}`,
         `Source summary hash=${result.summary.hash} files=${result.summary.sampledFileCount}/${result.summary.fileCount}`,
         `Project files:\n${result.version.files.map((file) => `- ${file.path}`).join('\n')}`,

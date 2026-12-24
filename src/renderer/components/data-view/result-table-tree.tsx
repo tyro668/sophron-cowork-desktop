@@ -6,7 +6,7 @@ import { useWorkspaceCopy } from './use-workspace-copy';
  */
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowUpDown, Folder, Table2, UploadCloud } from 'lucide-react';
+import { ArrowUpDown, Folder, Table2 } from 'lucide-react';
 import type { DataResultTable } from '../../types';
 import {
   RawTableStatusBadge,
@@ -21,8 +21,7 @@ import {
   toggleCollapsed,
   type DataListGroup,
 } from './group-ui';
-import { cn } from '../ui';
-import { PickerCheck, type TableTreeSelectionMode } from './raw-table-tree';
+import { type TableTreeSelectionMode } from './raw-table-tree';
 import { TablePickerTree, type TablePickerTreeNode } from './table-picker-tree';
 import {
   DATA_LIST_HEADER_ROW_CLASS,
@@ -87,8 +86,6 @@ export function ResultTableTree({
   );
   const isPicker = variant === 'picker';
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
-  const selected = new Set(selectedIds);
-  const disabled = new Set(disabledIds);
 
   const sections = useMemo(
     () =>
@@ -110,67 +107,7 @@ export function ResultTableTree({
     [isPicker, resultTables, groups, disabledIds, t]
   );
 
-  const toggleSelected = (tableId: string) => {
-    if (disabled.has(tableId)) return;
-    const table = resultTables.find((item) => item.id === tableId);
-    if (!table) return;
-    if (selectionMode === 'single') {
-      onSelectedIdsChange?.([tableId]);
-      onSelect?.(table);
-      return;
-    }
-    if (selectionMode !== 'multi') return;
-    const next = new Set(selected);
-    if (next.has(tableId)) next.delete(tableId);
-    else next.add(tableId);
-    onSelectedIdsChange?.([...next]);
-    onSelect?.(table);
-  };
-
   const renderRow = (resultTable: DataResultTable, indented = false) => {
-    if (isPicker) {
-      const isDisabled = disabled.has(resultTable.id);
-      const isSelected = selected.has(resultTable.id);
-      return (
-        <tr
-          key={resultTable.id}
-          data-testid="result-table-tree-row"
-          data-table-id={resultTable.id}
-          className={cn(
-            'h-12 border-b border-border-muted/70 text-[13px] transition-colors',
-            isDisabled ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-surface-hover',
-            isSelected && !isDisabled && 'bg-accent-muted'
-          )}
-          onClick={() => {
-            if (!isDisabled) toggleSelected(resultTable.id);
-          }}
-        >
-          <td className={cn('w-11', indented ? 'pl-5 pr-2' : 'pl-4 pr-2')}>
-            <PickerCheck
-              checked={isSelected}
-              disabled={isDisabled}
-              label={resultTable.name}
-              onChange={() => toggleSelected(resultTable.id)}
-            />
-          </td>
-          <td className="py-1.5 pr-4">
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center bg-surface-muted text-accent">
-                <UploadCloud className="h-4 w-4" />
-              </span>
-              <div className="min-w-0 flex-1 truncate font-medium text-text-primary">
-                {resultTable.name}
-              </div>
-              {isDisabled && (
-                <span className="flex-shrink-0 border border-border-subtle bg-surface-muted px-1.5 py-0.5 text-[11px] font-medium text-text-secondary">
-                  {t('cloudDatasource.ds.pickerReferenced')}
-                </span>
-              )}
-            </div>
-          </td>
-        </tr>
-      );
-    }
     const isActive = resultTable.id === activeId;
     return (
       <tr
@@ -214,7 +151,15 @@ export function ResultTableTree({
         <TablePickerTree
           nodes={pickerNodes}
           selectedIds={selectedIds}
-          onSelectedIdsChange={onSelectedIdsChange}
+          onSelectedIdsChange={(ids) => {
+            onSelectedIdsChange?.(ids);
+            if (!onSelect || selectionMode === 'none') return;
+            const added =
+              selectionMode === 'single' ? ids : ids.filter((id) => !selectedIds.includes(id));
+            if (added.length !== 1 || disabledIds.includes(added[0])) return;
+            const table = resultTables.find((t) => t.id === added[0]);
+            if (table) onSelect(table);
+          }}
           selectionMode={selectionMode === 'single' ? 'single' : 'multi'}
           leafTestId="result-table-tree-row"
           referencedLabel={t('cloudDatasource.ds.pickerReferenced')}

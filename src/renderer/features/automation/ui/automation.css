@@ -455,6 +455,7 @@
   font-size: var(--mac-body, 14px);
   color: var(--au-muted);
 }
+.au-root .au-status[data-status='invalid'],
 .au-root [data-status='failed'],
 .au-error {
   color: var(--color-error);

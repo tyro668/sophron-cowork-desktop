@@ -189,7 +189,10 @@ export function JoinAsofSection({
                 placeholder="0"
                 onChange={(value) => {
                   const parsed = parseInt(value, 10);
-                  handleDurationChange(key, Number.isNaN(parsed) ? 0 : Math.max(0, parsed));
+                  handleDurationChange(
+                    key,
+                    Number.isNaN(parsed) ? 0 : Math.min(max, Math.max(0, parsed))
+                  );
                 }}
                 textCenter
                 className="h-8 w-[46px] !px-1.5 text-[12px]"

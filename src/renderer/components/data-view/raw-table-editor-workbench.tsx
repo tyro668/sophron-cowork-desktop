@@ -3,8 +3,8 @@ import { SourcePath } from './source-path';
 import { getAutomationTableBindings } from '../../../shared/automation/table-bindings';
 import { useNormalizerVersions } from '../../features/data/hooks/use-normalizer-versions';
 import { useGenerationLog } from '../../hooks/use-generation-log';
-import { formatIpcError } from '../../utils/ipc-error';
-import { isCancelledError } from '../../../shared/cancel';
+import { formatIpcError, ipcErrorMessage } from '../../utils/ipc-error';
+import { cancelledError, isCancelledError } from '../../../shared/cancel';
 import { isRawTableUnavailable } from '../../../shared/contracts';
 import { modesForSource } from './raw-source-detail';
 import { useInlineModeChange } from './raw-source-mode-change';
@@ -23,7 +23,15 @@ import { WorkbenchVersionsDialog } from './WorkbenchVersionsDialog';
 import { CustomizeRulesStep } from './raw-table-editor/CustomizeRulesStep';
 import { ParsingDetailSection } from './raw-table-editor/ParsingDetailSection';
 import { useSecretReview } from '../secrets/secrets-ui';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
@@ -126,6 +134,7 @@ import {
   withRawTableDataProcessing,
 } from './raw-table-normalizer-utils';
 
+import { previewJournal, previewScope, type CheckBlock } from './preview-checks';
 export type RawTableEditorProps = {
   draft?: RawTableDraft;
   rawTable?: DataRawTable;
@@ -164,6 +173,11 @@ export type RawTableEditorProps = {
 };
 
 export type RawTableCustomizeStep = 'rules' | 'generate' | 'review';
+
+/** Electron strips error types on IPC; inspect the exact command code, not a model/code error. */
+function isPreviewDenied(error: unknown): boolean {
+  return /^(?:DataCommandError: )?\[SANDBOX_DENIED\]/.test(ipcErrorMessage(error));
+}
 
 function initialCustomizeStepFor(config: DataRawTableConfig): RawTableCustomizeStep {
   const processing = config.dataProcessing;
@@ -309,6 +323,13 @@ export function RawTableEditorWorkbench({
   const activeAgentProgressRef = useRef<string | null>(null);
   /** 取消 clicked during the current generation / fix turn. */
   const cancelRequestedRef = useRef(false);
+  const nameBeforeEdit = useRef('');
+  const previewRequest = useRef(0);
+  const previewSource = useRef<{ id: string; path: string; config: DataRawTableConfig } | null>(
+    null
+  );
+  const refreshRequest = useRef(0);
+  const sourceRequest = useRef(0);
   const nameInputRef = useRef<HTMLInputElement | null>(null);
   // Last customize config seen while editing — restored when the strategy
   // select toggles back to 自定义, so the generated-draft linkage survives
@@ -347,7 +368,6 @@ export function RawTableEditorWorkbench({
     Boolean(rawTable) &&
     localSourceKind === initialSourceKind &&
     !isRawTableConfigEqual(localConfig, rawTable?.inputConfig);
-  const canSave = Boolean(rawTable && trimmedName && !isBusy && (hasNameChanges || canSaveConfig));
   const hasUnsavedWork = Boolean(draft ? false : hasNameChanges || canSaveConfig);
   const canPreview = Boolean(
     rawTable &&
@@ -371,6 +391,61 @@ export function RawTableEditorWorkbench({
       : undefined;
   const customizeArtifactVersionId =
     dataProcessing.strategy === 'customize' ? dataProcessing.artifactVersionId : undefined;
+  const [, refreshChecks] = useState(0);
+  const [storageError, setStorageError] = useState(false);
+  const scopeFor = useCallback(
+    (version?: DataRawTableNormalizerArtifactVersion) =>
+      previewScope(rawTable?.sourcePath ?? '', localSourceKind, localConfig, version),
+    [rawTable?.sourcePath, localConfig, localSourceKind]
+  );
+  const currentScope = useMemo(
+    () => scopeFor(currentNormalizerVersion),
+    [scopeFor, currentNormalizerVersion]
+  );
+  // A→B→A must not revive an in-flight run started in the first A.
+  const identity = useMemo(
+    () => ({ targetId, customizeArtifactVersionId, currentScope }),
+    [targetId, customizeArtifactVersionId, currentScope]
+  );
+  const activeCheck = useRef<typeof identity | null>(null);
+  useLayoutEffect(() => {
+    activeCheck.current = identity;
+    const changed = () => refreshChecks((n) => n + 1);
+    window.addEventListener('storage', changed);
+    return () => {
+      activeCheck.current = null;
+      window.removeEventListener('storage', changed);
+    };
+  }, [identity]);
+  const blockedVersions = (() => {
+    const blocks = new Map<string, CheckBlock>();
+    const check = (id: string, scope: string) => {
+      const reason = storageError ? 'storage' : previewJournal(targetId, id).block(scope);
+      if (reason) blocks.set(id, reason);
+    };
+    if (customizeArtifactVersionId) check(customizeArtifactVersionId, currentScope);
+    if (versionsDialogOpen)
+      for (const version of normalizerVersions)
+        if (version.id !== customizeArtifactVersionId) check(version.id, scopeFor(version));
+    return blocks;
+  })();
+  const checkBlock = customizeArtifactVersionId
+    ? blockedVersions.get(customizeArtifactVersionId)
+    : undefined;
+  const recordCheck = (id: string, reason: 'denied' | 'failed') => {
+    if (activeCheck.current !== identity) return;
+    if (!previewJournal(targetId, id).start(currentScope, reason)) setStorageError(true);
+    refreshChecks((n) => n + 1);
+  };
+  const canSave = Boolean(
+    rawTable &&
+    trimmedName &&
+    !isBusy &&
+    !customizeGenerating &&
+    !fixing &&
+    !checkBlock &&
+    (hasNameChanges || canSaveConfig)
+  );
   const normalizerProjectFiles = useMemo(() => {
     if (dataProcessing.strategy !== 'customize') return [];
     // Code is read from the normalizer's git repo (via the version list), never from config.
@@ -419,6 +494,24 @@ export function RawTableEditorWorkbench({
 
   useEffect(() => {
     const persistedConfig = JSON.parse(initialConfigKey) as DataRawTableConfig;
+    // A refresh can load the new source before the parent commits that same record.
+    // Invalidate stale replies, not the pending or completed preview for this exact update.
+    const current = previewSource.current;
+    if (
+      !current ||
+      current.id !== targetId ||
+      current.path !== rawTable?.sourcePath ||
+      !isRawTableConfigEqual(current.config, persistedConfig)
+    ) {
+      previewRequest.current++;
+      previewSource.current = null;
+      setPreviewLoading(false);
+      setPreviewData(null);
+      setPreviewError(null);
+      setPreviewPage(1);
+    }
+    activeAgentProgressRef.current = null;
+    setFixing(false);
     setLocalName(initialName);
     setIsNameEditing(false);
     setLocalSourceKind(initialSourceKind);
@@ -436,15 +529,16 @@ export function RawTableEditorWorkbench({
     setCustomizeStep(initialCustomizeStepFor(persistedConfig));
     setVersionsDialogOpen(false);
     setSelectedNormalizerFilePath('');
-    setPreviewData(null);
-    setPreviewError(null);
-    setPreviewPage(1);
     setPreviewRun(null);
-  }, [initialConfigKey, initialName, initialSourceKind, targetId, startLog]);
+  }, [initialConfigKey, initialName, initialSourceKind, targetId, startLog, rawTable?.sourcePath]);
 
   const initialViewTabRef = useRef(initialViewTab);
   useEffect(() => {
     setPreviewOnly(false);
+    sourceRequest.current++;
+    refreshRequest.current++;
+    setSourceError(null);
+    setCloudSyncBusy(false);
     if (initialViewTabRef.current === 'data' && rawTable) {
       // Opened from the source wizard's "打开数据页": show the data tab with page 1 loaded.
       void previewRawTableRef.current();
@@ -510,15 +604,24 @@ export function RawTableEditorWorkbench({
       config.sourceKind === sourceKind ? config : getDefaultRawTableConfig(sourceKind);
     autoPreviewArmed.current = true;
     setSourceError(null);
+    const request = ++sourceRequest.current;
     const pending =
       draft && onChooseDraftSource
         ? onChooseDraftSource(draft, sourceKind, nextConfig, localName)
         : rawTable && onChooseRawTableSource
           ? onChooseRawTableSource(rawTable, sourceKind, nextConfig, localName)
           : undefined;
-    void Promise.resolve(pending).then((result) => {
-      if (typeof result === 'string' && result) setSourceError(result);
-    });
+    const failed = (message: string) => {
+      if (request !== sourceRequest.current) return;
+      autoPreviewArmed.current = false;
+      setSourceError(message);
+    };
+    void Promise.resolve(pending).then(
+      (result) => {
+        if (typeof result === 'string' && result) failed(result);
+      },
+      (error) => failed(formatDataErrorMessage(error, t))
+    );
   };
 
   const handleSourceKindChange = (sourceKind: DataRawTableSourceKind) => {
@@ -564,6 +667,19 @@ export function RawTableEditorWorkbench({
     [dataProcessing, updateDataProcessing]
   );
 
+  // No second execution or repair from this request. Leave the saved project open for an
+  // explicit retry of this exact version, never the stale error/report from an older run.
+  const stopDeniedPreview = (versionId: string, persist = true) => {
+    if (persist) recordCheck(versionId, 'denied');
+    setPreviewOpen(false);
+    setPreviewRun(null);
+    setPreviewData(null);
+    setPreviewError(null);
+    setFixInfo(null);
+    lastFixFailureRef.current = null;
+    setCustomizeStep('review');
+  };
+
   // Progress deltas arrive per token — buffer them in the mutable log ref and
   // flush snapshots at ~20fps so the console repaints smoothly instead of
   // re-rendering once per IPC event.
@@ -592,9 +708,11 @@ export function RawTableEditorWorkbench({
     const progressId = createNormalizerGenerationProgressId();
     activeAgentProgressRef.current = progressId;
     cancelRequestedRef.current = false;
+    const stopped = () =>
+      cancelRequestedRef.current || activeAgentProgressRef.current !== progressId;
     const unsubscribeProgress = dataClient.onRawTableNormalizerDraftProgress(
       (event: DataRawTableNormalizerDraftProgressEvent) => {
-        if (event.progressId !== progressId) return;
+        if (event.progressId !== progressId || stopped()) return;
         if (typeof event.text !== 'string' || event.text.length === 0) return;
         applyNormalizerGenerationProgress(log, event);
         scheduleGenerationLogFlush();
@@ -616,6 +734,7 @@ export function RawTableEditorWorkbench({
         secrets: reviewed.secrets,
         secretsReviewed: reviewed.secretsReviewed,
       });
+      if (stopped()) throw cancelledError();
       updateDataProcessing({
         ...dataProcessing,
         rulePrompt: result.version.rulePrompt,
@@ -633,6 +752,11 @@ export function RawTableEditorWorkbench({
         getPreferredNormalizerFilePath(result.version.files, result.version.runtime.language)
       );
       void refreshNormalizerVersions(result.artifact.id);
+      if (result.previewDenied) {
+        stopDeniedPreview(result.version.id);
+        markNormalizerGenerationCancelled(log, t('data.rawTables.editor.previewDenied'));
+        return;
+      }
       markNormalizerGenerationSuccess(log, {
         versionNumber: result.version.version,
         files: result.version.files,
@@ -640,7 +764,8 @@ export function RawTableEditorWorkbench({
       });
       setCustomizeStep('review');
     } catch (err) {
-      if (isCancelledError(err)) {
+      if (activeAgentProgressRef.current !== progressId) return;
+      if (cancelRequestedRef.current || isCancelledError(err)) {
         markNormalizerGenerationCancelled(log, t('fixError.cancelled'));
         return;
       }
@@ -649,17 +774,19 @@ export function RawTableEditorWorkbench({
       markNormalizerGenerationError(log, message);
     } finally {
       unsubscribeProgress?.();
-      if (activeAgentProgressRef.current === progressId) activeAgentProgressRef.current = null;
-      setCustomizeGenerating(false);
-      flushGenerationLog();
+      if (activeAgentProgressRef.current === progressId) {
+        activeAgentProgressRef.current = null;
+        setCustomizeGenerating(false);
+        flushGenerationLog();
+      }
     }
   };
 
   const cancelNormalizerAgent = () => {
-    cancelRequestedRef.current = true;
     const progressId = activeAgentProgressRef.current;
-    if (progressId)
-      void dataClient.cancelRawTableNormalizerDraft(progressId).catch(() => undefined);
+    if (!progressId || cancelRequestedRef.current) return;
+    cancelRequestedRef.current = true;
+    void dataClient.cancelRawTableNormalizerDraft(progressId).catch(() => undefined);
   };
 
   const previewVersion = previewRun
@@ -710,6 +837,7 @@ export function RawTableEditorWorkbench({
     if (dataProcessing.strategy !== 'customize' || !dataProcessing.artifactVersionId) return;
     setPreviewData(null);
     setPreviewError(null);
+    recordCheck(dataProcessing.artifactVersionId, 'failed');
     setPreviewRun({
       versionId: dataProcessing.artifactVersionId,
       durationMs: 0,
@@ -755,7 +883,13 @@ export function RawTableEditorWorkbench({
   };
 
   const saveRawTable = () => {
-    if (!rawTable || !trimmedName) return;
+    if (
+      !rawTable ||
+      !canSave ||
+      (customizeArtifactVersionId &&
+        previewJournal(targetId, customizeArtifactVersionId).block(currentScope))
+    )
+      return;
     setCustomizeGenerationError(null);
     if (canSaveConfig && onUpdateRawTableConfig) {
       // A customize config backed by an unpublished draft cannot reimport — the
@@ -828,6 +962,8 @@ export function RawTableEditorWorkbench({
 
   const loadPreviewPage = async (page: number, source = rawTable, config = localConfig) => {
     if (!source || !dataClient.has('previewRawTableSource')) return;
+    const request = ++previewRequest.current;
+    previewSource.current = { id: source.id, path: source.sourcePath, config };
     setPreviewLoading(true);
     setPreviewError(null);
     setPreviewPage(page);
@@ -838,13 +974,12 @@ export function RawTableEditorWorkbench({
         dataClient.has('previewRawTable') &&
         isRawTableConfigEqual(config, source.inputConfig)
       ) {
-        setPreviewData(
-          await dataClient.previewRawTable({
-            id: source.id,
-            limit: RAW_TABLE_PREVIEW_PAGE_SIZE,
-            offset: (page - 1) * RAW_TABLE_PREVIEW_PAGE_SIZE,
-          })
-        );
+        const stored = await dataClient.previewRawTable({
+          id: source.id,
+          limit: RAW_TABLE_PREVIEW_PAGE_SIZE,
+          offset: (page - 1) * RAW_TABLE_PREVIEW_PAGE_SIZE,
+        });
+        if (request === previewRequest.current) setPreviewData(stored);
         return;
       }
       const nextPreview = await dataClient.previewRawTableSource({
@@ -854,23 +989,26 @@ export function RawTableEditorWorkbench({
         limit: RAW_TABLE_PREVIEW_PAGE_SIZE,
         offset: (page - 1) * RAW_TABLE_PREVIEW_PAGE_SIZE,
       });
-      setPreviewData(nextPreview);
+      if (request === previewRequest.current) setPreviewData(nextPreview);
     } catch (err) {
-      setPreviewError(formatDataErrorMessage(err, t));
+      if (request === previewRequest.current) setPreviewError(formatDataErrorMessage(err, t));
     } finally {
-      setPreviewLoading(false);
+      if (request === previewRequest.current) setPreviewLoading(false);
     }
   };
 
   const refreshData = async () => {
+    const request = ++refreshRequest.current;
     if (rawTable && !savedCloudSource && rawTable.sourceId && onRefreshSource) {
       setCloudSyncBusy(true);
       setPreviewError(null);
       try {
         const refreshed = await onRefreshSource(rawTable);
-        await loadPreviewPage(1, refreshed ?? rawTable);
+        if (request === refreshRequest.current) await loadPreviewPage(1, refreshed ?? rawTable);
+      } catch (error) {
+        if (request === refreshRequest.current) setPreviewError(formatDataErrorMessage(error, t));
       } finally {
-        setCloudSyncBusy(false);
+        if (request === refreshRequest.current) setCloudSyncBusy(false);
       }
       return;
     }
@@ -882,13 +1020,13 @@ export function RawTableEditorWorkbench({
     setPreviewError(null);
     try {
       const refreshed = await onSyncCloudSource(rawTable);
-      if (refreshed) {
+      if (request === refreshRequest.current && refreshed) {
         await loadPreviewPage(1, refreshed, refreshed.inputConfig);
       }
     } catch (error) {
-      setPreviewError(formatDataErrorMessage(error, t));
+      if (request === refreshRequest.current) setPreviewError(formatDataErrorMessage(error, t));
     } finally {
-      setCloudSyncBusy(false);
+      if (request === refreshRequest.current) setCloudSyncBusy(false);
     }
   };
 
@@ -972,7 +1110,16 @@ export function RawTableEditorWorkbench({
     if (dataProcessing.strategy !== 'customize' || !dataProcessing.artifactVersionId || !rawTable) {
       return;
     }
+    if (previewLoading || activeCheck.current !== identity) return;
     const versionId = dataProcessing.artifactVersionId;
+    const journal = previewJournal(targetId, versionId);
+    const ticket = page === 1 ? journal.start(currentScope) : null;
+    if (page === 1 && !ticket) {
+      setStorageError(true);
+      return;
+    }
+    setStorageError(false);
+    refreshChecks((n) => n + 1);
     setPreviewOpen(true);
     setPreviewLoading(true);
     setPreviewError(null);
@@ -990,12 +1137,21 @@ export function RawTableEditorWorkbench({
         limit: RAW_TABLE_PREVIEW_PAGE_SIZE,
         offset: (page - 1) * RAW_TABLE_PREVIEW_PAGE_SIZE,
       });
+
+      if (activeCheck.current !== identity) return;
       setPreviewData(result.preview);
-      if (page === 1) {
+      if (ticket) {
         const suspicious = judgeNormalizerPreview(
           result.preview,
           normalizerVersions.find((version) => version.id === versionId)?.files
         );
+        if (!journal.finish(ticket, suspicious ? 'failed' : 'passed')) {
+          setPreviewData(null);
+          setPreviewOpen(false);
+          refreshChecks((n) => n + 1);
+          return;
+        }
+        refreshChecks((n) => n + 1);
         setPreviewRun({
           versionId,
           durationMs: Date.now() - startedAt,
@@ -1003,6 +1159,17 @@ export function RawTableEditorWorkbench({
         });
       }
     } catch (err) {
+      if (activeCheck.current !== identity) return;
+      const reason = isPreviewDenied(err) ? 'denied' : 'failed';
+      if (ticket) {
+        const saved = journal.finish(ticket, reason);
+        refreshChecks((n) => n + 1);
+        if (!saved) return;
+      } else recordCheck(versionId, reason);
+      if (reason === 'denied') {
+        stopDeniedPreview(versionId, false);
+        return;
+      }
       // Keep the raw message: the 报错 panel strips the IPC prefix and absolute paths itself.
       setPreviewError(formatDataErrorMessage(err, t));
       setPreviewRun({ versionId, durationMs: Date.now() - startedAt });
@@ -1083,6 +1250,8 @@ export function RawTableEditorWorkbench({
     const progressId = createNormalizerGenerationProgressId();
     activeAgentProgressRef.current = progressId;
     cancelRequestedRef.current = false;
+    const stopped = () =>
+      cancelRequestedRef.current || activeAgentProgressRef.current !== progressId;
     const notes = [...fixNotesRef.current, (input.request ?? input.note ?? '').trim()].filter(
       Boolean
     );
@@ -1090,12 +1259,17 @@ export function RawTableEditorWorkbench({
       ((event: { phase: string; kind: 'message' | 'delta'; text: string }) => void) | null = null;
     const unsubscribe = dataClient.onRawTableNormalizerDraftProgress(
       (event: DataRawTableNormalizerDraftProgressEvent) => {
-        if (event.progressId !== progressId) return;
+        if (event.progressId !== progressId || stopped()) return;
         if (typeof event.text !== 'string' || event.text.length === 0) return;
         forward?.(event);
       }
     );
     let targetId = input.baseVersionId;
+    let denied = false;
+    const checkDenial = (error: unknown): never => {
+      if (isPreviewDenied(error)) denied = true;
+      throw error;
+    };
     let saved: Awaited<ReturnType<typeof dataClient.generateRawTableNormalizerDraft>> | null = null;
     try {
       const result = await runFixFlow({
@@ -1106,31 +1280,34 @@ export function RawTableEditorWorkbench({
         note: notes.join('\n') || undefined,
         verifyKind: 'preview',
         t,
-        cancelled: () => cancelRequestedRef.current,
+        cancelled: () => denied || stopped(),
         fix: async (request, onProgress) => {
           forward = onProgress;
-          const fixed = await dataClient.generateRawTableNormalizerDraft({
-            artifactId: processing.artifactId,
-            name: `${table.name} normalizer`,
-            sourcePath: table.sourcePath,
-            sourceKind: localSourceKind,
-            config,
-            rulePrompt: processing.rulePrompt.trim() || baseRecord.rulePrompt,
-            selectedSkillNames: customizeSelectedSkillNames,
-            modelConfigSetId: selectedCustomizeModelConfigSetId,
-            model: getAgentModelId(appConfig, selectedCustomizeModelConfigSetId),
-            primaryLanguage: normalizerLanguage,
-            progressId,
-            fix: {
-              baseVersionId: targetId,
-              error: [request.error, request.log].filter(Boolean).join('\n'),
-              note: request.note,
-              durationMs: request.durationMs,
-              round: request.round,
-              maxRounds: request.maxRounds,
-              previousAttempts: request.previousAttempts,
-            },
-          });
+          const fixed = await dataClient
+            .generateRawTableNormalizerDraft({
+              artifactId: processing.artifactId,
+              name: `${table.name} normalizer`,
+              sourcePath: table.sourcePath,
+              sourceKind: localSourceKind,
+              config,
+              rulePrompt: processing.rulePrompt.trim() || baseRecord.rulePrompt,
+              selectedSkillNames: customizeSelectedSkillNames,
+              modelConfigSetId: selectedCustomizeModelConfigSetId,
+              model: getAgentModelId(appConfig, selectedCustomizeModelConfigSetId),
+              primaryLanguage: normalizerLanguage,
+              progressId,
+              fix: {
+                baseVersionId: targetId,
+                error: [request.error, request.log].filter(Boolean).join('\n'),
+                note: request.note,
+                durationMs: request.durationMs,
+                round: request.round,
+                maxRounds: request.maxRounds,
+                previousAttempts: request.previousAttempts,
+              },
+            })
+            .catch(checkDenial);
+          if (stopped()) throw cancelledError();
           saved = fixed;
           targetId = fixed.version.id;
           return {
@@ -1141,6 +1318,7 @@ export function RawTableEditorWorkbench({
           };
         },
         verify: async () => {
+          if (stopped()) throw cancelledError();
           const version = saved!.version;
           const startedAt = Date.now();
           try {
@@ -1153,10 +1331,13 @@ export function RawTableEditorWorkbench({
               limit: RAW_TABLE_PREVIEW_PAGE_SIZE,
               offset: 0,
             });
+            if (stopped()) throw cancelledError();
             setPreviewData(run.preview);
             setPreviewError(null);
             setPreviewPage(1);
             const suspicious = judgeNormalizerPreview(run.preview, version.files);
+            // An automatic repair cannot clear an outstanding manual check.
+            if (suspicious) recordCheck(version.id, 'failed');
             setPreviewRun({
               versionId: version.id,
               durationMs: Date.now() - startedAt,
@@ -1174,9 +1355,12 @@ export function RawTableEditorWorkbench({
                 }
               : { passed: true, rows: run.preview.totalRows, cols: run.preview.columns.length };
           } catch (err) {
+            if (stopped()) throw cancelledError();
+            if (isPreviewDenied(err)) checkDenial(err);
             const message = formatIpcError(err, String(err));
             setPreviewData(null);
             setPreviewError(message);
+            recordCheck(version.id, 'failed');
             setPreviewRun({ versionId: version.id, durationMs: Date.now() - startedAt });
             return {
               passed: false,
@@ -1189,6 +1373,7 @@ export function RawTableEditorWorkbench({
           }
         },
       });
+      if (stopped()) throw cancelledError();
       const last = saved as Awaited<
         ReturnType<typeof dataClient.generateRawTableNormalizerDraft>
       > | null;
@@ -1208,6 +1393,14 @@ export function RawTableEditorWorkbench({
           sourceSummaryHash: version.sourceSummaryHash ?? last.summary.hash,
         });
         await refreshNormalizerVersions(last.artifact.id);
+      }
+      if (denied) {
+        stopDeniedPreview(targetId);
+        markNormalizerGenerationCancelled(log, t('data.rawTables.editor.previewDenied'));
+        return;
+      }
+      if (last) {
+        const version = last.version;
         lastFixFailureRef.current = result.passed ? null : (result.lastVerify?.failure ?? null);
         const verdictText = result.passed
           ? t('fixError.verifyPassed', {
@@ -1236,7 +1429,8 @@ export function RawTableEditorWorkbench({
       }
       if (result.error) setCustomizeGenerationError(result.error);
     } catch (err) {
-      if (isCancelledError(err)) {
+      if (activeAgentProgressRef.current !== progressId) return;
+      if (cancelRequestedRef.current || isCancelledError(err)) {
         markNormalizerGenerationCancelled(log, t('fixError.cancelled'));
         return;
       }
@@ -1245,9 +1439,11 @@ export function RawTableEditorWorkbench({
       setCustomizeGenerationError(message);
     } finally {
       unsubscribe?.();
-      if (activeAgentProgressRef.current === progressId) activeAgentProgressRef.current = null;
-      setFixing(false);
-      flushGenerationLog();
+      if (activeAgentProgressRef.current === progressId) {
+        activeAgentProgressRef.current = null;
+        setFixing(false);
+        flushGenerationLog();
+      }
     }
   };
 
@@ -1262,6 +1458,12 @@ export function RawTableEditorWorkbench({
     if (dataProcessing.strategy !== 'customize' || !rawTable) {
       return;
     }
+    if (
+      activeCheck.current !== identity ||
+      blockedVersions.has(version.id) ||
+      previewJournal(targetId, version.id).block(scopeFor(version))
+    )
+      return;
     setCustomizeVersionActionId(version.id);
     setCustomizeGenerationError(null);
     try {
@@ -1271,6 +1473,15 @@ export function RawTableEditorWorkbench({
           : await dataClient
               .publishRawTableNormalizerVersion({ versionId: version.id })
               .then((result) => ({ artifactId: result.artifact.id, version: result.version }));
+      // The choice, receipt or revision may have changed while the service was busy.
+      if (
+        activeCheck.current !== identity ||
+        published.version.id !== version.id ||
+        previewJournal(targetId, version.id).block(scopeFor(published.version))
+      ) {
+        refreshChecks((n) => n + 1);
+        return;
+      }
       const next: Extract<DataRawTableProcessingConfig, { strategy: 'customize' }> = {
         ...dataProcessing,
         artifactId: published.artifactId,
@@ -1306,6 +1517,7 @@ export function RawTableEditorWorkbench({
     const lines = (previewData?.rows ?? [])
       .slice(0, 5)
       .map((row) => (previewData?.columns ?? []).map((c) => String(row[c] ?? '')).join(','));
+    recordCheck(dataProcessing.artifactVersionId, 'failed');
     setPreviewRun({
       versionId: dataProcessing.artifactVersionId,
       durationMs: previewRun?.durationMs ?? 0,
@@ -1530,13 +1742,12 @@ export function RawTableEditorWorkbench({
                   onChange={(event) => handleNameChange(event.target.value)}
                   onBlur={() => setIsNameEditing(false)}
                   onKeyDown={(event) => {
+                    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
                     if (event.key === 'Enter') {
                       event.currentTarget.blur();
                     }
                     if (event.key === 'Escape') {
-                      if (rawTable) {
-                        setLocalName(rawTable.name);
-                      }
+                      handleNameChange(nameBeforeEdit.current);
                       setIsNameEditing(false);
                     }
                   }}
@@ -1557,7 +1768,10 @@ export function RawTableEditorWorkbench({
               <button
                 type="button"
                 hidden={readOnly}
-                onClick={() => setIsNameEditing(true)}
+                onClick={() => {
+                  nameBeforeEdit.current = localName;
+                  setIsNameEditing(true);
+                }}
                 disabled={isBusy || isNameEditing}
                 className={`${roundIconButtonClass} h-7 w-7`}
                 aria-label={t('common.edit')}
@@ -1887,6 +2101,21 @@ export function RawTableEditorWorkbench({
                   ) : null}
                 </section>
 
+                {checkBlock && customizeStep === 'review' ? (
+                  <div
+                    role="alert"
+                    data-testid={
+                      checkBlock === 'denied' ? 'raw-preview-denied' : 'raw-preview-blocked'
+                    }
+                    className="px-4 py-2 text-xs text-text-secondary"
+                  >
+                    {checkBlock === 'denied'
+                      ? t('data.rawTables.editor.previewDenied')
+                      : checkBlock === 'storage'
+                        ? t('data.rawTables.editor.previewStorageError')
+                        : t('data.rawTables.editor.previewRetryRequired')}
+                  </div>
+                ) : null}
                 {(() => {
                   const backCell = (
                     <button
@@ -2108,7 +2337,11 @@ export function RawTableEditorWorkbench({
                         ) : (
                           <button
                             type="button"
-                            disabled={!currentNormalizerVersion || !!customizeVersionActionId}
+                            disabled={
+                              !!checkBlock ||
+                              !currentNormalizerVersion ||
+                              !!customizeVersionActionId
+                            }
                             onClick={() => {
                               if (currentNormalizerVersion) {
                                 void applyNormalizerVersion(currentNormalizerVersion);
@@ -2147,7 +2380,11 @@ export function RawTableEditorWorkbench({
                   (localConfig.sourceKind === 'csv' || localConfig.sourceKind === 'excel') && (
                     <FieldPreview
                       key={rawTable.id}
-                      disabled={isBusy}
+                      disabled={
+                        isBusy ||
+                        (localConfig.sourceKind === 'excel' &&
+                          localConfig.fieldStrategy === 'all_text')
+                      }
                       target={
                         canSaveConfig &&
                         !(localConfig.sourceKind === 'excel' && localConfig.hasPassword)
@@ -2155,7 +2392,6 @@ export function RawTableEditorWorkbench({
                               filePath: localFileSource,
                               config: {
                                 ...localConfig,
-                                columnTypeOverrides: undefined,
                                 dataProcessing: { strategy: 'auto' },
                               },
                             }
@@ -2250,6 +2486,7 @@ export function RawTableEditorWorkbench({
         loading={normalizerVersionsLoading}
         deletingVersionId={deletingNormalizerVersionId}
         publishingVersionId={customizeVersionActionId}
+        blockedVersions={blockedVersions}
         headerTestId="normalizer-versions-header"
         sourceOf={(version) =>
           t(
@@ -2261,6 +2498,35 @@ export function RawTableEditorWorkbench({
           )
         }
         onDelete={(version) => void deleteSpecificNormalizerVersion(version)}
+        onOpen={(version) => {
+          if (
+            dataProcessing.strategy !== 'customize' ||
+            previewLoading ||
+            fixing ||
+            customizeGenerating
+          )
+            return;
+          if (version.id !== customizeArtifactVersionId)
+            updateDataProcessing({
+              ...dataProcessing,
+              artifactId: version.artifactId,
+              artifactVersionId: version.id,
+              artifactVersionStatus: version.status,
+              rulePrompt: version.rulePrompt,
+              fileTreeHash: version.fileTreeHash,
+              dependencyLockHash: version.dependencyLockHash ?? undefined,
+              runtime: version.runtime,
+              entrypoint: version.entrypoint,
+              dependencyPrepare: version.dependencyPrepare,
+              sourceSummaryHash: version.sourceSummaryHash ?? undefined,
+            });
+          setPreviewRun(null);
+          setPreviewData(null);
+          setPreviewError(null);
+          setFixInfo(null);
+          setCustomizeStep('review');
+          setVersionsDialogOpen(false);
+        }}
         onPublish={(version) => void applyNormalizerVersion(version)}
       />
       {secretReview.dialog}
@@ -2363,7 +2629,7 @@ export function RawTableEditorWorkbench({
                   {currentNormalizerVersion && !isCustomizeConfirmed ? (
                     <button
                       type="button"
-                      disabled={!!customizeVersionActionId}
+                      disabled={!!customizeVersionActionId || !!checkBlock}
                       onClick={() => {
                         setPreviewOpen(false);
                         void applyNormalizerVersion(currentNormalizerVersion);

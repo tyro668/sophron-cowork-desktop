@@ -395,12 +395,20 @@ export function GlassCommitTextInput({
 }) {
   const [draft, setDraft] = useState(value);
   const focusedRef = useRef(false);
+  // Live validation may echo the draft into value before blur. Compare with
+  // the value at focus, not that echo, and mark Enter committed before blur.
+  const baselineRef = useRef(value);
   const skipCommitRef = useRef(false);
   useEffect(() => {
-    if (!focusedRef.current) setDraft(value);
+    if (!focusedRef.current) {
+      baselineRef.current = value;
+      setDraft(value);
+    }
   }, [value]);
   const commit = () => {
-    if (draft !== value) onCommit(draft);
+    if (draft === baselineRef.current) return;
+    baselineRef.current = draft;
+    onCommit(draft);
   };
   return (
     <input
@@ -412,6 +420,8 @@ export function GlassCommitTextInput({
       disabled={disabled}
       className={`min-w-0 bg-transparent text-text-primary outline-none placeholder:text-text-muted ${className}`}
       onFocus={() => {
+        baselineRef.current = value;
+        skipCommitRef.current = false;
         focusedRef.current = true;
       }}
       onChange={(event) => {
@@ -435,8 +445,8 @@ export function GlassCommitTextInput({
           event.preventDefault();
           event.stopPropagation();
           skipCommitRef.current = true;
-          setDraft(value);
-          onDraftChange?.(value);
+          setDraft(baselineRef.current);
+          onDraftChange?.(baselineRef.current);
           (event.target as HTMLInputElement).blur();
         }
       }}

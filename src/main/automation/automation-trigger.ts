@@ -40,6 +40,24 @@ export function normalizeAutomationTrigger(trigger: AutomationTrigger): Automati
   return normalizeOnceTrigger(trigger);
 }
 
+// next_run_at is a wake-up hint, not permission to run outside the saved window.
+// A late scan may catch up a missed occurrence, but never anticipate the first one.
+export function isAutomationTimerDue(
+  trigger: AutomationTrigger,
+  deadline: number | null,
+  now: number
+): boolean {
+  if (deadline == null || !Number.isFinite(deadline) || deadline > now) return false;
+  if (trigger.kind === 'manual' || trigger.kind === 'file_change') return false;
+  if (trigger.kind === 'once') return trigger.runAt <= now;
+  if (trigger.endAt != null && now > trigger.endAt) return false;
+  if (trigger.startAt == null) return true;
+  if (now < trigger.startAt) return false;
+  if (trigger.kind === 'interval') return true;
+  const first = nextCalendarRun(trigger, trigger.startAt - 1);
+  return first !== null && first <= now;
+}
+
 export function computeNextAutomationRunAt(
   trigger: AutomationTrigger,
   now: number = Date.now()

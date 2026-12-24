@@ -877,9 +877,8 @@ export function FormulaSyntaxText({ text, wrap = false }: { text: string; wrap?:
 }
 
 function sortFields(fields: string[], query: string): string[] {
-  const filtered = query.trim()
-    ? fields.filter((f) => f.toLowerCase().includes(query.toLowerCase()))
-    : fields;
+  const q = query.trim().toLowerCase();
+  const filtered = q ? fields.filter((f) => f.toLowerCase().includes(q)) : fields;
   return [...filtered].sort((a, b) => a.localeCompare(b, 'zh-CN'));
 }
 
@@ -1072,7 +1071,7 @@ function FunctionList({
       ? functionGroups.filter((g) => !excludeCategories.includes(g.i18nKey))
       : functionGroups;
     if (!query.trim()) return raw;
-    const q = query.toLowerCase();
+    const q = query.trim().toLowerCase();
     return raw
       .map((g) => ({
         ...g,
@@ -1586,10 +1585,8 @@ function ExpressionEditorDialog({
                   key={op.label}
                   type="button"
                   tabIndex={-1}
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    editAtCursor(op.apply, op.cursorOffset);
-                  }}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => editAtCursor(op.apply, op.cursorOffset)}
                   className="inline-flex h-6 shrink-0 items-center justify-center rounded-lg px-2 font-mono text-[11.5px] font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-accent"
                 >
                   {op.label}
@@ -1729,10 +1726,8 @@ function ExpressionEditorDialog({
                         key={col}
                         type="button"
                         title={tr('expressionFieldInsertHint')}
-                        onMouseDown={(e) => {
-                          e.preventDefault();
-                          editAtCursor(`[${col}]`);
-                        }}
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => editAtCursor(`[${col}]`)}
                         className={`${LIST_ROW} justify-between text-text-primary hover:bg-surface-hover`}
                       >
                         <span className="flex min-w-0 flex-1 items-center gap-2">

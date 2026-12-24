@@ -427,7 +427,7 @@ export function SettingsSkills({ isActive }: { isActive: boolean }) {
     safeCurrentPage * SKILL_TABLE_PAGE_SIZE
   );
   const selectedItem =
-    tableItems.find((item) => item.id === selectedSkillId) ?? tableItems[0] ?? null;
+    pageItems.find((item) => item.id === selectedSkillId) ?? pageItems[0] ?? null;
   const selectedSkill = selectedItem?.kind === 'skill' ? selectedItem.raw : null;
   const selectedPlugin = selectedItem?.kind === 'plugin' ? selectedItem.raw : null;
   const selectedPluginInstalled = selectedItem?.kind === 'plugin' ? selectedItem.installed : false;
@@ -629,7 +629,8 @@ export function SettingsSkills({ isActive }: { isActive: boolean }) {
                       {pageCount > 1 && (
                         <button
                           type="button"
-                          onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
+                          aria-label={t('common.previous')}
+                          onClick={() => setCurrentPage(Math.max(1, safeCurrentPage - 1))}
                           disabled={safeCurrentPage <= 1}
                           className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-border bg-surface text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-45"
                         >
@@ -642,6 +643,7 @@ export function SettingsSkills({ isActive }: { isActive: boolean }) {
                       {(pageCount > 1 || hasNextPage) && (
                         <button
                           type="button"
+                          aria-label={t('common.next')}
                           onClick={() => void handleNextPage()}
                           disabled={!hasNextPage || isPluginLoadingMore}
                           className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-border bg-surface text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-45"

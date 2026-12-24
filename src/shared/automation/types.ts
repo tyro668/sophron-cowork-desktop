@@ -97,6 +97,8 @@ export interface AutomationConcurrencyPolicy {
 
 export interface AutomationActionGraph {
   version: 1;
+  /** Read-only placeholder for a malformed stored graph; never an executable empty plan. */
+  invalid?: true;
   nodes: AutomationActionNode[];
   edges: AutomationActionEdge[];
 }
@@ -216,7 +218,17 @@ export interface AutomationAssignGroupInput {
   groupId: string | null;
 }
 
+export type AutomationMetadataKey =
+  | 'trigger'
+  | 'tableBindings'
+  | 'outputBindings'
+  | 'failurePolicy'
+  | 'concurrencyPolicy'
+  | 'delivery';
+
 export interface Automation {
+  /** Stored fields that could not be decoded. Display only; never dispatch this record. */
+  invalidMetadata?: AutomationMetadataKey[];
   tableBindings?: AutomationTableBinding[];
   /** Legacy bindings; used only until tableBindings is saved. */
   outputBindings?: AutomationOutputBinding[];

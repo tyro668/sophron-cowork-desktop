@@ -280,7 +280,6 @@ export async function bootstrap(): Promise<void> {
   const automationRunner = new AutomationRunner({
     store: appContext.automationStore,
     registry: automationActionRegistry,
-    deliver: async () => 'skipped',
     notifyRunFinished: notifyAutomationRunFinished,
   });
   appContext.automationService = new AutomationService({

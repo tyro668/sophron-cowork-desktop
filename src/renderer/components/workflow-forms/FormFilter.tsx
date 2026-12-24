@@ -312,7 +312,7 @@ function ConditionLeafRow({
               <div className="min-w-0 flex-1">
                 <GlassExpressionInput
                   value={leaf.val1}
-                  onChange={(v) => ctx.updateLeaf(leaf.id, { val1: v })}
+                  onChange={(v) => ctx.updateLeaf(leaf.id, { values: undefined, val1: v })}
                   fieldCompletions={ctx.fieldCompletions}
                   columnTypes={ctx.columnTypes}
                   aggregateContext="row"
@@ -328,7 +328,7 @@ function ConditionLeafRow({
                 data-testid="filter-use-value"
                 onClick={() => {
                   setExpressionMode(false);
-                  ctx.updateLeaf(leaf.id, { val1: '' });
+                  ctx.updateLeaf(leaf.id, { values: undefined, val1: '' });
                 }}
               >
                 <List className="h-3.5 w-3.5" />
@@ -342,7 +342,7 @@ function ConditionLeafRow({
                 isLoading={isValsLoading}
                 error={isValsError}
                 onRetry={() => ctx.retryColumnValues(leaf.field)}
-                onChange={(v) => ctx.updateLeaf(leaf.id, { val1: v })}
+                onChange={(v) => ctx.updateLeaf(leaf.id, { values: undefined, val1: v })}
                 placeholder={tr('filterValuePlaceholderFull')}
                 className="!w-full"
                 onOpen={() => ctx.fetchColumnValues(leaf.field)}

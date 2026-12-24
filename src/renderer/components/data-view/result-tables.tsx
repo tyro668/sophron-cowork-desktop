@@ -1,7 +1,7 @@
 import { dataClient } from '../../features/data/api/data-client';
 import { TableInspector, TableListFoot } from './table-inspector';
 import { FolderPlus } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../ui';
 import {
@@ -87,7 +87,7 @@ export function ResultTablesPanel({
   const [selection, setSelection] = useState<{ id: string; groupId?: string | null } | null>(null);
   const selectedResultTableId = selection?.id ?? null;
   const [newGroup, setNewGroup] = useState(false);
-  const [assignDialogOpen, setAssignDialogOpen] = useState(false);
+  const [assignId, setAssignId] = useState<string | null>(null);
   const [renameTarget, setRenameTarget] = useState<DataListGroup | null>(null);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const selectedResultTable =
@@ -97,6 +97,12 @@ export function ResultTablesPanel({
     null;
   const selectedBusy = selectedResultTable ? actionId === selectedResultTable.id : false;
   const bulkBusy = actionId === 'delete-all-result-tables';
+  const groupBusy = selectedBusy || bulkBusy || actionId === 'assign-group';
+  const createBusy = bulkBusy || actionId === 'create-output';
+  const assignDialogOpen = assignId !== null && assignId === selectedResultTable?.id;
+  useEffect(() => {
+    if (!assignDialogOpen) setAssignId(null);
+  }, [assignDialogOpen]);
 
   return (
     <div className="dw-library">
@@ -107,7 +113,7 @@ export function ResultTablesPanel({
               <TabBarAction>
                 <button
                   onClick={() => setCreateDialogOpen(true)}
-                  disabled={isCreateDisabled || bulkBusy}
+                  disabled={isCreateDisabled || createBusy}
                   className={tabBarNewCellClass}
                 >
                   <Plus className="h-3.5 w-3.5" />
@@ -147,11 +153,11 @@ export function ResultTablesPanel({
                 <DataToolbarButton
                   icon={<FolderInput className="h-3.5 w-3.5" />}
                   label={t('data.groups.moveToGroup')}
-                  disabled={!selectedResultTable || selectedBusy || bulkBusy}
+                  disabled={!selectedResultTable || groupBusy}
                   onClick={() => {
                     if (selectedResultTable) {
                       setNewGroup(false);
-                      setAssignDialogOpen(true);
+                      setAssignId(selectedResultTable?.id ?? null);
                     }
                   }}
                 />
@@ -160,10 +166,10 @@ export function ResultTablesPanel({
             <DataToolbarButton
               icon={<FolderPlus size={16} />}
               label={t('data.groups.newGroup')}
-              disabled={!selectedResultTable || bulkBusy || selectedBusy}
+              disabled={!selectedResultTable || groupBusy}
               onClick={() => {
                 setNewGroup(true);
-                setAssignDialogOpen(true);
+                setAssignId(selectedResultTable?.id ?? null);
               }}
             />
             <DataMoreMenu
@@ -256,6 +262,7 @@ export function ResultTablesPanel({
                     !isCreateDisabled && (
                       <Button
                         variant="primary"
+                        disabled={createBusy}
                         onClick={() => setCreateDialogOpen(true)}
                         className="shadow-soft"
                       >
@@ -304,15 +311,17 @@ export function ResultTablesPanel({
       <AssignGroupDialog
         startNew={newGroup}
         open={assignDialogOpen}
-        onOpenChange={setAssignDialogOpen}
+        onOpenChange={(open) => {
+          if (!open) setAssignId(null);
+        }}
         groups={groups}
         currentGroupId={selectedResultTable?.groupId ?? null}
-        busy={actionId === 'assign-group'}
+        busy={groupBusy}
         onSubmit={(target) => {
-          if (selectedResultTable) {
-            onAssignToGroup([selectedResultTable.id], target);
+          if (assignDialogOpen && assignId && !groupBusy) {
+            onAssignToGroup([assignId], target);
           }
-          setAssignDialogOpen(false);
+          setAssignId(null);
         }}
       />
       <GroupNameDialog
@@ -320,6 +329,7 @@ export function ResultTablesPanel({
         onOpenChange={(open) => {
           if (!open) setRenameTarget(null);
         }}
+        busy={groupBusy}
         initialName={renameTarget?.name ?? ''}
         onSubmit={(name) => {
           if (renameTarget) {
@@ -331,7 +341,7 @@ export function ResultTablesPanel({
       <ResultTableCreateDialog
         open={createDialogOpen}
         onOpenChange={setCreateDialogOpen}
-        busy={actionId === 'create-output'}
+        busy={createBusy || isCreateDisabled}
         suggestedName={`${t('data.resultTables.defaultName')} ${totalResultTables + 1}`}
         onSubmit={(input) => {
           onCreate(input);

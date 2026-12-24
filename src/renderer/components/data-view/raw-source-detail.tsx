@@ -549,7 +549,7 @@ export function RawSourceDetail({
           )}
         </div>
       ) : (
-        <MemberDataTab table={selected} tr={tr} />
+        <MemberDataTab key={selected?.id} table={selected} tr={tr} />
       )}
 
       <Tabs

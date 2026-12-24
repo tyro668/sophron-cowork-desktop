@@ -1,3 +1,4 @@
+import { parseSheetIndex } from '../parse-sheet-index';
 import { Minus, Plus } from 'lucide-react';
 import {
   RAW_FOLDER_SORT_VALUES,
@@ -72,14 +73,15 @@ export function SheetStrategyRow(props: {
               inputMode="numeric"
               aria-label={tr('folder.byIndex')}
               onChange={(event) => {
-                const value = Number.parseInt(event.target.value.replace(/\D/g, ''), 10);
-                props.setIndex(Number.isFinite(value) && value >= 1 ? value : 1);
+                const index = parseSheetIndex(event.target.value);
+                if (index !== null) props.setIndex(index);
               }}
               data-testid="raw-source-selector-index"
               className="h-full w-12 border-0 bg-transparent px-0 text-center text-[13px] tabular-nums text-text-primary outline-none"
             />
             <button
               type="button"
+              disabled={props.index >= Number.MAX_SAFE_INTEGER}
               onClick={() => props.setIndex(props.index + 1)}
               className="flex h-full items-center px-2.5 text-text-secondary hover:bg-surface-hover"
               aria-label="+"

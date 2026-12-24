@@ -187,3 +187,64 @@ describe('source tree (layout A)', () => {
     expect(childDisplayName({ name: '自定义名' } as never, '9月经营数据.xlsx')).toBe('自定义名');
   });
 });
+
+import { act, cleanup } from '@testing-library/react';
+import { dataClient } from '../../src/renderer/features/data/api/data-client';
+import { useRawSourceRefresh } from '../../src/renderer/components/data-view/raw-source-refresh-dialog';
+it('R09 刷新后延后、关闭、Esc均不解析，提交失败保留选择，改选后重试一次', async () => {
+  cleanup();
+  const onChanged = vi.fn(),
+    resolveRawSourceRenames = vi
+      .fn()
+      .mockRejectedValueOnce(Error('offline'))
+      .mockResolvedValueOnce({ failed: [], renamed: ['t1'], added: [] });
+  Object.assign(dataClient, {
+    refreshRawSource: vi.fn().mockResolvedValue(refreshResult()),
+    resolveRawSourceRenames,
+  });
+  function View() {
+    const api = useRawSourceRefresh(onChanged);
+    return (
+      <>
+        <button onClick={() => void api.refresh('s1')}>Refresh example</button>
+        {api.dialog}
+      </>
+    );
+  }
+  render(<View />);
+  async function press(item: Element) {
+    await act(async () => {
+      fireEvent.click(item);
+    });
+  }
+  const refresh = () => press(screen.getByText('Refresh example'));
+  const dialog = () => screen.queryByTestId('raw-source-refresh-dialog');
+  for (const method of ['later', 'close', 'escape']) {
+    await refresh();
+    expect(dialog()).toBeTruthy();
+    if (method === 'escape') fireEvent.keyDown(document, { key: 'Escape' });
+    else
+      await press(
+        method === 'later'
+          ? screen.getByTestId('raw-source-refresh-later')
+          : screen.getByLabelText('Close')
+      );
+    expect(dialog()).toBeNull();
+    expect(resolveRawSourceRenames).not.toHaveBeenCalled();
+  }
+  await refresh();
+  await press(screen.getByTestId('raw-source-rename-new'));
+  await press(screen.getByTestId('raw-source-refresh-apply'));
+  expect(dialog()).toBeTruthy();
+  expect(onChanged).toHaveBeenCalledTimes(4);
+  await press(screen.getByTestId('raw-source-rename-rename'));
+  await press(screen.getByTestId('raw-source-refresh-apply'));
+  expect(dialog()).toBeNull();
+  expect(onChanged).toHaveBeenCalledTimes(5);
+  expect(resolveRawSourceRenames.mock.calls).toEqual(
+    ['new', 'rename'].map((action) => [
+      { sourceId: 's1', decisions: [{ tableId: 't1', newKey: '9月目标', action }] },
+    ])
+  );
+  cleanup();
+});

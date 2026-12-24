@@ -201,7 +201,7 @@ export function PipelinesPanel({
 }) {
   const { t } = useTranslation();
   const [selectedPipelineId, setSelectedPipelineId] = useState<string | null>(null);
-  const [assignDialogOpen, setAssignDialogOpen] = useState(false);
+  const [moveId, setMoveId] = useState<string | null>(null);
   const [renameTarget, setRenameTarget] = useState<DataListGroup | null>(null);
   const { meta, automationNames } = usePipelineListMeta(pipelines);
   const [status, setStatus] = useState('');
@@ -230,6 +230,11 @@ export function PipelinesPanel({
   }, [run]);
   const selectedPipelineBusy = selectedPipeline ? actionId === selectedPipeline.id : false;
   const bulkBusy = actionId === 'delete-all-pipelines';
+  const moveValid =
+    !!moveId && selectedPipeline?.id === moveId && !isLoading && !selectedPipelineBusy && !bulkBusy;
+  useEffect(() => {
+    if (!moveValid) setMoveId(null);
+  }, [moveValid]);
 
   useEffect(() => {
     if (isLoading) {
@@ -303,7 +308,7 @@ export function PipelinesPanel({
               disabled={!selectedPipeline || selectedPipelineBusy || bulkBusy}
               onClick={() => {
                 if (selectedPipeline) {
-                  setAssignDialogOpen(true);
+                  setMoveId(selectedPipeline.id);
                 }
               }}
             />
@@ -355,7 +360,12 @@ export function PipelinesPanel({
                     </Button>
                   ) : (
                     !isCreateDisabled && (
-                      <Button variant="primary" onClick={onCreate} className="shadow-soft">
+                      <Button
+                        variant="primary"
+                        onClick={onCreate}
+                        disabled={bulkBusy}
+                        className="shadow-soft"
+                      >
                         <Plus className="h-4 w-4" />
                         {t('data.newPipeline')}
                       </Button>
@@ -460,16 +470,18 @@ export function PipelinesPanel({
         </aside>
       )}
       <AssignGroupDialog
-        open={assignDialogOpen}
-        onOpenChange={setAssignDialogOpen}
+        open={moveValid}
+        onOpenChange={(open) => {
+          if (!open) setMoveId(null);
+        }}
         groups={groups}
         currentGroupId={selectedPipeline?.groupId ?? null}
         busy={actionId === 'assign-group'}
         onSubmit={(target) => {
-          if (selectedPipeline) {
-            onAssignToGroup([selectedPipeline.id], target);
+          if (moveValid && actionId !== 'assign-group') {
+            onAssignToGroup([moveId], target);
           }
-          setAssignDialogOpen(false);
+          setMoveId(null);
         }}
       />
       <GroupNameDialog

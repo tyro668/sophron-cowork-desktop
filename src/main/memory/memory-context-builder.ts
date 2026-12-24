@@ -1,5 +1,5 @@
 import type { MemoryInjectionRecord, ProgressiveRetrievalResult } from './memory-types';
-import type { ExperienceMemoryStore } from './experience-memory-store';
+import type { ExperienceMemoryStore, ExperienceRecallScope } from './experience-memory-store';
 import type { MemoryNavigator } from './memory-navigator';
 import { logWarn } from '../utils/logger';
 import {
@@ -8,6 +8,7 @@ import {
   formatTimestamp,
   isoNow,
   normalizeWorkspaceKey,
+  requestsWorkspaceOnly,
 } from './memory-utils';
 
 /** Wall-clock cap for progressive navigation — keeps prompt assembly bounded. */
@@ -162,11 +163,14 @@ export class MemoryContextBuilder {
       truncated: boolean;
     }
     const layers: Layer[] = [];
+    const currentWorkspace = session.cwd?.trim() ? normalizeWorkspaceKey(session.cwd) : null;
+    const workspaceOnly = requestsWorkspaceOnly(prompt);
 
     // Per-entry budget selection on escaped text: provenance lists exactly
     // the entries whose lines made it into the prompt.
+    // Core entries are global and may aggregate evidence from multiple projects.
     const coreSelection = selectWithinBudget(
-      this.deps.listCorePromptEntries(),
+      workspaceOnly ? [] : this.deps.listCorePromptEntries(),
       MEMORY_PROMPT_BUDGET.coreChars
     );
     if (coreSelection.lines.length) {
@@ -180,7 +184,6 @@ export class MemoryContextBuilder {
 
     // Scope policy: without a resolvable workspace only global core memory is
     // injected; project memory is never widened to "all workspaces" implicitly.
-    const currentWorkspace = normalizeWorkspaceKey(session.cwd);
     if (currentWorkspace) {
       const projectSelection = selectWithinBudget(
         this.deps.listProjectPromptEntries(currentWorkspace),
@@ -199,7 +202,7 @@ export class MemoryContextBuilder {
 
     const experience = await this.buildExperienceContext(
       prompt,
-      currentWorkspace,
+      { currentWorkspace, workspaceOnly },
       navigation,
       signal
     );
@@ -219,6 +222,20 @@ export class MemoryContextBuilder {
 
     const liveLayers = layers.filter((layer) => layer.lines.length);
     if (!liveLayers.length) {
+      // A scoped miss must not leave a prior cross-workspace hit looking like the latest result.
+      if (workspaceOnly && !signal?.aborted) {
+        this.deps.recordInjection({
+          timestamp: isoNow(),
+          workspaceKey: currentWorkspace,
+          promptChars: prompt.length,
+          coreKeys: [],
+          projectKeys: [],
+          experienceChunkIds: [],
+          experienceSessionIds: [],
+          truncated: false,
+          totalChars: 0,
+        });
+      }
       return '';
     }
 
@@ -287,12 +304,12 @@ export class MemoryContextBuilder {
 
   private async buildExperienceContext(
     prompt: string,
-    currentWorkspace: string | null,
+    scope: ExperienceRecallScope,
     navigation: 'model' | 'ranked',
     signal?: AbortSignal
   ): Promise<{ text: string; chunkIds: string[]; sessionIds: string[] }> {
     const empty = { text: '', chunkIds: [] as string[], sessionIds: [] as string[] };
-    if (!prompt.trim() || signal?.aborted) {
+    if (!scope.currentWorkspace || !prompt.trim() || signal?.aborted) {
       return empty;
     }
     const store = this.deps.getExperienceStore();
@@ -319,7 +336,7 @@ export class MemoryContextBuilder {
       sessionTopK: 5,
       queryEmbedding: queryEmbedding?.vector,
       queryEmbeddingModel: queryEmbedding?.model,
-      currentWorkspace,
+      ...scope,
     });
     const rankedIds = () => ({
       chunkIds: retrieval.rankedChunks.map((item) => item.id).slice(0, 50),
@@ -403,7 +420,7 @@ export class MemoryContextBuilder {
           const chunk = allowedChunkIds.has(action.chunkId)
             ? store.getChunk(action.chunkId)
             : undefined;
-          if (chunk && chunk.status === 'active' && !chunk.supersededBy) {
+          if (chunk && store.canRecall(chunk, scope)) {
             expandedChunks.set(action.chunkId, {
               rawText: chunk.rawText,
               keywords: chunk.keywords,
@@ -416,18 +433,23 @@ export class MemoryContextBuilder {
           const session = allowedSessionIds.has(action.sessionId)
             ? store.getSession(action.sessionId)
             : undefined;
-          if (session && session.status === 'active' && !session.supersededBy) {
+          if (session && store.canRecall(session, scope)) {
             expandedSessions.set(action.sessionId, {
               summary: session.summary,
               keywords: session.keywords,
               sessionDate: session.sessionDate,
               sourceWorkspace: session.sourceWorkspace || null,
               sourceSessionTitle: session.sourceSessionTitle,
-              chunks: store.getChunksBySession(action.sessionId).map((chunk) => ({
-                chunkId: chunk.id,
-                summary: chunk.summary,
-                keywords: chunk.keywords,
-              })),
+              chunks: store
+                .getChunksBySession(action.sessionId)
+                .filter(
+                  (chunk) => chunk.sessionId === action.sessionId && store.canRecall(chunk, scope)
+                )
+                .map((chunk) => ({
+                  chunkId: chunk.id,
+                  summary: chunk.summary,
+                  keywords: chunk.keywords,
+                })),
             });
           }
         }
@@ -435,7 +457,7 @@ export class MemoryContextBuilder {
           const session = allowedSessionIds.has(action.sessionId)
             ? store.getSession(action.sessionId)
             : undefined;
-          if (session && session.status === 'active' && !session.supersededBy) {
+          if (session && store.canRecall(session, scope)) {
             rawSessions.set(
               action.sessionId,
               `[Raw Session ${action.sessionId} | Date: ${session.sessionDate} | Source: ${session.sourceWorkspace || 'global'}]\n${JSON.stringify(

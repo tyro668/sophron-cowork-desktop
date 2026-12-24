@@ -1,6 +1,6 @@
 import { getVisiblePageNumbers } from '../../utils/pagination';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '../ui';
 
 export const TABLE_PAGE_SIZE = 10;
@@ -28,14 +28,9 @@ export function PaginationFooter({
     >
       <span>{t('data.totalCount', { count })}</span>
       <div className="flex items-center gap-2">
-        <Button
-          variant="secondary"
-          size="md"
-          className="min-w-[7rem] text-text-secondary shadow-soft"
-        >
+        <span className="text-text-secondary">
           {t('data.rowsPerPage', { count: TABLE_PAGE_SIZE })}
-          <ChevronDown className="h-3.5 w-3.5" />
-        </Button>
+        </span>
         <div className="flex items-center gap-2">
           {pageCount > 1 && (
             <Button

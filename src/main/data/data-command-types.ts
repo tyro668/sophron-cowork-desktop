@@ -60,6 +60,7 @@ export type DataCommandErrorCode =
   | 'DSL_PARSE_FAILED'
   | 'PLAN_VALIDATION_FAILED'
   | 'VALIDATION_FAILED'
+  | 'SANDBOX_DENIED'
   | 'RUN_FAILED'
   | 'INTERNAL_ERROR';
 
@@ -544,7 +545,14 @@ export interface RunPipelineResult {
   nodeStats?: WorkflowNodeRunStat[];
 }
 
-export interface RunGeneratedPipelineCommand {
+/** Main-process callbacks scoped to a single action, never serialized into its result. */
+export interface PipelineTableAccess {
+  assertResultReadable?: (tableId: string) => void;
+  onTemporaryTargets?: (tableIds: readonly string[]) => void;
+  onCommittedTargets?: (tableIds: readonly string[]) => void;
+}
+
+export interface RunGeneratedPipelineCommand extends PipelineTableAccess {
   pipelineId: string;
   /**
    * Optional one-off workflow override. Automations should omit this so the
@@ -562,7 +570,6 @@ export interface RunGeneratedPipelineCommand {
 
 export interface RunGeneratedPipelineResult extends RunPipelineResult {
   rawTableId: string;
-  resultTableId: string;
   uploaded?: UploadDataTableToCloudResult;
   tokenUsage: 0;
   workflowHash: string;

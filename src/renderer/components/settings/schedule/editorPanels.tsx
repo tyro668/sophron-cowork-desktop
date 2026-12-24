@@ -1,3 +1,4 @@
+import { canRunAutomation } from '../../../features/automation/ui/run-eligibility';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, CircleAlert, PencilLine, Play, Plus, RotateCcw } from 'lucide-react';
 import type { Automation, Project } from '../../../types';
@@ -161,6 +162,7 @@ export function EditorHeader({
         {selectedAutomation && (
           <button
             type="button"
+            disabled={isSaving || !canRunAutomation(selectedAutomation)}
             onClick={onRun}
             data-testid="automation-run-now"
             className={`${pillAccentClass} h-8 px-3.5 text-xs`}
@@ -495,9 +497,12 @@ function ScheduledConfigCard({
                   type="number"
                   min={1}
                   value={trigger.every}
-                  onChange={(event) =>
-                    onChange({ ...trigger, every: Number(event.target.value) || 1 })
-                  }
+                  onChange={(event) => {
+                    const value = event.target.valueAsNumber;
+                    // Match the scheduler's positive, whole-unit normalization.
+                    const every = Number.isFinite(value) ? Math.max(1, Math.floor(value)) : 1;
+                    onChange({ ...trigger, every });
+                  }}
                   aria-label={tr('schedule.every')}
                   className="h-9 w-full rounded-xl border border-border-muted bg-surface px-3 text-[13px] tabular-nums text-text-primary outline-none transition-colors hover:border-border focus:border-accent focus:ring-2 focus:ring-accent/20"
                 />

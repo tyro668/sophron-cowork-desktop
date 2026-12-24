@@ -11,6 +11,7 @@ import {
   JoinConfigSchema,
   MAX_PIVOT_VALUES_PER_FIELD,
   PivotConfigSchema,
+  UnnestConfigSchema,
   parseOperatorConfig,
 } from '../../../../shared/operator-schemas';
 import type { WorkflowDiagnostic } from '../../../../shared/workflow-diagnostics';
@@ -31,7 +32,23 @@ import { tableNameFromId } from '../data-store-records';
 import { normalizeSourcePath, readRelationForPath } from '../input-source';
 import { CacheRepository } from '../repositories/cache-repository';
 import { RawTableRepository } from '../repositories/raw-table-repository';
-import { stringConfigValue } from '../workflow-model';
+import { getWorkflowInputSource } from '../workflow-model';
+import { dataOperationMessage } from '../../../utils/harness-messages';
+
+// Bound the projection generated for a dynamic JSON schema; never truncate it.
+const MAX_UNNEST_JSON_KEYS = 1024;
+
+export function requireWorkflowInputSource(
+  node: DataWorkflowNode,
+  pipelineSourcePath: string | null
+) {
+  const source = getWorkflowInputSource(node, pipelineSourcePath);
+  if (source) return source;
+  const message = dataOperationMessage('inputSourceRequired', { name: node.label || node.id });
+  throw Object.assign(new Error(`E_INPUT_SOURCE_REQUIRED: ${message}`), {
+    workflowOrigin: { nodeId: node.id, nodeType: node.type },
+  });
+}
 
 export class WorkflowCompiler {
   constructor(
@@ -58,22 +75,15 @@ export class WorkflowCompiler {
       return null;
     }
 
-    const source =
-      typeof node.config.source === 'string'
-        ? node.config.source
-        : stringConfigValue(node.config.rawTableId)
-          ? 'rawTable'
-          : 'pipeline';
+    const source = getWorkflowInputSource(node, pipelineSourcePath);
+    if (!source) return null;
     const cachedTable = await this.caches.findWorkflowNodeCacheTable(node.pipelineId, node.id);
     if (cachedTable) {
       return this.ctx.getTableColumnTypes(cachedTable);
     }
 
-    if (source === 'rawTable') {
-      const rawTableRef = String(
-        node.config.rawTableId ?? node.config.name ?? node.config.alias ?? ''
-      );
-      const rawTable = await this.rawTables.findRawTableByReference(rawTableRef);
+    if (source.kind === 'rawTable') {
+      const rawTable = await this.rawTables.findRawTableByReference(source.reference);
       if (!rawTable || !(await this.ctx.physicalTableExists(rawTable.tableName))) {
         return null;
       }
@@ -85,13 +95,7 @@ export class WorkflowCompiler {
       return this.ctx.getTableColumnTypes(cachedTableName);
     }
 
-    const filePath =
-      source === 'file' && typeof node.config.filePath === 'string'
-        ? normalizeSourcePath(node.config.filePath)
-        : pipelineSourcePath;
-    if (!filePath) {
-      return null;
-    }
+    const filePath = source.kind === 'file' ? normalizeSourcePath(source.path) : source.path;
 
     const schemaTableName = tableNameFromId('workflow_schema', node.id);
     await this.ctx.dropTableIfExists(schemaTableName);
@@ -130,18 +134,10 @@ export class WorkflowCompiler {
     pipelineSourcePath: string | null,
     tableName: string
   ): Promise<string> {
-    const source =
-      typeof node.config.source === 'string'
-        ? node.config.source
-        : stringConfigValue(node.config.rawTableId)
-          ? 'rawTable'
-          : 'pipeline';
+    const source = requireWorkflowInputSource(node, pipelineSourcePath);
     await this.ctx.dropTableIfExists(tableName);
-    if (source === 'rawTable') {
-      const rawTableRef = String(
-        node.config.rawTableId ?? node.config.name ?? node.config.alias ?? ''
-      );
-      const rawTable = await this.rawTables.findRawTableByReference(rawTableRef);
+    if (source.kind === 'rawTable') {
+      const rawTable = await this.rawTables.findRawTableByReference(source.reference);
       if (!rawTable) {
         throw new Error(
           `E_INPUT_TABLE_DELETED: 输入节点“${node.label || node.id}”引用的原始表已删除，请重新选择。`
@@ -158,13 +154,7 @@ export class WorkflowCompiler {
       return tableName;
     }
 
-    const filePath =
-      source === 'file' && typeof node.config.filePath === 'string'
-        ? normalizeSourcePath(node.config.filePath)
-        : pipelineSourcePath;
-    if (!filePath) {
-      throw new Error('Data source file is required before running a cleaning pipeline');
-    }
+    const filePath = source.kind === 'file' ? normalizeSourcePath(source.path) : source.path;
     const relation = readRelationForPath(filePath, 'sourcePath');
     await withCsvReadPath(filePath, 'auto', (readPath) =>
       this.ctx.runSql(`CREATE TABLE ${quoteIdentifier(tableName)} AS SELECT * FROM ${relation}`, {
@@ -242,38 +232,53 @@ export class WorkflowCompiler {
       compileConfig = { ...pivotConfig, on, [RESOLVED_DYNAMIC_PIVOT_VALUES]: true };
     }
     if (node.type === 'unnest' && node.config.sourceKind === 'json') {
-      const columnName = String(node.config.field ?? '');
-      const jsonPath = String(node.config.path ?? '$');
-      if (columnName) {
-        const columnExpression =
-          jsonPath === '$'
-            ? quoteIdentifier(columnName)
-            : `json_extract(${quoteIdentifier(columnName)}, ${literalToSql(jsonPath)})`;
-        const invalidRows = await this.ctx.queryRows<{ bad: boolean }>(
-          `SELECT ${columnExpression} IS NOT NULL AND TRY_CAST(${columnExpression} AS JSON) IS NULL AS bad FROM ${input} WHERE ${columnExpression} IS NOT NULL LIMIT 1`
-        );
-        if (invalidRows[0]?.bad) {
-          throw new Error(
-            `"${columnName}" is not valid JSON. Use standard JSON format: {"Key":"Value"} or {"Key":1}`
-          );
-        }
-        const typeRows = await this.ctx.queryRows<{ t: string }>(
-          `SELECT json_type(${columnExpression}) AS t FROM ${input} WHERE ${columnExpression} IS NOT NULL AND TRY_CAST(${columnExpression} AS JSON) IS NOT NULL LIMIT 1`
-        );
-        const jsonType = typeRows[0]?.t ?? '';
-        const jsonKeys =
-          jsonType === 'OBJECT'
-            ? ((
-                await this.ctx.queryRows<{ keys: string[] }>(
-                  `SELECT json_keys(${columnExpression}) AS keys FROM ${input} WHERE ${columnExpression} IS NOT NULL AND TRY_CAST(${columnExpression} AS JSON) IS NOT NULL LIMIT 1`
-                )
-              )[0]?.keys ?? [])
-            : [];
-        compileConfig = { ...node.config, _jsonType: jsonType, _jsonKeys: jsonKeys };
-      }
+      const config = parseOperatorConfig(UnnestConfigSchema, node.config);
+      const keys = await this.resolveJsonObjectKeys(input, config.field, config.path);
+      compileConfig = { ...config, _jsonType: 'OBJECT', _jsonKeys: keys };
     }
     return strategy.compile(output, input, columns, compileConfig, columnTypeMap);
   }
+
+  private async resolveJsonObjectKeys(
+    input: string,
+    field: string,
+    path: string
+  ): Promise<string[]> {
+    const column = quoteIdentifier(field);
+    const invalidJson = literalToSql(
+      `"${field}" is not valid JSON. Use standard JSON format: {"Key":1}`
+    );
+    const json = `COALESCE(TRY_CAST(${column} AS JSON), error(${invalidJson}))`;
+    const target = path === '$' ? json : `json_extract(${json}, ${literalToSql(path)})`;
+    // Discover keys across the entire input in DuckDB. Keep first-seen column order,
+    // including within an object, and bring only distinct names back to the host.
+    const rows = await this.ctx.queryRows<{ name: string }>(`
+      WITH objects AS (
+        SELECT row_number() OVER () AS row_idx, ${target} AS doc
+        FROM ${input} WHERE ${column} IS NOT NULL
+      ), key_lists AS (
+        SELECT row_idx, CASE
+          WHEN doc IS NULL OR json_type(doc) = 'NULL' THEN []
+          WHEN json_type(doc) <> 'OBJECT' THEN error('Expand-to-columns requires a JSON object, but found ' || json_type(doc))
+          ELSE json_keys(doc)
+        END AS names FROM objects
+      ), expanded AS (
+        SELECT row_idx, generate_subscripts(names, 1) AS key_idx,
+          unnest(CASE WHEN len(names) <> list_unique(names)
+            THEN error('Unnest JSON object contains duplicate keys') ELSE names END) AS name
+        FROM key_lists
+      )
+      SELECT name FROM expanded GROUP BY name
+      ORDER BY min((row_idx, key_idx)) LIMIT ${MAX_UNNEST_JSON_KEYS + 1}
+    `);
+    if (rows.length > MAX_UNNEST_JSON_KEYS) {
+      throw new Error(
+        `Unnest JSON field "${field}" has more than ${MAX_UNNEST_JSON_KEYS} distinct keys`
+      );
+    }
+    return rows.map((row) => row.name);
+  }
+
   private async compileSetOpSql(
     node: DataWorkflowNode,
     outputRelation: string,

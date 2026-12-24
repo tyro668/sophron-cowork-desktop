@@ -158,7 +158,7 @@ export function CloudSyncEditor({
                   writeMode,
                   tableId: undefined,
                   tableName: undefined,
-                  ...(writeMode === 'create' || legacy
+                  ...(writeMode === 'create' || config.writeMode === 'create' || legacy
                     ? {
                         fileId: undefined,
                         fileName: undefined,

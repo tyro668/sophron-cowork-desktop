@@ -27,16 +27,18 @@ export function AdditionalChannelSettings({
   const [saving, setSaving] = useState(false);
 
   async function save() {
+    if (saving || !appId.trim() || !appSecret.trim()) return;
+    const previous = larkConfig?.appId === appId.trim() ? larkConfig : undefined;
     setSaving(true);
     try {
       const result = await remoteClient.updateFeishuConfig({
-        ...larkConfig,
+        ...previous,
         type: 'lark',
         appId: appId.trim(),
         appSecret: appSecret.trim(),
         useWebSocket: true,
         enabled: larkConfig?.enabled ?? true,
-        dm: larkConfig?.dm || { policy: 'pairing' },
+        dm: previous?.dm || { policy: 'pairing' },
       });
       if (!result.success) showToast('error', t('remote.saveFailed'));
       else onSaved();

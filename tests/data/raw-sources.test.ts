@@ -763,3 +763,150 @@ describe('merge compatibility helpers', () => {
     expect(afterRoot.rowCount).toBe(2); // switched to S2 in place
   });
 });
+
+describe('R02 选择与建表之间源已变化', () => {
+  it.each([
+    ['A', 'B', 'Lost'],
+    ['A', 'B', 'A'],
+  ])('拒绝部分合并或双计 %s %s %s，不落残缺表', async (a, b, c) => {
+    const { store, root } = makeStore();
+    const file = path.join(root, 'stale.xlsx');
+    writeWorkbook(file, { A: [['id'], ['0001']], B: [['id'], ['02']] });
+    await expect(
+      store.createRawSource({
+        sourcePath: file,
+        buildMode: 'excel_merge_sheets',
+        sheets: [a, b, c],
+      })
+    ).rejects.toThrow(/E_(SHEET_NOT_FOUND|DUPLICATE_SHEET)/);
+    expect(await store.listRawSources()).toHaveLength(0);
+  });
+  it.each(['absent', 'repeat', 'unknown', 'unreadable'])(
+    '重建计划异常 %s 关库后旧表及源配置仍在',
+    async (kind) => {
+      const { store, root } = makeStore();
+      const file = path.join(root, 'stale.xlsx');
+      writeWorkbook(file, { A: [['id'], ['0001']], B: [['id'], ['02']] });
+      const {
+        source,
+        tables: [table],
+      } = await store.createRawSource({
+        sourcePath: file,
+        buildMode: 'excel_single',
+        members: [{ key: 'A' }],
+      });
+      const cfg = {
+        sourceId: source.id,
+        sourcePath: file,
+        confirmDeleteExistingTables: true as const,
+        buildMode: 'excel_merge_sheets' as const,
+        sheets:
+          kind === 'absent' ? ['A', 'Lost'] : kind === 'repeat' ? ['B', 'B'] : ['A', 'B', 'Lost'],
+      };
+      if (kind === 'unreadable') fs.renameSync(file, file + '.moved');
+      const reason = await store.rebuildRawSource(cfg).then(
+        () => '',
+        (e: Error) => e.message
+      );
+      await stores.pop()!.close();
+      const reopened = createDataPipelineStore(path.join(root, 'workspace.duckdb'));
+      stores.push(reopened);
+      expect(await reopened.getRawSource(source.id)).toMatchObject({
+        buildMode: 'excel_single',
+        memberIds: [table.id],
+      });
+      expect((await reopened.previewBoundTable('raw', table.id)).rows.map((x) => x.id)).toEqual([
+        '0001',
+      ]);
+      expect(reason).toContain(
+        kind === 'unreadable'
+          ? 'Input table source does not exist'
+          : kind === 'repeat'
+            ? 'E_DUPLICATE_SHEET'
+            : 'E_SHEET_NOT_FOUND'
+      );
+    }
+  );
+});
+
+describe('R14 按实际读取规则预检，再重建 Excel', () => {
+  it.each([
+    ['空表', 'E_NO_HEADER_ROW'],
+    ['表头越界', 'E_NO_HEADER_ROW'],
+    ['没有数据行', 'E_EMPTY_SHEET'],
+    ['列漂移', 'E_MERGE_COLUMNS'],
+    ['分表重复', 'E_DUPLICATE_SHEET'],
+    ['单表表头', 'E_NO_HEADER_ROW'],
+  ])('拒绝 %s 关库后仍能读旧表，修正重建后再开库', async (kind, code) => {
+    const { store, root } = makeStore();
+    const file = path.join(root, 'changed.xlsx');
+    const A = [['id'], ['0001']],
+      B = [['id'], ['0002']];
+    writeWorkbook(file, { A, B });
+    const {
+      source,
+      tables: [table],
+    } = await store.createRawSource({
+      sourcePath: file,
+      buildMode: 'excel_single',
+      members: [{ key: 'A' }],
+    });
+    if (kind === '列漂移')
+      writeWorkbook(file, {
+        A,
+        B: [
+          ['foo', 'bar'],
+          ['1', '2'],
+        ],
+      });
+    if (kind === '空表') writeWorkbook(file, { A, B: [] });
+    if (kind === '没有数据行') writeWorkbook(file, { A, B: [['id']] });
+    const base = {
+      sourceId: source.id,
+      sourcePath: file,
+      confirmDeleteExistingTables: true as const,
+    };
+    const merge = {
+      buildMode: 'excel_merge_sheets' as const,
+      sheets: ['A', 'B'],
+      mergeHeaderRows: { A: 1, B: kind === '表头越界' ? 5 : 1 },
+    };
+    const cfg =
+      kind === '单表表头'
+        ? { buildMode: 'excel_single' as const, members: [{ key: 'B', headerRow: 5 }] }
+        : kind === '分表重复'
+          ? { buildMode: 'excel_per_sheet' as const, members: [{ key: 'A' }, { key: 'A' }] }
+          : merge;
+    const reason = await store.rebuildRawSource({ ...base, ...cfg }).then(
+      () => '',
+      (e: Error) => e.message
+    );
+    async function reopen() {
+      await stores.pop()!.close();
+      const db = createDataPipelineStore(path.join(root, 'workspace.duckdb'));
+      stores.push(db);
+      return db;
+    }
+    const db = await reopen();
+    expect(await db.getRawSource(source.id)).toMatchObject({
+      buildMode: 'excel_single',
+      memberIds: [table.id],
+    });
+    expect((await db.previewBoundTable('raw', table.id)).rows.map((x) => x.id)).toEqual(['0001']);
+    expect(reason).toContain(code);
+    if (kind === '列漂移') expect(reason).toContain('第1列：“A” 为 “id”，“B” 为 “foo”');
+    writeWorkbook(file, { A, B: [['备注'], ...B] });
+    const fixed = await db.rebuildRawSource({ ...base, ...merge, mergeHeaderRows: { A: 1, B: 2 } });
+    const again = await reopen();
+    expect(fixed.tables).toHaveLength(1);
+    expect(await again.getRawSource(source.id)).toMatchObject({
+      buildMode: 'excel_merge_sheets',
+      memberIds: [fixed.tables[0].id],
+    });
+    expect(
+      (await again.previewBoundTable('raw', fixed.tables[0].id)).rows
+        .map((x) => x._sheet + ':' + x.id)
+        .sort()
+    ).toEqual(['A:0001', 'B:0002']);
+  });
+});

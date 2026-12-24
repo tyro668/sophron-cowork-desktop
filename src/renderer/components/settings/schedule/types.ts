@@ -8,7 +8,6 @@ import type {
   Project,
 } from '../../../types';
 import { getWorkingDirDisplayName } from '../../../utils/working-dir-label';
-import type { PermissionPolicyId } from '../../../../shared/permission-policies';
 
 export const isElectron = typeof window !== 'undefined' && window.electronAPI !== undefined;
 export const SYSTEM_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
@@ -143,7 +142,6 @@ export interface AutomationDraft {
   description: string;
   projectId: string;
   enabled: boolean;
-  permissionPolicy: PermissionPolicyId;
   triggerMode: TriggerMode;
   trigger: EditableAutomationTrigger;
   actionGraph: import('../../../types').AutomationActionGraph;

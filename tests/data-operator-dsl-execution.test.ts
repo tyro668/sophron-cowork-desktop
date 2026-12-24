@@ -557,6 +557,83 @@ describe('operator DSL execution cases', () => {
     expect(String(rows[2].val)).toBe('456');
   });
 
+  it('discovers JSON columns across rows, preserving order and leaving missing values null', async () => {
+    const { store, tempRoot, dbPath } = createStore();
+    const sourcePath = path.join(tempRoot, 'heterogeneous.csv');
+    fs.writeFileSync(
+      sourcePath,
+      ['id,payload', '1,{}', '2,null', '3,', '4,"{""z"":1,""a"":2}"', '5,"{""a"":3,""b"":4}"'].join(
+        '\n'
+      ) + '\n'
+    );
+    const pipeline = await store.createPipeline({ name: 'Dynamic JSON', sourcePath });
+    await saveWorkflowDsl(
+      store,
+      pipeline.id,
+      `
+      source src = @id('local:pipeline/self')
+      src | unnest json [payload] | write @new('expanded_json')
+    `
+    );
+    await expect(store.runPipeline(pipeline.id)).resolves.toMatchObject({ status: 'completed' });
+    const rows = await queryRows(
+      dbPath,
+      'SELECT * EXCLUDE (id, payload) FROM expanded_json ORDER BY id'
+    );
+    expect(Object.keys(rows[0])).toEqual(['z', 'a', 'b']);
+    expect(rows.map(Object.values)).toEqual([
+      [null, null, null],
+      [null, null, null],
+      [null, null, null],
+      ['1', '2', null],
+      [null, '3', '4'],
+    ]);
+  });
+
+  it.each([
+    ['[]', /requires a JSON object/i],
+    ['invalid', /not valid JSON/i],
+    ['{"id":42}', /conflict/i],
+    ['{"A":42}', /duplicate/i],
+    ['{"b":1,"b":2}', /duplicate/i],
+  ] as const)('rejects incompatible later JSON values: %s', async (value, error) => {
+    const { store, tempRoot } = createStore();
+    const sourcePath = path.join(tempRoot, 'invalid-json.csv');
+    fs.writeFileSync(sourcePath, `id,payload\n1,"{""a"":1}"\n2,"${value.replaceAll('"', '""')}"\n`);
+    const pipeline = await store.createPipeline({ name: 'Invalid JSON', sourcePath });
+    await saveWorkflowDsl(
+      store,
+      pipeline.id,
+      `
+      source src = @id('local:pipeline/self')
+      src | unnest json [payload] | write @new('invalid_json_output')
+    `
+    );
+    await expect(store.runPipeline(pipeline.id)).rejects.toThrow(error);
+  });
+
+  it.each(['[y]', '-[y]'])(
+    'keeps the last row including default NULLS LAST for %s',
+    async (sort) => {
+      const { store, tempRoot, dbPath } = createStore();
+      const sourcePath = path.join(tempRoot, 'null-scores.csv');
+      fs.writeFileSync(sourcePath, 'store,y\nEast,10\nEast,\nWest,20\nWest,30\n');
+      const pipeline = await store.createPipeline({ name: 'Null order', sourcePath });
+      await saveWorkflowDsl(
+        store,
+        pipeline.id,
+        `
+      source src = @id('local:pipeline/self')
+      src | distinct by: [store] sort: ${sort} keep: last | write @new('dedup_output')
+    `
+      );
+      await expect(store.runPipeline(pipeline.id)).resolves.toMatchObject({ status: 'completed' });
+      const rows = await queryRows(dbPath, 'SELECT y FROM dedup_output ORDER BY store');
+      expect(rows[0].y).toBeNull();
+      expect(Number(rows[1].y)).toBe(sort === '[y]' ? 30 : 20);
+    }
+  );
+
   it('does not mutate runtime unnest config with compile-time JSON metadata', async () => {
     const { store, tempRoot } = createStore();
     const jsonPath = path.join(tempRoot, 'unnest-json.csv');

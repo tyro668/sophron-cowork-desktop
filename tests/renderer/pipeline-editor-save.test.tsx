@@ -115,3 +115,38 @@ describe('pipeline editor save and recovery', () => {
     expect(saveButton().disabled).toBe(true);
   });
 });
+it('标题：Escape 取消后重新编辑，下一次失焦不能被吞掉', async () => {
+  vi.spyOn(dataClient, 'isAvailable').mockReturnValue(true);
+  vi.spyOn(dataClient, 'has').mockImplementation((k) => k === 'updatePipeline');
+  vi.spyOn(dataClient, 'getPipelineWorkflow').mockResolvedValue(initial);
+  const update = vi
+    .spyOn(dataClient, 'updatePipeline')
+    .mockResolvedValue({ ...pipeline, name: 'Revised' });
+  const onSaved = vi.fn();
+  render(
+    <ConfirmDialogProvider>
+      <PipelineEditor
+        pipeline={pipeline}
+        resultTables={[]}
+        actionId={null}
+        onBack={vi.fn()}
+        onRun={vi.fn()}
+        onWorkflowSaved={onSaved}
+      />
+    </ConfirmDialogProvider>
+  );
+  await screen.findByRole('button', { name: 'Move to 10' });
+  const edit = (name: string) => {
+    fireEvent.click(screen.getByTitle(i18n.t('common.edit')));
+    const input = screen.getByDisplayValue(pipeline.name);
+    fireEvent.change(input, { target: { value: name } });
+    return input;
+  };
+  fireEvent.keyDown(edit('Discard'), { key: 'Escape' });
+  expect(update).not.toHaveBeenCalled();
+  expect(screen.getByRole('heading', { name: pipeline.name })).toBeTruthy();
+  fireEvent.blur(edit(' Revised '));
+  expect(update.mock.calls).toEqual([[{ id: pipeline.id, name: 'Revised' }]]);
+  await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
+  expect(screen.getByRole('heading', { name: 'Revised' })).toBeTruthy();
+});

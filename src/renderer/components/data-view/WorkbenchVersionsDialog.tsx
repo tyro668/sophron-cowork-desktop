@@ -17,6 +17,7 @@ interface WorkbenchVersionsDialogProps<V extends HistoryVersionLike> {
   loading: boolean;
   deletingVersionId: string | null;
   publishingVersionId: string | null;
+  blockedVersions?: ReadonlyMap<string, unknown>;
   maxWidthClassName?: string;
   headerTestId?: string;
   onDelete: (version: V) => void;
@@ -35,6 +36,7 @@ export function WorkbenchVersionsDialog<V extends HistoryVersionLike>({
   loading,
   deletingVersionId,
   publishingVersionId,
+  blockedVersions,
   maxWidthClassName = 'max-w-[840px]',
   headerTestId,
   onDelete,
@@ -85,6 +87,7 @@ export function WorkbenchVersionsDialog<V extends HistoryVersionLike>({
         onDelete={onDelete}
         onPublish={onPublish}
         publishingVersionId={publishingVersionId}
+        blockedVersions={blockedVersions}
         sourceOf={sourceOf}
         diffOf={diffOf}
         onOpen={onOpen}

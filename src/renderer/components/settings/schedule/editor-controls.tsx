@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { AppConfig } from '../../../types';
 import { GlassSelect, type GlassSelectOption } from '../../GlassSelect';
 import { LlmPromptComposer } from '../../LlmPromptComposer';
-import { AgentModelSelector, getAgentModelId } from '../../AgentModelSelector';
+import { AgentModelSelector, getAgentModelId, getAgentModelLabel } from '../../AgentModelSelector';
 
 export function SegmentedControl<T extends string>({
   value,
@@ -257,6 +257,8 @@ export function AutomationPromptPermissionFields({
   tr: (key: string, fallback?: string) => string;
 }) {
   const [modelMenuOpen, setModelMenuOpen] = useState(false);
+  const selectedId = selectedModelConfigSetId ?? appConfig?.activeConfigSetId;
+  const modelLabel = getAgentModelLabel(appConfig, '', selectedId);
   return (
     <>
       <FormRow label={label ?? tr('schedule.conversationPrompt')} alignTop>
@@ -276,9 +278,8 @@ export function AutomationPromptPermissionFields({
           open={modelMenuOpen}
           onOpenChange={setModelMenuOpen}
           appConfig={appConfig}
-          selectedConfigSetId={selectedModelConfigSetId ?? appConfig?.activeConfigSetId ?? ''}
-          fallbackLabel={tr('chat.noModel')}
-          disabled={!appConfig?.model?.trim()}
+          selectedConfigSetId={selectedId}
+          fallbackLabel={modelLabel || tr('chat.noModel')}
           align="start"
           triggerClassName="ui-flush-control flex items-center justify-between gap-2 text-left text-text-primary"
           onSelect={(configSetId) =>
@@ -288,6 +289,11 @@ export function AutomationPromptPermissionFields({
             })
           }
         />
+        {!modelLabel && (
+          <p className="mt-1 text-xs leading-5 text-text-secondary" role="status">
+            {tr('agentHarness.modelSetupRequired')}
+          </p>
+        )}
       </FormRow>
     </>
   );

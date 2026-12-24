@@ -104,7 +104,9 @@ export function CloudSpacePanel({
   const [dsCollapsedGroups, setDsCollapsedGroups] = useState<Set<string>>(
     () => new Set(snapshotRef?.current?.dsCollapsedGroups ?? [])
   );
-  const initializedCollapsedRef = useRef(snapshotRef?.current?.initializedCollapsed ?? false);
+  const [initializedCollapsed, setInitializedCollapsed] = useState(
+    () => snapshotRef?.current?.initializedCollapsed ?? false
+  );
   const [logOpen, setLogOpen] = useState(false);
   const [connectingFromBadge, setConnectingFromBadge] = useState(false);
 
@@ -120,7 +122,7 @@ export function CloudSpacePanel({
       dsSelection,
       dsSearchQuery,
       dsCollapsedGroups,
-      initializedCollapsed: initializedCollapsedRef.current,
+      initializedCollapsed,
       appliedAreaTargetNonce: appliedAreaTarget.current,
       appliedDsFocusNonce: appliedDsFocus.current,
     };
@@ -130,6 +132,7 @@ export function CloudSpacePanel({
     dsSelection,
     dsSearchQuery,
     dsCollapsedGroups,
+    initializedCollapsed,
     areaTarget?.nonce,
     datasourceFocus?.nonce,
   ]);
@@ -142,10 +145,10 @@ export function CloudSpacePanel({
 
   // 首次加载云数据源分组时默认折叠各分组。
   useEffect(() => {
-    if (!dsState || initializedCollapsedRef.current) return;
-    initializedCollapsedRef.current = true;
+    if (!dsState || initializedCollapsed) return;
+    setInitializedCollapsed(true);
     setDsCollapsedGroups(new Set(dsState.groups.map((g) => g.id)));
-  }, [dsState]);
+  }, [dsState, initializedCollapsed]);
 
   useEffect(() => {
     if (!datasourceFocus || appliedDsFocus.current === datasourceFocus.nonce) return;
@@ -507,7 +510,10 @@ export function CloudSpacePanel({
               run={dsRun}
               selection={dsSelection}
               searchQuery={dsSearchQuery}
-              collapsedGroups={dsCollapsedGroups}
+              // Keep names hidden on the first commit, before the initialization effect.
+              collapsedGroups={
+                initializedCollapsed ? dsCollapsedGroups : new Set(dsState.groups.map((g) => g.id))
+              }
               statusBadge={datasourceStatusBadge}
               onBackToRoot={() => setActiveArea(null)}
               onSearchChange={setDsSearchQuery}

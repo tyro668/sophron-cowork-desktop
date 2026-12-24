@@ -90,7 +90,18 @@ export function FieldPreview({
   const { t } = useTranslation();
   const copy = useWorkspaceCopy();
   const label = useDataFieldTypeLabel();
-  const sample = useFieldSample(target);
+  // Sample the *effective* import recipe, including unsaved changes from the wizard.
+  const sample = useFieldSample(
+    'filePath' in target && target.config.sourceKind !== 'cloud'
+      ? {
+          ...target,
+          config: {
+            ...target.config,
+            columnTypeOverrides: overrides.length ? overrides : undefined,
+          },
+        }
+      : target
+  );
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
   const columns = sample?.data?.columns ?? [];
@@ -159,7 +170,9 @@ export function FieldPreview({
                           options={[
                             {
                               value: 'auto',
-                              label: `${t('data.rawTables.editor.columnTypesAuto')} · ${label(inferred)}`,
+                              label: override
+                                ? t('data.rawTables.editor.columnTypesAuto')
+                                : `${t('data.rawTables.editor.columnTypesAuto')} · ${label(inferred)}`,
                             },
                             ...DATA_FIELD_TYPES.map((value) => ({ value, label: label(value) })),
                           ]}

@@ -37,12 +37,30 @@ import {
   findWorkflowTerminalNodeId,
   normalizeRuntimeWorkflowInput,
   toPersistentCreateTableSql,
-  workflowRequiresPipelineSource,
 } from '../workflow-model';
 import { WorkflowBindingResolver } from './workflow-binding-resolver';
-import { WorkflowCompiler } from './workflow-compiler';
+import { WorkflowCompiler, requireWorkflowInputSource } from './workflow-compiler';
+import { dataOperationMessage } from '../../../utils/harness-messages';
 import { WorkflowValidator } from './workflow-validator';
 import { v4 as uuidv4 } from 'uuid';
+
+// Never copy samples or arbitrary expressions (e.g. string literals) into action logs.
+function assertionHint(config: DataWorkflowNode['config']): string {
+  if (config.kind === 'unique') {
+    const fields = Array.isArray(config.fields) ? config.fields : [];
+    const names = fields.map((f) => `[${String(f)}]`).join(', ');
+    return fields.length &&
+      names.length <= 120 &&
+      fields.every((f) => typeof f === 'string' && /^[\p{L}\p{N} _.-]+$/u.test(f))
+      ? `unique ${names}`
+      : 'unique';
+  }
+  const expr = String(config.expression ?? '').trim();
+  return expr.length <= 120 &&
+    /^\[[\p{L}\p{N} _.-]+\] *(?:<=|>=|!=|=|<|>) *-?\d+(?:\.\d+)?$/u.test(expr)
+    ? `check ${expr}`
+    : 'check';
+}
 
 export class WorkflowExecutor {
   constructor(
@@ -149,7 +167,7 @@ export class WorkflowExecutor {
       return {
         rejectedRows,
         sample,
-        failure: `Expect failed at node ${node.id}: ${rejectedRows} of ${inputRows} row(s) violate the assertion`,
+        failure: `Expect failed at node ${node.id}: ${rejectedRows} of ${inputRows} row(s) violate the assertion; ${assertionHint(config)}`,
       };
     }
     await this.ctx.runSql(
@@ -263,8 +281,9 @@ export class WorkflowExecutor {
     const runtimeWorkflow = input.workflow
       ? normalizeRuntimeWorkflowInput(pipeline.id, input.workflow, startedAt)
       : await this.workflows.getRuntimeWorkflow(pipeline.id);
-    if (!sourcePath && workflowRequiresPipelineSource(runtimeWorkflow.nodes)) {
-      throw new Error('Data source file is required before running a cleaning pipeline');
+    // Check bindings before generic plan validation so run logs can locate the input.
+    for (const node of runtimeWorkflow.nodes) {
+      if (node.type === 'input') requireWorkflowInputSource(node, sourcePath);
     }
 
     const planDiagnostics =
@@ -343,7 +362,9 @@ export class WorkflowExecutor {
     }
 
     if (!sourcePath) {
-      throw new Error('Data source file is required before running a cleaning pipeline');
+      throw new Error(
+        `E_PIPELINE_SOURCE_REQUIRED: ${dataOperationMessage('pipelineSourceRequired', { name: pipeline.name })}`
+      );
     }
 
     const resultTable =
@@ -635,7 +656,10 @@ export class WorkflowExecutor {
             ...(sample.length > 0 ? { sample } : {}),
           };
           nodeStats.push(expectStat);
-          if (failure) throw new Error(failure);
+          if (failure)
+            throw Object.assign(new Error(failure), {
+              workflowOrigin: { nodeId: node.id, nodeType: node.type },
+            });
           relationByNode.set(node.id, outputRelation);
           relationByNode.set(`${node.id}#reject`, rejectRelation);
           await this.caches.registerWorkflowNodeCache(

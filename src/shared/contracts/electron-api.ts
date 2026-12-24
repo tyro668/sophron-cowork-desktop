@@ -496,9 +496,20 @@ export interface ElectronApi {
     getPath: () => Promise<string | null>;
     getDirectory: () => Promise<string>;
     getAll: () => Promise<Array<{ name: string; path: string; size: number; mtime: Date }>>;
-    export: () => Promise<{ success: boolean; path?: string; size?: number; error?: string }>;
+    export: () => Promise<{
+      success: boolean;
+      canceled?: boolean;
+      path?: string;
+      size?: number;
+      error?: string;
+    }>;
     open: () => Promise<{ success: boolean; error?: string }>;
-    clear: () => Promise<{ success: boolean; deletedCount?: number; error?: string }>;
+    clear: () => Promise<{
+      success: boolean;
+      deletedCount?: number;
+      failedCount?: number;
+      error?: string;
+    }>;
     setEnabled: (
       enabled: boolean
     ) => Promise<{ success: boolean; enabled?: boolean; error?: string }>;
@@ -531,7 +542,8 @@ export interface ElectronApi {
       config: Partial<GatewayConfig>
     ) => Promise<{ success: boolean; error?: string }>;
     updateFeishuConfig: (
-      config: FeishuChannelConfig
+      config: FeishuChannelConfig,
+      gatewayConfig?: Pick<GatewayConfig, 'tunnel'>
     ) => Promise<{ success: boolean; error?: string }>;
     updateDingtalkConfig: (
       config: DingtalkChannelConfig,

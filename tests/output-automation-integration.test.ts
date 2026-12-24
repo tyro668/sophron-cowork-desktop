@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import Database from 'better-sqlite3';
+import type { AutomationTrigger } from '../src/shared/automation/types';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -115,6 +116,93 @@ describe('automation overlap scheduling', () => {
     expect(f.execute).toHaveBeenCalledTimes(2);
   });
 
+  it.each(['manual', 'file-first', 'click-first', 'revert', 'other-writer', 'project'])(
+    'does not redirect a pending click to an edited action (%s)',
+    async (edit) => {
+      const f = fixture(1);
+      const { id, actionGraph } = f.create('out');
+      f.service.update(id, { concurrencyPolicy: { overlapPolicy: 'queue_once' } });
+      const finish = holdFirstRun(f, f.create('blocker').id);
+      if (edit === 'file-first') await f.service.runTriggered(id, 'file_change');
+      const queued = await f.service.runNow(id);
+      if (edit === 'click-first') await f.service.runTriggered(id, 'file_change');
+      expect(queued?.status).toBe('queued');
+      const replacement = {
+        actionGraph: {
+          ...actionGraph,
+          nodes: [{ ...actionGraph.nodes[0], config: { target: 'different' } }],
+        },
+      };
+      if (edit === 'other-writer') f.store.update(id, replacement);
+      else if (edit === 'project') {
+        f.raw.exec(`INSERT INTO projects (id, cwd, path_key, created_at, updated_at)
+                    VALUES ('different', '/qa', '/qa', 0, 0)`);
+        f.service.update(id, { projectId: 'different' });
+      } else f.service.update(id, replacement);
+      if (edit === 'revert') f.service.update(id, { actionGraph });
+      await finish();
+      expect(f.store.listRuns(id)).toEqual([
+        expect.objectContaining({
+          id: queued!.id,
+          status: 'cancelled',
+          startedAt: null,
+          finishedAt: expect.any(Number),
+        }),
+      ]);
+      expect(f.execute).toHaveBeenCalledOnce();
+    }
+  );
+
+  it('keeps a new click separate from a cancelled click while still waiting for a slot', async () => {
+    const f = fixture(1);
+    const { id, actionGraph } = f.create('out');
+    f.service.update(id, { concurrencyPolicy: { overlapPolicy: 'queue_once' } });
+    const finish = holdFirstRun(f, f.create('blocker').id);
+    const stale = await f.service.runNow(id);
+    f.service.update(id, {
+      actionGraph: {
+        ...actionGraph,
+        nodes: [{ ...actionGraph.nodes[0], config: { target: 'new' } }],
+      },
+    });
+    const fresh = await f.service.runNow(id);
+    expect(fresh?.id).not.toBe(stale?.id);
+    f.service.update(id, {
+      name: 'rename',
+      trigger: { kind: 'daily', times: ['09:00'], timezone: 'UTC' },
+    });
+    await finish();
+    await vi.waitFor(() =>
+      expect(f.store.listRuns(id)).toContainEqual(
+        expect.objectContaining({ id: fresh!.id, status: 'succeeded' })
+      )
+    );
+    expect(f.store.listRuns(id)).toContainEqual(
+      expect.objectContaining({ id: stale!.id, status: 'cancelled' })
+    );
+    expect(f.execute.mock.calls.map(([config]) => config)).toEqual([{}, { target: 'new' }]);
+  });
+
+  it('uses the plan selected at click time when joining an older independent table event', async () => {
+    const f = fixture(1);
+    const { id, actionGraph } = f.create('out');
+    f.service.update(id, { concurrencyPolicy: { overlapPolicy: 'queue_once' } });
+    const finish = holdFirstRun(f, f.create('blocker').id);
+    await f.service.runForResultTables(['out']);
+    f.service.update(id, {
+      actionGraph: {
+        ...actionGraph,
+        nodes: [{ ...actionGraph.nodes[0], config: { target: 'selected' } }],
+      },
+    });
+    await f.service.runNow(id);
+    await finish();
+    await vi.waitFor(() =>
+      expect(f.store.listRuns(id)).toEqual([expect.objectContaining({ status: 'succeeded' })])
+    );
+    expect(f.execute.mock.calls.map(([config]) => config)).toEqual([{}, { target: 'selected' }]);
+  });
+
   it.each(['skip', 'queue_once'] as const)(
     'advances an overdue recurring timer under %s',
     async (overlapPolicy) => {
@@ -158,6 +246,161 @@ describe('automation overlap scheduling', () => {
     );
     expect(f.execute).toHaveBeenCalledTimes(2);
     expect(f.store.get(id)).toMatchObject({ enabled: false, nextRunAt: null, lockedRunId: null });
+  });
+
+  const timezone = 'UTC';
+  const base = Date.UTC(2026, 11, 1, 8);
+  const later = base + 3600000;
+  const once = (runAt: number) => ({ kind: 'once' as const, timezone, runAt });
+
+  async function pendingTimer(expiring = false) {
+    const f = fixture(1);
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(base);
+    cleanups.push(() => {
+      clock.mockRestore();
+    });
+    const blocker = f.create('blocker');
+    const { id, actionGraph } = f.create('scheduled');
+    f.service.update(id, {
+      trigger: expiring
+        ? {
+            kind: 'interval',
+            every: 1,
+            unit: 'minute',
+            timezone,
+            startAt: base + 30000,
+            endAt: base + 90000,
+          }
+        : once(base + 30000),
+      concurrencyPolicy: { overlapPolicy: 'queue_once' },
+    });
+    const finish = holdFirstRun(f, blocker.id);
+    await vi.waitFor(() => expect(f.execute).toHaveBeenCalledOnce());
+    clock.mockReturnValue(base + 31000);
+    await f.service.runDueAutomations();
+    expect(f.store.listRuns(id)[0]?.status).toBe('queued');
+    return { ...f, clock, id, finish, actionGraph };
+  }
+
+  it.each(['before', 'after'])(
+    'executes a moved one-shot exactly once when the slot opens %s the new deadline',
+    async (when) => {
+      const f = await pendingTimer();
+      f.service.update(f.id, { trigger: once(later) });
+      if (when === 'before') await f.finish();
+      expect(f.store.get(f.id)).toMatchObject({ enabled: true, nextRunAt: later });
+      expect(f.execute).toHaveBeenCalledOnce();
+      f.clock.mockReturnValue(later + 1);
+      await f.service.runDueAutomations();
+      if (when === 'after') await f.finish();
+      await f.service.runDueAutomations();
+      await vi.waitFor(() =>
+        expect(
+          f.store
+            .listRuns(f.id)
+            .map((r) => r.status)
+            .sort()
+        ).toEqual(['cancelled', 'succeeded'])
+      );
+      expect(f.execute).toHaveBeenCalledTimes(2);
+      expect(f.store.get(f.id)).toMatchObject({ enabled: false, nextRunAt: null });
+    }
+  );
+
+  it.each(['action', 'manual', 'revert', 'rename', 'expired', 'other-writer'])(
+    'rechecks a queued timer after %s',
+    async (edit) => {
+      const f = await pendingTimer(edit === 'expired');
+      if (edit === 'action' || edit === 'revert') {
+        f.service.update(f.id, {
+          actionGraph: {
+            ...f.actionGraph,
+            nodes: [{ ...f.actionGraph.nodes[0], config: { destination: 'changed' } }],
+          },
+        });
+        if (edit === 'revert') f.service.update(f.id, { actionGraph: f.actionGraph });
+      }
+      if (edit === 'rename') f.service.update(f.id, { name: 'new name' });
+      if (edit === 'manual') f.service.update(f.id, { trigger: { kind: 'manual', timezone } });
+      if (edit === 'other-writer') f.store.update(f.id, { trigger: once(later) });
+      if (edit === 'expired') f.clock.mockReturnValue(base + 90001);
+      await f.finish();
+      const valid = edit === 'rename';
+      await vi.waitFor(() =>
+        expect(f.store.listRuns(f.id)[0]?.status).toBe(valid ? 'succeeded' : 'cancelled')
+      );
+      expect(f.execute).toHaveBeenCalledTimes(valid ? 2 : 1);
+      if (edit === 'other-writer') expect(f.store.get(f.id)?.nextRunAt).toBe(later);
+    }
+  );
+
+  it('cancels both a pending one-shot and its merged manual click when the target changes', async () => {
+    const f = await pendingTimer();
+    await f.service.runNow(f.id);
+    f.service.update(f.id, {
+      actionGraph: {
+        ...f.actionGraph,
+        nodes: [{ ...f.actionGraph.nodes[0], config: { target: 'different' } }],
+      },
+    });
+    await f.finish();
+    expect(f.store.listRuns(f.id)).toEqual([expect.objectContaining({ status: 'cancelled' })]);
+    expect(f.execute).toHaveBeenCalledOnce();
+    expect(f.store.get(f.id)?.enabled).toBe(true);
+  });
+
+  it.each(['manual', 'table'])(
+    'preserves an independent %s request merged into a superseded timer',
+    async (event) => {
+      const f = await pendingTimer();
+      if (event === 'manual') await f.service.runNow(f.id);
+      else await f.service.runForResultTables(['scheduled']);
+      f.service.update(f.id, { trigger: once(later) });
+      await f.finish();
+      await vi.waitFor(() => expect(f.store.listRuns(f.id)[0]?.status).toBe('succeeded'));
+      expect(f.execute).toHaveBeenCalledTimes(2);
+      expect(f.store.get(f.id)).toMatchObject({ enabled: true, nextRunAt: later });
+    }
+  );
+
+  it('repairs stale deadlines without authorizing timers outside their trigger window', async () => {
+    const f = fixture();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(base);
+    cleanups.push(() => {
+      clock.mockRestore();
+    });
+    const triggers = [
+      { kind: 'manual', timezone },
+      { kind: 'file_change', timezone, patterns: ['*.csv'], debounceMs: 1000 },
+      once(later),
+      { kind: 'interval', timezone, unit: 'minute', every: 1, startAt: later },
+      { kind: 'daily', timezone, times: ['09:00'], startAt: base - 1000 },
+      {
+        kind: 'interval',
+        timezone,
+        unit: 'minute',
+        every: 1,
+        startAt: base - 90000,
+        endAt: base - 1,
+      },
+    ] satisfies AutomationTrigger[];
+    const ids = triggers.map((trigger, i) => {
+      const { id } = f.create(String(i));
+      f.service.update(id, { trigger });
+      f.store.setRuntimeState(id, { nextRunAt: base - 1000 });
+      return id;
+    });
+    await f.service.runDueAutomations();
+    expect(f.execute).not.toHaveBeenCalled();
+    expect(ids.flatMap((id) => f.store.listRuns(id))).toEqual([]);
+    expect(ids.map((id) => f.store.get(id)?.nextRunAt)).toEqual([
+      null,
+      null,
+      later,
+      later,
+      later,
+      null,
+    ]);
   });
 });
 

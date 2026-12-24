@@ -168,15 +168,6 @@ export function JoinFieldSettingsDialog({
 }: JoinFieldSettingsDialogProps) {
   const tr = useFormTranslation('join');
 
-  // Escape closes the dialog without applying the draft selection.
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onCancel();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onCancel]);
-
   const [draft, setDraft] = useState<JoinFieldSettingsDraft>(() => ({
     ...createJoinKeepDraft(keepItems, leftFields, rightFields, leftAlias, rightAlias),
     conflict: { ...conflict },
@@ -252,7 +243,10 @@ export function JoinFieldSettingsDialog({
     [tr]
   );
 
+  // An omitted keep list means all columns, not zero columns.
+  const emptySelection = draft.leftSelected.size === 0 && draft.rightSelected.size === 0;
   function confirm() {
+    if (emptySelection) return;
     const items = serializeJoinKeepDraft({
       leftTotal: leftFields.length,
       rightTotal: rightFields.length,
@@ -363,7 +357,7 @@ export function JoinFieldSettingsDialog({
         <Button variant="secondary" size="md" onClick={onCancel}>
           {tr('cancel')}
         </Button>
-        <Button variant="primary" size="md" onClick={confirm}>
+        <Button variant="primary" size="md" disabled={emptySelection} onClick={confirm}>
           {tr('confirm')}
         </Button>
       </div>

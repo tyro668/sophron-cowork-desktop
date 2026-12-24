@@ -53,6 +53,7 @@ import { RawTableRepository } from '../repositories/raw-table-repository';
 import {
   RawTableService,
   SOURCE_FILE_SYSTEM_COLUMN,
+  validateSelectedSheet,
   findFilledColumns,
   findTypeConflicts,
 } from './raw-table-service';
@@ -146,7 +147,11 @@ export class RawSourceService {
     const overrides = input.fileSheetOverrides ?? {};
     const out: DataRawSourceFileScan[] = [];
     const typed: Array<{ file: string; types: Array<{ name: string; type: string }> }> = [];
-    for (const filePath of listFolderEntries(folderPath, input.fileRange ?? 'excel_csv')) {
+    for (const filePath of listFolderEntries(
+      folderPath,
+      input.fileRange ?? 'excel_csv',
+      input.recursive
+    )) {
       const relativePath = relative(folderPath, filePath);
       const name = basename(filePath);
       const kind = isExcelFile(filePath) ? 'excel' : 'csv';
@@ -191,8 +196,8 @@ export class RawSourceService {
       }
       const tempTable = tableNameFromId('rawSource_scan', uuidv4());
       try {
-        await this.rawTables.createImportTempTable(tempTable, filePath, 0, true, config);
-        const types = await this.ctx.inferTableColumnTypes(tempTable);
+        await this.rawTables.createImportTempTable(tempTable, filePath, 0, config);
+        const types = await this.rawTables.folderCompatibilityTypes(tempTable);
         base.rowCount = await this.ctx.countRows(tempTable);
         base.columns = types.map((column) => column.name);
         typed.push({ file: relativePath, types });
@@ -236,8 +241,45 @@ export class RawSourceService {
       ...(input.fileSheetOverrides ? { fileSheetOverrides: input.fileSheetOverrides } : {}),
       ...(input.excludedFiles?.length ? { excludedFiles: input.excludedFiles } : {}),
       ...(input.fileRange ? { fileRange: input.fileRange } : {}),
+      ...sourceOptions(input),
       lastScannedAt: this.ctx.now(),
     };
+    // Re-check the file and the requested sheets before destructive rebuild. A stale
+    // wizard selection must not delete the last good import or silently drop rows.
+    const skipped: DataRawSourceCreateResult['skipped'] = [];
+    const plans = await this.planMembers(sourcePath, sourceKind, buildMode, input, skipped);
+    // The selected sheet can still exist after its header or data was removed.
+    // Check the actual import recipe, including per-sheet header overrides, before
+    // removing any member. Compare the effective columns, not the scan preview.
+    if (sourceKind === 'excel' && (existingSourceId || buildMode === 'excel_merge_sheets')) {
+      for (const plan of plans) {
+        const recipe = plan.config;
+        if (recipe?.sourceKind !== 'excel') continue;
+        let expected: string[] | undefined;
+        for (const sheetName of recipe.mergeSheets ?? [recipe.sheetName]) {
+          if (!sheetName) throw new Error('E_SHEET_NOT_FOUND: 请选择工作表');
+          const headerRow = recipe.mergeHeaderRows?.[sheetName];
+          const parsed = parseWorkbookRows(
+            sourcePath,
+            {
+              ...recipe,
+              sheetName,
+              ...(typeof headerRow === 'number'
+                ? { headerMode: 'manual' as const, headerRow }
+                : {}),
+            },
+            'import'
+          );
+          validateSelectedSheet(parsed, sheetName, expected, recipe.mergeSheets?.[0]);
+          expected = parsed.columns;
+        }
+      }
+    }
+    if (existingSourceId) {
+      if (!plans.length) throw new Error('E_NO_TABLE_CREATED: 没有可导入的表');
+      const source = await this.sources.requireSource(existingSourceId);
+      for (const memberId of source.memberIds) await this.rawTables.deleteRawTable(memberId);
+    }
     const sourceId = existingSourceId ?? uuidv4();
     const sourceName = input.name?.trim() || basename(sourcePath);
     const at = this.ctx.now();
@@ -263,9 +305,7 @@ export class RawSourceService {
       });
     }
     const tables: DataRawTable[] = [];
-    const skipped: DataRawSourceCreateResult['skipped'] = [];
     try {
-      const plans = await this.planMembers(sourcePath, sourceKind, buildMode, input, skipped);
       for (const plan of plans) {
         try {
           tables.push(
@@ -297,7 +337,13 @@ export class RawSourceService {
       await this.sources.deleteSourceRow(sourceId).catch(() => undefined);
       throw error;
     }
-    const known = await this.currentMemberKeys(sourcePath, sourceKind, buildMode, config);
+    const known = await this.currentMemberKeys(
+      sourcePath,
+      sourceKind,
+      buildMode,
+      config,
+      input.password
+    );
     await this.sources.updateSource({
       id: sourceId,
       config: { ...config, ...(input.sheets ? { sheets: input.sheets } : {}), knownMembers: known },
@@ -337,7 +383,7 @@ export class RawSourceService {
       ];
     }
     if (buildMode === 'excel_single' || buildMode === 'excel_per_sheet') {
-      const sheetNames = getWorkbookSheetNames(sourcePath);
+      const sheetNames = getWorkbookSheetNames(sourcePath, input.password);
       const members = input.members?.length
         ? input.members
         : buildMode === 'excel_single'
@@ -346,6 +392,8 @@ export class RawSourceService {
       if (buildMode === 'excel_single' && members.length !== 1) {
         throw new Error('E_SINGLE_SHEET_REQUIRED: “单个 Sheet”模式只能选择一个 Sheet');
       }
+      if (new Set(members.map((member) => member.key)).size !== members.length)
+        throw new Error('E_DUPLICATE_SHEET: 不能重复选择同一个 Sheet');
       return members.map((member) => {
         if (!sheetNames.includes(member.key)) {
           throw new Error(
@@ -359,7 +407,7 @@ export class RawSourceService {
             (buildMode === 'excel_single' ? fileStem : `${fileStem} / ${member.key}`),
           sourceKind: 'excel' as const,
           config: {
-            ...defaultExcelConfig(sourcePath),
+            ...defaultExcelConfig(sourcePath, input.password),
             sheetName: member.key,
             ...(buildMode === 'excel_single' && columnTypeOverrides ? { columnTypeOverrides } : {}),
             ...(member.headerRow
@@ -373,8 +421,13 @@ export class RawSourceService {
       });
     }
     if (buildMode === 'excel_merge_sheets') {
-      const sheetNames = getWorkbookSheetNames(sourcePath);
-      const sheets = (input.sheets ?? []).filter((sheet) => sheetNames.includes(sheet));
+      const sheetNames = getWorkbookSheetNames(sourcePath, input.password);
+      const sheets = input.sheets ?? [];
+      if (new Set(sheets).size !== sheets.length)
+        throw new Error('E_DUPLICATE_SHEET: 不能重复合并同一个 Sheet');
+      const missing = sheets.filter((sheet) => !sheetNames.includes(sheet));
+      if (missing.length)
+        throw new Error(`E_SHEET_NOT_FOUND: 合并的 Sheet 已不存在：${missing.join('、')}`);
       if (sheets.length < 2)
         throw new Error('E_MERGE_NEEDS_TWO_SHEETS: 合并为一张表至少需要选择两个 Sheet');
       return [
@@ -383,7 +436,7 @@ export class RawSourceService {
           name: input.tableName?.trim() || `${fileStem}（合并）`,
           sourceKind: 'excel',
           config: {
-            ...defaultExcelConfig(sourcePath),
+            ...defaultExcelConfig(sourcePath, input.password),
             sheetName: sheets[0],
             mergeSheets: sheets,
             mergeHeaderRows: input.mergeHeaderRows,
@@ -457,7 +510,7 @@ export class RawSourceService {
         config:
           file.kind === 'excel'
             ? ({
-                ...defaultExcelConfig(file.path),
+                ...defaultExcelConfig(file.path, input.password),
                 sheetName: sheet ?? file.sheetNames[0],
                 ...(input.headerMode === 'manual'
                   ? { headerMode: 'manual' as const, headerRow: input.headerRow ?? 1 }
@@ -479,10 +532,11 @@ export class RawSourceService {
     sourcePath: string,
     sourceKind: DataRawSourceKind,
     buildMode: DataRawSourceBuildMode,
-    config: DataRawSourceConfig
+    config: DataRawSourceConfig,
+    password?: string
   ): Promise<string[]> {
     try {
-      if (buildMode === 'excel_per_sheet') return getWorkbookSheetNames(sourcePath);
+      if (buildMode === 'excel_per_sheet') return getWorkbookSheetNames(sourcePath, password);
       if (buildMode === 'folder_per_file' && sourceKind === 'folder') {
         return listFolderEntries(
           sourcePath,
@@ -614,17 +668,7 @@ export class RawSourceService {
       ...source.config,
       ...(input.fileRange !== undefined ? { fileRange: input.fileRange } : {}),
       ...('sheetSelector' in input ? { sheetSelector: nextSelector } : {}),
-      ...(input.recursive !== undefined ? { recursive: input.recursive } : {}),
-      ...(input.sortBy !== undefined ? { sortBy: input.sortBy } : {}),
-      ...(input.schemaStrategy !== undefined ? { schemaStrategy: input.schemaStrategy } : {}),
-      ...(input.sheetStrategy !== undefined ? { sheetStrategy: input.sheetStrategy } : {}),
-      ...(input.headerMode !== undefined
-        ? input.headerMode === 'manual'
-          ? { headerMode: 'manual' as const, headerRow: Math.max(1, input.headerRow ?? 1) }
-          : { headerMode: 'auto' as const, headerRow: undefined }
-        : {}),
-      ...(input.fieldStrategy !== undefined ? { fieldStrategy: input.fieldStrategy } : {}),
-      ...(input.systemFields !== undefined ? { systemFields: input.systemFields } : {}),
+      ...sourceOptions(input),
     };
     const now = this.ctx.now();
     await this.sources.updateSource({ id: source.id, config: nextConfig, at: now });
@@ -732,6 +776,8 @@ export class RawSourceService {
     const members = await Promise.all(
       source.memberIds.map((m) => this.rawTableRepo.requireRawTable(m))
     );
+    const firstInput = members[0]?.inputConfig;
+    const workbookPassword = firstInput?.sourceKind === 'excel' ? firstInput.password : undefined;
     const folderAvailable =
       source.sourceKind !== 'folder' || inspectLocalFolder(source.sourcePath) === 'ok';
     const present = new Set(
@@ -740,7 +786,8 @@ export class RawSourceService {
             source.sourcePath,
             source.sourceKind,
             source.buildMode,
-            source.config
+            source.config,
+            workbookPassword
           )
         : []
     );
@@ -750,7 +797,8 @@ export class RawSourceService {
       source.buildMode === 'excel_single';
     if (source.buildMode === 'excel_single') {
       try {
-        for (const sheet of getWorkbookSheetNames(source.sourcePath)) present.add(sheet);
+        for (const sheet of getWorkbookSheetNames(source.sourcePath, workbookPassword))
+          present.add(sheet);
       } catch {
         // file gone: every member is missing
       }
@@ -873,13 +921,14 @@ export class RawSourceService {
   }
 
   /** Merge-sheets member: configured sheets that are no longer in the workbook. */
-  private lostMergeSheets(source: DataRawSource, member: { inputConfig?: unknown }): string[] {
+  private lostMergeSheets(source: DataRawSource, member: DataRawTable): string[] {
     if (source.buildMode !== 'excel_merge_sheets') return [];
-    const wanted = (member.inputConfig as { mergeSheets?: string[] } | undefined)?.mergeSheets;
+    if (member.inputConfig.sourceKind !== 'excel') return [];
+    const wanted = member.inputConfig.mergeSheets;
     if (!wanted?.length) return [];
     let present: string[];
     try {
-      present = getWorkbookSheetNames(source.sourcePath);
+      present = getWorkbookSheetNames(source.sourcePath, member.inputConfig.password);
     } catch {
       return [];
     }
@@ -1098,7 +1147,7 @@ export class RawSourceService {
     const tempTable = tableNameFromId('rawSource_fp', uuidv4());
     return this.ctx.runExclusive(async () => {
       try {
-        await this.rawTables.createImportTempTable(tempTable, filePath, 0, true, config);
+        await this.rawTables.createImportTempTable(tempTable, filePath, 0, config);
         const types = await this.ctx.inferTableColumnTypes(tempTable);
         const rows = await this.ctx.queryRows<Record<string, unknown>>(
           `SELECT * FROM ${quoteIdent(tempTable)} LIMIT ${FINGERPRINT_ROWS}`
@@ -1134,9 +1183,6 @@ export class RawSourceService {
       throw new Error('E_REBUILD_NOT_CONFIRMED: 修改构建方式会删除现有原始表，请先确认');
     }
     const source = await this.sources.requireSource(input.sourceId);
-    for (const memberId of source.memberIds) {
-      await this.rawTables.deleteRawTable(memberId);
-    }
     return this.createSource(
       {
         ...input,
@@ -1313,3 +1359,33 @@ function errorText(error: unknown): string {
 }
 
 export { SOURCE_FILE_SYSTEM_COLUMN };
+
+// Both initial creation and partial edits must keep explicit false values.
+// Workbook passwords belong to the tables, never to renderer-visible source metadata.
+function sourceOptions(
+  input: Pick<
+    DataCreateRawSourceInput,
+    | 'recursive'
+    | 'sortBy'
+    | 'schemaStrategy'
+    | 'sheetStrategy'
+    | 'headerMode'
+    | 'headerRow'
+    | 'fieldStrategy'
+    | 'systemFields'
+  >
+): Partial<DataRawSourceConfig> {
+  return {
+    ...(input.recursive !== undefined ? { recursive: input.recursive } : {}),
+    ...(input.sortBy !== undefined ? { sortBy: input.sortBy } : {}),
+    ...(input.schemaStrategy !== undefined ? { schemaStrategy: input.schemaStrategy } : {}),
+    ...(input.sheetStrategy !== undefined ? { sheetStrategy: input.sheetStrategy } : {}),
+    ...(input.headerMode !== undefined
+      ? input.headerMode === 'manual'
+        ? { headerMode: 'manual' as const, headerRow: Math.max(1, input.headerRow ?? 1) }
+        : { headerMode: 'auto' as const, headerRow: undefined }
+      : {}),
+    ...(input.fieldStrategy !== undefined ? { fieldStrategy: input.fieldStrategy } : {}),
+    ...(input.systemFields !== undefined ? { systemFields: input.systemFields } : {}),
+  };
+}

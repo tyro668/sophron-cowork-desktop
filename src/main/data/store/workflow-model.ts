@@ -330,18 +330,21 @@ export function workflowExecutionSignature(input: DataWorkflowSaveInput): string
   });
 }
 
-export function workflowRequiresPipelineSource(nodes: DataWorkflowNode[]): boolean {
-  if (nodes.length === 0) return true;
-  return nodes.some((node) => {
-    if (node.type !== 'input') return false;
-    const source =
-      typeof node.config.source === 'string'
-        ? node.config.source
-        : stringConfigValue(node.config.rawTableId)
-          ? 'rawTable'
-          : 'pipeline';
-    return source === 'pipeline' || (source === 'file' && !stringConfigValue(node.config.filePath));
-  });
+/** Only explicit bindings count. A stream alias or a previously imported CSV is not a source. */
+export function getWorkflowInputSource(
+  node: DataWorkflowNode,
+  pipelineSourcePath: string | null
+): { kind: 'rawTable'; reference: string } | { kind: 'file' | 'pipeline'; path: string } | null {
+  const rawTableId = stringConfigValue(node.config.rawTableId);
+  const source = node.config.source ?? (rawTableId ? 'rawTable' : 'pipeline');
+  if (source === 'rawTable') {
+    return rawTableId ? { kind: 'rawTable', reference: rawTableId } : null;
+  }
+  if (source === 'file') {
+    const path = stringConfigValue(node.config.filePath);
+    return path ? { kind: 'file', path } : null;
+  }
+  return pipelineSourcePath ? { kind: 'pipeline', path: pipelineSourcePath } : null;
 }
 
 export function parseWorkflowConfig(value: string | null): Record<string, unknown> {

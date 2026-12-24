@@ -72,7 +72,7 @@ export function registerCloudSyncAction(
         }
         pending.delete(key);
       }
-      const updates = await commands.syncResultTableToCloud(
+      const receipt = await commands.syncResultTableToCloud(
         config.resultTableId,
         config,
         config.syncKey ?? `automation-${context.automationId}-${node.id}`,
@@ -81,6 +81,26 @@ export function registerCloudSyncAction(
             throw new Error('Cloud output action changed during execution');
         }
       );
+      // A receipt is never a new authorization to change the table, space or project.
+      if (
+        Object.keys(receipt).some(
+          (k) => !['fileId', 'fileName', 'version', 'writeMode'].includes(k)
+        )
+      ) {
+        throw new Error('Cloud sync receipt does not match the selected destination');
+      }
+      if (config.fileId && 'fileId' in receipt && receipt.fileId !== config.fileId) {
+        // The command already completed. Don't invite a duplicate append or
+        // apply an unrelated file's identity / version to any future request.
+        const message =
+          'Cloud sync returned a different file; ignored its receipt. Verify the selected file before running again.';
+        context.log({ level: 'warning', message });
+        return { ...state.config, message };
+      }
+      const updates = { ...receipt };
+      // Create graduates to replace, but an append must never become a replace.
+      if (updates.writeMode !== undefined)
+        updates.writeMode = config.writeMode === 'append' ? 'append' : 'replace';
       pending.set(key, { original: JSON.stringify(state.config), updates });
       state.save(updates);
       pending.delete(key);

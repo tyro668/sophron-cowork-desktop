@@ -65,7 +65,11 @@ import {
   type ResultTableSourceType,
 } from './ResultTablePrimitives';
 
-export function ResultTableEditor({
+export function ResultTableEditor(props: Parameters<typeof ResultTableRecordEditor>[0]) {
+  return <ResultTableRecordEditor key={props.resultTable.id} {...props} />;
+}
+
+function ResultTableRecordEditor({
   resultTable,
   rawTables,
   rawGroups = [],
@@ -136,7 +140,11 @@ export function ResultTableEditor({
   const [runBusy, setRunBusy] = useState(false);
   const { exportBusy, exportResultTable, canExport } = useResultTableExport();
   const nameInputRef = useRef<HTMLInputElement | null>(null);
-  const busy = isBusy;
+  const [saving, setSaving] = useState(false);
+  const busy = isBusy || saving || runBusy;
+  const beforeTitleEdit = useRef(localName);
+  const active = useRef(false);
+  const request = useRef(0);
   const trimmedName = localName.trim();
   const selectedRawTable = rawTables.find((rawTable) => rawTable.id === sourceRawTableId) ?? null;
   const nextSourceRawTableId = sourceType === 'copy' ? sourceRawTableId || null : null;
@@ -162,6 +170,7 @@ export function ResultTableEditor({
       const found = pipelines.find((pipeline) => pipeline.id === id);
       if (found) return found;
     }
+    if (resultTable.relatedPipelineIds?.length) return null;
     return (
       pipelines.find((pipeline) => resultTable.relatedPipelineNames.includes(pipeline.name)) ?? null
     );
@@ -187,7 +196,8 @@ export function ResultTableEditor({
 
   const loadPreview = useCallback(
     async (page: number) => {
-      if (!dataClient.has('previewRawTable')) return;
+      if (!active.current || !dataClient.has('previewRawTable')) return;
+      const seq = ++request.current;
       setPreviewLoading(true);
       setPreviewError(null);
       try {
@@ -196,12 +206,14 @@ export function ResultTableEditor({
           limit: RAW_TABLE_PREVIEW_PAGE_SIZE,
           offset: (page - 1) * RAW_TABLE_PREVIEW_PAGE_SIZE,
         });
+        if (!active.current || seq !== request.current) return;
         setPreview(result);
         setPreviewPage(page);
       } catch (err) {
+        if (!active.current || seq !== request.current) return;
         setPreviewError(formatIpcError(err, String(err)));
       } finally {
-        setPreviewLoading(false);
+        if (active.current && seq === request.current) setPreviewLoading(false);
       }
     },
     [resultTable.id]
@@ -209,8 +221,13 @@ export function ResultTableEditor({
 
   const handleSave = async () => {
     if (!canSave) return;
-    await onSave(resultTable, localName, nextSourceRawTableId);
-    await loadPreview(previewPage);
+    setSaving(true);
+    try {
+      await onSave(resultTable, trimmedName, nextSourceRawTableId);
+      await loadPreview(previewPage);
+    } finally {
+      setSaving(false);
+    }
   };
 
   // Header preview toggle: enter preview (data tab + reload) or exit back to
@@ -227,11 +244,15 @@ export function ResultTableEditor({
   };
 
   useEffect(() => {
+    active.current = true;
     setPreview(null);
     setPreviewPage(1);
     setPreviewOnly(false);
     setActiveTab('config');
     void loadPreview(1);
+    return () => {
+      active.current = false;
+    };
   }, [loadPreview]);
 
   useEffect(() => {
@@ -248,7 +269,7 @@ export function ResultTableEditor({
   }, [isNameEditing]);
 
   const handleRunRelatedPipeline = async () => {
-    if (!relatedPipeline || runBusy) return;
+    if (!relatedPipeline || busy) return;
     setRunBusy(true);
     try {
       await onRunPipeline(relatedPipeline);
@@ -283,11 +304,12 @@ export function ResultTableEditor({
                 onChange={(event) => setLocalName(event.target.value)}
                 onBlur={() => setIsNameEditing(false)}
                 onKeyDown={(event) => {
+                  if (event.nativeEvent.isComposing || event.keyCode === 229) return;
                   if (event.key === 'Enter') {
                     event.currentTarget.blur();
                   }
                   if (event.key === 'Escape') {
-                    setLocalName(resultTable.name);
+                    setLocalName(beforeTitleEdit.current);
                     setIsNameEditing(false);
                   }
                 }}
@@ -308,7 +330,10 @@ export function ResultTableEditor({
             <button
               type="button"
               hidden={readOnly}
-              onClick={() => setIsNameEditing(true)}
+              onClick={() => {
+                beforeTitleEdit.current = localName;
+                setIsNameEditing(true);
+              }}
               disabled={busy || isNameEditing}
               className={`${roundIconButtonClass} h-7 w-7`}
               aria-label={t('common.edit')}
@@ -332,7 +357,7 @@ export function ResultTableEditor({
               <button
                 type="button"
                 onClick={() => void handleRunRelatedPipeline()}
-                disabled={busy || runBusy}
+                disabled={busy}
                 title={t('data.resultTables.editor.runPipelineTitle', {
                   name: relatedPipeline.name,
                 })}

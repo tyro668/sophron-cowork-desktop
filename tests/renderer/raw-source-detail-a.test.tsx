@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import i18n from './i18n-test';
 
 const client = vi.hoisted(() => ({
@@ -183,12 +183,16 @@ describe('RawSourceDetail (方案 A)', () => {
       });
     });
 
-    async function pickBuildMode(optionName: RegExp | string) {
+    async function pickBuildMode(optionName: RegExp | string, settle = false) {
       const trigger = screen.getByTestId('raw-source-build-mode');
       expect(trigger.getAttribute('role')).toBe('combobox');
       fireEvent.keyDown(trigger, { key: 'Enter' });
       const option = await screen.findByRole('option', { name: optionName });
-      fireEvent.click(option);
+      if (settle)
+        await act(async () => {
+          fireEvent.click(option);
+        });
+      else fireEvent.click(option);
     }
 
     it('stays on the page, shows the new options with 保存 / 取消, and 取消 restores', async () => {
@@ -219,6 +223,51 @@ describe('RawSourceDetail (方案 A)', () => {
       expect(screen.queryByTestId('raw-source-mode-change')).toBeNull();
     });
 
+    it('N401 影响确认中关闭与取消不删表，重新打开需要重新勾选', async () => {
+      renderDetail();
+      await pickBuildMode(/选择一个 Sheet，单张表|One sheet, single table/i, true);
+      const save = screen.getByTestId('raw-source-mode-save') as HTMLButtonElement;
+      await waitFor(() => expect(save.disabled).toBe(false));
+      for (const how of ['close', 'escape']) {
+        fireEvent.click(save);
+        const confirm = (await screen.findByTestId(
+          'raw-source-rebuild-confirm'
+        )) as HTMLButtonElement;
+        expect(confirm.disabled).toBe(true);
+        fireEvent.click(screen.getByTestId('raw-source-rebuild-ack'));
+        expect(confirm.disabled).toBe(false);
+        if (how === 'close') fireEvent.click(screen.getByLabelText('close'));
+        else fireEvent.keyDown(confirm, { key: 'Escape', code: 'Escape' });
+        await waitFor(() => expect(screen.queryByTestId('raw-source-rebuild-dialog')).toBeNull());
+      }
+      expect(client.rebuildRawSource).not.toHaveBeenCalled();
+    });
+    it('N402 删除请求未结束，不能提前关闭或双提交', async () => {
+      let resolve!: (v: unknown) => void;
+      client.rebuildRawSource.mockImplementationOnce(
+        () =>
+          new Promise((r) => {
+            resolve = r;
+          })
+      );
+      const h = renderDetail();
+      await pickBuildMode(/选择一个 Sheet，单张表|One sheet, single table/i, true);
+      const save = screen.getByTestId('raw-source-mode-save') as HTMLButtonElement;
+      await waitFor(() => expect(save.disabled).toBe(false));
+      fireEvent.click(save);
+      const confirm = (await screen.findByTestId(
+        'raw-source-rebuild-confirm'
+      )) as HTMLButtonElement;
+      fireEvent.click(screen.getByTestId('raw-source-rebuild-ack'));
+      fireEvent.click(confirm);
+      await waitFor(() => expect(client.rebuildRawSource).toHaveBeenCalledOnce());
+      fireEvent.click(confirm);
+      fireEvent.click(screen.getByLabelText('close'));
+      expect.soft(screen.queryByTestId('raw-source-rebuild-dialog')).not.toBeNull();
+      expect(client.rebuildRawSource).toHaveBeenCalledTimes(1);
+      resolve({ source: { id: 's1' }, tables: [], skipped: [] });
+      await waitFor(() => expect(h.onRebuilt).toHaveBeenCalledOnce());
+    });
     it('保存 opens the delete confirmation, then rebuilds and reports back', async () => {
       const result = { source: { id: 's1' }, tables: [{ id: 'n1' }], skipped: [] };
       client.rebuildRawSource.mockResolvedValue(result);
@@ -358,6 +407,36 @@ describe('RawSourceDetail (方案 A)', () => {
     const current = () => screen.getByTestId('raw-source-detail-current');
     const openMenu = () => fireEvent.click(current());
 
+    it('N403 切表时旧预览迟到不能覆盖新表或显示旧错误', async () => {
+      let reject!: (e: Error) => void;
+      client.previewRawTable.mockImplementationOnce(
+        () =>
+          new Promise((_, r) => {
+            reject = r;
+          })
+      );
+      renderDetail(source({ id: 'switch' }), three());
+      fireEvent.click(screen.getByTestId('raw-source-detail-tab-data'));
+      await waitFor(() => expect(lastPreviewId()).toBe('客户'));
+      openMenu();
+      fireEvent.click(screen.getAllByTestId('raw-source-switcher-option')[2]);
+      await waitFor(() => expect(lastPreviewId()).toBe('订单'));
+      await act(async () => reject(new Error('stale customer error')));
+      expect(current().textContent).toContain('订单');
+      expect(screen.queryByText(/stale customer/)).toBeNull();
+    });
+    it('N404 预览重试针对同一成员，返回未重建', async () => {
+      client.previewRawTable.mockRejectedValueOnce(Error('offline'));
+      const h = renderDetail(source({ id: 'retry' }), three());
+      fireEvent.click(screen.getAllByTestId('raw-source-member-preview')[2]);
+      fireEvent.click(await screen.findByText(i18n.t('data.preview.retry')));
+      await waitFor(() => expect(client.previewRawTable).toHaveBeenCalledTimes(2));
+      expect(client.previewRawTable.mock.calls[1]).toEqual(client.previewRawTable.mock.calls[0]);
+      expect(lastPreviewId()).toBe('订单');
+      fireEvent.click(screen.getByText('返回'));
+      expect(h.onBack).toHaveBeenCalledOnce();
+      expect(client.rebuildRawSource).not.toHaveBeenCalled();
+    });
     it('the title name opens a checked list; switching drives data and config tabs', async () => {
       renderDetail(source({ id: 'sw1' }), three());
       expect(current().textContent).toContain('客户');
@@ -423,6 +502,29 @@ describe('RawSourceDetail (方案 A)', () => {
   });
 
   describe('inline folder configuration editing', () => {
+    it('N405 取消目录递归变更恢复原开关，未写盘或重建', () => {
+      const h = renderDetail(
+        source({
+          id: 'f1',
+          sourcePath: '/work/日报',
+          sourceKind: 'folder',
+          buildMode: 'folder_per_file',
+          config: { recursive: true, autoInclude: true, fileRange: 'excel_csv' },
+        }),
+        [table('t1')]
+      );
+      const rec = () =>
+        screen.getByTestId('raw-source-folder-recursive').getAttribute('aria-checked');
+      expect(rec()).toBe('true');
+      fireEvent.click(screen.getByTestId('raw-source-folder-recursive'));
+      expect(rec()).toBe('false');
+      fireEvent.click(screen.getByTestId('raw-source-cancel-config'));
+      expect(rec()).toBe('true');
+      expect(screen.queryByTestId('raw-source-save-config')).toBeNull();
+      expect(client.updateRawSourceConfig).not.toHaveBeenCalled();
+      expect(client.rebuildRawSource).not.toHaveBeenCalled();
+      expect(h.onChanged).not.toHaveBeenCalled();
+    });
     it('lets folder_per_file source detail edit folder options and save via updateRawSourceConfig', async () => {
       client.updateRawSourceConfig.mockResolvedValue({
         source: source({

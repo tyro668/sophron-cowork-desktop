@@ -1,5 +1,23 @@
 {
   "version": 1,
+  "workspaceOnlyPatterns": [
+    "(?:仅|只|限于|限於|僅|局限|限定|限在|[范範][围圍])[^,。;!?！？]{0,32}(?:本|这(?:个|一|里)?|該|這(?:個|一|裡)?|此|该|当前|當前)(?:的)?\\s*(?:项目|項目|工作[区區]|工作空[间間]|工程|目[录錄]|文件[夹夾])",
+    "(?:不|别|別|勿|[严嚴]?禁|排除|忽略|不要)[^,。;!?！？]{0,32}(?:跨|其他|其它|别的|別的|其[余餘]|外部|别处|外[面部]的)\\s*(?:项目|項目|工作[区區]|工作空[间間]|工程|目[录錄]|文件[夹夾])",
+    "\\b(?:only|solely|exclusively|limit(?:ed)? to|restrict(?:ed)? to|just|within|scope\\s*:)\\s+(?:the )?\\b(?:this|current|active) (?:project|workspace|working directory|folder|repo|repository)\\b",
+    "\\b(?:project|workspace|working directory|folder|repo|repository)\\b(?:[’\\x27]s)?(?: (?:memory|memories|context|history))?[ -](?:only|exclusively|alone)\\b",
+    "\\b(?:no|not|never|exclude|ignore|without|avoid|don[’\\x27]t)\\b[^.!?;]{0,48}\\b(?:other |another |external |cross[ -])(?:projects?|workspaces?|folders?|repos?|repositories|repository)\\b",
+    "(?:跨|其他|其它|别的|別的|其[余餘]|外部|别处|外[面部]的)\\s*(?:项目|項目|工作[区區]|工作空[间間]|工程|目[录錄]|文件[夹夾])[^,。;!?！？]{0,16}(?:除外|不[可要得]|禁用|禁止|勿[引用]|不要)"
+  ],
+  "currentWorkspacePatterns": [
+    "(?:本|这(?:个|一|里)?|該|這(?:個|一|裡)?|此|该|当前|當前)(?:的)?\\s*(?:项目|項目|工作[区區]|工作空[间間]|工程|目[录錄]|文件[夹夾])",
+    "\\b(?:this|current|active) (?:project|workspace|working directory|folder|repo|repository)\\b",
+    "(?:仅|只|限于|限於|僅|局限|限定|限在).{0,32}(?:项目|項目|工作[区區]|工作空[间間]|工程|目[录錄]|文件[夹夾])",
+    "\\b(?:only|solely|exclusively|limit(?:ed)? to|restrict(?:ed)? to|just)\\b.{0,64}\\b(?:project|workspace|working directory|folder|repo|repository)\\b"
+  ],
+  "otherWorkspacePatterns": [
+    "(?:跨|其他|其它|别的|別的|其[余餘]|外部|别处|外[面部]的)\\s*(?:项目|項目|工作[区區]|工作空[间間]|工程|目[录錄]|文件[夹夾])",
+    "\\b(?:other |another |external |cross[ -])(?:projects?|workspaces?|folders?|repos?|repositories|repository)\\b"
+  ],
   "stopWords": {
     "en": [
       "a",

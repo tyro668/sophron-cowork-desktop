@@ -1,5 +1,10 @@
-import { AutomationList, type ListProps } from '../../../features/automation/ui/AutomationList';
-import { missingSource, SourceFailure, SessionReceipt } from './run-feedback';
+import { matchesRunSearch } from '../../../utils/check-summary';
+import {
+  AutomationList,
+  canRunAutomation,
+  type ListProps,
+} from '../../../features/automation/ui/AutomationList';
+import { checkSummary, missingSource, SourceFailure, SessionReceipt } from './run-feedback';
 import { getAutomationTableBindings } from '../../../../shared/automation/table-bindings';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -137,7 +142,7 @@ function GroupPagedList({
               <DataToolbarButton
                 icon={<Play className="h-3.5 w-3.5" />}
                 label={tr('schedule.runNow')}
-                disabled={!selectedAutomation || selectedAutomation.status === 'running'}
+                disabled={!canRunAutomation(selectedAutomation)}
                 onClick={onRun}
               />
               <DataToolbarButton
@@ -279,7 +284,7 @@ export function AutomationRunLogPanel({
   const rangeStart = runRangeFilter === 'all' ? 0 : Date.now() - RUN_RANGE_MS[runRangeFilter];
   // Client-side filters over the loaded run log only.
   const visibleEntries = entries.filter(({ automation, run }) => {
-    if (normalizedRunQuery && !automation.name.toLowerCase().includes(normalizedRunQuery)) {
+    if (!matchesRunSearch(automation.name, run.error, normalizedRunQuery, tr)) {
       return false;
     }
     if (runStatusFilter !== 'all') {
@@ -488,7 +493,10 @@ function AutomationTable({
     const selected = automation.id === selectedId;
     const inactive = !automation.enabled;
     const RowIcon = automation.trigger.kind === 'manual' ? Hand : CalendarClock;
-    const triggerSummary = formatAutomationTriggerSummary(automation.trigger, t);
+    const damaged = Boolean(automation.invalidMetadata || automation.actionGraph.invalid);
+    const triggerSummary = damaged
+      ? tr('dataOperations.automationInvalidMetadata')
+      : formatAutomationTriggerSummary(automation.trigger, t);
     const icon = inactive
       ? { bgClass: 'bg-surface-active text-text-muted', textClass: 'text-text-muted' }
       : { bgClass: 'bg-accent-muted text-accent', textClass: 'text-accent' };
@@ -528,6 +536,7 @@ function AutomationTable({
                 <Switch
                   size="sm"
                   checked={automation.enabled}
+                  disabled={inactive && damaged}
                   aria-label={tr('schedule.toggleEnabled')}
                   onCheckedChange={(checked) => onToggleEnabled(automation, checked)}
                 />
@@ -551,7 +560,9 @@ function AutomationTable({
         <td
           className={`truncate whitespace-nowrap px-2 text-[13px] font-medium ${inactive ? 'text-text-muted' : 'text-text-secondary'}`}
         >
-          <span className="truncate">{formatAutomationNextRun(automation, tr)}</span>
+          <span className="truncate">
+            {damaged ? '—' : formatAutomationNextRun(automation, tr)}
+          </span>
         </td>
         <td className="whitespace-nowrap px-2 text-[13px] font-medium text-text-secondary">
           {formatAppDateTime(automation.updatedAt)}
@@ -659,6 +670,16 @@ function AutomationStatusBadge({
   automation: Automation;
   tr: (key: string, fallback?: string) => string;
 }) {
+  if (automation.invalidMetadata || automation.actionGraph.invalid) {
+    return (
+      <StatusBadge
+        status="invalid"
+        labelKeyPrefix="schedule.status"
+        tone={AUTOMATION_STATUS_TONES.failed}
+        tr={tr}
+      />
+    );
+  }
   const tone =
     AUTOMATION_STATUS_TONES[automation.status] ??
     (automation.enabled ? 'bg-success/10 text-success' : 'bg-surface-muted text-text-muted');
@@ -807,7 +828,11 @@ function RunLogRow({
           const step = stepById.get(node.id);
           const repair = run.scriptRepairs?.[node.id];
           const stepDetail = [
-            missingSource(step?.error)?.summary(tr) ?? step?.error ?? step?.output ?? node.type,
+            missingSource(step?.error)?.summary(tr) ??
+              checkSummary(step?.error, tr) ??
+              step?.error ??
+              step?.output ??
+              node.type,
             repair && formatScriptRepair(repair),
           ]
             .filter(Boolean)
@@ -872,7 +897,10 @@ function RunLogRow({
             {missing ? (
               <SourceFailure run={run} path={missing.path} onRefresh={onRefresh} />
             ) : (
-              run.error
+              <>
+                {checkSummary(run.error, tr) && <div>{checkSummary(run.error, tr)}</div>}
+                {run.error}
+              </>
             )}
             {Object.entries(run.scriptRepairs ?? {}).map(([nodeId, repair]) => (
               <div key={nodeId}>
@@ -956,7 +984,7 @@ function formatExecutionSummary(
 ): string {
   if (run.error)
     return [
-      missingSource(run.error)?.summary(tr) ?? run.error,
+      missingSource(run.error)?.summary(tr) ?? checkSummary(run.error, tr) ?? run.error,
       ...Object.values(run.scriptRepairs ?? {}).map(formatScriptRepair),
     ].join(' · ');
   if (!run.executionSummary) return '—';

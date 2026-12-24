@@ -101,7 +101,19 @@ export function RawTableCloudSourceDialog({
           disabled={!canBind}
           data-testid="cloud-source-bind"
           onClick={() => {
-            onSelect({ ...source, tableKind });
+            const sameSource =
+              initialSource &&
+              initialSource.tableId === source.tableId &&
+              (initialSource.tableKind ?? 'analysis') === tableKind &&
+              initialSource.projectId === source.projectId &&
+              initialSource.spaceId === source.spaceId;
+            onSelect({
+              ...source,
+              tableKind,
+              ...(!sameSource
+                ? { contentHash: '', sourceVersion: undefined, syncedAt: undefined }
+                : {}),
+            });
             onClose();
           }}
           className={pillPrimaryClass}

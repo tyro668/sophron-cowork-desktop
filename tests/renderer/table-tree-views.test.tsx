@@ -293,7 +293,9 @@ describe('reusable table trees in existing views', () => {
       });
       expect(navigateToTableAutomation).toHaveBeenCalledWith({ newRawTableName: '' });
     } finally {
-      useAppStore.setState({ navigateToTableAutomation: previous });
+      await act(async () => {
+        useAppStore.setState({ navigateToTableAutomation: previous });
+      });
     }
   });
 
@@ -473,6 +475,17 @@ describe('table menu in the automation editor', () => {
     sources: [source],
     resultTables: [{ ...resultTable, id: 't1' }],
   };
+  it('N501 搜索清空焦点回输入框，不提交选择', () => {
+    const onValueChange = vi.fn();
+    render(<TableTreeSelect mode="both" {...options} onValueChange={onValueChange} />);
+    fireEvent.click(screen.getByTestId('both-table-tree-select-trigger'));
+    const query = screen.getByTestId('both-table-tree-select-search') as HTMLInputElement;
+    fireEvent.change(query, { target: { value: 'East' } });
+    fireEvent.click(query.parentElement!.querySelector('button')!);
+    expect(query.value).toBe('');
+    expect(document.activeElement).toBe(query);
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
   it('keeps workbook hierarchy, searches independently, and distinguishes the same ID across tabs', () => {
     const select = vi.fn();
     const view = render(<TableTreeSelect mode="both" {...options} onValueChange={select} />);

@@ -1,3 +1,4 @@
+import { parseSheetIndex } from '../parse-sheet-index';
 import { useWorkspaceCopy } from '../use-workspace-copy';
 import { Minus, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -285,21 +286,24 @@ export function ParsingDetailSection({
                         aria-label={t('data.rawSources.folder.byIndex')}
                         disabled={disabled || folderConfig.sheetStrategy === 'all'}
                         onChange={(event) => {
-                          const parsed = Number.parseInt(event.target.value.replace(/\D/g, ''), 10);
-                          onUpdateConfig({
-                            ...folderConfig,
-                            sheetSelector: {
-                              by: 'index',
-                              index: Number.isFinite(parsed) && parsed >= 1 ? parsed : 1,
-                            },
-                          });
+                          const index = parseSheetIndex(event.target.value);
+                          if (index !== null)
+                            onUpdateConfig({
+                              ...folderConfig,
+                              sheetSelector: { by: 'index', index },
+                            });
                         }}
                         className="h-full w-12 border-0 bg-transparent px-0 text-center text-[13px] tabular-nums text-text-primary outline-none disabled:opacity-60"
                         data-testid="raw-table-folder-sheet-index"
                       />
                       <button
                         type="button"
-                        disabled={disabled || folderConfig.sheetStrategy === 'all'}
+                        disabled={
+                          disabled ||
+                          folderConfig.sheetStrategy === 'all' ||
+                          (folderConfig.sheetSelector?.by === 'index' &&
+                            folderConfig.sheetSelector.index >= Number.MAX_SAFE_INTEGER)
+                        }
                         onClick={() => {
                           const current =
                             folderConfig.sheetSelector?.by === 'index'

@@ -202,6 +202,7 @@ export function GlassFieldSingleSelect({
 
   const handleTriggerMouseDown = useCallback(
     (e: React.MouseEvent<HTMLButtonElement>) => {
+      if (e.button !== 0) return;
       e.preventDefault();
       if (open) {
         handleClose();

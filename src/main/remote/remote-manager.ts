@@ -400,12 +400,20 @@ export class RemoteManager extends EventEmitter {
   }
 
   async updateWechatConfig(config: WechatChannelConfig): Promise<void> {
-    remoteConfigStore.setWechatConfig(config);
+    remoteConfigStore.saveChannelCredentials(config);
     if (this.gateway?.running) await this.restart();
   }
 
-  async updateFeishuConfig(config: FeishuChannelConfig): Promise<void> {
-    remoteConfigStore.setFeishuConfig(config);
+  async updateFeishuConfig(
+    config: FeishuChannelConfig,
+    gatewayConfig?: Pick<GatewayConfig, 'tunnel'>
+  ): Promise<void> {
+    remoteConfigStore.saveChannelCredentials(
+      config,
+      config.type === 'feishu' && config.useWebSocket === false && gatewayConfig?.tunnel
+        ? { tunnel: gatewayConfig.tunnel }
+        : undefined
+    );
 
     // Restart to apply changes
     if (this.gateway?.running) {
@@ -420,8 +428,7 @@ export class RemoteManager extends EventEmitter {
     config: DingtalkChannelConfig,
     gatewayConfig?: Partial<GatewayConfig>
   ): Promise<void> {
-    remoteConfigStore.setDingtalkConfig(config);
-    if (gatewayConfig) remoteConfigStore.setGatewayConfig(gatewayConfig);
+    remoteConfigStore.saveChannelCredentials(config, gatewayConfig);
     if (this.gateway?.running) {
       await this.restart();
     }
@@ -465,16 +472,18 @@ export class RemoteManager extends EventEmitter {
       }
     }
 
-    remoteConfigStore.setWecomConfig({
-      ...config,
-      receiveMode,
-      botId,
-      secret,
-      wsUrl,
-      webhookToken,
-      webhookEncodingAESKey,
-    });
-    if (gatewayConfig) remoteConfigStore.setGatewayConfig(gatewayConfig);
+    remoteConfigStore.saveChannelCredentials(
+      {
+        ...config,
+        receiveMode,
+        botId,
+        secret,
+        wsUrl,
+        webhookToken,
+        webhookEncodingAESKey,
+      },
+      gatewayConfig
+    );
     if (this.gateway?.running) {
       await this.restart();
     }

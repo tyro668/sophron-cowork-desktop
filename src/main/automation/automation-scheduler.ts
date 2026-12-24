@@ -1,6 +1,11 @@
 import { getAutomationTableBindings } from '../../shared/automation/table-bindings';
 import { existsSync, watch, type FSWatcher } from 'fs';
 import { basename, dirname } from 'path';
+import {
+  hasCloudOutput,
+  sameExecutionPlan,
+  sameTriggerConditions,
+} from './automation-dispatch-plan';
 import type { AutomationService } from './automation-service';
 import type { Automation } from '../../shared/automation/types';
 
@@ -22,10 +27,27 @@ interface AutomationSchedulerOptions {
   reimportRawTable?: (rawTableId: string) => Promise<void>;
 }
 
-interface FileWatcherRecord {
-  signature: string;
+interface WatcherRecord {
   watcher: FSWatcher;
   timer: NodeJS.Timeout | null;
+}
+
+interface TableWatcherRecord extends WatcherRecord {
+  signature: string;
+}
+
+interface FileWatchTarget {
+  untrack?: () => void;
+  source: Automation & { trigger: Extract<Automation['trigger'], { kind: 'file_change' }> };
+  cwd: string;
+}
+
+function sameFileWatch(previous: FileWatchTarget, next: FileWatchTarget): boolean {
+  return (
+    previous.cwd === next.cwd &&
+    sameTriggerConditions(previous.source, next.source) &&
+    sameExecutionPlan(previous.source, next.source)
+  );
 }
 
 export class AutomationScheduler {
@@ -39,8 +61,8 @@ export class AutomationScheduler {
   private timer: NodeJS.Timeout | null = null;
   private running = false;
   private ticking = false;
-  private readonly fileWatchers = new Map<string, FileWatcherRecord>();
-  private readonly tableWatchers = new Map<string, FileWatcherRecord>();
+  private readonly fileWatchers = new Map<string, WatcherRecord & FileWatchTarget>();
+  private readonly tableWatchers = new Map<string, TableWatcherRecord>();
   private tableWatchSyncing = false;
   private tableWatchPending = false;
 
@@ -77,6 +99,7 @@ export class AutomationScheduler {
       this.timer = null;
     }
     for (const record of this.fileWatchers.values()) {
+      record.untrack?.();
       record.watcher.close();
       if (record.timer) clearTimeout(record.timer);
     }
@@ -117,7 +140,13 @@ export class AutomationScheduler {
     try {
       const watchedIds = new Set<string>();
       for (const automation of this.service.list({ status: 'all' }).automations) {
-        if (!automation.enabled || automation.status === 'paused') continue;
+        if (
+          !automation.enabled ||
+          automation.status === 'paused' ||
+          automation.invalidMetadata ||
+          automation.actionGraph?.invalid
+        )
+          continue;
         for (const binding of getAutomationTableBindings(automation)) {
           if (binding.kind === 'raw' && binding.runOnChange) watchedIds.add(binding.tableId);
         }
@@ -154,8 +183,8 @@ export class AutomationScheduler {
     }
   }
 
-  private createTableWatcher(target: RawTableWatchTarget, signature: string): FileWatcherRecord {
-    const record: FileWatcherRecord = { signature, watcher: null as never, timer: null };
+  private createTableWatcher(target: RawTableWatchTarget, signature: string): TableWatcherRecord {
+    const record: TableWatcherRecord = { signature, watcher: null as never, timer: null };
     const fire = () => {
       if (record.timer) clearTimeout(record.timer);
       record.timer = setTimeout(() => {
@@ -200,60 +229,60 @@ export class AutomationScheduler {
     );
   }
 
+  private fileWatchTarget(automation: Automation | null): FileWatchTarget | null {
+    if (!automation || !isFileChangeAutomation(automation)) return null;
+    const projectId = automation.trigger.projectId || automation.projectId;
+    const cwd = projectId && this.resolveProjectCwd?.(projectId);
+    return cwd && existsSync(cwd) ? { source: automation, cwd } : null;
+  }
+
   private syncFileWatchers(): void {
-    const desired = new Map<string, { automation: Automation; cwd: string; signature: string }>();
+    const desired = new Map<string, FileWatchTarget>();
     for (const automation of this.service.list({ status: 'all' }).automations) {
-      if (!isFileChangeAutomation(automation)) continue;
-      const projectId = automation.trigger.projectId || automation.projectId;
-      if (!projectId) continue;
-      const cwd = this.resolveProjectCwd?.(projectId);
-      if (!cwd || !existsSync(cwd)) continue;
-      const signature = JSON.stringify({
-        cwd,
-        patterns: automation.trigger.patterns,
-        debounceMs: automation.trigger.debounceMs,
-      });
-      desired.set(automation.id, { automation, cwd, signature });
+      const target = this.fileWatchTarget(automation);
+      if (target) desired.set(automation.id, target);
     }
 
     for (const [automationId, record] of this.fileWatchers) {
       const next = desired.get(automationId);
-      if (next && next.signature === record.signature) continue;
-      record.watcher.close();
-      if (record.timer) clearTimeout(record.timer);
+      if (next && sameFileWatch(record, next)) continue;
       this.fileWatchers.delete(automationId);
+      record.untrack?.();
+      if (record.timer) clearTimeout(record.timer);
+      record.watcher.close();
     }
 
     for (const [automationId, next] of desired) {
       if (this.fileWatchers.has(automationId)) continue;
-      this.fileWatchers.set(
-        automationId,
-        this.createFileWatcher(next.automation, next.cwd, next.signature)
-      );
+      this.fileWatchers.set(automationId, this.createFileWatcher(next));
     }
   }
 
-  private createFileWatcher(
-    automation: Automation,
-    cwd: string,
-    signature: string
-  ): FileWatcherRecord {
-    const trigger = automation.trigger.kind === 'file_change' ? automation.trigger : null;
-    const debounceMs = trigger?.debounceMs ?? 30_000;
-    const patterns = trigger?.patterns ?? ['**/*'];
-    const record: FileWatcherRecord = {
-      signature,
-      watcher: watchWorkspace(cwd, (filename) => {
+  private createFileWatcher(target: FileWatchTarget): WatcherRecord & FileWatchTarget {
+    const { id, trigger } = target.source;
+    const record: WatcherRecord & FileWatchTarget = {
+      ...target,
+      watcher: watchWorkspace(target.cwd, (filename) => {
+        // A closed watcher can still deliver a buffered callback after an edit.
+        if (!this.running || this.fileWatchers.get(id) !== record) return;
         const relativePath = typeof filename === 'string' ? filename : (filename?.toString() ?? '');
-        if (!matchesAnyPattern(relativePath, patterns)) return;
+        if (!matchesAnyPattern(relativePath, trigger.patterns)) return;
         if (record.timer) clearTimeout(record.timer);
         record.timer = setTimeout(() => {
           record.timer = null;
-          void this.service.runTriggered(automation.id, 'file_change');
-        }, debounceMs);
+          if (!this.running || this.fileWatchers.get(id) !== record) return;
+          // Recheck persisted state even if a writer did not reschedule via IPC.
+          const current = this.fileWatchTarget(this.service.get(id));
+          if (!current || !sameFileWatch(record, current)) {
+            this.syncFileWatchers();
+            return;
+          }
+          void this.service.runTriggered(id, 'file_change');
+        }, trigger.debounceMs);
       }),
       timer: null,
     };
+    if (hasCloudOutput(record.source)) record.untrack = this.service.trackCloudOutput(record);
     return record;
   }
 
@@ -280,17 +309,17 @@ export class AutomationScheduler {
   }
 }
 
-function isFileChangeAutomation(
-  automation: Automation
-): automation is Automation & { trigger: Extract<Automation['trigger'], { kind: 'file_change' }> } {
+function isFileChangeAutomation(automation: Automation): automation is FileWatchTarget['source'] {
   return (
     automation.enabled &&
+    !automation.invalidMetadata &&
+    !automation.actionGraph?.invalid &&
     automation.status !== 'paused' &&
     automation.trigger.kind === 'file_change'
   );
 }
 
-function matchesAnyPattern(relativePath: string, patterns: string[]): boolean {
+export function matchesAnyPattern(relativePath: string, patterns: string[]): boolean {
   if (!relativePath) return true;
   const normalizedPath = relativePath.replaceAll('\\', '/');
   return (
@@ -308,8 +337,14 @@ function globToRegExp(pattern: string): RegExp {
     const char = normalized[index];
     const next = normalized[index + 1];
     if (char === '*' && next === '*') {
-      source += '.*';
-      index += 1;
+      if ((index === 0 || normalized[index - 1] === '/') && normalized[index + 2] === '/') {
+        // An entire **/ component can consume zero directories, including at root.
+        source += '(?:[^/]+/)*';
+        index += 2;
+      } else {
+        source += '.*';
+        index += 1;
+      }
     } else if (char === '*') {
       source += '[^/]*';
     } else {

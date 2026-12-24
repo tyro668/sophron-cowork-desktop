@@ -1,3 +1,5 @@
+import { assertMetadataReady, metadataSchemas } from './automation-metadata';
+import { isReadableActionGraph } from './automation-inputs';
 import type { ScriptRepair } from '../../shared/automation/script-package';
 import {
   DEFAULT_TABLE_POLICY,
@@ -7,6 +9,7 @@ import { randomUUID } from 'crypto';
 import type { DatabaseInstance, ScheduledTaskRow } from '../db/database';
 import type {
   Automation,
+  AutomationMetadataKey,
   AutomationTableRef,
   AutomationTablePolicy,
   AutomationActionGraph,
@@ -420,6 +423,7 @@ export function createAutomationStore(db: DatabaseInstance): AutomationStore {
         AutomationRow | undefined;
       if (!currentRow) return null;
       const current = mapAutomationRow(currentRow);
+      assertMetadataReady(current, updates);
       const nextTrigger =
         updates.trigger === undefined
           ? current.trigger
@@ -460,7 +464,11 @@ export function createAutomationStore(db: DatabaseInstance): AutomationStore {
       };
       raw.transaction(() => {
         seedPolicies(next);
-        updateAutomation(raw, id, automationToUpdateRow(next));
+        const fields = automationToUpdateRow(next);
+        // A rename or other metadata-only edit must not overwrite the original
+        // payload with a quarantine placeholder. Only an explicit graph replaces it.
+        if (updates.actionGraph === undefined) delete fields.action_graph_json;
+        updateAutomation(raw, id, fields);
       })();
       return getAutomationById(id);
     },
@@ -717,9 +725,11 @@ function recoverInterruptedAutomationRuns(
       const startedAt = row.started_at ?? row.created_at;
       updateRun.run('failed', now, Math.max(0, now - startedAt), INTERRUPTED_RUN_ERROR, row.id);
       const automationRow = getLockedAutomation.get(row.id) as AutomationRow | undefined;
-      const nextRunAt = automationRow
-        ? computeNextAutomationRunAt(mapAutomationRow(automationRow).trigger, now)
-        : null;
+      const current = automationRow && mapAutomationRow(automationRow);
+      const nextRunAt =
+        current?.enabled && !current.invalidMetadata && !current.actionGraph.invalid
+          ? computeNextAutomationRunAt(current.trigger, now)
+          : null;
       releasedAutomations += Number(
         releaseAutomation.run(nextRunAt, now, INTERRUPTED_RUN_ERROR, now, row.id).changes
       );
@@ -824,7 +834,18 @@ function automationToUpdateRow(automation: Automation): Record<string, unknown> 
 }
 
 function mapAutomationRow(row: AutomationRow): Automation {
-  return {
+  const invalid: AutomationMetadataKey[] = [];
+  function read<K extends AutomationMetadataKey>(
+    key: K,
+    text: string,
+    placeholder: Automation[K]
+  ): Automation[K] {
+    const result = metadataSchemas[key].safeParse(parseJson<unknown>(text, null));
+    if (result.success) return result.data;
+    invalid.push(key);
+    return placeholder;
+  }
+  const automation: Automation = {
     id: row.id,
     name: row.name,
     description: row.description,
@@ -832,14 +853,19 @@ function mapAutomationRow(row: AutomationRow): Automation {
     groupId: row.group_id ?? null,
     enabled: row.enabled === 1,
     status: parseAutomationStatus(row.status, row.enabled === 1),
-    trigger: parseJson(row.trigger_json, defaultOnceTrigger()),
-    outputBindings: parseJson(row.output_bindings_json, []),
+    trigger: read('trigger', row.trigger_json, { kind: 'manual', timezone: 'UTC' }),
+    outputBindings: read('outputBindings', row.output_bindings_json, []),
+    // Only SQL NULL means pre-migration bindings. JSON null is damaged data.
     tableBindings:
-      row.table_bindings_json == null ? undefined : parseJson(row.table_bindings_json, []),
-    actionGraph: normalizeActionGraph(parseJson(row.action_graph_json, emptyActionGraph())),
-    delivery: parseJson(row.delivery_json, null),
-    failurePolicy: mergeFailurePolicy(parseJson(row.failure_policy_json, {})),
-    concurrencyPolicy: mergeConcurrencyPolicy(parseJson(row.concurrency_json, {})),
+      row.table_bindings_json === null
+        ? undefined
+        : read('tableBindings', row.table_bindings_json, []),
+    actionGraph: normalizeActionGraph(
+      parseJson<AutomationActionGraph | null>(row.action_graph_json, null)
+    ),
+    delivery: row.delivery_json === null ? null : read('delivery', row.delivery_json, null),
+    failurePolicy: read('failurePolicy', row.failure_policy_json, mergeFailurePolicy()),
+    concurrencyPolicy: read('concurrencyPolicy', row.concurrency_json, mergeConcurrencyPolicy()),
     nextRunAt: row.next_run_at,
     lockedRunId: row.locked_run_id,
     lastRunAt: row.last_run_at,
@@ -848,6 +874,8 @@ function mapAutomationRow(row: AutomationRow): Automation {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
+  if (invalid.length) automation.invalidMetadata = invalid;
+  return automation;
 }
 
 function mapAutomationGroupRow(row: AutomationGroupRow): AutomationGroup {
@@ -1080,29 +1108,29 @@ function matchesAutomationQuery(automation: Automation, query: AutomationListQue
   );
 }
 
-function normalizeActionGraph(graph: AutomationActionGraph): AutomationActionGraph {
+function normalizeActionGraph(graph: AutomationActionGraph | null): AutomationActionGraph {
+  if (!isReadableActionGraph(graph)) {
+    // Keep the record listable and repairable, without exposing a partial DAG.
+    return { version: 1, invalid: true, nodes: [], edges: [] };
+  }
   return {
     version: 1,
-    nodes: Array.isArray(graph?.nodes)
-      ? graph.nodes.map((node) => ({
-          id: node.id || randomUUID(),
-          type: node.type || 'conversation.run',
-          label: node.label,
-          enabled: node.enabled !== false,
-          config: node.config && typeof node.config === 'object' ? node.config : {},
-          failurePolicy: node.failurePolicy,
-          inputBindings: node.inputBindings,
-        }))
-      : [],
-    edges: Array.isArray(graph?.edges)
-      ? graph.edges.map((edge) => ({
-          id: edge.id || randomUUID(),
-          sourceNodeId: edge.sourceNodeId,
-          targetNodeId: edge.targetNodeId,
-          outputKey: edge.outputKey,
-          inputKey: edge.inputKey,
-        }))
-      : [],
+    nodes: graph.nodes.map((node) => ({
+      id: node.id,
+      type: node.type,
+      label: node.label,
+      enabled: node.enabled !== false,
+      config: node.config,
+      failurePolicy: node.failurePolicy,
+      inputBindings: node.inputBindings,
+    })),
+    edges: graph.edges.map((edge) => ({
+      id: edge.id || randomUUID(),
+      sourceNodeId: edge.sourceNodeId,
+      targetNodeId: edge.targetNodeId,
+      outputKey: edge.outputKey,
+      inputKey: edge.inputKey,
+    })),
   };
 }
 
@@ -1137,14 +1165,6 @@ function parseJson<T>(value: string | null | undefined, fallback: T): T {
   } catch {
     return fallback;
   }
-}
-
-function emptyActionGraph(): AutomationActionGraph {
-  return { version: 1, nodes: [], edges: [] };
-}
-
-function defaultOnceTrigger(): AutomationTrigger {
-  return { kind: 'once', runAt: Date.now() + 5 * 60 * 1000, timezone: systemTimezone() };
 }
 
 function systemTimezone(): string {

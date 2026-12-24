@@ -87,7 +87,7 @@ export function SettingsLogs({ isActive }: { isActive: boolean }) {
       const result = await logsClient.export();
       if (result.success) {
         showToast('success', t('logs.exportSuccess', { path: result.path }));
-      } else {
+      } else if (!result.canceled) {
         showToast('error', result.error || t('logs.exportFailed'));
       }
     } catch (err) {
@@ -100,11 +100,21 @@ export function SettingsLogs({ isActive }: { isActive: boolean }) {
   async function handleOpen() {
     setIsLoading(true);
     try {
-      await logsClient.open();
+      const result = await logsClient.open();
+      if (!result.success) showToast('error', result.error || t('logs.openFailed'));
     } catch (err) {
-      showToast('error', formatIpcError(err, t('logs.exportFailed')));
+      showToast('error', formatIpcError(err, t('logs.openFailed')));
     } finally {
       setIsLoading(false);
+    }
+  }
+
+  async function handleCopyDirectory() {
+    try {
+      await navigator.clipboard.writeText(logsDirectory);
+      showToast('success', t('logs.copiedDirectory'));
+    } catch {
+      showToast('error', t('logs.copyFailed'));
     }
   }
 
@@ -120,10 +130,15 @@ export function SettingsLogs({ isActive }: { isActive: boolean }) {
       const result = await logsClient.clear();
       if (result.success) {
         showToast('success', t('logs.clearSuccess', { count: result.deletedCount }));
-        await loadLogs();
+      } else if (result.failedCount) {
+        showToast(
+          'error',
+          t('logs.clearIncomplete', { deleted: result.deletedCount, failed: result.failedCount })
+        );
       } else {
         showToast('error', result.error || t('logs.clearFailed'));
       }
+      await loadLogs();
     } catch (err) {
       showToast('error', formatIpcError(err, t('logs.clearFailed')));
     } finally {
@@ -221,14 +236,15 @@ export function SettingsLogs({ isActive }: { isActive: boolean }) {
                 <button
                   type="button"
                   className="ui-flush-text min-w-0 flex-1 cursor-pointer truncate text-left font-mono text-text-secondary hover:bg-surface-hover hover:text-accent"
-                  onClick={() => logsClient.open()}
+                  onClick={handleOpen}
+                  disabled={isLoading}
                   title={t('logs.openFolder')}
                 >
                   {logsDirectory}
                 </button>
                 <SettingsFlushButton
                   className="w-9 px-0"
-                  onClick={() => navigator.clipboard.writeText(logsDirectory)}
+                  onClick={handleCopyDirectory}
                   aria-label={t('common.copy')}
                   title={t('common.copy')}
                 >

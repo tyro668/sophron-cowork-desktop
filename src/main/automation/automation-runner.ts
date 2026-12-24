@@ -1,10 +1,19 @@
+import {
+  trackCloudOutput,
+  hasCloudOutput,
+  sameExecutionPlan,
+  sameTriggerConditions,
+} from './automation-dispatch-plan';
+import { assertMetadataReady } from './automation-metadata';
+import { orderActions, bindActionInputs } from './automation-inputs';
+import { TemporaryOutputGuard, TemporaryOutputError } from './temporary-output-guard';
+import { dataOperationMessage } from '../utils/harness-messages';
 import { planTableExecution } from '../../shared/automation/table-execution-plan';
 import { tableBindingKey } from '../../shared/automation/table-bindings';
 import { automationRunScope, automationTableChangeScope } from './automation-run-scope';
 import type {
   Automation,
   AutomationTableTriggerContext,
-  AutomationActionNode,
   AutomationArtifact,
   AutomationRun,
   AutomationRunStep,
@@ -26,12 +35,19 @@ export interface AutomationRunnerOptions {
   notifyRunFinished?: (automation: Automation, run: AutomationRun) => void;
 }
 
+interface TimerDispatch {
+  isDue: () => boolean;
+  onStart?: (current: Automation) => void;
+}
+
 interface QueuedAutomationRun {
   run: AutomationRun;
   executionReason: AutomationTriggerReason;
   ancestors: readonly string[];
   context?: AutomationTableTriggerContext;
-  onStart?: (current: Automation) => void;
+  source: Automation;
+  untrack?: () => void;
+  timer?: TimerDispatch;
 }
 
 export class AutomationRunner {
@@ -53,24 +69,39 @@ export class AutomationRunner {
     this.notifyRunFinished = options.notifyRunFinished;
   }
 
+  validateDelivery(delivery: Automation['delivery'] | undefined): void {
+    if (delivery?.enabled && !this.deliver) {
+      throw new Error(
+        `E_DELIVERY_UNAVAILABLE: ${dataOperationMessage('automationDeliveryUnavailable')}`
+      );
+    }
+  }
+
   run(automation: Automation, reason: 'manual'): Promise<AutomationRun>;
   run(
     automation: Automation,
     reason: AutomationTriggerReason,
     context?: AutomationTableTriggerContext,
-    onStart?: (current: Automation) => void
+    timer?: TimerDispatch
   ): Promise<AutomationRun> | null;
   run(
     automation: Automation,
     reason: AutomationTriggerReason,
     context?: AutomationTableTriggerContext,
-    onStart?: (current: Automation) => void
+    timer?: TimerDispatch
   ): Promise<AutomationRun> | null {
+    assertMetadataReady(automation);
+    // Never merge a new occurrence into an obsolete queued one, even when the
+    // replacement deadline passes before the busy slot is released.
+    this.revalidateQueuedSchedules(automation);
     if (automation.concurrencyPolicy.overlapPolicy === 'queue_once' || reason === 'output_change') {
       const pending = this.queued.find((entry) => entry.run.automationId === automation.id);
       if (pending) {
         this.mergeQueuedTrigger(pending, reason, context);
-        if (onStart) pending.onStart = onStart;
+        // A click can join a table event whose original plan predates the click.
+        // Bind the request to what the user just selected, not the older event.
+        if (reason !== 'output_change') pending.source = automation;
+        if (timer) pending.timer = timer;
         return Promise.resolve(pending.run);
       }
     }
@@ -87,18 +118,66 @@ export class AutomationRunner {
         triggerReason: reason,
         queuedAt: this.now(),
       });
-      this.queued.push({
+      const pending: QueuedAutomationRun = {
         run,
         executionReason: reason,
         context,
-        onStart,
+        source: automation,
+        timer,
         ancestors: automationRunScope.getStore() ?? [],
-      });
+      };
+      if (hasCloudOutput(automation)) pending.untrack = trackCloudOutput(this.store, pending);
+      this.queued.push(pending);
       return Promise.resolve(run);
     }
 
-    onStart?.(automation);
+    timer?.onStart?.(automation);
     return this.execute(automation, reason, undefined, context);
+  }
+
+  // Also invalidate on edits so changing a schedule back cannot revive an old tick.
+  revalidateQueuedSchedules(current: Automation): void {
+    for (let index = this.queued.length - 1; index >= 0; index--) {
+      const entry = this.queued[index];
+      if (entry.run.automationId !== current.id) continue;
+      if (this.retainQueuedRequest(entry, current)) continue;
+      this.queued.splice(index, 1);
+      entry.untrack?.();
+      this.store.updateRun(entry.run.id, { status: 'cancelled', finishedAt: this.now() });
+    }
+  }
+
+  private retainQueuedRequest(entry: QueuedAutomationRun, current: Automation): boolean {
+    const active = current.enabled && current.status !== 'paused';
+    // A coalesced table event must not carry an obsolete cloud authorization
+    // into a different destination, even as a fallback after dropping a timer.
+    const samePlan = sameExecutionPlan(entry.source, current);
+    if (!samePlan && (hasCloudOutput(entry.source) || hasCloudOutput(current))) return false;
+    // Local table events still use the latest saved actions and conditions.
+    if (entry.executionReason === 'output_change') return active;
+
+    // A click authorizes the selected actions, not a future replacement. This also
+    // applies when queue_once merged the click into a file event or timer.
+    const manual = entry.executionReason === 'manual';
+    if (manual && !samePlan) return false;
+    if (manual && !entry.timer) return true;
+    if (
+      active &&
+      samePlan &&
+      sameTriggerConditions(entry.source, current) &&
+      (!entry.timer || entry.timer.isDue())
+    )
+      return true;
+
+    // queue_once can coalesce a manual request or an independent table event.
+    // Discard the stale timer, including its one-shot disable callback.
+    entry.timer = undefined;
+    if (manual) return true;
+    if (active && entry.context?.tables.length) {
+      entry.executionReason = 'output_change';
+      return true;
+    }
+    return false;
   }
 
   private mergeQueuedTrigger(
@@ -172,6 +251,8 @@ export class AutomationRunner {
     const outputs = new Map<string, unknown>();
     const skippedNodeIds: string[] = [];
     const steps: AutomationRunStep[] = [];
+    const failedPrerequisites = new Set<string>();
+    let deferredFailure: Error | undefined;
     const executionSummary = () => ({
       tables: context?.tables ?? [],
       executedNodeIds: [...outputs.keys()],
@@ -180,12 +261,17 @@ export class AutomationRunner {
     });
 
     try {
-      for (const node of topoSortNodes(
-        automation.actionGraph.nodes,
-        automation.actionGraph.edges
-      )) {
+      // Older saved plans may predate save-time validation. Never replay a write.
+      this.validateDelivery(automation.delivery);
+      const retry = automation.failurePolicy.retry;
+      const plan = orderActions(automation.actionGraph, this.registry);
+      this.registry.validateRetry(automation.actionGraph, retry);
+      const trialGuard = new TemporaryOutputGuard(plan.outgoing);
+      for (const node of plan.nodes) {
         if (
-          !planTableExecution(automation, reason, context).execute.has(node.id) ||
+          !planTableExecution(automation, reason, context, failedPrerequisites).execute.has(
+            node.id
+          ) ||
           Object.values(node.inputBindings ?? {}).some(
             (ref) => ref.kind === 'node_output' && !outputs.has(ref.nodeId)
           )
@@ -208,34 +294,58 @@ export class AutomationRunner {
         let result: unknown;
         const stepStartedAt = this.now();
         try {
-          await definition.validate?.(node.config);
-          result = await definition.execute(
-            node.config,
-            {
-              automationId: automation.id,
-              runId: run.id,
-              projectId: automation.projectId,
-              now: this.now(),
-              outputs,
-              emitArtifact: (artifact) => {
-                const created = this.store.createArtifact({
-                  runId: run.id,
-                  sourceNodeId: artifact.sourceNodeId ?? node.id,
-                  kind: artifact.kind,
-                  title: artifact.title,
-                  summary: artifact.summary,
-                  mimeType: artifact.mimeType,
-                  content: artifact.content,
-                  filePath: artifact.filePath,
-                  href: artifact.href,
-                  dataRef: artifact.dataRef,
-                });
-                emittedArtifacts.push(created);
+          const config = bindActionInputs(node, outputs, {
+            automationId: automation.id,
+            runId: run.id,
+            projectId: automation.projectId,
+          });
+          const tableAccess = trialGuard.prepare(node, config);
+          await definition.validate?.(config);
+          const initialArtifactCount = emittedArtifacts.length;
+          const execute = () =>
+            definition.execute(
+              config,
+              {
+                automationId: automation.id,
+                runId: run.id,
+                projectId: automation.projectId,
+                now: this.now(),
+                outputs,
+                tableAccess,
+                emitArtifact: (artifact) => {
+                  const created = this.store.createArtifact({
+                    runId: run.id,
+                    sourceNodeId: artifact.sourceNodeId ?? node.id,
+                    kind: artifact.kind,
+                    title: artifact.title,
+                    summary: artifact.summary,
+                    mimeType: artifact.mimeType,
+                    content: artifact.content,
+                    filePath: artifact.filePath,
+                    href: artifact.href,
+                    dataRef: artifact.dataRef,
+                  });
+                  emittedArtifacts.push(created);
+                },
+                log: (event) => logs.push({ ...event, nodeId: event.nodeId ?? node.id }),
               },
-              log: (event) => logs.push({ ...event, nodeId: event.nodeId ?? node.id }),
-            },
-            node
-          );
+              node
+            );
+          for (let attempt = 1; ; attempt += 1) {
+            try {
+              result = await execute();
+              break;
+            } catch (error) {
+              if (
+                !retry?.enabled ||
+                !definition.retrySafe ||
+                attempt >= retry.maxAttempts ||
+                emittedArtifacts.length !== initialArtifactCount
+              )
+                throw error;
+              await new Promise((resolve) => setTimeout(resolve, retry.backoffMs));
+            }
+          }
         } catch (error) {
           const stepFinishedAt = this.now();
           steps.push({
@@ -247,16 +357,32 @@ export class AutomationRunner {
             durationMs: stepFinishedAt - stepStartedAt,
             error: truncateText(error instanceof Error ? error.message : String(error)),
           });
-          // Per-action "always run next" (failurePolicy.onFailure = 'continue'):
-          // record the failure and move on instead of aborting the run.
-          if (node.failurePolicy?.onFailure !== 'continue') throw error;
+          // Persist one terminal error, never intermediate failed attempts.
+          if (node.failurePolicy?.emitErrorArtifact === true) {
+            emittedArtifacts.push(
+              this.store.createArtifact({
+                runId: run.id,
+                sourceNodeId: node.id,
+                kind: 'text',
+                title: dataOperationMessage('automationStepFailed', {
+                  name: node.label || node.type,
+                }),
+                summary: truncateText(error instanceof Error ? error.message : String(error)),
+              })
+            );
+          }
+          const policy = node.failurePolicy?.onFailure;
+          if (policy !== 'continue' && policy !== 'skip_downstream') throw error;
+          // A blocked read or upload cannot be reported as a successful run even with 'continue'.
+          if (policy === 'skip_downstream' || error instanceof TemporaryOutputError)
+            failedPrerequisites.add(node.id);
+          deferredFailure ??= error instanceof Error ? error : new Error(String(error));
           logs.push({
             level: 'error',
             message: error instanceof Error ? error.message : String(error),
             nodeId: node.id,
             timestamp: this.now(),
           });
-          skippedNodeIds.push(node.id);
           continue;
         }
         outputs.set(node.id, result);
@@ -272,6 +398,11 @@ export class AutomationRunner {
         });
       }
 
+      // Continue still permits partial success, but a failed action is never a
+      // cancellation. Finish independent branches before reporting a blocked DAG.
+      if (deferredFailure && (outputs.size === 0 || failedPrerequisites.size > 0)) {
+        throw deferredFailure;
+      }
       const deliveryStatus =
         outputs.size > 0 && automation.delivery?.enabled
           ? await this.deliver?.(automation, run, emittedArtifacts)
@@ -301,9 +432,11 @@ export class AutomationRunner {
       const message = error instanceof Error ? error.message : String(error);
       const finishedAt = this.now();
       const deliveryStatus =
-        automation.delivery?.enabled && automation.failurePolicy.notifyOnFailure
-          ? await this.deliver?.(automation, run, emittedArtifacts)
-          : 'skipped';
+        automation.delivery?.enabled && !this.deliver
+          ? 'failed'
+          : automation.delivery?.enabled && automation.failurePolicy.notifyOnFailure
+            ? await this.deliver?.(automation, run, emittedArtifacts)
+            : 'skipped';
       run =
         this.store.updateRun(run.id, {
           status: 'failed',
@@ -341,57 +474,18 @@ export class AutomationRunner {
       );
       if (index < 0) return;
       const [next] = this.queued.splice(index, 1);
+      next.untrack?.();
       const current = this.store.get(next.run.automationId);
-      if (
-        !current ||
-        (['output_change', 'timer', 'file_change', 'queued_overlap'].includes(
-          next.executionReason
-        ) &&
-          (!current.enabled || current.status === 'paused'))
-      ) {
+      if (!current || current.invalidMetadata || !this.retainQueuedRequest(next, current)) {
         this.store.updateRun(next.run.id, { status: 'cancelled', finishedAt: this.now() });
         continue;
       }
-      next.onStart?.(current);
+      next.timer?.onStart?.(current);
       await automationRunScope.run(next.ancestors, () =>
         this.execute(current, next.executionReason, next.run.id, next.context)
       );
     }
   }
-}
-
-function topoSortNodes(
-  nodes: AutomationActionNode[],
-  edges: Array<{ sourceNodeId: string; targetNodeId: string }>
-): AutomationActionNode[] {
-  if (nodes.length <= 1 || edges.length === 0) return nodes;
-  const byId = new Map(nodes.map((node) => [node.id, node]));
-  const incoming = new Map(nodes.map((node) => [node.id, 0]));
-  const outgoing = new Map<string, string[]>();
-  for (const edge of edges) {
-    if (!byId.has(edge.sourceNodeId) || !byId.has(edge.targetNodeId)) continue;
-    incoming.set(edge.targetNodeId, (incoming.get(edge.targetNodeId) ?? 0) + 1);
-    outgoing.set(edge.sourceNodeId, [
-      ...(outgoing.get(edge.sourceNodeId) ?? []),
-      edge.targetNodeId,
-    ]);
-  }
-  const queue = nodes.filter((node) => (incoming.get(node.id) ?? 0) === 0);
-  const sorted: AutomationActionNode[] = [];
-  while (queue.length > 0) {
-    const node = queue.shift();
-    if (!node) continue;
-    sorted.push(node);
-    for (const target of outgoing.get(node.id) ?? []) {
-      const nextIncoming = (incoming.get(target) ?? 0) - 1;
-      incoming.set(target, nextIncoming);
-      if (nextIncoming === 0) {
-        const targetNode = byId.get(target);
-        if (targetNode) queue.push(targetNode);
-      }
-    }
-  }
-  return sorted.length === nodes.length ? sorted : nodes;
 }
 
 function findSessionArtifactId(artifacts: AutomationArtifact[]): string | null {

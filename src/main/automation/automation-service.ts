@@ -1,13 +1,17 @@
+import { trackCloudOutput } from './automation-dispatch-plan';
+import { orderActions } from './automation-inputs';
 import {
   automationTableBindingsSchema,
+  outputBindingsSchema,
   automationTableRefSchema,
   automationTablePolicyPatchSchema,
   getAutomationTableBindings,
   tableBindingKey,
+  withoutTableSyncNodes,
 } from '../../shared/automation/table-bindings';
 import { automationRunScope, automationTableChangeScope } from './automation-run-scope';
 import { cloudSyncSchema } from '../../shared/automation/cloud-sync';
-import { z } from 'zod';
+import { assertMetadataReady, metadataError } from './automation-metadata';
 import type {
   Automation,
   AutomationTableRef,
@@ -28,23 +32,13 @@ import type {
 } from '../../shared/automation/types';
 import type { AutomationStore } from './automation-store';
 import { backgroundRepairs } from './script-packages/background-repairs';
-import { computeNextAutomationRunAt, normalizeAutomationTrigger } from './automation-trigger';
+import {
+  computeNextAutomationRunAt,
+  isAutomationTimerDue,
+  normalizeAutomationTrigger,
+} from './automation-trigger';
 import type { AutomationRunner } from './automation-runner';
 import type { AutomationActionRegistry } from './automation-action-registry';
-
-const outputBindingsSchema = z
-  .array(
-    z.object({
-      resultTableId: z.string().trim().min(1),
-      runOnChange: z.boolean(),
-      runOnTrigger: z.boolean().optional(),
-    })
-  )
-  .refine(
-    (bindings) =>
-      new Set(bindings.map((binding) => binding.resultTableId)).size === bindings.length,
-    'An output table can only be linked once'
-  );
 
 export interface AutomationServiceOptions {
   store: AutomationStore;
@@ -64,6 +58,10 @@ export class AutomationService {
     this.runner = options.runner;
     this.registry = options.registry;
     this.now = options.now ?? (() => Date.now());
+  }
+
+  trackCloudOutput(plan: { source: Automation }): () => void {
+    return trackCloudOutput(this.store, plan);
   }
 
   getTablePolicy(table: AutomationTableRef): AutomationTablePolicy {
@@ -86,6 +84,8 @@ export class AutomationService {
     const next = this.store.get(nextId);
     if (!previous || !next) throw new Error('Automation no longer exists');
     if (previousId === nextId) return;
+    assertMetadataReady(previous);
+    assertMetadataReady(next);
     const matches = (binding: AutomationTableRef) =>
       tableBindingKey(binding) === tableBindingKey(ref);
     if (!getAutomationTableBindings(previous).some(matches))
@@ -94,44 +94,7 @@ export class AutomationService {
       throw new Error('Automation is already linked');
     if (previous.lockedRunId || next.lockedRunId)
       throw new Error('Cannot replace a running automation association');
-    const removed = new Set(
-      previous.actionGraph.nodes
-        .filter(
-          (node) =>
-            node.type === 'cloud.sync' &&
-            node.config.direction === (ref.kind === 'raw' ? 'input' : 'output') &&
-            node.config[ref.kind === 'raw' ? 'rawTableId' : 'resultTableId'] === ref.tableId
-        )
-        .map((node) => node.id)
-    );
-    // Bypass removed sync nodes, preserving branches and unrelated actions.
-    let edges = [...previous.actionGraph.edges];
-    for (const id of removed) {
-      const incoming = edges.filter((edge) => edge.targetNodeId === id);
-      const outgoing = edges.filter((edge) => edge.sourceNodeId === id);
-      edges = edges.filter((edge) => edge.sourceNodeId !== id && edge.targetNodeId !== id);
-      for (const source of incoming)
-        for (const target of outgoing) {
-          if (
-            !edges.some(
-              (edge) =>
-                edge.sourceNodeId === source.sourceNodeId &&
-                edge.targetNodeId === target.targetNodeId
-            )
-          ) {
-            edges.push({
-              id: `relink:${source.sourceNodeId}:${target.targetNodeId}`,
-              sourceNodeId: source.sourceNodeId,
-              targetNodeId: target.targetNodeId,
-            });
-          }
-        }
-    }
-    const actionGraph = {
-      ...previous.actionGraph,
-      nodes: previous.actionGraph.nodes.filter((node) => !removed.has(node.id)),
-      edges,
-    };
+    const actionGraph = withoutTableSyncNodes(previous.actionGraph, ref);
     this.validateActionGraph(actionGraph);
     this.store.updateTogether([
       {
@@ -167,7 +130,9 @@ export class AutomationService {
   }
 
   create(input: AutomationCreateInput): Automation {
+    this.runner.validateDelivery(input.delivery);
     this.validateActionGraph(input.actionGraph);
+    this.registry.validateRetry(input.actionGraph, input.failurePolicy?.retry);
     const outputBindings = outputBindingsSchema.parse(input.outputBindings ?? []);
     return this.store.create({
       ...input,
@@ -180,15 +145,30 @@ export class AutomationService {
   }
 
   update(id: string, input: AutomationUpdateInput): Automation | null {
+    // The list switch sends an update rather than setEnabled. A pure shutdown
+    // must remain possible even when the saved configuration cannot be parsed.
+    if (input.enabled === false && Object.keys(input).length === 1) {
+      return this.setEnabled(id, false);
+    }
     const outputBindings =
       input.outputBindings === undefined
         ? undefined
         : outputBindingsSchema.parse(input.outputBindings);
-    if (input.actionGraph) {
-      this.validateActionGraph(input.actionGraph);
-    } else if (input.enabled === true) {
-      const current = this.store.get(id);
-      if (current) this.validateActionGraph(current.actionGraph);
+    const current = this.store.get(id);
+    if (!current) return null;
+    assertMetadataReady(current, input);
+    if (input.delivery !== undefined || input.enabled === true) {
+      this.runner.validateDelivery(
+        input.delivery === undefined ? current.delivery : input.delivery
+      );
+    }
+    const graph = input.actionGraph === undefined ? current.actionGraph : input.actionGraph;
+    this.validateActionGraph(graph);
+    if (input.actionGraph || input.enabled === true || input.failurePolicy?.retry) {
+      this.registry.validateRetry(graph, {
+        ...current.failurePolicy.retry,
+        ...input.failurePolicy?.retry,
+      });
     }
     let tableBindings =
       input.tableBindings === undefined
@@ -197,8 +177,7 @@ export class AutomationService {
     // Once converted, the canonical list remains authoritative. Adding a new
     // sync action creates a default link without resurrecting removed links.
     if (input.actionGraph) {
-      const current = this.store.get(id);
-      if (current && (tableBindings ?? current.tableBindings) !== undefined) {
+      if ((tableBindings ?? current.tableBindings) !== undefined) {
         const base = tableBindings ?? current.tableBindings!;
         const before = new Set(
           getAutomationTableBindings({ actionGraph: current.actionGraph }).map(tableBindingKey)
@@ -211,11 +190,13 @@ export class AutomationService {
         tableBindings = [...base, ...added];
       }
     }
-    return this.store.update(id, {
+    const updated = this.store.update(id, {
       ...input,
       ...(outputBindings ? { outputBindings } : {}),
       ...(tableBindings === undefined ? {} : { tableBindings }),
     });
+    if (updated) this.runner.revalidateQueuedSchedules(updated);
+    return updated;
   }
 
   delete(id: string): { success: boolean } {
@@ -247,15 +228,21 @@ export class AutomationService {
   setEnabled(id: string, enabled: boolean): Automation | null {
     const automation = this.store.get(id);
     if (!automation) return null;
-    if (enabled) this.validateActionGraph(automation.actionGraph);
-    else backgroundRepairs.stop(id);
+    if (enabled) {
+      assertMetadataReady(automation);
+      this.runner.validateDelivery(automation.delivery);
+      this.validateActionGraph(automation.actionGraph);
+      this.registry.validateRetry(automation.actionGraph, automation.failurePolicy.retry);
+    } else backgroundRepairs.stop(id);
     const nextRunAt = enabled ? computeNextAutomationRunAt(automation.trigger, this.now()) : null;
-    return this.store.setRuntimeState(id, {
+    const updated = this.store.setRuntimeState(id, {
       enabled,
       status: enabled ? 'enabled' : 'disabled',
       nextRunAt,
       lastError: enabled ? null : automation.lastError,
     });
+    if (updated) this.runner.revalidateQueuedSchedules(updated);
+    return updated;
   }
 
   pause(id: string): Automation | null {
@@ -263,16 +250,19 @@ export class AutomationService {
     if (!automation) return null;
     if (!automation.enabled) return automation;
     backgroundRepairs.stop(id);
-    return this.store.setRuntimeState(id, { status: 'paused' });
+    const paused = this.store.setRuntimeState(id, { status: 'paused' });
+    if (paused) this.runner.revalidateQueuedSchedules(paused);
+    return paused;
   }
 
   resume(id: string): Automation | null {
     const automation = this.store.get(id);
     if (!automation) return null;
+    if (!automation.enabled) return this.setEnabled(id, true);
+    assertMetadataReady(automation);
+    this.runner.validateDelivery(automation.delivery);
     this.validateActionGraph(automation.actionGraph);
-    if (!automation.enabled) {
-      return this.setEnabled(id, true);
-    }
+    this.registry.validateRetry(automation.actionGraph, automation.failurePolicy.retry);
     return this.store.setRuntimeState(id, {
       status: 'enabled',
       nextRunAt: computeNextAutomationRunAt(automation.trigger, this.now()),
@@ -291,7 +281,13 @@ export class AutomationService {
     context?: AutomationTableTriggerContext
   ): Promise<AutomationRun | null> {
     const automation = this.store.get(id);
-    if (!automation || !automation.enabled || automation.status === 'paused') return null;
+    if (
+      !automation ||
+      !automation.enabled ||
+      automation.status === 'paused' ||
+      automation.invalidMetadata
+    )
+      return null;
     return this.runner.run(automation, reason, context);
   }
 
@@ -314,7 +310,7 @@ export class AutomationService {
     }
     const ancestors = automationRunScope.getStore() ?? [];
     for (const automation of this.store.list({ status: 'all' }).automations) {
-      if (ancestors.includes(automation.id)) continue;
+      if (automation.invalidMetadata || ancestors.includes(automation.id)) continue;
       const tables = getAutomationTableBindings(automation).filter(
         (binding) => binding.kind === kind && binding.runOnChange && committed.has(binding.tableId)
       );
@@ -340,28 +336,39 @@ export class AutomationService {
   async runDueAutomations(): Promise<void> {
     const now = this.now();
     for (const automation of this.store.listRunnable(now)) {
-      const nextRunAt = computeNextAutomationRunAt(automation.trigger, now);
-      this.store.setRuntimeState(automation.id, { nextRunAt });
-      if (nextRunAt === null && automation.trigger.kind === 'once') {
-        const { runAt } = automation.trigger;
-        // A queued one-shot must remain eligible until it starts. A later edit may reschedule it.
-        const disableConsumedSchedule = (current: Automation) => {
-          if (current.trigger.kind === 'once' && current.trigger.runAt === runAt) {
-            this.store.setRuntimeState(current.id, { enabled: false, status: 'disabled' });
-          }
-        };
-        const run = this.runner.run(automation, 'timer', undefined, disableConsumedSchedule);
-        if (!run) disableConsumedSchedule(automation);
-      } else {
-        void this.runner.run(automation, 'timer');
+      if (automation.invalidMetadata) {
+        // Consume the bad deadline exactly once; neither a synthetic run nor a hot timer loop.
+        this.store.setRuntimeState(automation.id, {
+          nextRunAt: null,
+          lastError: metadataError(automation.invalidMetadata),
+        });
+        continue;
       }
+      const { trigger, nextRunAt: deadline } = automation;
+      const nextRunAt = computeNextAutomationRunAt(trigger, now);
+      this.store.setRuntimeState(automation.id, { nextRunAt });
+      if (!isAutomationTimerDue(trigger, deadline, now)) continue;
+
+      // A queued one-shot stays enabled until its own occurrence starts. An
+      // obsolete request must neither execute nor disable its replacement.
+      const onStart =
+        trigger.kind === 'once'
+          ? (current: Automation) => {
+              if (current.trigger.kind === 'once' && current.trigger.runAt === trigger.runAt) {
+                this.store.setRuntimeState(current.id, { enabled: false, status: 'disabled' });
+              }
+            }
+          : undefined;
+      const run = this.runner.run(automation, 'timer', undefined, {
+        isDue: () => isAutomationTimerDue(trigger, deadline, this.now()),
+        onStart,
+      });
+      if (!run) onStart?.(automation);
     }
   }
 
   private validateActionGraph(graph: AutomationCreateInput['actionGraph']): void {
-    if (!Array.isArray(graph.nodes)) {
-      throw new Error('Automation action graph requires nodes');
-    }
+    orderActions(graph, this.registry);
     for (const node of graph.nodes) {
       if (
         node.enabled !== false &&
@@ -379,9 +386,6 @@ export class AutomationService {
               : 'schedule.cloudSync.invalid'
           );
         }
-      }
-      if (!this.registry.get(node.type)) {
-        throw new Error(`Automation action is not registered: ${node.type}`);
       }
     }
   }

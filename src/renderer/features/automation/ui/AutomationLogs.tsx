@@ -1,3 +1,4 @@
+import { matchesRunSearch } from '../../../utils/check-summary';
 import { useEffect, useState, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowUpRight, Check, CircleDashed, ListChecks, Minus, RefreshCw, X } from 'lucide-react';
@@ -11,6 +12,7 @@ import {
   type AutomationRunLogPanel,
 } from '../../../components/settings/schedule/listPanels';
 import {
+  checkSummary,
   missingSource,
   SourceFailure,
   SessionReceipt,
@@ -51,10 +53,13 @@ function RunDetails({
   const { run, automation } = entry;
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const [artifacts, setArtifacts] = useState<AutomationArtifact[]>([]);
+  const [artifacts, setArtifacts] = useState<AutomationArtifact[] | null>(null);
+  const [retry, setRetry] = useState(0);
   const [error, setError] = useState('');
   const navigate = useAppStore((s) => s.navigateToDataElement);
   useEffect(() => {
+    setError('');
+    setArtifacts(null);
     if (!run.artifactCount) return;
     let stale = false;
     void requireElectronNamespace('automation')
@@ -68,7 +73,7 @@ function RunDetails({
     return () => {
       stale = true;
     };
-  }, [run.id, run.artifactCount, tr]);
+  }, [run.id, run.artifactCount, tr, retry]);
   const summary = run.executionSummary;
   const nodes = automations.find((a) => a.id === automation.id)?.actionGraph.nodes ?? [];
   const executed = summary?.executedNodeIds ?? [];
@@ -112,7 +117,14 @@ function RunDetails({
           {tr('automationUI.detail')}
         </h3>
         <Status run={run} />
-        <button className="au-btn" disabled={!run.artifactCount} onClick={() => setOpen(true)}>
+        <button
+          className="au-btn"
+          disabled={!run.artifactCount}
+          onClick={() => {
+            if (error) setRetry((n) => n + 1);
+            setOpen(true);
+          }}
+        >
           <ArrowUpRight />
           {tr('automationUI.artifacts')}
         </button>
@@ -141,6 +153,7 @@ function RunDetails({
                 : node?.label ||
                   tr(`schedule.actionTypeName.${step.type.replace(/\./g, '_')}`, step.type);
             const detail =
+              checkSummary(step.error, tr) ||
               step.error ||
               step.output ||
               String(
@@ -178,7 +191,7 @@ function RunDetails({
             );
           })}
           {artifacts
-            .filter((a) => a.dataRef?.kind === 'result_table' || a.kind === 'data_output')
+            ?.filter((a) => a.dataRef?.kind === 'result_table' || a.kind === 'data_output')
             .map((a) => (
               <li key={a.id}>
                 <i>
@@ -206,7 +219,10 @@ function RunDetails({
           {missing ? (
             <SourceFailure run={run} path={missing.path} onRefresh={onRefresh} />
           ) : (
-            run.error
+            <>
+              {checkSummary(run.error, tr) && <div>{checkSummary(run.error, tr)}</div>}
+              {run.error}
+            </>
           )}
         </div>
       )}
@@ -230,8 +246,10 @@ function RunDetails({
           </button>
         </header>
         <div className="min-h-0 overflow-auto">
-          {!artifacts.length && (error || tr('common.loading'))}
-          {artifacts.map((item) => {
+          {artifacts === null
+            ? error || tr('common.loading')
+            : !artifacts.length && tr('context.noArtifactsYet')}
+          {artifacts?.map((item) => {
             const ref = item.dataRef;
             return (
               <article
@@ -279,9 +297,10 @@ export function AutomationLogs({
   const [days, setDays] = useState('all');
   const [selected, setSelected] = useState(initialRunId);
   const since = days === 'all' ? 0 : Date.now() - Number(days) * 86400000;
+  const search = query.trim().toLowerCase();
   const visible = entries.filter(
     ({ run, automation }) =>
-      automation.name.toLowerCase().includes(query.trim().toLowerCase()) &&
+      matchesRunSearch(automation.name, run.error, search, tr) &&
       (status === 'all' ||
         status === run.status ||
         (status === 'running' && run.status === 'queued')) &&
@@ -337,6 +356,7 @@ export function AutomationLogs({
               const summary = run.executionSummary;
               const detail =
                 missingSource(run.error)?.summary(tr) ||
+                checkSummary(run.error, tr) ||
                 run.error ||
                 (summary
                   ? summary.skippedNodeIds.length
@@ -380,7 +400,7 @@ export function AutomationLogs({
         </section>
         {active && (
           <RunDetails
-            key={active.run.id}
+            key={`${active.run.id}:${active.run.artifactCount}`}
             entry={active}
             automations={automations}
             onRefresh={onRefresh}

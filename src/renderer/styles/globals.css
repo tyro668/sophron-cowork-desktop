@@ -71,10 +71,10 @@
     --shadow-elevated: 0 16px 40px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.35);
     --color-cta: #78dec5;
     --color-cta-hover: #96ebd5;
-    --color-cta-foreground: #111318;
+    --color-cta-foreground: #0a0b0d;
     --color-cta-rgb: 120 222 197;
     --color-cta-hover-rgb: 150 235 213;
-    --color-cta-foreground-rgb: 17 19 24;
+    --color-cta-foreground-rgb: 10 11 13;
     --color-tooltip-bg: #262c38;
     --color-tooltip-text: #f3f5f8;
     --color-tooltip-bg-rgb: 38 44 56;
@@ -180,10 +180,10 @@
     --shadow-elevated: 0 12px 32px rgba(17, 19, 24, 0.12), 0 2px 8px rgba(17, 19, 24, 0.06);
     --color-cta: #75dfc1;
     --color-cta-hover: #55d5b1;
-    --color-cta-foreground: #011715;
+    --color-cta-foreground: #020c0a;
     --color-cta-rgb: 117 223 193;
     --color-cta-hover-rgb: 85 213 177;
-    --color-cta-foreground-rgb: 1 23 21;
+    --color-cta-foreground-rgb: 2 12 10;
     --color-tooltip-bg: #07554f;
     --color-tooltip-text: #ffffff;
     --color-tooltip-bg-rgb: 7 85 79;

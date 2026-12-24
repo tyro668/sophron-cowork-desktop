@@ -229,7 +229,8 @@ export function CloudResourceSelector({
   useEffect(() => {
     setPage(1);
     setTargets([]);
-  }, [spaceId, projectId, resource, create]);
+    setError('');
+  }, [connected, spaceId, projectId, resource, create]);
   useEffect(() => {
     let active = true;
     setLoading(false);

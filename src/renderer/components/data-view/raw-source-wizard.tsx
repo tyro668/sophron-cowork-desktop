@@ -165,8 +165,10 @@ export function RawSourceWizard({
     return { by: 'index', index: Math.max(1, selectorIndex) };
   }, [selectorBy, selectorIndex, selectorName]);
 
+  const latestScan = useRef(0);
   const runScan = useCallback(
     async (target: string, opts?: { keepStep?: boolean }) => {
+      const scanId = ++latestScan.current;
       setScanning(true);
       setError(null);
       try {
@@ -174,8 +176,10 @@ export function RawSourceWizard({
           sourcePath: target,
           sheetSelector: selector,
           fileSheetOverrides: overrides,
+          recursive,
           fileRange,
         });
+        if (scanId !== latestScan.current) return;
         setScan(next);
         setScannedAt(Date.now());
         setPath(next.sourcePath);
@@ -207,12 +211,12 @@ export function RawSourceWizard({
           }
         }
       } catch (err) {
-        setError(formatDataErrorMessage(err, t));
+        if (scanId === latestScan.current) setError(formatDataErrorMessage(err, t));
       } finally {
-        setScanning(false);
+        if (scanId === latestScan.current) setScanning(false);
       }
     },
-    [fileRange, overrides, selector, t]
+    [fileRange, overrides, recursive, selector, t]
   );
 
   // Rebuild: start from the existing source's settings and scan it once.
@@ -258,11 +262,13 @@ export function RawSourceWizard({
   }, [rebuild, scan, t]);
 
   // Folder: re-scan when the sheet strategy, overrides or file range change.
-  const folderKey = JSON.stringify([selector, overrides, fileRange]);
+  const folderKey = JSON.stringify([selector, overrides, fileRange, recursive]);
   const lastFolderKey = useRef(folderKey);
   useEffect(() => {
     if (!scan || scan.kind !== 'folder' || lastFolderKey.current === folderKey) return;
     lastFolderKey.current = folderKey;
+    // Invalidate in-flight responses as soon as the options change, before debounce.
+    latestScan.current++;
     const timer = window.setTimeout(() => void runScan(scan.sourcePath, { keepStep: true }), 300);
     return () => window.clearTimeout(timer);
   }, [folderKey, runScan, scan]);
@@ -314,13 +320,14 @@ export function RawSourceWizard({
       sourcePath: path,
       buildMode: effectiveMode,
       autoInclude,
-      ...(columnTypes && (effectiveMode === 'single' || effectiveMode === 'excel_single')
+      ...(columnTypes &&
+      (effectiveMode === 'single' || (effectiveMode === 'excel_single' && !fieldAllText))
         ? { columnTypeOverrides: columnTypes }
         : {}),
     };
     switch (effectiveMode) {
       case 'single':
-        return { ...base, tableName: names.__single || fileStem };
+        return { ...base, tableName: names.__single?.trim() || fileStem };
       case 'excel_single':
         return singleSheet && !sheetByName.get(singleSheet)?.missingFormulaResults
           ? {
@@ -328,7 +335,7 @@ export function RawSourceWizard({
               members: [
                 {
                   key: singleSheet,
-                  name: names[singleSheet] || fileStem,
+                  name: names[singleSheet]?.trim() || fileStem,
                   headerRow: headerRows[singleSheet],
                 },
               ],
@@ -343,7 +350,7 @@ export function RawSourceWizard({
               sheets: checkedSheets,
               members: checkedSheets.map((key) => ({
                 key,
-                name: names[key] || `${fileStem} / ${key}`,
+                name: names[key]?.trim() || `${fileStem} / ${key}`,
                 headerRow: headerRows[key],
               })),
               fieldStrategy: fieldAllText ? 'all_text' : 'auto',
@@ -360,7 +367,7 @@ export function RawSourceWizard({
               return typeof row === 'number' ? [[key, row] as const] : [];
             })
           ),
-          tableName: mergedName,
+          tableName: mergedName.trim(),
           fieldStrategy: fieldAllText ? 'all_text' : 'auto',
           ...(password ? { password } : {}),
         };
@@ -369,7 +376,7 @@ export function RawSourceWizard({
           ...base,
           sheetSelector: selector,
           fileRange,
-          tableName: mergedName,
+          tableName: mergedName.trim(),
           excludedFiles: unchecked,
           recursive,
           sortBy,
@@ -391,7 +398,8 @@ export function RawSourceWizard({
               excludedFiles: unchecked,
               members: perFileFiles.map((file) => ({
                 key: file.relativePath,
-                name: names[file.relativePath] || `${fileStem} / ${stemOf(file.relativePath)}`,
+                name:
+                  names[file.relativePath]?.trim() || `${fileStem} / ${stemOf(file.relativePath)}`,
                 sheetName: overrides[file.relativePath],
               })),
             }
@@ -947,8 +955,11 @@ export function RawSourceWizard({
             {sampleConfig && (
               <FieldPreview
                 key={JSON.stringify([scan.sourcePath, singleSheet])}
-                overrides={columnTypes}
+                overrides={
+                  fieldAllText && sampleConfig.sourceKind === 'excel' ? undefined : columnTypes
+                }
                 onChange={setColumnTypes}
+                disabled={fieldAllText && sampleConfig.sourceKind === 'excel'}
                 target={{ filePath: scan.sourcePath, config: sampleConfig }}
               />
             )}

@@ -1,3 +1,4 @@
+import { checkSummary } from '../../../../utils/check-summary';
 import { formatIpcError } from '../../../../utils/ipc-error';
 /**
  * Inspector "日志" tab — run history + per-node row stats. Each recorded run
@@ -85,6 +86,18 @@ export function orderedRunNodes(nodes: RunNode[], edges: RunEdge[], signature?: 
   return ordered;
 }
 
+function RetryError({ message, retry }: { message: string; retry: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <div role="alert" className="flex items-start gap-3 bg-error/10 px-4 py-3 text-xs text-error">
+      <span className="min-w-0 flex-1 break-words">{message}</span>
+      <button type="button" className="shrink-0 underline" onClick={retry}>
+        {t('common.refresh')}
+      </button>
+    </div>
+  );
+}
+
 export function WorkflowRunLogsPanel({
   pipelineId,
   node,
@@ -115,18 +128,22 @@ export function WorkflowRunLogsPanel({
   const [runsError, setRunsError] = useState<string | null>(null);
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
   const [runStats, setRunStats] = useState<WorkflowNodeRunStat[] | null>(null);
+  const [runsRetry, setRunsRetry] = useState(0);
+  const [statsRetry, setStatsRetry] = useState(0);
+  const [statsError, setStatsError] = useState<string | null>(null);
   const [statsLoading, setStatsLoading] = useState(false);
   const [versionExpanded, setVersionExpanded] = useState(false);
 
   useEffect(() => {
     if (!available) return;
+    setRunsError(null);
+    setRuns(null);
     let cancelled = false;
     dataClient
       .listPipelineRuns(pipelineId, RUN_LIST_LIMIT)
       .then((list) => {
         if (cancelled) return;
         setRuns(list);
-        setRunsError(null);
         setSelectedRunId((current) =>
           current && list.some((run) => run.id === current) ? current : (list[0]?.id ?? null)
         );
@@ -139,7 +156,7 @@ export function WorkflowRunLogsPanel({
     return () => {
       cancelled = true;
     };
-  }, [available, pipelineId, refreshKey]);
+  }, [available, pipelineId, refreshKey, runsRetry]);
 
   const selectedRun = useMemo(
     () => runs?.find((run) => run.id === selectedRunId) ?? null,
@@ -147,8 +164,10 @@ export function WorkflowRunLogsPanel({
   );
 
   useEffect(() => {
+    setStatsError(null);
+    setRunStats(null);
     if (!available || !selectedRun) {
-      setRunStats(null);
+      setStatsLoading(false);
       return;
     }
     let cancelled = false;
@@ -161,16 +180,16 @@ export function WorkflowRunLogsPanel({
           setStatsLoading(false);
         }
       })
-      .catch(() => {
+      .catch((error) => {
         if (!cancelled) {
-          setRunStats([]);
+          setStatsError(formatIpcError(error, String(error)));
           setStatsLoading(false);
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [available, pipelineId, selectedRun]);
+  }, [available, pipelineId, selectedRun, statsRetry]);
 
   const runNodes = useMemo(
     () => orderedRunNodes(workflowNodes, workflowEdges, selectedRun?.workflowSignature),
@@ -217,11 +236,7 @@ export function WorkflowRunLogsPanel({
     );
   }
   if (runsError) {
-    return (
-      <div className="flex h-full min-h-0 items-start bg-error/10 px-4 py-3 text-xs text-error">
-        {runsError}
-      </div>
-    );
+    return <RetryError message={runsError} retry={() => setRunsRetry((n) => n + 1)} />;
   }
   if (!runs) {
     return (
@@ -380,7 +395,9 @@ export function WorkflowRunLogsPanel({
                 )}
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
-                {statsLoading ? (
+                {statsError ? (
+                  <RetryError message={statsError} retry={() => setStatsRetry((n) => n + 1)} />
+                ) : statsLoading ? (
                   <div className="px-2 py-2 text-xs text-text-secondary">{t('common.loading')}</div>
                 ) : mergedStats.size > 0 ? (
                   <div className="space-y-0.5">
@@ -503,7 +520,7 @@ function RunErrorDetail({
           <div className="font-medium leading-4">
             {parsed.missingField
               ? t('data.workflow.runErrorMissingField', { field: parsed.missingField })
-              : parsed.headline}
+              : (checkSummary(raw, t) ?? parsed.headline)}
           </div>
           <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-text-secondary">
             {parsed.kind ? (

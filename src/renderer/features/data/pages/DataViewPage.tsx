@@ -410,6 +410,7 @@ export function DataViewPage() {
           />
         ) : editors.editingRawTable ? (
           <RawTableEditor
+            key={editors.editingRawTable.id}
             rawTable={editors.editingRawTable}
             isBusy={actionId === editors.editingRawTable.id}
             onBack={() => closeEditorWithReturn(() => editors.setEditingRawTableId(null))}

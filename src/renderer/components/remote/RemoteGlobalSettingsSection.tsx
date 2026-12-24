@@ -5,11 +5,12 @@ import { AdvancedConfigStep } from './AdvancedConfigStep';
 
 interface RemoteGlobalSettingsSectionProps {
   defaultWorkingDirectory: string;
-  gatewayPort: number;
+  gatewayPort: string;
+  portValid: boolean;
   autoApproveSafeTools: boolean;
   isSaving: boolean;
   onWorkingDirectoryChange: (value: string) => void;
-  onGatewayPortChange: (value: number) => void;
+  onGatewayPortChange: (value: string) => void;
   onAutoApproveChange: (value: boolean) => void;
   onSave: () => void;
 }
@@ -17,6 +18,7 @@ interface RemoteGlobalSettingsSectionProps {
 export function RemoteGlobalSettingsSection({
   defaultWorkingDirectory,
   gatewayPort,
+  portValid,
   autoApproveSafeTools,
   isSaving,
   onWorkingDirectoryChange,
@@ -36,6 +38,7 @@ export function RemoteGlobalSettingsSection({
       <AdvancedConfigStep
         defaultWorkingDirectory={defaultWorkingDirectory}
         gatewayPort={gatewayPort}
+        portValid={portValid}
         autoApproveSafeTools={autoApproveSafeTools}
         onWorkingDirectoryChange={onWorkingDirectoryChange}
         onGatewayPortChange={onGatewayPortChange}
@@ -43,7 +46,7 @@ export function RemoteGlobalSettingsSection({
       />
 
       <SettingsCardFooter>
-        <SettingsFlushButton variant="primary" onClick={onSave} disabled={isSaving}>
+        <SettingsFlushButton variant="primary" onClick={onSave} disabled={isSaving || !portValid}>
           {isSaving ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
           ) : (

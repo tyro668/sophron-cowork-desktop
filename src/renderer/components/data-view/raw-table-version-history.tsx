@@ -150,6 +150,8 @@ export function RawTableVersionHistoryPanel<V extends HistoryVersionLike>({
   onDelete,
   onPublish,
   publishingVersionId,
+  blockedVersionId,
+  blockedVersions,
   t,
   versions,
   sourceOf,
@@ -165,6 +167,8 @@ export function RawTableVersionHistoryPanel<V extends HistoryVersionLike>({
   onDelete: (version: V) => void;
   onPublish: (version: V) => void;
   publishingVersionId: string | null;
+  blockedVersionId?: string | null;
+  blockedVersions?: ReadonlyMap<string, unknown>;
   t: TranslateFn;
   versions: V[];
   /** Adds a 来源 column (script packages). */
@@ -174,6 +178,7 @@ export function RawTableVersionHistoryPanel<V extends HistoryVersionLike>({
   /** Makes the version number a link that opens that version. */
   onOpen?: (version: V) => void;
 }) {
+  const busy = loading || publishingVersionId != null || deletingVersionId != null;
   const cols = sourceOf
     ? 'grid-cols-[88px_84px_84px_108px_minmax(0,1fr)_108px_40px]'
     : 'grid-cols-[96px_88px_108px_minmax(0,1fr)_108px_40px]';
@@ -228,6 +233,7 @@ export function RawTableVersionHistoryPanel<V extends HistoryVersionLike>({
                   {onOpen ? (
                     <button
                       type="button"
+                      disabled={busy}
                       onClick={() => onOpen(version)}
                       data-testid="version-open"
                       className={`font-mono text-[12.5px] font-semibold tabular-nums hover:text-accent hover:underline ${
@@ -293,7 +299,9 @@ export function RawTableVersionHistoryPanel<V extends HistoryVersionLike>({
                   ) : (
                     <button
                       type="button"
-                      disabled={publishingVersionId === version.id}
+                      disabled={
+                        busy || version.id === blockedVersionId || blockedVersions?.has(version.id)
+                      }
                       onClick={() => onPublish(version)}
                       data-testid="normalizer-version-publish"
                       className={`${pillAccentClass} h-7 px-2.5 text-xs`}
@@ -310,7 +318,7 @@ export function RawTableVersionHistoryPanel<V extends HistoryVersionLike>({
                 <div className={`${td} justify-center`}>
                   <button
                     type="button"
-                    disabled={isPublished || deletingVersionId === version.id}
+                    disabled={isPublished || busy}
                     onClick={() => onDelete(version)}
                     aria-label={t('data.rawTables.editor.deleteVersionAction')}
                     title={
@@ -372,7 +380,7 @@ export function RawTableVersionHistoryPanel<V extends HistoryVersionLike>({
         <button
           type="button"
           onClick={onRefresh}
-          disabled={loading}
+          disabled={busy}
           aria-label={t('common.refresh')}
           title={t('common.refresh')}
           className={`${roundIconButtonClass} h-7 w-7`}

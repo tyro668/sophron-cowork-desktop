@@ -273,6 +273,7 @@ export function GlassOptionSingleSelect({
                             : 'text-text-primary hover:bg-surface-hover'
                       }`}
                       onMouseDown={(e) => {
+                        if (e.button !== 0) return;
                         e.preventDefault();
                         e.stopPropagation();
                         onChange(o.value);

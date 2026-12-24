@@ -23,6 +23,11 @@ import {
   saveJsonFile,
 } from './memory-utils';
 
+export interface ExperienceRecallScope {
+  currentWorkspace: string | null;
+  workspaceOnly: boolean;
+}
+
 interface ExperienceMemoryFile {
   sessions: Array<Record<string, unknown>>;
   chunks: Array<Record<string, unknown>>;
@@ -449,26 +454,37 @@ export class ExperienceMemoryStore {
     });
   }
 
+  /** Use the same gate before ranking and after async navigation, including nested chunks. */
+  canRecall(item: SessionMemoryItem | ChunkMemoryItem, scope: ExperienceRecallScope): boolean {
+    if (!isActiveMemoryItem(item)) return false;
+    if (!scope.workspaceOnly) return true;
+    if (!scope.currentWorkspace || item.sourceWorkspace !== scope.currentWorkspace) return false;
+    if ('rawText' in item) {
+      const parent = this.getSession(item.sessionId);
+      return parent?.sourceWorkspace === scope.currentWorkspace && isActiveMemoryItem(parent);
+    }
+    return true;
+  }
+
   retrieveProgressive(
     query: string,
-    options?: {
+    options: ExperienceRecallScope & {
       chunkTopK?: number;
       sessionTopK?: number;
       queryEmbedding?: number[];
       /** Embeddings only compare within the same model — mismatch falls back
        *  to lexical scoring instead of silently mixing vector spaces. */
       queryEmbeddingModel?: string;
-      currentWorkspace?: string | null;
     }
   ): ProgressiveRetrievalResult {
-    const chunkTopK = options?.chunkTopK ?? 10;
-    const sessionTopK = options?.sessionTopK ?? 5;
-    const currentWorkspace = normalizeWorkspaceKey(options?.currentWorkspace || null);
-    const queryEmbedding = options?.queryEmbedding;
-    const queryEmbeddingModel = options?.queryEmbeddingModel;
+    const chunkTopK = options.chunkTopK ?? 10;
+    const sessionTopK = options.sessionTopK ?? 5;
+    const { currentWorkspace } = options;
+    const queryEmbedding = options.queryEmbedding;
+    const queryEmbeddingModel = options.queryEmbeddingModel;
 
-    const activeChunks = this.chunks.filter((item) => isActiveMemoryItem(item));
-    const activeSessions = this.sessions.filter((item) => isActiveMemoryItem(item));
+    const activeChunks = this.chunks.filter((item) => this.canRecall(item, options));
+    const activeSessions = this.sessions.filter((item) => this.canRecall(item, options));
 
     const rankedChunks = this.rankItems(
       query,

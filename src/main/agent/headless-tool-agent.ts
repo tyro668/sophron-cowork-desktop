@@ -182,6 +182,9 @@ export class HeadlessToolAgent {
       finishTurn: () => {
         this.turnsThisPrompt += 1;
         this.options.onEvent?.({ type: 'turn', turn: this.turnsThisPrompt });
+        // After a tool aborts, the loop can still ask the provider for another turn.
+        // End here, before any follow-up request (even for providers ignoring AbortSignal).
+        if (this.cancellation.signal.aborted) return { action: 'end' };
         const maxTurns = this.maxTurnsThisPrompt;
         if (this.turnsThisPrompt >= maxTurns) return { action: 'end' };
         if (Date.now() >= this.deadline) return { action: 'end' };

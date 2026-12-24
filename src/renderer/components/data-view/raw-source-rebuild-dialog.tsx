@@ -40,7 +40,7 @@ export function RebuildConfirmDialog({
   return (
     <Dialog
       open={open}
-      onOpenChange={(next) => !next && onCancel()}
+      onOpenChange={(next) => !next && !busy && onCancel()}
       ariaLabel={tr('title')}
       className="w-full max-w-xl p-0"
     >
@@ -51,6 +51,7 @@ export function RebuildConfirmDialog({
           <button
             type="button"
             className="ml-auto text-text-muted"
+            disabled={busy}
             onClick={onCancel}
             aria-label="close"
           >
@@ -108,6 +109,7 @@ export function RebuildConfirmDialog({
         <label className="mx-5 mt-3 flex items-center gap-2 text-[13px] text-text-primary">
           <input
             type="checkbox"
+            disabled={busy}
             checked={ack}
             onChange={(event) => setAck(event.target.checked)}
             data-testid="raw-source-rebuild-ack"
@@ -118,6 +120,7 @@ export function RebuildConfirmDialog({
           <span className="text-[12px] text-text-muted">{tr('suggest')}</span>
           <button
             type="button"
+            disabled={busy}
             onClick={onCancel}
             className="ml-auto h-8 rounded-md border border-border-subtle px-3 text-[13px]"
           >

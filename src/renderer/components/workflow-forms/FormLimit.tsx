@@ -121,6 +121,7 @@ export default function FormLimit({
     updateConfig((cfg) => ({
       ...cfg,
       sampling: 'random',
+      offset: undefined,
       ties: undefined,
       orderBy: undefined,
       method: unit === 'percent' ? (cfg.method ?? 'system') : undefined,
