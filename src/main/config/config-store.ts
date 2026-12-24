@@ -115,22 +115,22 @@ const defaultProfiles: Record<ConfigurableProviderProfileKey, ProviderProfile> =
   openrouter: {
     apiKey: '',
     baseUrl: 'https://openrouter.ai/api/v1',
-    model: 'anthropic/claude-sonnet-5',
+    model: 'anthropic/claude-sonnet-5.6',
   },
   anthropic: {
     apiKey: '',
     baseUrl: 'https://api.anthropic.com',
-    model: 'claude-sonnet-5',
+    model: 'claude-sonnet-5-6',
   },
   openai: {
     apiKey: '',
     baseUrl: 'https://api.openai.com/v1',
-    model: 'gpt-5.6-sol',
+    model: 'gpt-6.2-sol',
   },
   'openai-codex': {
     apiKey: '',
     baseUrl: 'https://chatgpt.com/backend-api',
-    model: 'gpt-6-astra',
+    model: 'gpt-6.3-astra',
   },
   deepseek: {
     apiKey: '',
@@ -140,17 +140,17 @@ const defaultProfiles: Record<ConfigurableProviderProfileKey, ProviderProfile> =
   moonshot: {
     apiKey: '',
     baseUrl: 'https://api.moonshot.ai/v1',
-    model: 'kimi-k2.6',
+    model: 'kimi-k3.1-pro',
   },
   aliyun: {
     apiKey: '',
     baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
-    model: 'qwen3.8-max',
+    model: 'qwen4-max',
   },
   zai: {
     apiKey: '',
     baseUrl: 'https://api.z.ai/api/paas/v4',
-    model: 'glm-5.2',
+    model: 'glm-5.4',
   },
   ollama: {
     apiKey: '',
@@ -161,22 +161,22 @@ const defaultProfiles: Record<ConfigurableProviderProfileKey, ProviderProfile> =
   gemini: {
     apiKey: '',
     baseUrl: 'https://generativelanguage.googleapis.com',
-    model: 'gemini-3.8-flash',
+    model: 'gemini-4-hydrogen',
   },
   'custom:anthropic': {
     apiKey: '',
     baseUrl: 'https://open.bigmodel.cn/api/anthropic',
-    model: 'glm-5.2',
+    model: 'glm-5.4',
   },
   'custom:openai': {
     apiKey: '',
     baseUrl: 'https://api.openai.com/v1',
-    model: 'gpt-5.6-sol',
+    model: 'gpt-6.2-sol',
   },
   'custom:gemini': {
     apiKey: '',
     baseUrl: 'https://generativelanguage.googleapis.com',
-    model: 'gemini-3.8-flash',
+    model: 'gemini-4-hydrogen',
   },
 };
 
@@ -669,8 +669,11 @@ export class ConfigStore {
       anthropicProfile.model = 'claude-sonnet-5';
     }
     const deepseekProfile = config.profiles?.deepseek;
-    if (deepseekProfile?.model === 'deepseek-chat') {
-      deepseekProfile.model = 'deepseek-v4-flash';
+    if (
+      deepseekProfile?.model === 'deepseek-chat' ||
+      deepseekProfile?.model === 'deepseek-v4-flash'
+    ) {
+      deepseekProfile.model = 'deepseek-flash';
     } else if (deepseekProfile?.model === 'deepseek-reasoner') {
       deepseekProfile.model = 'deepseek-v4-pro';
     }
@@ -678,8 +681,8 @@ export class ConfigStore {
       config.model = 'claude-sonnet-5';
     }
     if (config.provider === 'deepseek') {
-      if (config.model === 'deepseek-chat') {
-        config.model = 'deepseek-v4-flash';
+      if (config.model === 'deepseek-chat' || config.model === 'deepseek-v4-flash') {
+        config.model = 'deepseek-flash';
       } else if (config.model === 'deepseek-reasoner') {
         config.model = 'deepseek-v4-pro';
       }

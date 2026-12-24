@@ -151,11 +151,13 @@ export function SettingsAPI() {
     ...VISIBLE_API_PROVIDER_OPTIONS.map((item) => ({
       value: item,
       label:
-        item === 'custom:openai'
-          ? t('api.openaiCompatibleLabel')
-          : item === 'custom:anthropic'
-            ? t('api.anthropicCompatibleLabel')
-            : presets[item]?.name || item,
+        item === 'openai-codex'
+          ? t('api.codexSubscriptionLabel')
+          : item === 'custom:openai'
+            ? t('api.openaiCompatibleLabel')
+            : item === 'custom:anthropic'
+              ? t('api.anthropicCompatibleLabel')
+              : presets[item]?.name || item,
     })),
     ...(provider === 'custom' && customProtocol === 'gemini'
       ? [{ value: 'custom:gemini', label: presets.custom?.name || 'Custom' }]

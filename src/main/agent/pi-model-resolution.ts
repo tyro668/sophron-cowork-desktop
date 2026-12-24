@@ -19,7 +19,7 @@ const OPENAI_COMPATIBLE_ROUTE_PROVIDERS = new Set([
   'ollama',
 ]);
 const REASONING_MODEL_PATTERN =
-  /\bthinking\b|\breasoner\b|claude-|gpt-[56]|o[0-9]+|deepseek-r1|deepseek-v4|kimi-k\d|qwen3(?:\.\d+)?(?=[:/-]|$)|glm-[45]|gemini-[23]/i;
+  /\bthinking\b|\breasoner\b|claude-|gpt-[56]|o[0-9]+|deepseek-r1|deepseek-v4|deepseek-flash|kimi-k\d|qwen[34](?:\.\d+)?(?=[:/-]|$)|glm-[45]|gemini-[234]/i;
 const DEEPSEEK_MODEL_PATTERN = /(?:^|\/)deepseek(?:$|[/_.-])/i;
 type PiRegistryProvider = Parameters<typeof getModel>[0];
 
@@ -176,9 +176,17 @@ const KNOWN_MODEL_SPECS: Record<string, { contextWindow: number; maxTokens: numb
   'claude-mythos-5': { contextWindow: 1_000_000, maxTokens: 131_072 },
   'claude-opus-5': { contextWindow: 1_000_000, maxTokens: 131_072 },
   'claude-sonnet-5': { contextWindow: 1_000_000, maxTokens: 131_072 },
+  'claude-haiku-5': { contextWindow: 1_000_000, maxTokens: 128_000 },
+  'kimi-k3.1': { contextWindow: 1_000_000, maxTokens: 131_072 },
+  'kimi-k3': { contextWindow: 1_000_000, maxTokens: 131_072 },
   'kimi-k': { contextWindow: 262_144, maxTokens: 32768 },
+  'glm-5.4': { contextWindow: 1_000_000, maxTokens: 131_072 },
+  'glm-5.3': { contextWindow: 1_000_000, maxTokens: 131_072 },
+  'glm-5.2': { contextWindow: 1_000_000, maxTokens: 131_072 },
   'glm-5': { contextWindow: DEFAULT_SYNTHETIC_CONTEXT_WINDOW, maxTokens: 131_072 },
+  'gemini-4': { contextWindow: 1_000_000, maxTokens: 65536 },
   'gemini-3': { contextWindow: 1_000_000, maxTokens: 65536 },
+  qwen4: { contextWindow: 1_000_000, maxTokens: 65536 },
   'qwen3.8': { contextWindow: 1_000_000, maxTokens: 65536 },
   'qwen3.7': { contextWindow: 1_000_000, maxTokens: 65536 },
   'qwen3.5': { contextWindow: 258048, maxTokens: 32768 },
@@ -195,6 +203,8 @@ const KNOWN_MODEL_SPECS: Record<string, { contextWindow: number; maxTokens: numb
   'deepseek-v4': { contextWindow: DEEPSEEK_CONTEXT_WINDOW, maxTokens: 16384 },
   deepseek: { contextWindow: DEEPSEEK_CONTEXT_WINDOW, maxTokens: 16384 },
   claude: { contextWindow: DEFAULT_SYNTHETIC_CONTEXT_WINDOW, maxTokens: 16384 },
+  'gpt-6.3': { contextWindow: 272_000, maxTokens: 128_000 },
+  'gpt-6.2': { contextWindow: 272_000, maxTokens: 128_000 },
   'gpt-6.1': { contextWindow: 272_000, maxTokens: 128_000 },
   'gpt-6': { contextWindow: 272_000, maxTokens: 128_000 },
   'gpt-5.6': { contextWindow: 272_000, maxTokens: 128_000 },

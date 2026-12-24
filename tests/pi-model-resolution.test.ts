@@ -530,6 +530,26 @@ describe('pi model resolution helpers', () => {
     expect(explicitOverride.contextWindow).toBe(128000);
   });
 
+  it('detects reasoning and 1M context specs for newest official model families', () => {
+    for (const [id, provider, protocol] of [
+      ['qwen4-max', 'aliyun', 'openai'],
+      ['gemini-4-carbon', 'gemini', 'gemini'],
+      ['claude-opus-5-6', 'anthropic', 'anthropic'],
+      ['kimi-k3.1-pro', 'moonshot', 'openai'],
+      ['glm-5.4', 'zai', 'openai'],
+      ['deepseek-flash', 'deepseek', 'openai'],
+    ] as const) {
+      const model = buildSyntheticPiModel(id, provider, protocol);
+      expect(model.reasoning, id).toBe(true);
+      expect(model.contextWindow, id).toBe(1_000_000);
+    }
+
+    const astra = buildSyntheticPiModel('gpt-6.3-astra', 'openai', 'openai');
+    expect(astra.reasoning).toBe(true);
+    expect(astra.contextWindow).toBe(272_000);
+    expect(astra.maxTokens).toBe(128_000);
+  });
+
   it('uses at least 200k defaults for built-in preset models and 1M for DeepSeek', () => {
     const providerEntries = Object.entries(API_PROVIDER_PRESETS);
 

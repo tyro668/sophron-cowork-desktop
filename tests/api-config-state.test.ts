@@ -175,34 +175,40 @@ describe('api config state helpers', () => {
     expect(FALLBACK_PROVIDER_PRESETS.deepseek.baseUrl).toBe('https://api.deepseek.com');
     expect(FALLBACK_PROVIDER_PRESETS.deepseek.models.map((item) => item.id)).toEqual([
       'deepseek-v4-pro',
-      'deepseek-v4-flash',
+      'deepseek-flash',
     ]);
-    expect(getModelInputGuidance('deepseek').placeholder).toContain('deepseek-v4-flash');
+    expect(getModelInputGuidance('deepseek').placeholder).toContain('deepseek-flash');
     expect(getModelInputGuidance('deepseek').placeholder).toContain('deepseek-v4-pro');
     expect(getModelInputGuidance('deepseek').placeholder).not.toContain('deepseek-chat');
 
     expect(FALLBACK_PROVIDER_PRESETS.moonshot.baseUrl).toBe('https://api.moonshot.ai/v1');
-    expect(FALLBACK_PROVIDER_PRESETS.moonshot.models.map((item) => item.id)).toContain('kimi-k2.6');
-    expect(getModelInputGuidance('moonshot').placeholder).toContain('kimi-k2.6');
+    expect(FALLBACK_PROVIDER_PRESETS.moonshot.models.map((item) => item.id)).toEqual([
+      'kimi-k3.1-pro',
+      'kimi-k3.1-pro-highspeed',
+      'kimi-k3',
+    ]);
+    expect(getModelInputGuidance('moonshot').placeholder).toContain('kimi-k3.1-pro');
 
     expect(FALLBACK_PROVIDER_PRESETS.aliyun.baseUrl).toBe(
       'https://dashscope.aliyuncs.com/compatible-mode/v1'
     );
     expect(FALLBACK_PROVIDER_PRESETS.aliyun.models.map((item) => item.id)).toEqual([
+      'qwen4-max',
       'qwen3.8-max',
-      'qwen3.7-max',
+      'qwen3.8-flash',
+      'qwen3.7-plus',
       'deepseek-v4-pro',
-      'glm-5.2',
-      'kimi-k2.7-code',
+      'glm-5.3',
     ]);
+    expect(getModelInputGuidance('aliyun').placeholder).toContain('qwen4-max');
     expect(getModelInputGuidance('aliyun').placeholder).toContain('qwen3.8-max');
     expect(getModelInputGuidance('aliyun').placeholder).toContain('deepseek-v4-pro');
-    expect(getModelInputGuidance('aliyun').placeholder).toContain('glm-5.2');
-    expect(getModelInputGuidance('aliyun').placeholder).toContain('kimi-k2.7-code');
+    expect(getModelInputGuidance('aliyun').placeholder).toContain('glm-5.3');
 
     expect(FALLBACK_PROVIDER_PRESETS.zai.baseUrl).toBe('https://api.z.ai/api/paas/v4');
-    expect(FALLBACK_PROVIDER_PRESETS.zai.models.map((item) => item.id)).toContain('glm-5.1');
-    expect(getModelInputGuidance('zai').placeholder).toContain('glm-5.1');
+    expect(FALLBACK_PROVIDER_PRESETS.zai.models.map((item) => item.id)).toContain('glm-5.4');
+    expect(FALLBACK_PROVIDER_PRESETS.zai.models.map((item) => item.id)).toContain('glm-5.3-flashx');
+    expect(getModelInputGuidance('zai').placeholder).toContain('glm-5.4');
   });
 
   it('loads existing profile values without overwriting them with defaults', () => {
@@ -342,11 +348,14 @@ describe('api config state helpers', () => {
   });
 
   it('exposes updated preset lists and custom guidance', () => {
-    expect(FALLBACK_PROVIDER_PRESETS.openai.models.map((item) => item.id)).toContain('gpt-5.4');
     expect(FALLBACK_PROVIDER_PRESETS.openai.models.map((item) => item.id)).toContain(
-      'gpt-5.3-codex'
+      'gpt-6.3-astra'
     );
+    expect(FALLBACK_PROVIDER_PRESETS.openai.models.map((item) => item.id)).toContain('gpt-6.2-sol');
     expect(FALLBACK_PROVIDER_PRESETS.openai.models.map((item) => item.id)).not.toContain('gpt-5.2');
+    expect(FALLBACK_PROVIDER_PRESETS['openai-codex'].models.map((item) => item.id)).toContain(
+      'gpt-6.3-astra'
+    );
     expect(FALLBACK_PROVIDER_PRESETS['openai-codex'].models.map((item) => item.id)).toContain(
       'gpt-6.1-sol'
     );
@@ -364,26 +373,28 @@ describe('api config state helpers', () => {
         FALLBACK_PROVIDER_PRESETS['openai-codex'].models,
         [],
         true
-      ).some((item) => item.id === 'gpt-6.1-sol')
+      ).some((item) => item.id === 'gpt-6.3-astra')
     ).toBe(true);
     expect(FALLBACK_PROVIDER_PRESETS.anthropic.models.map((item) => item.id)).toContain(
-      'claude-sonnet-4-6'
+      'claude-opus-5-6'
+    );
+    expect(FALLBACK_PROVIDER_PRESETS.anthropic.models.map((item) => item.id)).toContain(
+      'claude-sonnet-5-6'
     );
     expect(FALLBACK_PROVIDER_PRESETS.gemini.models.map((item) => item.id)).toContain(
-      'gemini-3.1-pro-preview'
+      'gemini-4-carbon'
+    );
+    expect(FALLBACK_PROVIDER_PRESETS.gemini.models.map((item) => item.id)).toContain(
+      'gemini-4-hydrogen'
     );
     expect(FALLBACK_PROVIDER_PRESETS.custom.models.map((item) => item.id)).toContain(
-      'kimi-k2.7-code'
+      'kimi-k3.1-pro'
     );
-    expect(FALLBACK_PROVIDER_PRESETS.custom.models.map((item) => item.id)).toContain('glm-5.2');
+    expect(FALLBACK_PROVIDER_PRESETS.custom.models.map((item) => item.id)).toContain('glm-5.4');
+    expect(FALLBACK_PROVIDER_PRESETS.custom.models.map((item) => item.id)).toContain('MiniMax-M3');
+    expect(FALLBACK_PROVIDER_PRESETS.custom.models.map((item) => item.id)).toContain('grok-4.7');
     expect(FALLBACK_PROVIDER_PRESETS.custom.models.map((item) => item.id)).toContain(
-      'MiniMax-M2.5'
-    );
-    expect(FALLBACK_PROVIDER_PRESETS.custom.models.map((item) => item.id)).toContain(
-      'grok-code-fast-1'
-    );
-    expect(FALLBACK_PROVIDER_PRESETS.custom.models.map((item) => item.id)).toContain(
-      'mistral-large-latest'
+      'mistral-large-4'
     );
 
     expect(getModelInputGuidance('custom', 'openai').placeholder).toContain('deepseek-v4-pro');

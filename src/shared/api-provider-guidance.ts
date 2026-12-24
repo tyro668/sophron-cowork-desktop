@@ -50,7 +50,7 @@ export const COMMON_PROVIDER_SETUPS: CommonProviderSetup[] = [
     applyProvider: 'openrouter',
     recommendedProtocol: 'openai',
     recommendedBaseUrl: 'https://openrouter.ai/api/v1',
-    exampleModel: 'anthropic/claude-sonnet-5',
+    exampleModel: 'anthropic/claude-sonnet-5.6',
     protocolLabel: 'OpenRouter',
     preferProviderTab: 'openrouter',
     matcher: {
@@ -80,7 +80,7 @@ export const COMMON_PROVIDER_SETUPS: CommonProviderSetup[] = [
     applyProvider: 'moonshot',
     recommendedProtocol: 'openai',
     recommendedBaseUrl: 'https://api.moonshot.ai/v1',
-    exampleModel: 'kimi-k2.6',
+    exampleModel: 'kimi-k3.1-pro',
     protocolLabel: 'Moonshot',
     preferProviderTab: 'moonshot',
     matcher: {
@@ -95,7 +95,7 @@ export const COMMON_PROVIDER_SETUPS: CommonProviderSetup[] = [
     applyProvider: 'aliyun',
     recommendedProtocol: 'openai',
     recommendedBaseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
-    exampleModel: 'qwen3.8-max',
+    exampleModel: 'qwen4-max',
     protocolLabel: 'Aliyun',
     preferProviderTab: 'aliyun',
     matcher: {
@@ -123,7 +123,7 @@ export const COMMON_PROVIDER_SETUPS: CommonProviderSetup[] = [
     applyProvider: 'custom',
     recommendedProtocol: 'anthropic',
     recommendedBaseUrl: 'https://open.bigmodel.cn/api/anthropic',
-    exampleModel: 'glm-5.2',
+    exampleModel: 'glm-5.4',
     matcher: {
       hosts: ['open.bigmodel.cn'],
       pathIncludes: ['/api/anthropic'],
@@ -136,7 +136,7 @@ export const COMMON_PROVIDER_SETUPS: CommonProviderSetup[] = [
     applyProvider: 'zai',
     recommendedProtocol: 'openai',
     recommendedBaseUrl: 'https://api.z.ai/api/paas/v4',
-    exampleModel: 'glm-5.2',
+    exampleModel: 'glm-5.4',
     protocolLabel: 'Z.AI',
     preferProviderTab: 'zai',
     matcher: {
@@ -167,7 +167,7 @@ export const COMMON_PROVIDER_SETUPS: CommonProviderSetup[] = [
     applyProvider: 'custom',
     recommendedProtocol: 'gemini',
     recommendedBaseUrl: 'https://generativelanguage.googleapis.com',
-    exampleModel: 'gemini-3.8-flash',
+    exampleModel: 'gemini-4-hydrogen',
     matcher: {
       hosts: ['generativelanguage.googleapis.com'],
     },
@@ -179,7 +179,7 @@ export const COMMON_PROVIDER_SETUPS: CommonProviderSetup[] = [
     applyProvider: 'custom',
     recommendedProtocol: 'openai',
     recommendedBaseUrl: 'https://api.minimax.chat/v1',
-    exampleModel: 'MiniMax-M2.5',
+    exampleModel: 'MiniMax-M3',
     matcher: {
       hosts: ['api.minimax.chat'],
       hostContains: ['minimax'],
@@ -193,7 +193,7 @@ export const COMMON_PROVIDER_SETUPS: CommonProviderSetup[] = [
     applyProvider: 'custom',
     recommendedProtocol: 'openai',
     recommendedBaseUrl: 'https://your-provider.example/v1',
-    exampleModel: 'deepseek-v4-flash',
+    exampleModel: 'deepseek-flash',
   },
 ];
 
