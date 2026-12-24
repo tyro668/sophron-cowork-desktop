@@ -22,8 +22,8 @@ const settingsPanelContent = [settingsPanelSource, ...readSourceTree(settingsDir
 
 describe('Skills page plugin browse entry', () => {
   it('includes skills in the settings modal tab list', () => {
-    expect(settingsPanelSource).toContain("id: 'skills' as TabId");
-    expect(settingsPanelSource).toContain("t('settings.skills')");
+    expect(settingsPanelSource).toContain("id: 'skills', label: 'settings.skills'");
+    expect(settingsPanelSource).toContain('const label = t(tab.label)');
     expect(settingsPanelSource).toContain(
       "import { SettingsSkills } from './settings/SettingsSkills';"
     );

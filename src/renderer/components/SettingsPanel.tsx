@@ -1,6 +1,6 @@
 import './settings/personal-settings.css';
 import { useWorkspaceTitle } from '../hooks/use-workspace-title';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import {
   Cpu,
   Plug,
@@ -26,17 +26,54 @@ import { SettingsMemory } from './settings/SettingsMemory';
 import { SettingsCloudSpace } from './settings/SettingsCloudSpace';
 import { SettingsShortcuts } from './settings/SettingsShortcuts';
 
-export type SettingsTabId =
-  | 'api'
-  | 'connectors'
-  | 'skills'
-  | 'memory'
-  | 'cloud-space'
-  | 'remote'
-  | 'sandbox'
-  | 'logs'
-  | 'general'
-  | 'shortcuts';
+const SETTINGS_GROUPS = [
+  {
+    label: 'settings.groups.preferences',
+    tabs: [
+      { id: 'general', label: 'settings.general', icon: SlidersHorizontal },
+      { id: 'shortcuts', label: 'settings.shortcuts', icon: Keyboard },
+    ],
+  },
+  {
+    label: 'settings.groups.assistant',
+    tabs: [
+      { id: 'api', label: 'settings.apiSettings', icon: Cpu },
+      { id: 'memory', label: 'settings.memory', icon: Brain },
+      { id: 'skills', label: 'settings.skills', icon: Blocks },
+    ],
+  },
+  {
+    label: 'settings.groups.connections',
+    tabs: [
+      { id: 'cloud-space', label: 'settings.cloudSpace', icon: Cloud },
+      { id: 'connectors', label: 'settings.connectors', icon: Plug },
+      { id: 'remote', label: 'settings.remote', icon: Radio },
+    ],
+  },
+  {
+    label: 'settings.groups.security',
+    tabs: [
+      { id: 'sandbox', label: 'settings.sandbox', icon: Box },
+      { id: 'logs', label: 'settings.logs', icon: Stethoscope },
+    ],
+  },
+] as const;
+
+const TABS = SETTINGS_GROUPS.map((group) => group.tabs).flat();
+export type SettingsTabId = (typeof TABS)[number]['id'];
+const LAST_TAB_KEY = 'sophron.settings.lastTab.v1';
+
+function findTab(id: string | null | undefined) {
+  return TABS.find((tab) => tab.id === id);
+}
+
+function readLastTab() {
+  try {
+    return findTab(window.localStorage.getItem(LAST_TAB_KEY));
+  } catch {
+    return undefined;
+  }
+}
 
 interface SettingsPanelProps {
   // App owns dismissal via the global rail and Escape.
@@ -44,119 +81,47 @@ interface SettingsPanelProps {
   initialTab?: SettingsTabId;
 }
 
-type TabId = SettingsTabId;
-
-const VALID_TABS = new Set<TabId>([
-  'api',
-  'connectors',
-  'skills',
-  'memory',
-  'cloud-space',
-  'remote',
-  'sandbox',
-  'logs',
-  'general',
-  'shortcuts',
-]);
-
-export function SettingsPanel({ initialTab = 'api' }: SettingsPanelProps) {
-  const { t, i18n } = useTranslation();
-  // Read settingsTab from store at mount time so external navigation (nav-server)
-  // takes effect even before this component mounts.
+export function SettingsPanel({ initialTab }: SettingsPanelProps) {
+  const { t } = useTranslation();
   const storeTab = useAppStore((s) => s.settingsTab);
   const setSettingsTab = useAppStore((s) => s.setSettingsTab);
-  const resolvedInitial =
-    storeTab && VALID_TABS.has(storeTab as TabId) ? (storeTab as TabId) : initialTab;
-
-  const [activeTab, setActiveTab] = useState<TabId>(resolvedInitial);
-  // Track which tabs have been viewed at least once (for lazy loading)
-  const [viewedTabs, setViewedTabs] = useState<Set<TabId>>(new Set([resolvedInitial]));
+  // Resolve explicit destinations before mounting any remembered page and its side effects.
+  const [currentTab, setCurrentTab] = useState(
+    () => findTab(storeTab) ?? findTab(initialTab) ?? readLastTab() ?? SETTINGS_GROUPS[0].tabs[0]
+  );
+  const activeTab = currentTab.id;
+  const activeLabel = t(currentTab.label);
+  useWorkspaceTitle(activeLabel);
+  const activeButton = useRef<HTMLButtonElement>(null);
+  const [viewedTabs, setViewedTabs] = useState(() => new Set<SettingsTabId>([activeTab]));
 
   useEffect(() => {
-    if (storeTab && VALID_TABS.has(storeTab as TabId)) {
-      setActiveTab(storeTab as TabId);
-      setSettingsTab(null);
-    }
+    if (storeTab === null) return;
+    const target = findTab(storeTab);
+    if (target) setCurrentTab(target);
+    setSettingsTab(null);
   }, [storeTab, setSettingsTab]);
+
+  useLayoutEffect(() => {
+    const button = activeButton.current;
+    const nav = button?.closest('nav');
+    if (!button || !nav) return;
+    const reveal = () => button.scrollIntoView({ block: 'nearest' });
+    reveal();
+    // The workspace can still be resizing when a remembered page opens.
+    const observer = new ResizeObserver(reveal);
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, [activeTab]);
 
   useEffect(() => {
     setViewedTabs((prev) => (prev.has(activeTab) ? prev : new Set([...prev, activeTab])));
+    try {
+      window.localStorage.setItem(LAST_TAB_KEY, activeTab);
+    } catch {
+      // Navigation must work even when local storage is disabled or full.
+    }
   }, [activeTab]);
-
-  const tabs: Array<{
-    id: TabId;
-    label: string;
-    icon: typeof Cpu;
-    group: string;
-  }> = [
-    {
-      id: 'api' as TabId,
-      group: 'models',
-      label: t('settings.apiSettings'),
-      icon: Cpu,
-    },
-    {
-      id: 'connectors' as TabId,
-      group: 'models',
-      label: t('settings.connectors'),
-      icon: Plug,
-    },
-    {
-      id: 'skills' as TabId,
-      group: 'models',
-      label: t('settings.skills'),
-      icon: Blocks,
-    },
-    {
-      id: 'memory' as TabId,
-      group: 'data',
-      label: t('settings.memory'),
-      icon: Brain,
-    },
-    {
-      id: 'cloud-space' as TabId,
-      group: 'data',
-      label: t('settings.cloudSpace', 'Cloud Space'),
-      icon: Cloud,
-    },
-    {
-      id: 'remote' as TabId,
-      group: 'collab',
-      label: t('settings.remote'),
-      icon: Radio,
-    },
-    {
-      id: 'sandbox' as TabId,
-      group: 'app',
-      label: t('settings.sandbox'),
-      icon: Box,
-    },
-    {
-      id: 'logs' as TabId,
-      group: 'app',
-      label: t('settings.logs'),
-      icon: Stethoscope,
-    },
-    {
-      id: 'general' as TabId,
-      group: 'app',
-      label: t('settings.general'),
-      icon: SlidersHorizontal,
-    },
-    {
-      id: 'shortcuts' as TabId,
-      group: 'app',
-      label: t('settings.shortcuts'),
-      icon: Keyboard,
-    },
-  ];
-  useWorkspaceTitle(tabs.find((item) => item.id === activeTab)?.label ?? '');
-  const tabGroups = [
-    { id: 'models', label: t('settings.groups.models') },
-    { id: 'data', label: t('settings.groups.data') },
-    { id: 'collab', label: t('settings.groups.collab') },
-    { id: 'app', label: t('settings.groups.app') },
-  ];
 
   const isWorkspaceTab =
     activeTab === 'api' ||
@@ -171,37 +136,43 @@ export function SettingsPanel({ initialTab = 'api' }: SettingsPanelProps) {
       className="personal-settings flex h-full w-full min-h-0 min-w-0 overflow-hidden bg-background-secondary"
     >
       <aside className="ps-nav">
-        <h1 className="ps-nav-title">
-          {i18n?.language?.startsWith('zh') ? '个人设置' : t('settings.title')}
-        </h1>
+        <h1 className="ps-nav-title">{t('settings.title')}</h1>
         <nav
           aria-label={t('settings.title')}
           className="scrollbar-hover min-h-0 flex-1 overflow-y-auto"
         >
-          {tabGroups.map((group) => (
-            <div key={group.id} className="ps-nav-group">
-              <h2>{group.label}</h2>
-              {tabs
-                .filter((tab) => tab.group === group.id)
-                .map((tab) => (
+          {SETTINGS_GROUPS.map((group) => (
+            <div
+              key={group.label}
+              className="ps-nav-group"
+              role="group"
+              aria-label={t(group.label)}
+            >
+              <h2>{t(group.label)}</h2>
+              {group.tabs.map((tab) => {
+                const label = t(tab.label);
+                const selected = activeTab === tab.id;
+                return (
                   <button
                     key={tab.id}
+                    ref={selected ? activeButton : null}
                     type="button"
-                    onClick={() => setActiveTab(tab.id)}
-                    aria-current={activeTab === tab.id ? 'page' : undefined}
-                    aria-label={tab.label}
-                    title={tab.label}
+                    onClick={() => setCurrentTab(tab)}
+                    aria-current={selected ? 'page' : undefined}
+                    aria-label={label}
+                    title={label}
                   >
                     <tab.icon size={18} strokeWidth={1.7} />
-                    <span className="truncate">{tab.label}</span>
+                    <span className="truncate">{label}</span>
                   </button>
-                ))}
+                );
+              })}
             </div>
           ))}
         </nav>
       </aside>
       <div className="ps-main flex min-w-0 flex-1 flex-col overflow-hidden" data-page={activeTab}>
-        <h2 className="sr-only">{tabs.find((tab) => tab.id === activeTab)?.label}</h2>
+        <h2 className="sr-only">{activeLabel}</h2>
         {/* 全高工作台型设置页：模型配置、MCP 连接器、技能、记忆、远程控制 */}
         <div
           className={isWorkspaceTab ? 'flex min-h-0 flex-1 flex-col overflow-hidden' : 'hidden'}

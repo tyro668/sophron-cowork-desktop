@@ -2568,10 +2568,10 @@
     "generalDesc": "外观、语言等通用偏好",
     "shortcuts": "快捷键",
     "groups": {
-      "models": "模型与连接",
-      "data": "数据与隐私",
-      "collab": "协作",
-      "app": "应用"
+      "preferences": "应用偏好",
+      "assistant": "助理能力",
+      "connections": "连接与访问",
+      "security": "安全与诊断"
     },
     "shortcutList": {
       "renameTask": "重命名任务",

@@ -29,7 +29,7 @@ describe('Automation workspace', () => {
       "import { AutomationWorkspace } from '../features/automation/ui/AutomationWorkspace';"
     );
     expect(automationSource).toContain('<AutomationWorkspace isActive={isActive} />');
-    expect(settingsPanelSource).not.toContain("id: 'schedule' as TabId");
+    expect(settingsPanelSource).not.toContain("id: 'schedule'");
   });
 
   it('loads automations, action definitions, data resources, and run history', () => {

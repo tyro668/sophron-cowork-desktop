@@ -66,7 +66,7 @@ describe('main workspace navigation', () => {
 
     expect(source).toContain("import { SettingsSkills } from './settings/SettingsSkills';");
     expect(source).toContain('<SettingsSkills isActive={true} />');
-    expect(settingsPanelSource).toContain("id: 'skills' as TabId");
+    expect(settingsPanelSource).toContain("id: 'skills', label: 'settings.skills'");
     expect(settingsPanelSource).toContain("<SettingsSkills isActive={activeTab === 'skills'} />");
   });
 

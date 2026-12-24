@@ -37,7 +37,7 @@ export function installWindowNavBridge(store: UseBoundStore<StoreApi<AppState>>)
       state.setMainView('automation');
       state.setActiveSession(null);
     } else if (page === 'settings') {
-      state.setSettingsTab(tab || 'api');
+      state.setSettingsTab(tab || null);
       state.setShowSettings(true);
     } else if (page === 'session') {
       if (!sessionId || typeof sessionId !== 'string') return false;

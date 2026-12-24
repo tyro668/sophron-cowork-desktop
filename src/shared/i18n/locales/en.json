@@ -2568,10 +2568,10 @@
     "generalDesc": "Appearance, language & preferences",
     "shortcuts": "Shortcuts",
     "groups": {
-      "models": "Models & connections",
-      "data": "Data & privacy",
-      "collab": "Collaboration",
-      "app": "App"
+      "preferences": "App preferences",
+      "assistant": "Assistant capabilities",
+      "connections": "Connections & access",
+      "security": "Security & diagnostics"
     },
     "shortcutList": {
       "renameTask": "Rename active task",

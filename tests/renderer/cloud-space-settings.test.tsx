@@ -2,7 +2,7 @@
 import { Profiler } from 'react';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type {
@@ -13,6 +13,7 @@ import type {
 import { ConfirmDialogProvider } from '../../src/renderer/components/ConfirmDialog';
 import { CloudSpacePanel } from '../../src/renderer/components/data-view/cloud-space';
 import { SettingsCloudDatasource } from '../../src/renderer/components/settings/SettingsCloudDatasource';
+import { SettingsPanel } from '../../src/renderer/components/SettingsPanel';
 import { SettingsCloudSpace } from '../../src/renderer/components/settings/SettingsCloudSpace';
 import { EMPTY_DASHBOARD } from '../../src/renderer/features/data/model/types';
 import { DataViewPage } from '../../src/renderer/features/data/pages/DataViewPage';
@@ -486,13 +487,24 @@ describe('设置 → 云空间', () => {
 });
 
 describe('SettingsPanel registration', () => {
-  it('registers the merged 云空间 tab in the data group', () => {
+  it('opens the merged 云空间 tab under connections from a data workspace request', async () => {
+    useAppStore.getState().setSettingsTab('cloud-space');
+    render(
+      <ConfirmDialogProvider>
+        <SettingsPanel />
+      </ConfirmDialogProvider>
+    );
+    const connections = screen.getByRole('group', { name: t('settings.groups.connections') });
+    const cloud = within(connections).getByRole('button', { name: t('settings.cloudSpace') });
+    expect(cloud.getAttribute('aria-current')).toBe('page');
+    expect(useAppStore.getState().settingsTab).toBeNull();
+    const page = within(await screen.findByTestId('settings-cloud-space'));
+    expect(page.getByTestId('settings-analysis-space')).toBeTruthy();
+    expect(await page.findByTestId('settings-cloud-datasource')).toBeTruthy();
     const source = readFileSync(
       path.resolve(process.cwd(), 'src/renderer/components/SettingsPanel.tsx'),
       'utf8'
     );
-    expect(source).toMatch(/VALID_TABS = new Set<TabId>\(\[[^\]]*'cloud-space'/s);
-    expect(source).toMatch(/id: 'cloud-space' as TabId,\s*group: 'data'/);
     expect(source).toContain('<SettingsCloudSpace />');
     expect(source).not.toContain("'cloud-connection'");
     expect(source).not.toContain("'personal-analysis'");
