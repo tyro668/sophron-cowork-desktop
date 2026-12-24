@@ -33,32 +33,48 @@ body {
   --jade-rail-start: color-mix(in srgb, var(--color-accent) 56%, #10131a);
   --jade-rail-end: color-mix(in srgb, var(--color-accent) 35%, #10131a);
 }
-/* Mint uses a quiet solid rail. Keep contrast on the active glyph, not the backdrop. */
+/* Mint uses a quiet Nordic neutral rail with subtle mint active pills. */
 :root:not([data-accent-theme]) .jade-rail {
-  background: #173430;
-  color: #c3e2db;
+  background: #131717;
+  color: #9eb0ac;
+  border-right: 1px solid #202927;
 }
-:root.light:not([data-accent-theme]) {
-  --jade-tint: #e3fcf5;
+:root:not([data-accent-theme]) .jade-rail button:is(:hover, [aria-current='page']) {
+  color: #eaf4f2;
+}
+:root:not([data-accent-theme]) .jade-rail button:not([aria-current='page']):hover span:first-child {
+  background-color: #ffffff14;
+}
+:root:not([data-accent-theme]) .jade-rail button[aria-current='page'] span:first-child {
+  background-color: #1b3a34;
+  color: var(--color-accent-text);
+}
+:root:not([data-accent-theme]) .jade-rail-foot > div:first-of-type {
+  background-color: #ffffff1a;
 }
 :root.light:not([data-accent-theme]) .jade-rail {
-  background: #d4f1e8;
-  color: #315d54;
+  background: #f0f3f2;
+  color: #485753;
+  border-right: 1px solid #e1e7e5;
 }
 :root.light:not([data-accent-theme]) .jade-rail button:is(:hover, [aria-current='page']) {
-  color: var(--color-accent-text-hover);
+  color: #0c5245;
+}
+:root.light:not([data-accent-theme]) .jade-rail .jade-rail-logo {
+  background-color: #ffffffcc;
 }
 :root.light:not([data-accent-theme])
   .jade-rail
-  :is(.jade-rail-logo, button:not([aria-current='page']):hover span:first-child) {
-  background-color: #ffffff99;
+  button:not([aria-current='page']):hover
+  span:first-child {
+  background-color: #117a6714;
 }
 :root.light:not([data-accent-theme]) .jade-rail-foot > div:first-of-type {
-  background-color: #00796f26;
+  background-color: #151d1b1a;
 }
-:root:not([data-accent-theme]) .jade-rail button[aria-current='page'] span:first-child {
-  background-color: var(--color-accent);
-  color: var(--color-accent-foreground);
+:root.light:not([data-accent-theme]) .jade-rail button[aria-current='page'] span:first-child {
+  background-color: #dcf2ea;
+  color: #0c6656;
 }
 :root:not([data-accent-theme]) .jade-landscape {
   color: var(--color-accent-text);

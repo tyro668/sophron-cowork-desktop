@@ -69,9 +69,9 @@ afterAll(() => {
 });
 
 it.each([
-  ['dark', '#12151b'],
-  ['system', '#12151b'],
-  ['light', '#f4f7f6'],
+  ['dark', '#111515'],
+  ['system', '#111515'],
+  ['light', '#f7f8f8'],
 ])('persists %s through IPC and applies the effective native background', async (theme, bg) => {
   await send({ theme });
   expect(fx.nativeTheme.themeSource).toBe(theme);

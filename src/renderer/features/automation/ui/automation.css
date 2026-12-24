@@ -21,16 +21,16 @@
   line-height: 1.45;
 }
 :root.light:not([data-accent-theme]) :is(.au-root, .au-overlay) {
-  --au-bg: #f4f7f6;
-  --au-line: #e2e9e5;
-  --au-input: #dce4e0;
+  --au-bg: #f7f8f8;
+  --au-line: #e5eae8;
+  --au-input: #d3dcda;
   --au-alt: #f8faf9;
-  --au-soft: #eff3f1;
+  --au-soft: #eff4f2;
   --au-gold: #996826;
   --au-cream: #fcf5e6;
-  --au-track: #e5ede9;
-  --au-muted: #596d66;
-  --au-inactive: #c6cfcb;
+  --au-track: #e6eeeb;
+  --au-muted: #47524f;
+  --au-inactive: #c6cfcc;
 }
 .au-root {
   flex: 1;

@@ -16,8 +16,8 @@ describe('theme settings persistence', () => {
       .map((p) => fs.readFileSync(path.resolve(process.cwd(), p), 'utf8'))
       .join('\n');
 
-    expect(source).toContain("const DARK_BG = '#12151b';");
-    expect(source).toContain("const LIGHT_BG = '#f4f7f6';");
+    expect(source).toContain("const DARK_BG = '#111515';");
+    expect(source).toContain("const LIGHT_BG = '#f7f8f8';");
     expect(source).toContain('theme: nextTheme,');
     expect(source).toContain('accentTheme: nextAccentTheme,');
     expect(source).toContain('logoVariant: nextLogoVariant,');

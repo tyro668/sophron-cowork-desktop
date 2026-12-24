@@ -89,10 +89,10 @@ describe('crisp-contrast design system', () => {
     expect(contrastRatio(textSecondary!, canvas!)).toBeGreaterThanOrEqual(6);
     expect(contrastRatio(textMuted!, surface!)).toBeGreaterThanOrEqual(4.5);
 
-    // Charcoal primary CTA maintains high contrast with its foreground.
+    // Light primary CTA uses vivid mint-emerald with white text (exceeds WCAG AA 4.5:1).
     expect(ctaBg).not.toBeNull();
     expect(ctaFg).not.toBeNull();
-    expect(contrastRatio(ctaFg!, ctaBg!)).toBeGreaterThanOrEqual(12);
+    expect(contrastRatio(ctaFg!, ctaBg!)).toBeGreaterThanOrEqual(5);
   });
 
   it('defines crisp dark-mode surface, text, CTA, and tooltip tokens', () => {

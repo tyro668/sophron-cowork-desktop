@@ -74,7 +74,7 @@ export function SettingsGeneral() {
 
   // Swatch hexes mirror each accent family's --color-accent in globals.css.
   const accentOptions = [
-    { value: 'mint' as const, label: t('general.accentMint'), swatch: '#00796f' },
+    { value: 'mint' as const, label: t('general.accentMint'), swatch: '#0f7d65' },
     { value: 'lake' as const, label: t('general.accentLake'), swatch: '#1978a8' },
     { value: 'lavender' as const, label: t('general.accentLavender'), swatch: '#6c4ce0' },
     { value: 'orange' as const, label: t('general.accentOrange'), swatch: '#ba5810' },
