@@ -2681,6 +2681,7 @@
     "locateTablesDesc": "在左侧选择项目。",
     "locateTablesInProjectDesc": "已选择「{{project}}」。",
     "selection": "选择表",
+    "selectAllFiles": "选择当前列表中的全部文件",
     "selectAllTables": "选择当前列表中的全部表",
     "selectedTableCount": "已选 {{count}} 张表",
     "batchSelect": "批量操作",

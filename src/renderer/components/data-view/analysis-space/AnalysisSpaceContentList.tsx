@@ -350,8 +350,8 @@ export function AnalysisSpaceContentList({
                             checked={allVisibleFilesSelected}
                             onChange={onToggleAllVisibleFiles}
                             className="h-3.5 w-3.5 accent-accent"
-                            aria-label={t('analysisSpace.selectAllTables')}
-                            title={t('analysisSpace.selectAllTables')}
+                            aria-label={t('analysisSpace.selectAllFiles')}
+                            title={t('analysisSpace.selectAllFiles')}
                           />
                         </th>
                       )}

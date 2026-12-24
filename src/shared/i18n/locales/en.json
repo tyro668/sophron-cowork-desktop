@@ -2681,6 +2681,7 @@
     "locateTablesDesc": "Select a project on the left.",
     "locateTablesInProjectDesc": "\"{{project}}\" selected.",
     "selection": "Select table",
+    "selectAllFiles": "Select all files in the current list",
     "selectAllTables": "Select all tables in the current list",
     "selectedTableCount": "{{count}} table(s) selected",
     "batchSelect": "Bulk select",

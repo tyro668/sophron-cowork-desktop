@@ -155,6 +155,7 @@ export function ApiConfigSetManager({
 }: ApiConfigSetManagerProps) {
   const { t } = useTranslation();
   const { confirmDelete } = useConfirmDialog();
+  const locked = isMutatingConfigSet || isSaving;
   const displayIds = useLmbpCatalog((state) => state.displayIds);
   const [renameTargetId, setRenameTargetId] = useState<string | null>(null);
   const [renameName, setRenameName] = useState('');
@@ -211,7 +212,7 @@ export function ApiConfigSetManager({
   };
 
   const commitRename = async () => {
-    if (!renameTargetId || isMutatingConfigSet || isSaving) return;
+    if (!renameTargetId || locked) return;
     const target = configSets.find((set) => set.id === renameTargetId);
     const nextName = renameName.trim();
     if (!target || !nextName || nextName === target.name) {
@@ -229,7 +230,7 @@ export function ApiConfigSetManager({
         <button
           type="button"
           onClick={(event) => event.stopPropagation()}
-          disabled={isMutatingConfigSet}
+          disabled={locked}
           className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:opacity-50 ${
             variant === 'sidebar'
               ? isSelected
@@ -246,18 +247,22 @@ export function ApiConfigSetManager({
     >
       <GlassMenuItem
         icon={<Star className="h-3.5 w-3.5" />}
-        disabled={isDefault}
+        disabled={isDefault || locked}
         onSelect={() => void onSwitchSet(set.id)}
       >
         {t('api.setAsDefaultSet')}
       </GlassMenuItem>
-      <GlassMenuItem icon={<Pencil className="h-3.5 w-3.5" />} onSelect={() => beginRename(set)}>
+      <GlassMenuItem
+        icon={<Pencil className="h-3.5 w-3.5" />}
+        disabled={locked}
+        onSelect={() => beginRename(set)}
+      >
         {t('api.renameSet')}
       </GlassMenuItem>
       <GlassMenuItem
         danger
         icon={<Trash2 className="h-3.5 w-3.5" />}
-        disabled={!canDeleteSet(set)}
+        disabled={locked || !canDeleteSet(set)}
         onSelect={() => void requestDeleteSet(set)}
       >
         {t('api.deleteSet')}
@@ -272,7 +277,7 @@ export function ApiConfigSetManager({
         <button
           type="button"
           onClick={(event) => event.stopPropagation()}
-          disabled={disabled || isMutatingConfigSet}
+          disabled={disabled || locked}
           className="ps-scheme-more"
           aria-label={t('api.moreActions')}
         >
@@ -284,7 +289,7 @@ export function ApiConfigSetManager({
       <GlassMenuItem
         danger
         icon={<Trash2 className="h-3.5 w-3.5" />}
-        disabled={!canDeleteSet(set)}
+        disabled={locked || !canDeleteSet(set)}
         onSelect={() => void requestDeleteSet(set)}
       >
         {t('api.deleteSet')}
@@ -308,8 +313,10 @@ export function ApiConfigSetManager({
                 className="ps-scheme-input"
                 aria-label={t('api.currentSetName')}
                 value={renameName}
+                disabled={locked}
                 onChange={(event) => setRenameName(event.target.value)}
                 onKeyDown={(event) => {
+                  if (event.nativeEvent.isComposing || event.keyCode === 229 || locked) return;
                   if (event.key === 'Enter') {
                     event.preventDefault();
                     void commitRename();
@@ -325,7 +332,7 @@ export function ApiConfigSetManager({
                 type="button"
                 className="ps-scheme-confirm"
                 onClick={() => void commitRename()}
-                disabled={isMutatingConfigSet || isSaving}
+                disabled={locked}
                 title={t('api.confirmRename')}
                 aria-label={t('api.confirmRename')}
               >
@@ -337,7 +344,7 @@ export function ApiConfigSetManager({
               <GlassSelect
                 ariaLabel={t('api.configSet')}
                 value={selectedConfigSetId}
-                disabled={isMutatingConfigSet}
+                disabled={locked}
                 placeholder={t('api.configSet')}
                 onValueChange={(id) => void onSelectSet(id)}
                 triggerClassName="ps-scheme-select"
@@ -353,7 +360,7 @@ export function ApiConfigSetManager({
                 type="button"
                 className="ps-scheme-rename"
                 onClick={() => currentConfigSet && beginRename(currentConfigSet)}
-                disabled={!currentConfigSet || isMutatingConfigSet}
+                disabled={!currentConfigSet || locked}
                 title={t('api.renameSet')}
                 aria-label={t('api.renameSet')}
               >
@@ -367,7 +374,7 @@ export function ApiConfigSetManager({
             type="button"
             className="ps-action ps-scheme-default"
             onClick={() => void onSwitchSet(currentConfigSet.id)}
-            disabled={currentIsDefault || isMutatingConfigSet || isEditing}
+            disabled={currentIsDefault || locked || isEditing}
           >
             <Star size={15} />
             {t('api.setAsDefaultSet')}
@@ -382,7 +389,7 @@ export function ApiConfigSetManager({
           type="button"
           className="ps-action ps-scheme-new"
           onClick={() => void onRequestCreateBlankSet()}
-          disabled={isMutatingConfigSet || isEditing}
+          disabled={locked || isEditing}
         >
           <Plus size={16} />
           {t('api.newSet')}
@@ -408,7 +415,7 @@ export function ApiConfigSetManager({
           <button
             type="button"
             onClick={() => void onRequestCreateBlankSet()}
-            disabled={isMutatingConfigSet || Boolean(renameTargetId)}
+            disabled={locked || Boolean(renameTargetId)}
             className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full bg-accent-muted px-2.5 text-[12px] font-medium text-accent transition-colors hover:bg-accent/15 disabled:cursor-not-allowed disabled:opacity-45"
           >
             <Plus className="h-3.5 w-3.5" />
@@ -434,9 +441,11 @@ export function ApiConfigSetManager({
                 {isRenaming ? (
                   <input
                     value={renameName}
+                    disabled={locked}
                     onChange={(event) => setRenameName(event.target.value)}
                     onBlur={() => void commitRename()}
                     onKeyDown={(event) => {
+                      if (event.nativeEvent.isComposing || event.keyCode === 229 || locked) return;
                       if (event.key === 'Enter') {
                         event.preventDefault();
                         void commitRename();
@@ -454,7 +463,7 @@ export function ApiConfigSetManager({
                   <button
                     type="button"
                     onClick={() => void onSelectSet(set.id)}
-                    disabled={isMutatingConfigSet}
+                    disabled={locked}
                     aria-pressed={isSelected}
                     className="flex min-w-0 flex-1 flex-col gap-0.5 px-2.5 py-2 text-left disabled:cursor-not-allowed disabled:opacity-55"
                   >
@@ -490,7 +499,7 @@ export function ApiConfigSetManager({
           <div className="border-t border-border-subtle">
             <PendingConfigSetBanner
               pendingConfigSet={pendingConfigSet}
-              isMutatingConfigSet={isMutatingConfigSet}
+              isMutatingConfigSet={locked}
               isSaving={isSaving}
               onSaveAndContinue={onSaveAndContinuePendingAction}
               onDiscardAndContinue={onDiscardAndContinuePendingAction}
@@ -517,7 +526,7 @@ export function ApiConfigSetManager({
         <button
           type="button"
           onClick={() => void onRequestCreateBlankSet()}
-          disabled={isMutatingConfigSet || Boolean(renameTargetId)}
+          disabled={locked || Boolean(renameTargetId)}
           className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[11.5px] font-medium text-accent transition-colors hover:bg-accent-muted/75 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Plus className="h-3.5 w-3.5" />
@@ -541,9 +550,11 @@ export function ApiConfigSetManager({
               {isRenaming ? (
                 <input
                   value={renameName}
+                  disabled={locked}
                   onChange={(event) => setRenameName(event.target.value)}
                   onBlur={() => void commitRename()}
                   onKeyDown={(event) => {
+                    if (event.nativeEvent.isComposing || event.keyCode === 229 || locked) return;
                     if (event.key === 'Enter') {
                       event.preventDefault();
                       void commitRename();
@@ -561,7 +572,7 @@ export function ApiConfigSetManager({
                 <button
                   type="button"
                   onClick={() => void onSelectSet(set.id)}
-                  disabled={isMutatingConfigSet}
+                  disabled={locked}
                   aria-pressed={isSelected}
                   className="flex min-w-0 flex-1 items-center gap-2 self-stretch px-3 text-left disabled:cursor-not-allowed disabled:opacity-55"
                 >
@@ -592,7 +603,7 @@ export function ApiConfigSetManager({
         <div className="border-t border-border-subtle">
           <PendingConfigSetBanner
             pendingConfigSet={pendingConfigSet}
-            isMutatingConfigSet={isMutatingConfigSet}
+            isMutatingConfigSet={locked}
             isSaving={isSaving}
             onSaveAndContinue={onSaveAndContinuePendingAction}
             onDiscardAndContinue={onDiscardAndContinuePendingAction}

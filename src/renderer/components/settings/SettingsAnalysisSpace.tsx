@@ -218,6 +218,7 @@ export function SettingsAnalysisSpace() {
           <input
             id="analysis-space-api-origin"
             type="text"
+            disabled={isBusy}
             value={form.apiOrigin}
             onChange={(event) => updateField('apiOrigin', event.target.value)}
             placeholder={t('personalAnalysis.apiOriginPlaceholder')}
@@ -239,6 +240,7 @@ export function SettingsAnalysisSpace() {
           <input
             id="analysis-space-api-key"
             type={showKey ? 'text' : 'password'}
+            disabled={isBusy}
             value={form.apiKey}
             onChange={(event) => updateField('apiKey', event.target.value)}
             placeholder={t('personalAnalysis.apiKeyPlaceholder')}

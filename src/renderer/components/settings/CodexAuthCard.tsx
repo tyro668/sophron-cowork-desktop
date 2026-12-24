@@ -1,6 +1,6 @@
 import { configClient } from '../../features/config/api/config-client';
 import { formatIpcError } from '../../utils/ipc-error';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CheckCircle, KeyRound, Loader2, LogIn, LogOut, RefreshCw } from 'lucide-react';
 import type { CodexAuthStatus, CodexLoginPromptPayload } from '../../types';
@@ -16,11 +16,16 @@ export function CodexAuthCard() {
   const [prompt, setPrompt] = useState<CodexLoginPromptPayload | null>(null);
   const [manualCode, setManualCode] = useState('');
 
+  // A late initial read must not replace the result of an explicit action.
+  const statusEpoch = useRef(0);
+  const acceptingPrompt = useRef(false);
   const refresh = useCallback(async () => {
+    const epoch = ++statusEpoch.current;
     try {
-      setStatus(await configClient.codexAuthStatus());
+      const current = await configClient.codexAuthStatus();
+      if (epoch === statusEpoch.current) setStatus(current);
     } catch {
-      setStatus(null);
+      if (epoch === statusEpoch.current) setStatus(null);
     }
   }, []);
 
@@ -32,6 +37,7 @@ export function CodexAuthCard() {
     const api = window.electronAPI?.config;
     if (!api?.onCodexLoginPrompt) return;
     return api.onCodexLoginPrompt((payload) => {
+      if (!acceptingPrompt.current) return;
       setPrompt(payload);
       setManualCode('');
     });
@@ -45,6 +51,8 @@ export function CodexAuthCard() {
   }, [error]);
 
   const handleLogin = useCallback(async () => {
+    statusEpoch.current++;
+    acceptingPrompt.current = true;
     setBusy('login');
     setError('');
     try {
@@ -57,11 +65,14 @@ export function CodexAuthCard() {
       setError(formatIpcError(err, String(err)));
     } finally {
       setBusy(null);
+      acceptingPrompt.current = false;
+      setManualCode('');
       setPrompt(null);
     }
   }, [t]);
 
   const handleImport = useCallback(async () => {
+    statusEpoch.current++;
     setBusy('import');
     setError('');
     try {
@@ -78,6 +89,7 @@ export function CodexAuthCard() {
   }, [t]);
 
   const handleLogout = useCallback(async () => {
+    statusEpoch.current++;
     setBusy('logout');
     setError('');
     try {

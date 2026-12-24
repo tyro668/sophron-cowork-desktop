@@ -114,16 +114,13 @@ export function QueuedTurnsTray({
                     value={draftText}
                     onChange={(event) => setDraftText(event.target.value)}
                     onKeyDown={(event) => {
+                      if (event.nativeEvent.isComposing || event.keyCode === 229) return;
                       if (event.key === 'Escape') {
                         event.preventDefault();
                         cancelEdit();
                         return;
                       }
-                      if (
-                        event.key === 'Enter' &&
-                        !event.shiftKey &&
-                        !event.nativeEvent.isComposing
-                      ) {
+                      if (event.key === 'Enter' && !event.shiftKey) {
                         event.preventDefault();
                         void commitEdit(item);
                       }
