@@ -4,6 +4,7 @@ import { app } from 'electron';
 import { registerAppLifecycle } from '../src/main/app/lifecycle';
 import { appContext } from '../src/main/app/context';
 import { closeDatabase } from '../src/main/db/database';
+import { closeLogFile } from '../src/main/utils/logger';
 import { remoteManager } from '../src/main/remote/remote-manager';
 import { SandboxSync } from '../src/main/sandbox/sandbox-sync';
 import { LimaSync } from '../src/main/sandbox/lima-sync';
@@ -95,6 +96,28 @@ describe('app quit cleanup', () => {
     }
   );
 
+  it('does not re-enter native before-quit when cleanup finishes in microtasks', async () => {
+    const order: string[] = [];
+    vi.mocked(remoteManager.stop).mockResolvedValue(undefined);
+    vi.mocked(closeLogFile).mockImplementationOnce(() => {
+      // Mark the next loop turn even if an earlier cleanup step happened to wait for I/O.
+      setImmediate(() => order.push('next turn'));
+    });
+    const finalQuit = { preventDefault: vi.fn() };
+    vi.mocked(app.quit).mockImplementation(() => {
+      order.push('quit');
+      events.emit('before-quit', finalQuit);
+    });
+
+    const initialQuit = { preventDefault: vi.fn() };
+    events.emit('before-quit', initialQuit);
+    expect(initialQuit.preventDefault).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(app.quit).toHaveBeenCalledOnce());
+    expect(order).toEqual(['next turn', 'quit']);
+    expect(finalQuit.preventDefault).not.toHaveBeenCalled();
+    expect(appContext.isQuitting).toBe(true);
+  });
+
   it('keeps hiding on close while quit cleanup is still running', async () => {
     let finish!: () => void;
     vi.mocked(remoteManager.stop).mockReturnValue(
@@ -105,7 +128,7 @@ describe('app quit cleanup', () => {
     expect(quit.preventDefault).toHaveBeenCalledOnce();
     expect(appContext.isQuitting).toBe(false);
     finish();
-    await Promise.resolve();
+    await vi.waitFor(() => expect(app.quit).toHaveBeenCalledOnce());
   });
 
   it('allows an update installer to quit after its own preparation', () => {

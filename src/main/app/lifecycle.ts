@@ -1,3 +1,4 @@
+import { setImmediate as nextTurn } from 'node:timers/promises';
 import { abortAllAiRuns } from '../agent/ai-runs';
 import { app, BrowserWindow } from 'electron';
 import { closeDatabase } from '../db/database';
@@ -186,7 +187,10 @@ export function registerAppLifecycle(): void {
     pendingQuit ??= Promise.resolve()
       .then(cleanupAppResources)
       .catch((error) => logError('[App] Quit cleanup failed:', error))
-      .then(() => {
+      .then(async () => {
+        // Electron can drain microtasks inside native before-quit. Re-entering quit there
+        // lets the cancelled outer quit overwrite the inner one, leaving a windowless process.
+        await nextTurn();
         readyToQuit = true;
         app.quit();
       });
