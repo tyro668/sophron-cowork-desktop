@@ -19,7 +19,7 @@ import {
 import {
   createProjectWorkspace,
   getWorkingDir,
-  getWorkspacePathUnsupportedReason,
+  getSessionWorkspaceError,
   resolveMostRecentProjectCwd,
   setWorkingDir,
 } from '../../app/workdir';
@@ -99,13 +99,9 @@ export function registerSessionIpc(context: SessionIpcContext): void {
       if (!sessionManager) throw new Error('Session manager not initialized');
       switch (event.type) {
         case 'session.start': {
-          if (getWorkspacePathUnsupportedReason(event.payload.cwd)) {
-            sendToRenderer({
-              type: 'error',
-              payload: {
-                message: getWorkspacePathUnsupportedReason(event.payload.cwd)!,
-              },
-            });
+          const workspaceError = getSessionWorkspaceError(event.payload.cwd);
+          if (workspaceError) {
+            sendToRenderer({ type: 'error', payload: { message: workspaceError } });
             return null;
           }
           const { session } = await sessionManager.startSession(

@@ -22,6 +22,7 @@
     "accessDenied": "仅允许访问当前脚本工作目录中的普通文件和目录"
   },
   "agentHarness": {
+    "workspaceUnavailable": "无法访问项目文件夹，请检查权限或重新选择项目。",
     "analysisInvalidGrant": "分析空间账号或权限不符，请重新登录并仅授权数据访问。",
     "analysisDataOnly": "分析空间账号仅用于数据访问。请在「设置 → 模型配置」中单独配置模型。",
     "modelSetupRequired": "请登录后选择内置模型，或在「设置 → 模型配置」中配置并选择第三方模型。",
@@ -3405,6 +3406,7 @@
     "status": "状态",
     "authorizing": "等待浏览器授权...",
     "needsAuth": "需要授权",
+    "sessionAuthorizationOpened": "请在浏览器中完成授权。授权仅本次有效，退出九思助理后需重新授权。",
     "authorizationOpened": "已在系统浏览器中打开授权页面，完成登录后将自动连接",
     "reauthorize": "重新授权",
     "cancelAuthorization": "取消授权",
@@ -5151,6 +5153,10 @@
     "noTurnYet": "还没有联网取数并产出表格的轮次"
   },
   "secrets": {
+    "sessionHint": "密钥仅在本次运行中有效，退出应用后清除。脚本通过环境变量读取。",
+    "sessionUse": "本次使用",
+    "sessionReviewDesc": "勾选的密钥只保留到退出应用。规则中会用 ${SECRET:名称} 替换，AI 不会收到原值。重启后需重新输入才能运行脚本。",
+    "sessionReviewConfirm": "本次使用并继续",
     "label": "密钥",
     "none": "无",
     "add": "添加",

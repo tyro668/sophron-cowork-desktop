@@ -5,6 +5,8 @@ import type { AppConfig } from '../src/shared/contracts';
 
 const mocks = vi.hoisted(() => ({
   handlers: new Map<string, (...args: unknown[]) => unknown>(),
+  workspaceError: vi.fn(),
+  sendToRenderer: vi.fn(),
   startSession: vi.fn(),
   continueSession: vi.fn(),
   updateConfig: vi.fn(),
@@ -39,7 +41,7 @@ vi.mock('../src/main/app/context', () => ({
     tray: { setImage: mocks.setTrayImage },
   },
 }));
-vi.mock('../src/main/app/events', () => ({ sendToRenderer: vi.fn() }));
+vi.mock('../src/main/app/events', () => ({ sendToRenderer: mocks.sendToRenderer }));
 vi.mock('../src/main/app/projects', () => ({
   mapProjectRow: vi.fn(),
   listProjectsForRenderer: vi.fn(),
@@ -52,7 +54,7 @@ vi.mock('../src/main/app/theme', () => ({
 }));
 vi.mock('../src/main/app/workdir', () => ({
   getWorkingDir: vi.fn(),
-  getWorkspacePathUnsupportedReason: () => null,
+  getSessionWorkspaceError: mocks.workspaceError,
   setWorkingDir: vi.fn(),
 }));
 vi.mock('../src/main/config/config-store', () => ({
@@ -99,6 +101,22 @@ describe('session settings and permission policy routing', () => {
     if (!handler) throw new Error('client-invoke handler was not registered');
     return handler({}, event);
   };
+
+  it('rejects a lost project on first use instead of starting in another directory', async () => {
+    mocks.workspaceError.mockReturnValueOnce('Unavailable');
+    const cwd = '/example/Documents/project';
+    const result = await invoke({
+      type: 'session.start',
+      payload: { title: 'A', prompt: 'first', cwd },
+    });
+    expect(mocks.workspaceError).toHaveBeenCalledWith(cwd);
+    expect(result).toBeNull();
+    expect(mocks.startSession).not.toHaveBeenCalled();
+    expect(mocks.sendToRenderer).toHaveBeenCalledWith({
+      type: 'error',
+      payload: { message: 'Unavailable' },
+    });
+  });
 
   it('passes separate rule snapshots to each chat turn without changing global rules', async () => {
     await invoke({

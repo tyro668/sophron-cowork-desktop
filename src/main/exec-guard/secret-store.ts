@@ -1,17 +1,7 @@
-/**
- * Secrets of script packages and raw-table normalizers (API keys, tokens). Values are encrypted
- * with the OS keychain (Electron safeStorage) in one file under userData; code gets them only
- * as environment variables at run time and never sees them in prompts, files or git.
- */
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs';
-import path from 'path';
+/** Script and normalizer secrets are injected into the runtime environment only. */
+import { CredentialStore } from '../utils/credential-store';
 
 export const SECRET_NAME_PATTERN = /^[A-Z][A-Z0-9_]{1,63}$/;
-
-export interface SecretCodec {
-  encrypt(value: string): string;
-  decrypt(value: string): string;
-}
 
 export interface SecretInfo {
   name: string;
@@ -23,8 +13,6 @@ interface StoredSecret {
   updatedAt: number;
 }
 
-type StoreFile = Record<string, Record<string, StoredSecret>>;
-
 export function scriptSecretScope(packageId: string): string {
   return `script:${packageId}`;
 }
@@ -33,34 +21,7 @@ export function normalizerSecretScope(artifactId: string): string {
   return `normalizer:${artifactId}`;
 }
 
-export class SecretStore {
-  private cache: StoreFile | null = null;
-
-  constructor(
-    private readonly file: string,
-    private readonly codec: SecretCodec,
-    private readonly now: () => number = Date.now
-  ) {}
-
-  private load(): StoreFile {
-    if (this.cache) return this.cache;
-    try {
-      this.cache = existsSync(this.file)
-        ? (JSON.parse(readFileSync(this.file, 'utf8')) as StoreFile)
-        : {};
-    } catch {
-      this.cache = {};
-    }
-    return this.cache;
-  }
-
-  private save(): void {
-    mkdirSync(path.dirname(this.file), { recursive: true });
-    const tmp = `${this.file}.tmp`;
-    writeFileSync(tmp, JSON.stringify(this.load(), null, 2), { encoding: 'utf8', mode: 0o600 });
-    renameSync(tmp, this.file);
-  }
-
+export class SecretStore extends CredentialStore<Record<string, StoredSecret>> {
   list(scope: string): SecretInfo[] {
     return Object.entries(this.load()[scope] ?? {})
       .map(([name, item]) => ({ name, updatedAt: item.updatedAt }))
@@ -74,9 +35,9 @@ export class SecretStore {
     const data = this.load();
     data[scope] = {
       ...(data[scope] ?? {}),
-      [name]: { value: this.codec.encrypt(value.trim()), updatedAt: this.now() },
+      [name]: { value: this.encode(value.trim()), updatedAt: this.now() },
     };
-    this.save();
+    this.persist();
     return { name, updatedAt: data[scope][name].updatedAt };
   }
 
@@ -85,14 +46,14 @@ export class SecretStore {
     if (!data[scope]?.[name]) return;
     delete data[scope][name];
     if (Object.keys(data[scope]).length === 0) delete data[scope];
-    this.save();
+    this.persist();
   }
 
   deleteScope(scope: string): void {
     const data = this.load();
     if (!data[scope]) return;
     delete data[scope];
-    this.save();
+    this.persist();
   }
 
   /** NAME → value for injection as environment variables. */
@@ -100,7 +61,7 @@ export class SecretStore {
     const env: Record<string, string> = {};
     for (const [name, item] of Object.entries(this.load()[scope] ?? {})) {
       try {
-        env[name] = this.codec.decrypt(item.value);
+        env[name] = this.decode(item.value);
       } catch {
         // Undecryptable (keychain changed): the script reports the missing variable.
       }

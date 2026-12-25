@@ -3,7 +3,7 @@
  *
  * Wraps the SDK OAuthClientProvider: RFC 9728 / 8414 discovery and DCR are
  * performed by the SDK; this module owns the loopback callback, browser
- * redirect, encrypted token storage, cancel/timeout, and log redaction.
+ * redirect, token storage, cancel/timeout, and log redaction.
  */
 import * as http from 'http';
 import * as crypto from 'crypto';
@@ -22,7 +22,8 @@ import type {
 import { APP_NAME_ZH } from '../../shared/branding';
 import { log, logWarn } from '../utils/logger';
 import { sanitizeUrlForLog } from '../utils/sanitize-url';
-import { McpOAuthStore, type SecretCodec } from './mcp-oauth-store';
+import type { SecretCodec } from '../utils/credential-store';
+import { McpOAuthStore } from './mcp-oauth-store';
 
 export const MCP_OAUTH_TIMEOUT_MS = 5 * 60 * 1000;
 const CALLBACK_PATH = '/callback';
@@ -67,8 +68,10 @@ export function setMcpOAuthOpenExternal(fn: McpOAuthOpenExternal): void {
 
 export function getMcpOAuthStore(): McpOAuthStore {
   if (store) return store;
-  const userData = app.getPath('userData');
-  store = new McpOAuthStore(path.join(userData, 'mcp-oauth.json'), defaultCodec);
+  store =
+    process.platform === 'darwin'
+      ? new McpOAuthStore()
+      : new McpOAuthStore(path.join(app.getPath('userData'), 'mcp-oauth.json'), defaultCodec);
   return store;
 }
 

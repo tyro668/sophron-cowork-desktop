@@ -3,6 +3,7 @@ import type { Project } from '../../shared/contracts';
 import type { DatabaseInstance } from '../db/database';
 import { configStore } from '../config/config-store';
 import { SandboxSync } from '../sandbox/sandbox-sync';
+import { harnessMessage } from '../utils/harness-messages';
 import { log } from '../utils/logger';
 import { getUnsupportedWorkspacePathReason } from '../workspace-path-constraints';
 import { appContext } from './context';
@@ -23,7 +24,7 @@ export function isInternalDefaultWorkingDir(workspacePath?: string | null): bool
 }
 
 /**
- * Pick the most recently updated existing user project directory, or null when
+ * Pick the most recently updated user project directory, or null when
  * no user project has been added yet.
  */
 export function resolveMostRecentProjectCwd(db?: DatabaseInstance | null): string | null {
@@ -32,7 +33,9 @@ export function resolveMostRecentProjectCwd(db?: DatabaseInstance | null): strin
   for (const project of sorted) {
     const cwd = project.cwd?.trim();
     if (!cwd || isInternalDefaultWorkingDir(cwd)) continue;
-    if (fs.existsSync(cwd)) {
+    // On macOS even checking a saved path under Documents can trigger a privacy
+    // prompt. Restore the selection from metadata; validate it on actual use.
+    if (process.platform === 'darwin' || fs.existsSync(cwd)) {
       return cwd;
     }
   }
@@ -62,6 +65,18 @@ export function getWorkspacePathUnsupportedReason(workspacePath?: string): strin
     sandboxEnabled: configStore.get('sandboxEnabled') !== false,
     workspacePath,
   });
+}
+
+/** A restored macOS project can have moved or lost access since the last run. */
+export function getSessionWorkspaceError(cwd?: string): string | null {
+  if (process.platform === 'darwin' && cwd) {
+    try {
+      if (!fs.statSync(cwd).isDirectory()) return harnessMessage('workspaceUnavailable');
+    } catch {
+      return harnessMessage('workspaceUnavailable');
+    }
+  }
+  return getWorkspacePathUnsupportedReason(cwd);
 }
 
 /**

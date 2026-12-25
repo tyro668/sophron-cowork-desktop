@@ -65,7 +65,12 @@ import {
 import { DARK_BG, LIGHT_BG, getSavedThemePreference } from './theme';
 import { setupTray } from './tray';
 import { createWindow } from './window';
-import { initializeWorkingDir, getWorkspacePathUnsupportedReason, setWorkingDir } from './workdir';
+import {
+  initializeWorkingDir,
+  getSessionWorkspaceError,
+  getWorkspacePathUnsupportedReason,
+  setWorkingDir,
+} from './workdir';
 
 export async function bootstrap(): Promise<void> {
   if (process.platform === 'win32') {
@@ -312,8 +317,9 @@ export async function bootstrap(): Promise<void> {
         const record = await initializedDataPipelineStore
           .getRawTableRecord(rawTableId)
           .catch(() => null);
-        if (!record?.sourcePath || !fs.existsSync(record.sourcePath)) continue;
-        if (!['csv', 'excel', 'folder'].includes(record.sourceKind)) continue;
+        if (!record?.sourcePath || !['csv', 'excel', 'folder'].includes(record.sourceKind))
+          continue;
+        if (!fs.existsSync(record.sourcePath)) continue;
         targets.push({
           rawTableId,
           sourcePath: record.sourcePath,
@@ -378,10 +384,8 @@ export async function bootstrap(): Promise<void> {
     getMcpTool: (name) => appContext.sessionManager?.getMCPManager().getTool(name),
     startSession: async (title, prompt, cwd) => {
       if (!appContext.sessionManager) throw new Error('Session manager not initialized');
-      const unsupportedReason = getWorkspacePathUnsupportedReason(cwd);
-      if (unsupportedReason) {
-        throw new Error(unsupportedReason);
-      }
+      const workspaceError = getSessionWorkspaceError(cwd);
+      if (workspaceError) throw new Error(workspaceError);
       return (await appContext.sessionManager.startSession(title, prompt, cwd)).session;
     },
     continueSession: async (sessionId, prompt, content, cwd) => {

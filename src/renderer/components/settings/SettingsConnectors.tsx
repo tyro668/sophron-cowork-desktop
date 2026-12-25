@@ -1,3 +1,4 @@
+import { desktopClient } from '../../features/desktop/api/desktop-client';
 import { mcpClient } from '../../features/mcp/api/mcp-client';
 import { formatIpcError } from '../../utils/ipc-error';
 import { useState, useEffect, useCallback, useRef } from 'react';
@@ -97,6 +98,14 @@ export function SettingsConnectors({ isActive }: { isActive: boolean }) {
     }
   }, [selectedServerId, servers]);
 
+  function notifyAuthorizationOpened() {
+    const sessionOnly = desktopClient.platform() === 'darwin';
+    showToast(
+      'success',
+      t(sessionOnly ? 'mcp.sessionAuthorizationOpened' : 'mcp.authorizationOpened')
+    );
+  }
+
   async function handleSaveServer(server: MCPServerConfig) {
     setIsLoading(true);
     setError('');
@@ -110,7 +119,7 @@ export function SettingsConnectors({ isActive }: { isActive: boolean }) {
         return;
       }
       if (result?.authorizing) {
-        showToast('success', t('mcp.authorizationOpened'));
+        notifyAuthorizationOpened();
       }
       await loadAll();
       setSelectedServerId(server.id);
@@ -155,7 +164,7 @@ export function SettingsConnectors({ isActive }: { isActive: boolean }) {
         return;
       }
       if (result?.authorizing) {
-        showToast('success', t('mcp.authorizationOpened'));
+        notifyAuthorizationOpened();
       }
       await loadAll();
     } catch (err) {

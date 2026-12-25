@@ -1,3 +1,4 @@
+import { desktopClient } from '../../features/desktop/api/desktop-client';
 import { formatIpcError } from '../../utils/ipc-error';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -34,6 +35,7 @@ export function SecretsEditor({
   disabled?: boolean;
 }) {
   const { t } = useTranslation();
+  const sessionOnly = desktopClient.platform() === 'darwin';
   const [items, setItems] = useState<ScriptSecretInfo[]>([]);
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
@@ -75,7 +77,7 @@ export function SecretsEditor({
   return (
     <div
       className="flex min-h-[35px] min-w-0 flex-1 flex-col justify-center gap-1 px-2.5 py-1.5"
-      title={t('secrets.hint')}
+      title={t(sessionOnly ? 'secrets.sessionHint' : 'secrets.hint')}
     >
       <div className="flex flex-wrap items-center gap-1.5">
         {items.length === 0 && !adding ? (
@@ -123,13 +125,15 @@ export function SecretsEditor({
               onClick={() => void save()}
               className="inline-flex h-6 items-center rounded-full bg-accent-muted px-2.5 text-[11.5px] font-medium text-accent transition-colors hover:bg-accent/15"
             >
-              {t('secrets.save')}
+              {t(sessionOnly ? 'secrets.sessionUse' : 'secrets.save')}
             </button>
             <button
               type="button"
               aria-label={t('common.cancel')}
               onClick={() => {
                 setAdding(false);
+                setName('');
+                setValue('');
                 setError(null);
               }}
               className="inline-flex h-6 w-6 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
@@ -170,6 +174,7 @@ export function useSecretReview(): {
   dialog: ReactNode;
 } {
   const { t } = useTranslation();
+  const sessionOnly = desktopClient.platform() === 'darwin';
   const [rows, setRows] = useState<Array<SecretCandidate & { keep: boolean }>>([]);
   const resolver = useRef<((result: SecretReviewResult | null) => void) | null>(null);
   const textRef = useRef('');
@@ -177,6 +182,7 @@ export function useSecretReview(): {
   const close = (result: SecretReviewResult | null) => {
     resolver.current?.(result);
     resolver.current = null;
+    textRef.current = '';
     setRows([]);
   };
 
@@ -207,7 +213,9 @@ export function useSecretReview(): {
         <div className="text-[14px] font-semibold text-text-primary">
           {t('secrets.reviewTitle')}
         </div>
-        <p className="text-[12.5px] leading-5 text-text-secondary">{t('secrets.reviewDesc')}</p>
+        <p className="text-[12.5px] leading-5 text-text-secondary">
+          {t(sessionOnly ? 'secrets.sessionReviewDesc' : 'secrets.reviewDesc')}
+        </p>
         <div className="flex flex-col gap-1.5">
           {rows.map((row, index) => (
             <label
@@ -267,7 +275,9 @@ export function useSecretReview(): {
             }}
             className={pillPrimaryClass}
           >
-            {rows.some((row) => row.keep) ? t('secrets.reviewConfirm') : t('secrets.reviewKeep')}
+            {rows.some((row) => row.keep)
+              ? t(sessionOnly ? 'secrets.sessionReviewConfirm' : 'secrets.reviewConfirm')
+              : t('secrets.reviewKeep')}
           </button>
         </div>
       </div>

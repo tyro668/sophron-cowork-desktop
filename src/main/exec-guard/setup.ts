@@ -1,5 +1,5 @@
 /**
- * App wiring of the exec guard: the encrypted secret store (Electron safeStorage), redaction
+ * App wiring of the exec guard: the runtime secret store, redaction
  * sources and the unsandboxed-run consent dialog.
  */
 import { BrowserWindow, dialog, safeStorage } from 'electron';
@@ -8,7 +8,8 @@ import path from 'path';
 import { collectSecretValues } from '../../shared/fix-error';
 import { registerSecretSource } from './redact';
 import { configureExecSandbox, detectSandbox } from './sandbox';
-import { SecretStore, setSecretStore, type SecretCodec } from './secret-store';
+import type { SecretCodec } from '../utils/credential-store';
+import { SecretStore, setSecretStore } from './secret-store';
 
 const safeStorageCodec: SecretCodec = {
   encrypt(value) {
@@ -29,7 +30,10 @@ export function setupExecGuard(options: {
   userData: string;
   appConfig: () => unknown;
 }): SecretStore {
-  const store = new SecretStore(path.join(options.userData, 'secrets.json'), safeStorageCodec);
+  const store =
+    process.platform === 'darwin'
+      ? new SecretStore()
+      : new SecretStore(path.join(options.userData, 'secrets.json'), safeStorageCodec);
   setSecretStore(store);
   registerSecretSource(() => store.allValues());
   registerSecretSource(() => collectSecretValues(options.appConfig()));

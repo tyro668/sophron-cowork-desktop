@@ -22,6 +22,7 @@
     "accessDenied": "Only regular files and directories within this workspace are allowed."
   },
   "agentHarness": {
+    "workspaceUnavailable": "Cannot access the project folder. Check its permissions or choose another project.",
     "analysisInvalidGrant": "The Analysis Space account or its permissions changed. Sign in again with data access only.",
     "analysisDataOnly": "Analysis Space sign-in is for data only. Configure a model separately in Settings → Model Settings.",
     "modelSetupRequired": "Sign in and select a built-in model, or configure and select a third-party model in Settings → Model Settings.",
@@ -3405,6 +3406,7 @@
     "status": "Status",
     "authorizing": "Waiting for browser authorization...",
     "needsAuth": "Authorization required",
+    "sessionAuthorizationOpened": "Finish signing in through your browser. You’ll need to authorize this connector again after quitting the app.",
     "authorizationOpened": "Authorization opened in your system browser. The connector will connect automatically after you sign in.",
     "reauthorize": "Reauthorize",
     "cancelAuthorization": "Cancel authorization",
@@ -5151,6 +5153,10 @@
     "noTurnYet": "No turn has fetched data into a table yet"
   },
   "secrets": {
+    "sessionHint": "These secrets stay in memory until you quit the app. Scripts receive them as environment variables.",
+    "sessionUse": "Use until quit",
+    "sessionReviewDesc": "Checked values stay in memory until you quit. The AI sees only ${SECRET:NAME} in the rule. Enter the values again after restarting to run the script.",
+    "sessionReviewConfirm": "Use until quit and continue",
     "label": "Secrets",
     "none": "None",
     "add": "Add",
