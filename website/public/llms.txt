@@ -19,7 +19,7 @@ Set SOPHRON_ANALYSIS_ORIGIN to the HTTPS origin of a compatible service, restart
 - Project name: sophron cowork
 - Maintainer organization: sophron cowork contributors
 - License: MIT
-- Current website metadata version: 10.1.7
+- Current website metadata version: 10.1.8
 - Platforms with prebuilt installers: Windows and macOS
 - Desktop stack: Electron, React, TypeScript, Vite, Tailwind CSS
 - Website stack: VitePress

@@ -14,7 +14,7 @@ Set SOPHRON_ANALYSIS_ORIGIN to the HTTPS origin of a compatible service, restart
 - License: MIT
 - Application category: DeveloperApplication
 - Platforms: Windows and macOS
-- Package version in current metadata: 10.1.7
+- Package version in current metadata: 10.1.8
 
 ## Canonical Description
 

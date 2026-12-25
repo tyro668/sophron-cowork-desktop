@@ -8,7 +8,7 @@
     "name": "MIT",
     "file": "LICENSE"
   },
-  "version": "10.1.7",
+  "version": "10.1.8",
   "lastReviewed": "2026-12-24",
   "description": "Local data-processing AI agent desktop app for Windows and macOS with sandbox isolation, multi-model support, built-in Skills, MCP integration, GUI automation, and remote control.",
   "applicationCategory": "DeveloperApplication",
