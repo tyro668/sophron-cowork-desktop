@@ -1,3 +1,6 @@
+import { checkSummary } from '../../shared/automation/check-summary';
+import zh from '../../shared/i18n/locales/zh.json';
+import en from '../../shared/i18n/locales/en.json';
 import { assertMetadataReady, metadataSchemas } from './automation-metadata';
 import { isReadableActionGraph } from './automation-inputs';
 import type { ScriptRepair } from '../../shared/automation/script-package';
@@ -120,6 +123,7 @@ interface AutomationGroupRow {
 }
 
 interface AutomationRunRow {
+  history_order?: number;
   script_repairs_json?: string | null;
   execution_summary_json?: string | null;
   id: string;
@@ -205,6 +209,17 @@ export const DEFAULT_AUTOMATION_DELIVERY: AutomationDeliveryConfig = {
 
 export function createAutomationStore(db: DatabaseInstance): AutomationStore {
   const raw = db.raw;
+  // Filter on exactly the localized explanation shown by the renderer. Do
+  // not match internal node IDs or materialize large execution payloads.
+  raw.function(
+    'run_summary_contains',
+    { deterministic: true },
+    (error: string | null, term: string, locale: string) => {
+      const labels: Record<string, unknown> = locale === 'zh' ? zh.schedule : en.schedule;
+      const text = checkSummary(error, (key) => String(labels[key.slice('schedule.'.length)]));
+      return text?.toLowerCase().includes(term) ? 1 : 0;
+    }
+  );
   const findPolicy = (table: AutomationTableRef): AutomationTablePolicy | undefined => {
     const row = raw
       .prepare(
@@ -525,7 +540,7 @@ export function createAutomationStore(db: DatabaseInstance): AutomationStore {
         created_session_id: null,
         created_at: now,
       };
-      raw
+      const inserted = raw
         .prepare(
           `INSERT INTO automation_runs (
             id, automation_id, status, trigger_reason, queued_at, started_at, finished_at,
@@ -547,7 +562,7 @@ export function createAutomationStore(db: DatabaseInstance): AutomationStore {
           row.created_session_id,
           row.created_at
         );
-      return mapRunRow(row);
+      return mapRunRow({ ...row, history_order: Number(inserted.lastInsertRowid) });
     },
 
     setRunScriptRepair: (runId, nodeId, repair) => {
@@ -578,24 +593,44 @@ export function createAutomationStore(db: DatabaseInstance): AutomationStore {
         mapped.created_session_id = updates.createdSessionId;
       }
       updateById(raw, 'automation_runs', id, mapped);
-      const row = raw.prepare('SELECT * FROM automation_runs WHERE id = ?').get(id) as
-        AutomationRunRow | undefined;
+      const row = raw
+        .prepare('SELECT rowid AS history_order, * FROM automation_runs WHERE id = ?')
+        .get(id) as AutomationRunRow | undefined;
       return row ? mapRunRow(row) : null;
     },
 
     listRuns: (automationId, query = {}) => {
+      // TEXT primary key: SQLite allocates a rowid after the other live rows, even
+      // on v12 databases. Use its relative order, never a wall clock or a UUID.
+      const status = runStatusFilter(query);
+      let clause = status.clause;
+      const parameters: (string | number)[] = [...status.parameters];
+      if (query.beforeOrder !== undefined) {
+        clause += ' AND rowid < ?';
+        parameters.push(query.beforeOrder);
+      }
+      if (query.since !== undefined) {
+        clause += ' AND coalesce(started_at,queued_at,created_at) >= ?';
+        parameters.push(query.since);
+      }
+      if (query.summary?.trim()) {
+        clause += ' AND error IS NOT NULL AND run_summary_contains(error,?,?)';
+        parameters.push(query.summary.trim().toLowerCase(), query.locale ?? 'en');
+      }
       const rows = raw
         .prepare(
-          `SELECT * FROM automation_runs
-           WHERE automation_id = ?
-           ORDER BY coalesce(started_at, queued_at, created_at) DESC
+          `SELECT rowid AS history_order, * FROM automation_runs
+           WHERE automation_id = ? ${clause}
+           ORDER BY rowid DESC
            LIMIT ? OFFSET ?`
         )
-        .all(automationId, query.limit ?? 50, query.offset ?? 0) as AutomationRunRow[];
-      return rows.map(mapRunRow).filter((run) => {
-        if (!query.status || query.status === 'all') return true;
-        return run.status === query.status;
-      });
+        .all(
+          automationId,
+          ...parameters,
+          query.limit ?? 50,
+          query.offset ?? 0
+        ) as AutomationRunRow[];
+      return rows.map(mapRunRow);
     },
 
     createArtifact: (input) => {
@@ -807,6 +842,13 @@ function updateById(
   const entries = Object.entries(mapped).filter(([, value]) => value !== undefined);
   if (entries.length === 0) return;
   const setClauses = entries.map(([key]) => `${key} = ?`);
+  // Starting a queued run is a new ordering event. Advance in the same UPDATE
+  // (SQLite evaluates the old status); keep its UUID, children and lock intact.
+  // Completion, recovery, late repairs and repeated running writes never move it.
+  if (table === 'automation_runs' && mapped.status === 'running') {
+    setClauses.push(`rowid = CASE WHEN status = 'queued'
+      THEN (SELECT max(rowid) + 1 FROM automation_runs) ELSE rowid END`);
+  }
   const values = entries.map(([, value]) => value);
   values.push(id);
   raw.prepare(`UPDATE ${table} SET ${setClauses.join(', ')} WHERE id = ?`).run(...values);
@@ -888,6 +930,7 @@ function mapAutomationGroupRow(row: AutomationGroupRow): AutomationGroup {
 
 function mapRunRow(row: AutomationRunRow): AutomationRun {
   return {
+    historyOrder: row.history_order,
     scriptRepairs: parseJson(row.script_repairs_json, undefined),
     executionSummary: row.execution_summary_json
       ? parseJson(row.execution_summary_json, undefined)
@@ -1176,17 +1219,31 @@ function parseAutomationStatus(value: string, enabled: boolean): Automation['sta
   return enabled ? 'enabled' : 'disabled';
 }
 
+const RUN_STATUSES: readonly AutomationRunStatus[] = [
+  'queued',
+  'running',
+  'succeeded',
+  'failed',
+  'cancelled',
+];
+
 function parseRunStatus(value: string | null): AutomationRunStatus | null {
-  if (
-    value === 'queued' ||
-    value === 'running' ||
-    value === 'succeeded' ||
-    value === 'failed' ||
-    value === 'cancelled'
-  ) {
-    return value;
+  return RUN_STATUSES.find((status) => status === value) ?? null;
+}
+
+function runStatusFilter({ status, includeQueued }: AutomationRunQuery) {
+  if (!status || status === 'all') return { clause: '', parameters: [] };
+  // mapRunRow treats damaged or unknown legacy statuses as failures. Preserve
+  // that contract while filtering in SQL, before counting the page offset.
+  if (status === 'failed') {
+    const others = RUN_STATUSES.filter((item) => item !== 'failed');
+    return { clause: `AND status NOT IN (${others.map(() => '?').join(',')})`, parameters: others };
   }
-  return null;
+  if (!parseRunStatus(status)) return { clause: 'AND 0', parameters: [] };
+  if (status === 'running' && includeQueued === true) {
+    return { clause: 'AND status IN (?, ?)', parameters: ['running', 'queued'] };
+  }
+  return { clause: 'AND status = ?', parameters: [status] };
 }
 
 function parseTriggerReason(value: string): AutomationTriggerReason {

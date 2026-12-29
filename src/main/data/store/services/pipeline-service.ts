@@ -1,3 +1,5 @@
+import type { DataDeleteTarget } from '../../../../shared/contracts';
+import { matchesDeleteTarget } from '../workspace-list';
 import { toWorkflowSaveInput } from '../../../../shared/workflow-plan/workflow-save-input';
 import { assertIncrementalWriteAllowed } from './workflow-executor';
 /** Pipeline lifecycle orchestration: CRUD, run, save workflow, cleanup. */
@@ -180,18 +182,30 @@ export class PipelineService {
       // Inspect the exact execution snapshot under the store lock, before even
       // refreshing local sources or staging a derived result.
       await this.checkTableAccess(id, workflow, input, runtimeWorkflow.nodes);
-      if (input.refreshLocalInputs) {
-        const { sourceRawTableId } = await this.pipelines.requirePipeline(id);
-        await this.rawTableService.refreshWorkflowInputsUnsafe(
-          runtimeWorkflow.nodes,
-          sourceRawTableId
-        );
-      }
       const signature = workflowExecutionSignature(workflow);
       const trigger: DataPipelineRunTrigger = input.outputMode === 'temporary' ? 'trial' : 'run';
       const runId = uuidv4();
       const startedAt = this.ctx.now();
       await this.recordRunStart(id, runId, trigger, signature, startedAt);
+
+      // A failed refresh is a failed attempt, not a successful previous run.
+      // Keep permission checks ahead of any refresh, including legacy tasks.
+      // Manual runs and trials use imported inputs by default. Validate their
+      // retained versions too; only an explicit latest run reads local files.
+      try {
+        const { sourceRawTableId } = await this.pipelines.requirePipeline(id);
+        await this.rawTableService.prepareWorkflowInputsUnsafe(
+          runtimeWorkflow.nodes,
+          sourceRawTableId,
+          input.refreshLocalInputs === true
+        );
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        await this.finishRunSafely(runId, 'failed', undefined, message, failedNodeIdOf(error));
+        await this.prunePipelineRuns(id);
+        if (trigger === 'run') await this.pipelines.markPipelineFailed(id, message, this.ctx.now());
+        throw error;
+      }
 
       if (input.outputMode === 'temporary') {
         try {
@@ -393,9 +407,10 @@ export class PipelineService {
       await this.caches.deleteTemporaryCacheRows(pipelineId);
     }, `cleanupTemporaryPipelineResources:${pipelineId}`);
   }
-  async deletePipeline(id: string): Promise<boolean> {
+  async deletePipeline(id: string, expected?: DataDeleteTarget): Promise<boolean> {
     return this.ctx.runExclusive(async () => {
       await this.ctx.ensureMetadataReady();
+      if (expected && !(await matchesDeleteTarget(this.ctx, id, true, expected))) return false;
       const pipeline = await this.pipelines.getPipeline(id);
       if (!pipeline) {
         return false;

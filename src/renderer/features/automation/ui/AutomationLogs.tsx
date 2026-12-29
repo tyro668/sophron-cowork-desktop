@@ -1,4 +1,9 @@
-import { matchesRunSearch } from '../../../utils/check-summary';
+import {
+  defaultRunFilters,
+  logStatuses,
+  runMatcher,
+  type RunFilters,
+} from '../../../components/settings/schedule/run-log-window';
 import { useEffect, useState, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowUpRight, Check, CircleDashed, ListChecks, Minus, RefreshCw, X } from 'lucide-react';
@@ -23,7 +28,15 @@ import { formatIpcError } from '../../../utils/ipc-error';
 import { useAppStore } from '../../../store';
 import { SearchBox, stamp } from './shared';
 
-type LogProps = ComponentProps<typeof AutomationRunLogPanel>;
+type LogProps = ComponentProps<typeof AutomationRunLogPanel> & {
+  history?: {
+    filters: RunFilters;
+    onChange: (filters: RunFilters) => void;
+    more: boolean;
+    onMore: () => void;
+    failed: boolean;
+  };
+};
 const columns = [
   'automation',
   'status',
@@ -284,6 +297,7 @@ function RunDetails({
 }
 
 export function AutomationLogs({
+  history,
   entries,
   automations,
   initialRunId,
@@ -292,40 +306,42 @@ export function AutomationLogs({
   onRefresh,
 }: LogProps) {
   const { t } = useTranslation();
-  const [query, setQuery] = useState('');
-  const [status, setStatus] = useState('all');
-  const [days, setDays] = useState('all');
+  const [localFilters, setLocalFilters] = useState(defaultRunFilters);
+  const filters = history?.filters ?? localFilters;
+  const { query, status, days } = filters;
+  const change = (patch: Partial<RunFilters>) =>
+    (history?.onChange ?? setLocalFilters)({ ...filters, ...patch });
   const [selected, setSelected] = useState(initialRunId);
-  const since = days === 'all' ? 0 : Date.now() - Number(days) * 86400000;
-  const search = query.trim().toLowerCase();
-  const visible = entries.filter(
-    ({ run, automation }) =>
-      matchesRunSearch(automation.name, run.error, search, tr) &&
-      (status === 'all' ||
-        status === run.status ||
-        (status === 'running' && run.status === 'queued')) &&
-      getRunSortTime(run) >= since
-  );
+  // A paged search uses a single time cutoff for all rows. Only a pinned
+  // notification can be injected outside the page and needs a separate check.
+  const matches = runMatcher(filters, tr);
+  const visible = history
+    ? entries.filter((entry) => entry.run.id !== initialRunId || matches(entry))
+    : entries.filter(matches);
+  const filtered = !!query.trim() || days !== 'all' || status !== 'all';
   const active = visible.find((e) => e.run.id === selected) ?? visible[0];
   return (
     <>
       <div className="au-toolbar au-log-tools">
         <SearchBox
           value={query}
-          onChange={setQuery}
+          onChange={(query) => change({ query })}
           placeholder={tr('schedule.runSearch').replace(/…$/, '')}
         />
         <GlassSelect
           triggerClassName="au-filter"
           value={status}
           ariaLabel={tr('schedule.runFilterAllStatus')}
-          options={['all', 'succeeded', 'failed', 'running', 'cancelled'].map((value) => ({
+          options={logStatuses.map((value) => ({
             value,
             label: tr(
               value === 'all' ? 'schedule.runFilterAllStatus' : `schedule.runStatus.${value}`
             ),
           }))}
-          onValueChange={setStatus}
+          onValueChange={(value) => {
+            const next = logStatuses.find((option) => option === value);
+            if (next && next !== status) change({ status: next });
+          }}
         />
         <GlassSelect
           triggerClassName="au-filter"
@@ -337,7 +353,7 @@ export function AutomationLogs({
               value === 'all' ? 'schedule.runFilterAllTime' : `schedule.runFilter${value}d`
             ),
           }))}
-          onValueChange={setDays}
+          onValueChange={(days) => change({ days })}
         />
         <button className="au-btn" disabled={isLoading} onClick={onRefresh}>
           <RefreshCw />
@@ -392,11 +408,36 @@ export function AutomationLogs({
             })}
             {!visible.length && (
               <p className="au-empty">
-                {tr(isLoading ? 'schedule.runsLoading' : 'schedule.runsEmpty')}
+                {tr(
+                  isLoading
+                    ? 'schedule.runsLoading'
+                    : history?.failed
+                      ? 'schedule.runsLoadFailed'
+                      : history && filtered
+                        ? 'automationUI.noMatchingRuns'
+                        : 'schedule.runsEmpty'
+                )}
               </p>
             )}
           </div>
-          <footer>{t('automationUI.records', { count: visible.length })}</footer>
+          <footer aria-live="polite">
+            {isLoading ? (
+              visible.length > 0 && tr('schedule.runsLoading')
+            ) : history?.failed ? (
+              visible.length > 0 && tr('schedule.runsLoadFailed')
+            ) : (
+              <>
+                {t(history?.more ? 'automationUI.shownRecords' : 'automationUI.records', {
+                  count: visible.length,
+                })}
+                {history?.more && (
+                  <button type="button" className="au-log-more" onClick={history.onMore}>
+                    {tr('automationUI.moreRecords')}
+                  </button>
+                )}
+              </>
+            )}
+          </footer>
         </section>
         {active && (
           <RunDetails

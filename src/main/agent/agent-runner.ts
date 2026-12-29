@@ -748,6 +748,29 @@ export class AgentRunner {
     };
 
     const thinkingStepId = uuidv4();
+    // A provider may resolve on cancellation or reject with AbortError. Both
+    // paths must publish the same one terminal message, trace and outcome.
+    const finishTimeout = () => {
+      const errorMsg: Message = {
+        id: uuidv4(),
+        sessionId: session.id,
+        role: 'assistant',
+        content: [{ type: 'text', text: harnessMessage('timeoutMessage') }],
+        timestamp: Date.now(),
+      };
+      this.sendMessage(session.id, errorMsg);
+      this.sendTraceUpdate(session.id, thinkingStepId, {
+        status: 'error',
+        title: harnessMessage('timeoutTitle'),
+        error: buildTraceError(harnessMessage('timeoutDetail'), 'timeout'),
+        outcome: 'timed_out',
+        isError: true,
+        metrics: snapshotEvaluationMetrics(),
+        endedAt: Date.now(),
+        duration: Date.now() - runStartTime,
+      });
+      return { status: 'timed_out' } as const;
+    };
     let abortedByTimeout = false;
     // Set to true when the loop-guard unilaterally aborts (hash_abort / freq_abort).
     // The catch block consults this flag to avoid overwriting the 'error' trace
@@ -1563,25 +1586,7 @@ This is an isolated sandbox environment. Use ${VIRTUAL_WORKSPACE_PATH} as the ro
       // If the SDK swallowed the AbortError and returned void, detect timeout here
       if (controller.signal.aborted && abortedByTimeout) {
         logCtx('[AgentRunner] Aborted due to timeout (detected after prompt returned)');
-        const errorMsg: Message = {
-          id: uuidv4(),
-          sessionId: session.id,
-          role: 'assistant',
-          content: [{ type: 'text', text: '**请求超时**：长时间未收到响应，操作已中止。' }],
-          timestamp: Date.now(),
-        };
-        this.sendMessage(session.id, errorMsg);
-        this.sendTraceUpdate(session.id, thinkingStepId, {
-          status: 'error',
-          title: 'Request timed out',
-          error: buildTraceError('No activity was received before the request timeout.', 'timeout'),
-          outcome: 'timed_out',
-          isError: true,
-          metrics: snapshotEvaluationMetrics(),
-          endedAt: Date.now(),
-          duration: Date.now() - runStartTime,
-        });
-        return { status: 'timed_out' };
+        return finishTimeout();
       }
       // If the SDK swallowed the AbortError after a loop-guard abort, preserve
       // the 'error' trace status that eventBridge.handleLoopGuardDecision already published.
@@ -1617,31 +1622,11 @@ This is an isolated sandbox environment. Use ${VIRTUAL_WORKSPACE_PATH} as the ro
         ? { status: 'failed', error: eventBridge.terminalErrorText }
         : { status: 'succeeded' };
     } catch (error) {
-      if (error instanceof Error && error.name === 'AbortError') {
+      // An SDK may throw a transport error instead of AbortError after a timeout.
+      if (abortedByTimeout || (error instanceof Error && error.name === 'AbortError')) {
         if (abortedByTimeout) {
           logCtx('[AgentRunner] Aborted due to timeout');
-          const errorMsg: Message = {
-            id: uuidv4(),
-            sessionId: session.id,
-            role: 'assistant',
-            content: [{ type: 'text', text: '**请求超时**：长时间未收到响应，操作已中止。' }],
-            timestamp: Date.now(),
-          };
-          this.sendMessage(session.id, errorMsg);
-          this.sendTraceUpdate(session.id, thinkingStepId, {
-            status: 'error',
-            title: 'Request timed out',
-            error: buildTraceError(
-              'No activity was received before the request timeout.',
-              'timeout'
-            ),
-            outcome: 'timed_out',
-            isError: true,
-            metrics: snapshotEvaluationMetrics(),
-            endedAt: Date.now(),
-            duration: Date.now() - runStartTime,
-          });
-          return { status: 'timed_out' };
+          return finishTimeout();
         } else if (abortedByLoopGuard) {
           // Loop guard already published the user-facing assistant message and
           // an 'error' trace step with the loop-detected title. Do NOT overwrite

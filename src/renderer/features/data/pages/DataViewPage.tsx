@@ -577,6 +577,10 @@ export function DataViewPage() {
                     <PipelinesPanel
                       pipelines={dashboard.dashboard.pipelines}
                       totalPipelines={dashboard.dashboard.totalPipelines}
+                      runFilter={{
+                        value: dashboard.pipelineRunStatus,
+                        change: dashboard.setPipelineRunStatus,
+                      }}
                       groups={pipelineGroups}
                       groupCounts={dashboard.dashboard.pipelineGroupCounts}
                       groupPages={dashboard.pipelineGroupPages}

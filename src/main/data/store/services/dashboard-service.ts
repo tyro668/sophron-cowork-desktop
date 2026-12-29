@@ -1,6 +1,10 @@
+import { latestRuns } from '../repositories/pipeline-runs-repository';
+import { workspaceTable, workspaceSearch, workspaceFilter } from '../workspace-list';
 /** Dashboard aggregate reads. */
 import type {
   DataDashboard,
+  DataDeleteScope,
+  DataDeleteTarget,
   DataDashboardQuery,
   DataPipelineStatusCounts,
 } from '../../../../shared/contracts';
@@ -13,7 +17,6 @@ import {
   mapRawTableRow,
   mapGroupRow,
   mapResultTableRow,
-  resultTableConfigPredicateSql,
   DataPipelineRow,
   mapPipelineRow,
   DashboardSummaryRow,
@@ -21,10 +24,25 @@ import {
 } from '../data-store-records';
 export class DashboardService {
   constructor(private readonly ctx: DataStoreContext) {}
+  async listDeleteTargets({ scope, query }: DataDeleteScope): Promise<DataDeleteTarget[]> {
+    await this.ctx.ensureMetadataReady();
+    // One metadata statement, even for >200 items: no OFFSET drift, no workflow/config payloads.
+    const rows = await this.ctx.metaQueryRows<DataDeleteTarget>(
+      `SELECT id, name, created_at AS createdAt, updated_at AS updatedAt, $scope AS scope
+    FROM ${workspaceTable(scope)} WHERE ${workspaceFilter(scope)} ORDER BY id`,
+      { scope, ...workspaceSearch(query) }
+    );
+    // As in mapPipelineRow, convert DuckDB JSON BIGINTs before comparing
+    // versions or sending them back through a number-only IPC contract.
+    return rows.map((row) => ({
+      ...row,
+      createdAt: toNumber(row.createdAt),
+      updatedAt: toNumber(row.updatedAt),
+    }));
+  }
   async getDashboard(query: DataDashboardQuery = {}): Promise<DataDashboard> {
     await this.ctx.ensureMetadataReady();
-    const normalizedQuery = (query.query ?? '').trim().toLowerCase();
-    const like = `%${normalizedQuery.replace(/[%_\\]/g, '\\$&')}%`;
+    const { query: normalizedQuery, like } = workspaceSearch(query.query);
     const includeSummary = query.includeSummary !== false;
     const includePipelines = query.includePipelines !== false;
     const includeRawTables = query.includeRawTables !== false;
@@ -67,16 +85,24 @@ export class DashboardService {
       stopped_count: 0,
       failed_count: 0,
     };
+    // Match listPipelineRuns(..., 1). Count, rank and page the same set of pipelines.
+    const pipelineFilter = `${workspaceFilter('pipeline', 't')} AND ($runStatus IS NULL OR (
+        SELECT r.status FROM data_pipeline_runs r WHERE r.pipeline_id = t.id
+        ORDER BY r.seq DESC LIMIT 1
+      ) = $runStatus)`;
+    const pipelineParams = {
+      query: normalizedQuery,
+      like,
+      runStatus: query.pipelineRunStatus ?? null,
+    };
     const pipelineCountRows = includePipelines
       ? await this.ctx.metaQueryRows<{ count: number | string }>(
           `
               SELECT count(*) AS count
-              FROM data_pipelines
-              WHERE $query = ''
-                OR lower(name) LIKE $like ESCAPE '\\'
-                OR lower(coalesce(source_path, '')) LIKE $like ESCAPE '\\'
+              FROM data_pipelines t
+              WHERE ${pipelineFilter}
             `,
-          { query: normalizedQuery, like }
+          pipelineParams
         )
       : [{ count: includeSummary ? summary.pipeline_count : 0 }];
     const pipelineGroupIdSet = query.pipelineGroupId !== undefined ? 1 : 0;
@@ -93,15 +119,11 @@ export class DashboardService {
                   t.source_raw_table_id, t.result_table, t.row_count, t.column_count, t.error,
                   t.scheduled_for, t.created_at, t.updated_at, t.last_run_at,
                   g.sort_index, g.name AS group_name,
-                  ROW_NUMBER() OVER (PARTITION BY t.group_id ORDER BY t.updated_at DESC, t.created_at DESC) AS group_rn
+                  ROW_NUMBER() OVER (PARTITION BY t.group_id ORDER BY t.updated_at DESC, t.created_at DESC, t.id) AS group_rn
                 FROM data_pipelines t
                 LEFT JOIN data_groups g ON g.id = t.group_id AND g.scope = 'pipeline'
-                WHERE ($query = ''
-                  OR lower(t.name) LIKE $like ESCAPE '\\'
-                  OR lower(coalesce(t.source_path, '')) LIKE $like ESCAPE '\\')
+                WHERE ${pipelineFilter}
                   AND ($pipelineGroupIdSet = 0 OR t.group_id IS NOT DISTINCT FROM $pipelineGroupId)
-                ORDER BY t.group_id IS NULL, g.sort_index, g.name,
-                  t.updated_at DESC, t.created_at DESC
               )
               SELECT
                 id, name, status, group_id, node_count, source_path,
@@ -109,11 +131,11 @@ export class DashboardService {
                 scheduled_for, created_at, updated_at, last_run_at
               FROM matched
               WHERE $pipelineGroupIdSet = 1 OR ($pipelinePerGroupLimit > 0 AND group_rn <= $pipelinePerGroupLimit)
+              ORDER BY group_id IS NULL, sort_index, group_name, group_id, group_rn
               LIMIT ${pipelineGroupIdSet ? pipelineWindow.limit : Number.MAX_SAFE_INTEGER} OFFSET ${pipelineGroupIdSet ? pipelineWindow.offset : 0}
             `,
             {
-              query: normalizedQuery,
-              like,
+              ...pipelineParams,
               pipelineGroupIdSet,
               pipelineGroupId,
               pipelinePerGroupLimit,
@@ -127,16 +149,22 @@ export class DashboardService {
                 t.scheduled_for, t.created_at, t.updated_at, t.last_run_at
               FROM data_pipelines t
               LEFT JOIN data_groups g ON g.id = t.group_id AND g.scope = 'pipeline'
-              WHERE $query = ''
-                OR lower(t.name) LIKE $like ESCAPE '\\'
-                OR lower(coalesce(t.source_path, '')) LIKE $like ESCAPE '\\'
+              WHERE ${pipelineFilter}
               ORDER BY t.group_id IS NULL, g.sort_index, g.name,
-                t.updated_at DESC, t.created_at DESC
+                t.updated_at DESC, t.created_at DESC, t.id
               LIMIT ${pipelineWindow.limit} OFFSET ${pipelineWindow.offset}
             `,
-            { query: normalizedQuery, like }
+            pipelineParams
           )
       : [];
+    const pipelines = pipelineRows.map(mapPipelineRow);
+    if (query.includeLatestRun) {
+      const runs = await latestRuns(
+        this.ctx,
+        pipelines.map((row) => row.id)
+      );
+      for (const pipeline of pipelines) pipeline.latestRun = runs.get(pipeline.id) ?? null;
+    }
     const pipelineGroupCounts: Record<string, number> = {};
     if (includePipelines && useGroupedPipelineQuery) {
       const pipelineCountRowsByGroup = await this.ctx.metaQueryRows<{
@@ -147,13 +175,11 @@ export class DashboardService {
           SELECT t.group_id, count(*) AS count
           FROM data_pipelines t
           LEFT JOIN data_groups g ON g.id = t.group_id AND g.scope = 'pipeline'
-          WHERE ($query = ''
-            OR lower(t.name) LIKE $like ESCAPE '\\'
-            OR lower(coalesce(t.source_path, '')) LIKE $like ESCAPE '\\')
+          WHERE ${pipelineFilter}
             AND ($pipelineGroupIdSet = 0 OR t.group_id IS NOT DISTINCT FROM $pipelineGroupId)
           GROUP BY t.group_id
         `,
-        { query: normalizedQuery, like, pipelineGroupIdSet, pipelineGroupId }
+        { ...pipelineParams, pipelineGroupIdSet, pipelineGroupId }
       );
       for (const row of pipelineCountRowsByGroup) {
         const key = row.group_id ? `g:${row.group_id}` : 'ungrouped';
@@ -165,10 +191,7 @@ export class DashboardService {
           `
               SELECT count(*) AS count
               FROM data_raw_tables
-              WHERE ($query = ''
-                OR lower(name) LIKE $like ESCAPE '\\'
-                OR lower(source_path) LIKE $like ESCAPE '\\')
-                AND ${storedRawTableSourceKindSql()} <> 'output'
+              WHERE ${workspaceFilter('raw')}
                 AND (
                   $sourceKind = ''
                   OR ${storedRawTableSourceKindSql()} = $sourceKind
@@ -190,10 +213,7 @@ export class DashboardService {
                   coalesce(d.source_id, d.id) AS unit_key
                 FROM data_raw_tables d
                 LEFT JOIN data_groups g ON g.id = d.group_id AND g.scope = 'raw'
-                WHERE ($query = ''
-                  OR lower(d.name) LIKE $like ESCAPE '\\'
-                  OR lower(d.source_path) LIKE $like ESCAPE '\\')
-                  AND ${storedRawTableSourceKindSql('d')} <> 'output'
+                WHERE ${workspaceFilter('raw', 'd')}
                   AND (
                     $sourceKind = ''
                     OR ${storedRawTableSourceKindSql('d')} = $sourceKind
@@ -241,10 +261,7 @@ export class DashboardService {
                 SELECT d.*
                 FROM data_raw_tables d
                 LEFT JOIN data_groups g ON g.id = d.group_id AND g.scope = 'raw'
-                WHERE ($query = ''
-                  OR lower(d.name) LIKE $like ESCAPE '\\'
-                  OR lower(d.source_path) LIKE $like ESCAPE '\\')
-                  AND ${storedRawTableSourceKindSql('d')} <> 'output'
+                WHERE ${workspaceFilter('raw', 'd')}
                   AND (
                     $sourceKind = ''
                     OR ${storedRawTableSourceKindSql('d')} = $sourceKind
@@ -271,10 +288,7 @@ export class DashboardService {
           SELECT d.group_id, count(DISTINCT coalesce(d.source_id, d.id)) AS count
           FROM data_raw_tables d
           LEFT JOIN data_groups g ON g.id = d.group_id AND g.scope = 'raw'
-          WHERE ($query = ''
-            OR lower(d.name) LIKE $like ESCAPE '\\'
-            OR lower(d.source_path) LIKE $like ESCAPE '\\')
-            AND ${storedRawTableSourceKindSql('d')} <> 'output'
+          WHERE ${workspaceFilter('raw', 'd')}
             AND (
               $sourceKind = ''
               OR ${storedRawTableSourceKindSql('d')} = $sourceKind
@@ -300,10 +314,7 @@ export class DashboardService {
           `
               SELECT count(*) AS count
               FROM data_raw_tables
-              WHERE ($query = ''
-                OR lower(name) LIKE $like ESCAPE '\\'
-                OR lower(table_name) LIKE $like ESCAPE '\\')
-                AND ${resultTableConfigPredicateSql()}
+              WHERE ${workspaceFilter('result')}
             `,
           { query: normalizedQuery, like }
         )
@@ -321,10 +332,7 @@ export class DashboardService {
                   ROW_NUMBER() OVER (PARTITION BY d.group_id ORDER BY d.updated_at DESC, d.created_at DESC, d.id) AS group_rn
                 FROM data_raw_tables d
                 LEFT JOIN data_groups g ON g.id = d.group_id AND g.scope = 'result'
-                WHERE ($query = ''
-                  OR lower(d.name) LIKE $like ESCAPE '\\'
-                  OR lower(d.table_name) LIKE $like ESCAPE '\\')
-                  AND ${resultTableConfigPredicateSql('d')}
+                WHERE ${workspaceFilter('result', 'd')}
                   AND ($outputGroupIdSet = 0 OR d.group_id IS NOT DISTINCT FROM $outputGroupId)
               )
               SELECT
@@ -346,10 +354,7 @@ export class DashboardService {
                 ${this.ctx.resultTableRelatedPipelineIdsSql('d')} AS related_pipeline_ids
               FROM data_raw_tables d
               LEFT JOIN data_groups g ON g.id = d.group_id AND g.scope = 'result'
-              WHERE ($query = ''
-                OR lower(d.name) LIKE $like ESCAPE '\\'
-                OR lower(d.table_name) LIKE $like ESCAPE '\\')
-                AND ${resultTableConfigPredicateSql('d')}
+              WHERE ${workspaceFilter('result', 'd')}
               ORDER BY d.group_id IS NULL, g.sort_index, g.name,
                 d.updated_at DESC, d.created_at DESC
               LIMIT ${outputWindow.limit} OFFSET ${outputWindow.offset}
@@ -367,10 +372,7 @@ export class DashboardService {
           SELECT d.group_id, count(*) AS count
           FROM data_raw_tables d
           LEFT JOIN data_groups g ON g.id = d.group_id AND g.scope = 'result'
-          WHERE ($query = ''
-            OR lower(d.name) LIKE $like ESCAPE '\\'
-            OR lower(d.table_name) LIKE $like ESCAPE '\\')
-            AND ${resultTableConfigPredicateSql('d')}
+          WHERE ${workspaceFilter('result', 'd')}
             AND ($outputGroupIdSet = 0 OR d.group_id IS NOT DISTINCT FROM $outputGroupId)
           GROUP BY d.group_id
         `,
@@ -401,7 +403,7 @@ export class DashboardService {
         todayScheduleCount: toNumber(summary.today_schedule_count),
         statusCounts,
       },
-      pipelines: pipelineRows.map(mapPipelineRow),
+      pipelines,
       rawTables: rawTableRows.map(mapRawTableRow),
       resultTables: outputRows.map(mapResultTableRow),
       groups: groupRows.map(mapGroupRow),

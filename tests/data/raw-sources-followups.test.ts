@@ -15,7 +15,7 @@ import { isCloudRawTableConfig } from '../../src/main/data/store/services/raw-ta
 import {
   ReferencedTableSource,
   resolveTableRef,
-  type CloudTableStorePort,
+  createCloudTableStoreAdapter,
 } from '../../src/main/features/cloud-datasource/referenced-source';
 
 const tempRoots: string[] = [];
@@ -216,23 +216,16 @@ describe('E_SOURCE_MEMBER_MISSING (design 4.5)', () => {
     await expect(store.runPipeline(pipeline.id, { workflow: workflow(false) })).rejects.toThrow(
       /E_SOURCE_MEMBER_MISSING/
     );
+    await expect(
+      store.runPipeline(pipeline.id, { workflow: workflow(true), refreshLocalInputs: true })
+    ).rejects.toThrow(/E_SOURCE_MEMBER_MISSING/);
     await store.runPipeline(pipeline.id, { workflow: workflow(true) });
     const result = (await store.getDashboard({ includeResultTables: true })).resultTables.find(
       (t) => t.id === output.id
     )!;
     expect(result.rowCount).toBe(3);
 
-    const cloudPort: CloudTableStorePort = {
-      importRawTable: (input) => store.importRawTable(input),
-      getRawTableRecord: (id) => store.getRawTableRecord(id),
-      getResultTableRecord: (id) => store.getResultTableRecord(id),
-      describeBoundTable: (kind, id) => store.describeBoundTable(kind, id),
-      previewBoundTable: (kind, id, limit, offset) =>
-        store.previewBoundTable(kind, id, limit, offset),
-      iterateBoundTableRows: (kind, id, writeRow) =>
-        store.iterateBoundTableRows(kind, id, writeRow),
-      refreshRawTableIfSourceChanged: async () => undefined,
-    };
+    const cloudPort = createCloudTableStoreAdapter(() => store);
     const resolvedRef = await resolveTableRef(cloudPort, {
       reportName: '目标报表',
       kind: 'raw',

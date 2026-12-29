@@ -2,7 +2,7 @@
 import { Profiler } from 'react';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type {
@@ -259,6 +259,71 @@ describe('数据 → 云空间 → 云数据源', () => {
     expect(header.textContent?.trim()).toBe('销售合并');
     expect(header.textContent).not.toContain(t('cloudDatasource.previewTitle'));
     expect(header.textContent).not.toContain('120');
+  });
+
+  it.each(['source', 'fallback'] as const)(
+    'labels %s previews outside the header',
+    async (freshness) => {
+      api.previewTable.mockResolvedValue({
+        tableName: '销售合并',
+        columns: ['金额'],
+        columnTypes: [5],
+        rowCount: 1,
+        rows: [['12.75']],
+        freshness,
+      });
+      render(<CloudSpacePanel initialArea="cloud_datasource" />);
+      fireEvent.click(await screen.findByText('本地文件'));
+      fireEvent.click(await screen.findByText('销售合并'));
+      fireEvent.click(await screen.findByTestId('cloud-datasource-preview-table'));
+      const warning = await screen.findByTestId('preview-warnings');
+      expect(warning.textContent).toBe(
+        t(
+          freshness === 'source'
+            ? 'cloudDatasource.snapshotSource'
+            : 'cloudDatasource.snapshotFallback'
+        )
+      );
+      expect(screen.getByTestId('raw-table-preview-header').textContent?.trim()).toBe('销售合并');
+    }
+  );
+
+  it('ignores late preview responses after closing and reopening, including freshness', async () => {
+    const preview = {
+      tableName: '销售合并',
+      columns: ['金额'],
+      columnTypes: [5],
+      rowCount: 1,
+      rows: [['12.75']],
+      freshness: 'fallback',
+    };
+    let resolve!: (p: typeof preview) => void;
+    api.previewTable
+      .mockReturnValueOnce(
+        new Promise<typeof preview>((done) => {
+          resolve = done;
+        })
+      )
+      .mockResolvedValueOnce(preview);
+    render(<CloudSpacePanel initialArea="cloud_datasource" />);
+    fireEvent.click(await screen.findByText('本地文件'));
+    fireEvent.click(await screen.findByText('销售合并'));
+    fireEvent.click(await screen.findByTestId('cloud-datasource-preview-table'));
+    fireEvent.click(
+      within(await screen.findByTestId('raw-table-preview-header')).getByRole('button', {
+        name: t('common.close'),
+      })
+    );
+    fireEvent.click(await screen.findByTestId('cloud-datasource-preview-table'));
+    await screen.findByTestId('preview-warnings');
+    await act(async () => {
+      resolve({ ...preview, tableName: '旧响应', freshness: 'source' });
+    });
+    expect(api.previewTable).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId('preview-warnings').textContent).toBe(
+      t('cloudDatasource.snapshotFallback')
+    );
+    expect(screen.getByTestId('raw-table-preview-header').textContent?.trim()).toBe('销售合并');
   });
 
   it('creates a group through 添加分组', async () => {

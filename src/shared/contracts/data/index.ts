@@ -56,6 +56,8 @@ export interface DataGroup {
 
 /** A saved processing task. Its workflow defines the graph and its result table identifies an output. */
 export interface DataPipeline {
+  /** Dashboard only. A null value means this pipeline has never run. */
+  latestRun?: DataPipelineRun | null;
   id: string;
   name: string;
   status: DataPipelineStatus;
@@ -722,6 +724,8 @@ export interface DataResolveRawSourceRenamesResult {
 }
 
 export interface DataRawTableHealth {
+  /** Digest of the unmodified input versions retained by an aborted batch. */
+  retainedInputs?: string;
   status: 'abnormal';
   /** Chinese reason (missing columns, row drop, failed result check, run error). */
   reason: string;
@@ -812,6 +816,19 @@ export interface DataDashboard {
   outputGroupCounts: Record<string, number>;
 }
 
+/** Membership and revision captured before displaying a destructive confirmation. */
+export interface DataDeleteScope {
+  scope: DataGroupScope;
+  query: string;
+}
+export interface DataDeleteTarget {
+  id: string;
+  scope: DataGroupScope;
+  name: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface DataDashboardQuery {
   query?: string;
   includeSummary?: boolean;
@@ -831,6 +848,9 @@ export interface DataDashboardQuery {
   outputGroupId?: string | null;
   /** Max rows to fetch per group for the initial grouped load. */
   pipelinePerGroupLimit?: number;
+  /** Match the most recent run before paging, not the workflow's draft status. */
+  pipelineRunStatus?: DataPipelineRunStatus;
+  includeLatestRun?: boolean;
   rawTablePerGroupLimit?: number;
   outputPerGroupLimit?: number;
 }

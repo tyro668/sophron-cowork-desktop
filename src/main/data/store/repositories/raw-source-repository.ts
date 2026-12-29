@@ -6,7 +6,7 @@ import type {
   DataRawSourceKind,
   DataRawSourceMemberStatus,
 } from '../../../../shared/contracts';
-import { DataStoreContext } from '../data-store-context';
+import { DataStoreContext, type MetadataWrite } from '../data-store-context';
 import { DataRawSourceRow, mapRawSourceRow } from '../data-store-records';
 
 const SOURCE_SELECT = `
@@ -115,12 +115,19 @@ export class RawSourceRepository {
   }
 
   /** Re-labels the (single-member) source of a table that became a cloud mirror. */
-  async markCloudSource(rawTableId: string): Promise<void> {
-    await this.ctx.metaRunSql(
+  buildConfigUpdate(id: string, config: DataRawSourceConfig, at: number): MetadataWrite {
+    return [
+      `UPDATE data_raw_sources SET config_json = $config, updated_at = $at WHERE id = $id`,
+      { id, config: JSON.stringify(config), at },
+    ];
+  }
+
+  buildCloudSourceUpdate(rawTableId: string): MetadataWrite {
+    return [
       `UPDATE data_raw_sources SET source_kind = 'cloud', build_mode = 'cloud_table'
         WHERE id = (SELECT source_id FROM data_raw_tables WHERE id = $id)`,
-      { id: rawTableId }
-    );
+      { id: rawTableId },
+    ];
   }
 
   async setMemberKey(rawTableId: string, memberKey: string): Promise<void> {

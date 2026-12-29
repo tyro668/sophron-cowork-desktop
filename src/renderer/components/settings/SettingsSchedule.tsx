@@ -42,8 +42,9 @@ import {
 } from './schedule/model';
 import { AutomationDetailView } from './schedule/AutomationDetailView';
 import { AutomationLogs as AutomationRunLogPanel } from '../../features/automation/ui/AutomationLogs';
+import { defaultRunFilters, loadRunWindow, type RunFilters } from './schedule/run-log-window';
 import '../../features/automation/ui/automation.css';
-import { AutomationListPanel, getRunSortTime } from './schedule/listPanels';
+import { AutomationListPanel } from './schedule/listPanels';
 import {
   buildTableNavigationDraft,
   computeUnsavedDraftParts,
@@ -52,7 +53,7 @@ import {
 } from './schedule/draft-navigation';
 
 export function SettingsSchedule({ isActive }: { isActive: boolean }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { confirm, confirmDelete } = useConfirmDialog();
   const outputNavigation = useAppStore((state) => state.pendingTableAutomationNavigation);
   const clearOutputNavigation = useAppStore((state) => state.clearTableAutomationNavigation);
@@ -80,6 +81,10 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
   const [viewMode, setViewMode] = useState<'list' | 'detail'>('list');
   const [tableReturnTarget, setTableReturnTarget] = useState<DataResourceTarget | null>(null);
   const [activeListTab, setActiveListTab] = useState<ListTab>('automations');
+  const [runFilters, setRunFilters] = useState(defaultRunFilters);
+  const [runPage, setRunPage] = useState(1);
+  const [moreRuns, setMoreRuns] = useState(false);
+  const [runsFailed, setRunsFailed] = useState(false);
   const [automationRunLogs, setAutomationRunLogs] = useState<AutomationRunLogEntry[]>([]);
   const [picking, setPicking] = useState(false);
   const [draft, setDraft] = useState<AutomationDraft>(() =>
@@ -87,6 +92,7 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
   );
   const [search, setSearch] = useState('');
   const [isLoading, setIsLoading] = useState(isElectron);
+  const [hasAllTasks, setHasAllTasks] = useState(false);
   const [isRunsLoading, setIsRunsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [banner, setBanner] = useState<Banner | null>(null);
@@ -237,6 +243,7 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
         if (query !== searchRef.current) return;
         automationsRef.current = automationRows;
         setAutomations(automationRows);
+        setHasAllTasks(!query);
         if (
           !skipNextAutoSelectRef.current &&
           !suppressSelectedAutomationSyncRef.current &&
@@ -250,6 +257,7 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
       } catch (error) {
         if (!isMountedRef.current || requestId !== loadRequestSeq.current) return;
         if (!silent) {
+          setHasAllTasks(false);
           setBanner({
             tone: 'error',
             text: formatIpcError(error, tr('schedule.loadFailed')),
@@ -277,6 +285,7 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
         if (!isMountedRef.current || search !== searchRef.current) return;
         automationsRef.current = automationRows;
         setAutomations(automationRows);
+        setHasAllTasks(!search);
       } catch (error) {
         if (!isMountedRef.current) return;
         if (!silent) {
@@ -305,50 +314,16 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
     return () => window.clearTimeout(timer);
   }, [loadAutomations, search]);
 
-  const loadRuns = useCallback(
-    async (sourceAutomations = automationsRef.current) => {
-      if (!isElectron) return;
-      const requestId = ++loadRunsRequestSeq.current;
-      if (sourceAutomations.length === 0) {
-        setAutomationRunLogs([]);
-        setIsRunsLoading(false);
-        return;
-      }
-      setIsRunsLoading(true);
-      try {
-        const entries = (
-          await Promise.all(
-            sourceAutomations.map(async (automation) => {
-              const rows = await automationClient.listRuns(automation.id, {
-                limit: 20,
-                status: 'all',
-              });
-              return rows.map((run) => ({
-                automation: { id: automation.id, name: automation.name },
-                run,
-              }));
-            })
-          )
-        )
-          .flat()
-          .sort((left, right) => getRunSortTime(right.run) - getRunSortTime(left.run))
-          .slice(0, 100);
-        if (!isMountedRef.current || requestId !== loadRunsRequestSeq.current) return;
-        setAutomationRunLogs(entries);
-      } catch (error) {
-        if (!isMountedRef.current || requestId !== loadRunsRequestSeq.current) return;
-        setBanner({
-          tone: 'error',
-          text: formatIpcError(error, tr('schedule.runsLoadFailed')),
-        });
-      } finally {
-        if (isMountedRef.current && requestId === loadRunsRequestSeq.current) {
-          setIsRunsLoading(false);
-        }
-      }
-    },
-    [tr]
-  );
+  const changeRunFilters = (filters: RunFilters) => {
+    // Invalidate even during debounce, including an A → B → A switch.
+    ++loadRunsRequestSeq.current;
+    setAutomationRunLogs([]);
+    setIsRunsLoading(true);
+    setRunsFailed(false);
+    setMoreRuns(false);
+    setRunPage(1);
+    setRunFilters({ ...filters });
+  };
 
   const applyCloudAutomationTemplate = useCallback(
     (rawTemplate: string, nonce?: number) => {
@@ -389,23 +364,73 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
   }, [isActive, load]);
 
   useEffect(() => {
-    if (!isActive || activeListTab !== 'runs') return;
-    if (search || isLoading) return;
-    const tasks =
-      focusRun && !automations.some((task) => task.id === focusRun.automation.id)
-        ? [...automations, focusRun.automation]
-        : automations;
-    void loadRuns(tasks);
-  }, [activeListTab, isActive, loadRuns, automations, search, isLoading, focusRun]);
+    if (!isElectron || !isActive || activeListTab !== 'runs' || search || isLoading) return;
+
+    const requestId = ++loadRunsRequestSeq.current;
+    const current = () => isMountedRef.current && requestId === loadRunsRequestSeq.current;
+    setIsRunsLoading(true);
+    setRunsFailed(false);
+    const read = async () => {
+      try {
+        // A search on the configuration tab may have left a partial task list.
+        // Never present that subset as a complete log result while it resets.
+        const tasks = hasAllTasks
+          ? automations
+          : (await automationClient.list({ query: '' })).automations;
+        if (!current()) return;
+        const scope =
+          focusRun && !tasks.some((task) => task.id === focusRun.automation.id)
+            ? [...tasks, focusRun.automation]
+            : tasks;
+        const result = await loadRunWindow(
+          scope,
+          runFilters,
+          runPage,
+          tr,
+          current,
+          i18n.language.startsWith('zh') ? 'zh' : 'en'
+        );
+        if (!current()) return;
+        setAutomationRunLogs(result.entries);
+        setMoreRuns(result.hasMore);
+      } catch (error) {
+        if (!current()) return;
+        // A partial scan is not proof of an empty history. Cancel remaining workers.
+        ++loadRunsRequestSeq.current;
+        setRunsFailed(true);
+        setBanner({ tone: 'error', text: formatIpcError(error, tr('schedule.runsLoadFailed')) });
+      }
+      setIsRunsLoading(false);
+    };
+    const timer = runFilters.query.trim() ? window.setTimeout(() => void read(), 150) : null;
+    if (timer === null) void read();
+    return () => {
+      ++loadRunsRequestSeq.current;
+      if (timer !== null) window.clearTimeout(timer);
+    };
+  }, [
+    i18n.language,
+    activeListTab,
+    isActive,
+    automations,
+    search,
+    isLoading,
+    hasAllTasks,
+    focusRun,
+    runFilters,
+    runPage,
+    tr,
+  ]);
 
   useEffect(() => {
-    if (!isActive || !hasRunningAutomation) return;
+    // Silent polling must not continually cancel a long history search.
+    if (!isActive || !hasRunningAutomation || (activeListTab === 'runs' && isRunsLoading)) return;
     if (isDraftDirty && !isRunning) return;
     const timer = window.setInterval(() => {
       void load({ silent: true });
     }, 2000);
     return () => window.clearInterval(timer);
-  }, [hasRunningAutomation, isActive, isDraftDirty, isRunning, load]);
+  }, [hasRunningAutomation, isActive, isDraftDirty, isRunning, load, activeListTab, isRunsLoading]);
 
   // Short jobs can start and finish between renders without ever appearing as
   // running. Refresh the visible list just after the next scheduled firing.
@@ -424,7 +449,15 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
       Math.min(2_147_483_647, Math.max(2000, next - Date.now() + 1000))
     );
     return () => window.clearTimeout(timer);
-  }, [automations, hasRunningAutomation, isActive, loadAutomations, viewMode]);
+  }, [
+    automations,
+    hasRunningAutomation,
+    isActive,
+    loadAutomations,
+    viewMode,
+    activeListTab,
+    isRunsLoading,
+  ]);
 
   useEffect(() => {
     if (!selectedAutomation) return;
@@ -566,6 +599,7 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
                 suppressSelectedAutomationSyncRef.current = false;
                 searchRef.current = '';
                 setSearch('');
+                changeRunFilters(defaultRunFilters);
                 setFocusRun({ automation: selectedAutomation, run });
                 setViewMode('list');
                 setActiveListTab('runs');
@@ -783,6 +817,13 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
           <AutomationRunLogPanel
             key={focusRun?.run.id}
             initialRunId={focusRun?.run.id}
+            history={{
+              filters: runFilters,
+              onChange: changeRunFilters,
+              failed: runsFailed,
+              more: moreRuns,
+              onMore: () => setRunPage((page) => page + 1),
+            }}
             automations={
               focusRun && !automations.some((a) => a.id === focusRun.automation.id)
                 ? [...automations, focusRun.automation]
@@ -796,7 +837,7 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
                   ]
                 : automationRunLogs
             }
-            isLoading={isRunsLoading}
+            isLoading={isRunsLoading || isLoading}
             onRefresh={() => {
               void load();
             }}
@@ -820,6 +861,7 @@ export function SettingsSchedule({ isActive }: { isActive: boolean }) {
                 setBanner(null);
                 setActiveListTab(tab);
                 if (tab === 'runs') {
+                  changeRunFilters(defaultRunFilters);
                   searchRef.current = '';
                   setSearch('');
                 } else setFocusRun(null);

@@ -3,6 +3,7 @@
  * prepare() 上报 START_SYNC → 执行取数+上传 → 成功上报 UPLOAD_SUCCESS（带路径和列信息），
  * 任何异常上报 UPLOAD_FAILED（带错误信息）。
  */
+import type { UploadReceipt } from './upload-attempt';
 import type { LocalAgentLogger } from '../logger';
 import type { S3HttpClient } from '../s3/s3-http-client';
 import { AgentSyncStatus, type FetchBean, type S3SourceData } from '../types';
@@ -17,7 +18,7 @@ export interface SyncTask {
 export class S3SyncTask implements SyncTask {
   constructor(
     private readonly fetchBean: FetchBean,
-    private readonly work: () => Promise<S3SourceData>,
+    private readonly work: () => Promise<S3SourceData & { receipt?: UploadReceipt }>,
     private readonly client: S3HttpClient,
     private readonly logger: LocalAgentLogger
   ) {}
@@ -35,12 +36,23 @@ export class S3SyncTask implements SyncTask {
   }
 
   async run(): Promise<void> {
+    let receipt: UploadReceipt | undefined;
     try {
       await this.prepare();
       const result = await this.work();
+      receipt = result.receipt;
+      if (receipt && !receipt.isCurrent()) throw new Error('Upload superseded');
       await this.success(result);
     } catch (error) {
       await this.error(error);
+      return;
+    }
+    // The server has already acknowledged UPLOAD_SUCCESS. Never follow it with
+    // UPLOAD_FAILED because a local cache write failed. A cache miss is safe.
+    try {
+      if (receipt?.isCurrent()) receipt.confirm();
+    } catch (error) {
+      this.logger.warn('Could not save acknowledged upload version', error);
     }
   }
 

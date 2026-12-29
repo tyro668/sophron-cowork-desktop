@@ -56,6 +56,24 @@ function mapPipelineRunRow(row: PipelineRunRow): DataPipelineRun {
   };
 }
 
+/** Fetch at most one run per visible pipeline. SQLite exposes scalar values
+ * from json_each as text while DuckDB returns JSON and supports QUALIFY. */
+export async function latestRuns(ctx: DataStoreContext, ids: string[]) {
+  const runs = new Map<string, DataPipelineRun>();
+  if (!ids.length) return runs;
+  const sql =
+    ctx.metadataDb === null
+      ? `SELECT r.* FROM data_pipeline_runs r WHERE r.pipeline_id IN (
+ SELECT json_extract_string(value,'$') FROM json_each($ids))
+ QUALIFY row_number() OVER (PARTITION BY pipeline_id ORDER BY seq DESC)=1`
+      : `SELECT r.* FROM json_each($ids) AS page
+ JOIN data_pipeline_runs r ON r.rowid=(SELECT rowid FROM data_pipeline_runs
+   WHERE pipeline_id=page.value ORDER BY seq DESC LIMIT 1)`;
+  const rows = await ctx.metaQueryRows<PipelineRunRow>(sql, { ids: JSON.stringify(ids) });
+  for (const row of rows) runs.set(row.pipeline_id, mapPipelineRunRow(row));
+  return runs;
+}
+
 export class PipelineRunsRepository {
   constructor(private readonly ctx: DataStoreContext) {}
 

@@ -1,3 +1,4 @@
+import { setAppLocale } from '../../src/main/utils/harness-messages';
 import { afterEach, describe, expect, it } from 'vitest';
 import * as fs from 'fs';
 import * as os from 'os';
@@ -40,6 +41,58 @@ const rows = (prefix: string, n: number) => [
 ];
 
 describe('merge-sheets refresh', () => {
+  it.each([false, true])(
+    'rejects direct Excel refresh when a saved sheet is gone (merged=%s)',
+    async (merged) => {
+      const { store, root } = makeStore();
+      const file = writeWorkbook(path.join(root, 'sales.xlsx'), {
+        March: rows('A', 3),
+        April: rows('B', 4),
+      });
+      const created = await store.createRawSource({
+        sourcePath: file,
+        buildMode: merged ? 'excel_merge_sheets' : 'excel_single',
+        ...(merged ? { sheets: ['March', 'April'] } : { members: [{ key: 'April' }] }),
+      });
+      const table = created.tables[0];
+      expect(table.rowCount).toBe(merged ? 7 : 4);
+      writeWorkbook(file, { March: rows('A', 8) });
+      await expect(
+        store.updateRawTable({ id: table.id, config: table.inputConfig })
+      ).rejects.toThrow(/April/);
+      expect(await store.getRawTableRecord(table.id)).toMatchObject({
+        rowCount: table.rowCount,
+        updatedAt: table.updatedAt,
+        health: { status: 'abnormal', reason: expect.stringContaining('April') },
+      });
+      writeWorkbook(file, { March: rows('A', 3), April: rows('B', 5) });
+      const restored = await store.updateRawTable({ id: table.id, config: table.inputConfig });
+      expect(restored.rowCount).toBe(merged ? 8 : 5);
+      expect(restored.health ?? null).toBeNull();
+    }
+  );
+
+  it('allows an explicit sheet edit after a failed single-table refresh', async () => {
+    const { store, root } = makeStore();
+    const file = writeWorkbook(path.join(root, 'sales.xlsx'), {
+      April: rows('A', 3),
+      May: rows('B', 5),
+    });
+    const {
+      tables: [table],
+    } = await store.createRawSource({ sourcePath: file, buildMode: 'excel_single' });
+    if (table.inputConfig.sourceKind !== 'excel') throw new Error('Expected Excel');
+    writeWorkbook(file, { May: rows('B', 5) });
+    await expect(store.updateRawTable({ id: table.id, filePath: file })).rejects.toThrow(/April/);
+    const updated = await store.updateRawTable({
+      id: table.id,
+      config: { ...table.inputConfig, sheetName: 'May' },
+    });
+    expect(updated.inputConfig).toMatchObject({ sheetName: 'May' });
+    expect(updated.rowCount).toBe(5);
+    expect(updated.health ?? null).toBeNull();
+  });
+
   it('keeps the last import when a merged sheet disappeared instead of dropping its rows', async () => {
     const { store, root } = makeStore();
     const file = writeWorkbook(path.join(root, '月报.xlsx'), {
@@ -268,8 +321,15 @@ describe('QA round 2', () => {
       edges: [{ id: 'e', sourceNodeId: 'in', targetNodeId: 'out' }],
     };
     await store.deleteRawTable(created.tables[0].id);
+    setAppLocale('zh');
     await expect(store.runPipeline(pipeline.id, { workflow })).rejects.toThrow(
       /E_INPUT_TABLE_DELETED: 输入节点“门店输入”引用的原始表已删除，请重新选择/
+    );
+    setAppLocale('en');
+    await expect(
+      store.runPipeline(pipeline.id, { workflow, refreshLocalInputs: true })
+    ).rejects.toThrow(
+      `E_INPUT_TABLE_DELETED: The table used by input “${workflow.nodes[0].label}” was deleted. Select a new table.`
     );
   });
 });

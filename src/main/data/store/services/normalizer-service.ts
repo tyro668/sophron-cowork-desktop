@@ -575,7 +575,8 @@ export class NormalizerService {
     tableName: string,
     sourcePath: string,
     sourceKind: DataRawTableSourceKind,
-    config: DataRawTableConfig
+    config: DataRawTableConfig,
+    temporary = false
   ): Promise<PreparedRawTableImport> {
     const processing = config.dataProcessing;
     const artifactId = await this.artifactIdOf(processing);
@@ -626,7 +627,7 @@ export class NormalizerService {
           normalizerImportOutputPath: result.manifest.output,
         }
       );
-      await this.ctx.createTypedTableFromRelation(tableName, tempTable);
+      await this.ctx.createTypedTableFromRelation(tableName, tempTable, temporary);
       return {
         rowCount: await this.ctx.countRows(tableName),
         columnCount: (await this.ctx.getTableColumns(tableName)).length,

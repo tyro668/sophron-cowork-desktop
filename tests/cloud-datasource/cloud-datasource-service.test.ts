@@ -19,6 +19,7 @@ import {
   migrateConfirmedRefNames,
   resolveAutoConnect,
 } from '../../src/main/features/cloud-datasource/service';
+import type { ReferenceRead } from '../../src/main/data/store/services/raw-table-service';
 import { ReferencedTableSource } from '../../src/main/features/cloud-datasource/referenced-source';
 import type { LocalAgent } from '../../src/main/local-agent/local-agent';
 import { HttpEvent } from '../../src/main/local-agent/constants';
@@ -134,21 +135,16 @@ function memoryTables(
         updatedAt: 1,
       };
     },
-    describeBoundTable: describe,
-    previewBoundTable: async (kind: 'raw' | 'result', id: string) => {
+    readReferencedTable: async (kind: 'raw' | 'result', id: string, request: ReferenceRead) => {
       const snap = await describe(kind, id);
-      return { ...snap, rows: snap.materialized ? [{ a: '1' }] : [] };
+      if (snap.materialized && request.mode === 'stream') await request.writeRow(['1']);
+      return {
+        ...snap,
+        versionKey: snap.tableName,
+        freshness: 'materialized' as const,
+        rows: snap.materialized && request.mode === 'sample' ? [{ a: '1' }] : [],
+      };
     },
-    iterateBoundTableRows: async (
-      kind: 'raw' | 'result',
-      id: string,
-      writeRow: (row: (string | null)[]) => Promise<void>
-    ) => {
-      const snap = await describe(kind, id);
-      if (snap.materialized) await writeRow(['1']);
-      return { columns: snap.columns, rowCount: snap.rowCount, materialized: snap.materialized };
-    },
-    refreshRawTableIfSourceChanged: async () => undefined,
   };
 }
 

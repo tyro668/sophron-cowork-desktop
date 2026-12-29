@@ -1,7 +1,7 @@
 /**
  * 云数据源右侧详情区：未配置引导、分组表单、引用表表单、表选择弹窗与表预览弹窗。
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Eye, Link2, Loader2, Locate, Plus, Settings2, Trash2 } from 'lucide-react';
 
@@ -12,7 +12,6 @@ import type {
   CloudDatasourceState,
   CloudDatasourceTablePreview,
   CloudDatasourceTableRef,
-  DataRawTablePreview,
 } from '../../../../shared/contracts';
 import { isCloudDatasourceRefNameConfirmed } from '../../../../shared/contracts';
 import { cloudDatasourceClient } from '../../../features/cloud-datasource/api/cloud-datasource-client';
@@ -168,8 +167,9 @@ export function CloudDatasourceDetail({
 }) {
   const { t } = useTranslation();
   const confirmDialog = useOptionalConfirmDialog();
+  const previewGeneration = useRef(0);
   const [previewOpen, setPreviewOpen] = useState(false);
-  const [preview, setPreview] = useState<DataRawTablePreview | null>(null);
+  const [preview, setPreview] = useState<ReturnType<typeof toDataRawTablePreview> | null>(null);
   const [previewTitle, setPreviewTitle] = useState('');
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [previewing, setPreviewing] = useState(false);
@@ -181,6 +181,7 @@ export function CloudDatasourceDetail({
     load: () => Promise<CloudDatasourceTablePreview>,
     initialTitle: string
   ) => {
+    const generation = ++previewGeneration.current;
     setPreview(null);
     setPreviewError(null);
     setPreviewTitle(initialTitle);
@@ -188,14 +189,16 @@ export function CloudDatasourceDetail({
     setPreviewing(true);
     try {
       const raw = await load();
+      if (generation !== previewGeneration.current) return;
       setPreviewTitle(raw.tableName || initialTitle);
       setPreview(toDataRawTablePreview(raw));
     } catch (error) {
+      if (generation !== previewGeneration.current) return;
       const message = errorText(error);
       setPreviewError(message);
       showToast('error', message);
     } finally {
-      setPreviewing(false);
+      if (generation === previewGeneration.current) setPreviewing(false);
     }
   };
 
@@ -345,6 +348,7 @@ export function CloudDatasourceDetail({
         isLoading={previewing && !preview}
         error={previewError}
         onClose={() => {
+          previewGeneration.current++;
           setPreviewOpen(false);
           setPreview(null);
           setPreviewError(null);

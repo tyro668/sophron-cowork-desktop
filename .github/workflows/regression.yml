@@ -1,0 +1,51 @@
+name: Desktop regression
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  consistency:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HUSKY: '0'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx tsc -b
+      - name: Workspace, history, migration and IPC regression
+        run: >-
+          npm test -- run --maxWorkers=1 --no-file-parallelism --testTimeout=90000
+          src/tests/contracts/architecture-boundaries.test.ts
+          src/tests/contracts/ipc-boundary.test.ts
+          tests/agent-runner-loop-guard-abort.test.ts
+          tests/automation/input-batch-consistency.test.ts
+          tests/automation/log-query-contract.test.ts
+          tests/automation/run-history-order.test.ts
+          tests/data/export-target.test.ts
+          tests/data/raw-sources-followups.test.ts
+          tests/data/raw-sources-qa-regressions.test.ts
+          tests/data/raw-sources.test.ts
+          tests/data/raw-table-refresh-health.test.ts
+          tests/data/reference-read-isolation.test.ts
+          tests/data/worker-lifecycle.test.ts
+          tests/data/workflow-input-batch.test.ts
+          tests/main-db-migrations.test.ts
+          tests/metadata-only-startup.test.ts
+          tests/renderer/automation-history-order.test.tsx
+          tests/renderer/pipeline-delete-snapshot.test.tsx
+          tests/renderer/qa11-status.test.tsx
+          tests/renderer/table-delete-snapshot.test.tsx
+          tests/session-search-visible.test.ts
+          tests/session-search.test.ts

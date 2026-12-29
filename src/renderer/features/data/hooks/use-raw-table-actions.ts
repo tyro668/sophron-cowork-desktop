@@ -1,3 +1,4 @@
+import { deleteSnapshot } from './delete-snapshot';
 import { rawTableDeleteImpact } from '../utils/delete-impact';
 import { formatDataErrorMessage } from '../model/errors';
 import { useCallback } from 'react';
@@ -6,7 +7,7 @@ import type {
   DataRawTableConfig,
   DataRawTableSourceKind,
 } from '../../../../shared/contracts';
-import { DATA_DELETE_BATCH_SIZE, isMatchingSearchText } from '../../../components/data-view/shared';
+import { isMatchingSearchText } from '../../../components/data-view/shared';
 import { dataClient } from '../api/data-client';
 import { showToast } from '../../../utils/toast';
 import { formatRawSourceRefreshSummary } from '../../../components/data-view/raw-source-refresh-dialog';
@@ -319,38 +320,26 @@ export function useRawTableActions({
       .map((draft) => draft.id);
     const count = rawTables.totalRawTables + draftIds.length;
     if (count <= 0) return;
-    const confirmed = await confirmDelete({
-      message: t('data.rawTables.deleteAllConfirm', { count }),
-    });
-    if (!confirmed) return;
     ui.setActionId('delete-all-raw-tables');
     ui.setError(null);
     try {
+      if (
+        !(await deleteSnapshot({
+          scope: 'raw',
+          query: ui.searchQuery,
+          visible: rawTables.rawTables,
+          count: rawTables.totalRawTables,
+          confirmDelete,
+          t,
+          message: t('data.rawTables.deleteAllConfirm', { count }),
+        }))
+      )
+        return;
       if (draftIds.length > 0) {
         drafts.removeDrafts(draftIds);
         editors.setEditingRawTableDraftId((current) =>
           current && draftIds.includes(current) ? null : current
         );
-      }
-      let hasMoreRawTables = true;
-      while (hasMoreRawTables) {
-        const page = await dataClient.getDashboard({
-          query: ui.searchQuery,
-          includeSummary: false,
-          includePipelines: false,
-          includeRawTables: true,
-          includeResultTables: false,
-          pipelineLimit: 0,
-          rawTableOffset: 0,
-          rawTableLimit: DATA_DELETE_BATCH_SIZE,
-          rawTableSourceKind: 'all',
-          outputLimit: 0,
-        });
-        hasMoreRawTables = page.rawTables.length > 0;
-        if (!hasMoreRawTables) break;
-        for (const rawTable of page.rawTables) {
-          await dataClient.deleteRawTable(rawTable.id);
-        }
       }
       editors.setEditingRawTableId(null);
       rawTables.setRawTablePage(1);

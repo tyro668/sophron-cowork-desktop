@@ -31,6 +31,9 @@ describe('session search utilities', () => {
     const mockDb = {
       prepare(sql: string) {
         return {
+          iterate() {
+            return this.all();
+          },
           all: () => {
             if (sql.includes('FROM sessions')) {
               return [{ id: 's-title', updated_at: 100 }];

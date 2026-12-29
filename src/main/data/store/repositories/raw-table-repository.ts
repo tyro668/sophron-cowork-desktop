@@ -16,7 +16,13 @@ import {
   mapResultTableRow,
   resultTableConfigPredicateSql,
 } from '../data-store-records';
+import { dataOperationMessage } from '../../../utils/harness-messages';
 import { v4 as uuidv4 } from 'uuid';
+
+// Retained input signatures and delete snapshots use updated_at as a version.
+// Compare inside the write, even for renames, rebinds and output replacements:
+// neither a repeated tick nor a clock correction may resurrect an old version.
+const nextVersionSql = 'CASE WHEN updated_at >= $updatedAt THEN updated_at + 1 ELSE $updatedAt END';
 
 export class RawTableRepository {
   constructor(private readonly ctx: DataStoreContext) {}
@@ -109,7 +115,7 @@ export class RawTableRepository {
         `
             UPDATE data_raw_tables
             SET name = $name,
-                updated_at = $updatedAt
+                updated_at = ${nextVersionSql}
             WHERE id = $id
           `,
         { id, name, updatedAt }
@@ -131,6 +137,34 @@ export class RawTableRepository {
     );
     return rows[0] ? mapRawTableRow(rows[0]) : null;
   }
+  /** Preflight and materialization must agree on missing and deleted members. */
+  async requireWorkflowInput(
+    reference: string,
+    label: string,
+    allowLast: boolean
+  ): Promise<DataRawTable> {
+    const rawTable = await this.findRawTableByReference(reference);
+    if (!rawTable) {
+      throw new Error(
+        `E_INPUT_TABLE_DELETED: ${dataOperationMessage('inputTableDeleted', { name: label })}`
+      );
+    }
+    if (rawTable.memberStatus !== 'missing' || allowLast) return rawTable;
+    let sourceName = '';
+    if (rawTable.sourceId) {
+      const rows = await this.ctx.metaQueryRows<{ name: string }>(
+        'SELECT name FROM data_raw_sources WHERE id = $id',
+        { id: rawTable.sourceId }
+      );
+      sourceName = rows[0]?.name ? String(rows[0].name) : '';
+    }
+    const where = [sourceName, rawTable.memberKey].filter(Boolean).join(' / ');
+    const detail = dataOperationMessage('missingWorkflowMember', {
+      name: rawTable.name,
+      where: where ? ` (${where})` : '',
+    });
+    throw new Error(`E_SOURCE_MEMBER_MISSING: ${detail}`);
+  }
   buildOutputMetadataWrite(
     tableName: string,
     rowCount: number,
@@ -147,7 +181,7 @@ export class RawTableRepository {
                 table_name = $tableName,
                 row_count = $rowCount,
                 column_count = $columnCount,
-                updated_at = $updatedAt
+                updated_at = ${nextVersionSql}
             WHERE id = $id
           `,
         {
@@ -315,7 +349,7 @@ export class RawTableRepository {
       `
           UPDATE data_raw_tables
           SET name = $name,
-              updated_at = $updatedAt
+              updated_at = ${nextVersionSql}
           WHERE id = $id
         `,
       { id, name, updatedAt }
@@ -347,9 +381,10 @@ export class RawTableRepository {
               source_kind = $sourceKind,
               config_json = $configJson,
               file_count = $fileCount,
+              health_json = NULL,
               row_count = $rowCount,
               column_count = $columnCount,
-              updated_at = $updatedAt
+              updated_at = ${nextVersionSql}
           WHERE id = $id
         `,
       row,
@@ -374,7 +409,7 @@ export class RawTableRepository {
               file_count = 0,
               row_count = $rowCount,
               column_count = $columnCount,
-              updated_at = $updatedAt
+              updated_at = ${nextVersionSql}
           WHERE id = $id
         `,
       row,
@@ -395,7 +430,7 @@ export class RawTableRepository {
               source_kind = 'output',
               config_json = $configJson,
               file_count = 0,
-              updated_at = $updatedAt
+              updated_at = ${nextVersionSql}
           WHERE id = $id
         `,
       {
@@ -409,8 +444,8 @@ export class RawTableRepository {
   }
   async updateRawTableSourcePath(id: string, sourcePath: string, at: number): Promise<void> {
     await this.ctx.metaRunSql(
-      `UPDATE data_raw_tables SET source_path = $sourcePath, updated_at = $at WHERE id = $id`,
-      { id, sourcePath, at }
+      `UPDATE data_raw_tables SET source_path = $sourcePath, updated_at = ${nextVersionSql} WHERE id = $id`,
+      { id, sourcePath, updatedAt: at }
     );
   }
   async deleteRawTableRow(id: string): Promise<void> {

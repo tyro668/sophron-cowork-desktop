@@ -65,7 +65,7 @@ describe('main database migrations', () => {
     const db = openRawDb();
     migrateMainSchema(db);
 
-    expect(ledgerVersions(db)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(ledgerVersions(db)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
     for (const table of [
       'projects',
       'sessions',
@@ -112,7 +112,7 @@ describe('main database migrations', () => {
 
     migrateMainSchema(db);
 
-    expect(ledgerVersions(db)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(ledgerVersions(db)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
     const session = db
       .prepare('SELECT project_id, cwd, agent_session_id FROM sessions WHERE id = ?')
       .get('s1') as {
@@ -145,7 +145,7 @@ describe('main database migrations', () => {
     db.exec('DROP TABLE skills');
 
     migrateMainSchema(db);
-    expect(ledgerVersions(db)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(ledgerVersions(db)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
     expect(tableNames(db)).not.toContain('skills');
   });
 
@@ -176,7 +176,43 @@ describe('main database migrations', () => {
       10,
       11,
       12,
+      13,
       MAIN_SCHEMA_VERSION + 100,
     ]);
   });
+});
+
+it('keeps pre-upgrade bodies searchable throughout incremental backfill and reopens cleanly', async () => {
+  const db = openRawDb();
+  const { backfillSearchBatch } = await import('../src/main/db/message-search-index');
+  const { searchSessionsInDatabase } = await import('../src/main/session/session-search');
+  db.pragma('foreign_keys=ON');
+  for (const migration of MAIN_SCHEMA_MIGRATIONS.filter((step) => step.version <= 12))
+    migration.up(db);
+  db.exec(
+    `INSERT INTO sessions(id,title,created_at,updated_at) VALUES('a','first',0,0),('b','second',0,0)`
+  );
+  const add = db.prepare(
+    `INSERT INTO messages(id,session_id,role,content,timestamp) VALUES(?,?,'user',?,?)`
+  );
+  add.run('old', 'a', 'find this message', 0);
+  for (let i = 0; i < 150; i++) add.run('m' + i, 'b', 'unrelated', i + 1);
+  const { registerSearchText } = await import('../src/main/db/message-search-index');
+  registerSearchText(db);
+  MAIN_SCHEMA_MIGRATIONS.find((step) => step.version === 13)!.up(db);
+  const hit = () => searchSessionsInDatabase(db, 'find this').map((x) => x.sessionId);
+  expect(hit()).toEqual(['a']);
+  expect(backfillSearchBatch(db)).toBe(true);
+  expect(hit()).toEqual(['a']);
+  let batches = 1;
+  while (backfillSearchBatch(db)) batches++;
+  expect(batches).toBe(5);
+  db.close();
+  const reopened = new Database(db.name);
+  try {
+    registerSearchText(reopened);
+    expect(searchSessionsInDatabase(reopened, 'find this').map((x) => x.sessionId)).toEqual(['a']);
+  } finally {
+    reopened.close();
+  }
 });

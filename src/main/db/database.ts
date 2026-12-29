@@ -1,4 +1,9 @@
 import {
+  installMessageSearchIndex,
+  registerSearchText,
+  backfillSearchBatch,
+} from './message-search-index';
+import {
   getAutomationTableBindings,
   outputBindingsSchema,
   automationTableBindingsSchema,
@@ -926,6 +931,15 @@ export const MAIN_SCHEMA_MIGRATIONS: readonly MainSchemaMigration[] = [
       `);
     },
   },
+  {
+    version: 13,
+    name: 'log_cursors_and_visible_text',
+    up: (database) => {
+      database.exec(`CREATE INDEX IF NOT EXISTS idx_runs_history ON automation_runs(automation_id);
+ CREATE INDEX IF NOT EXISTS idx_runs_filtered_history ON automation_runs(automation_id,status);`);
+      installMessageSearchIndex(database);
+    },
+  },
 ];
 
 export const MAIN_SCHEMA_VERSION =
@@ -955,6 +969,7 @@ export function migrateMainSchema(database: Database.Database): void {
       }
     }
 
+    registerSearchText(database);
     // Enable WAL mode for better performance (a write — only for schemas we own)
     database.pragma('journal_mode = WAL');
 
@@ -1118,6 +1133,15 @@ export function openDatabase(dbPath: string): DatabaseInstance {
   // schema is newer than this build)
   migrateMainSchema(rawDb);
   pruneOrphanedTempProjects(rawDb);
+  const backfill = () => {
+    if (!rawDb.open) return;
+    try {
+      if (backfillSearchBatch(rawDb)) setTimeout(backfill, 20).unref();
+    } catch (error) {
+      logWarn('[Database] Search backfill paused until reopen', error);
+    }
+  };
+  if (!rawDb.pragma('query_only', { simple: true })) setTimeout(backfill, 200).unref();
 
   // Prepare statements for better performance
   const insertSession = rawDb.prepare(`

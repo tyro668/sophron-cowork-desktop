@@ -8,6 +8,7 @@
 import type { LocalAgentLogger } from '../logger';
 import type { S3HttpClient } from '../s3/s3-http-client';
 import { S3UploadStream, type S3UploadStreamOptions } from '../s3/s3-upload-stream';
+import type { UploadFence, UploadReceipt } from '../sync/upload-attempt';
 import { S3SyncTask } from '../sync/sync-task';
 import type { SyncTaskDispatcher } from '../sync/sync-dispatcher';
 import type { SocketTaskContext } from '../transport/event-dispatcher';
@@ -18,9 +19,13 @@ export interface TableContentProviderContext {
   /** 可以修改 type / equalColumns / skipSync / meta，成功上报时会带上。 */
   source: S3SourceData;
   stream: S3UploadStream;
+  isCurrent(): boolean;
 }
 
-export type TableContentProvider = (ctx: TableContentProviderContext) => Promise<void>;
+export interface TableContentProvider {
+  (ctx: TableContentProviderContext): Promise<void | UploadReceipt>;
+  uploads?: UploadFence;
+}
 
 export interface TableContentProviderRegistry {
   get(sourceName: string): TableContentProvider | undefined;
@@ -59,23 +64,32 @@ export function createTableContentS3DispatchHandler(deps: TableContentS3Dispatch
     deps.logger.info(`start fetch table content s3 batch, messageId: ${ctx.messageId}`);
     const fetchBean = parseFetchBean(ctx.payload);
     fetchBean.messageId = ctx.messageId;
+    const provider = deps.providers.get(fetchBean.sourceName);
+    const attempt = provider?.uploads?.begin(fetchBean.tableName);
+    const isCurrent = () => !attempt || attempt.isCurrent();
     const task = new S3SyncTask(
       fetchBean,
       async () => {
-        const provider = deps.providers.get(fetchBean.sourceName);
-        if (!provider) {
+        if (!provider || deps.providers.get(fetchBean.sourceName) !== provider) {
           throw new Error(`datasource not found: ${fetchBean.sourceName}`);
         }
+        if (!isCurrent()) throw new Error('Upload superseded');
         const source = createS3SourceData(fetchBean);
         const stream = new S3UploadStream(source, deps.client, deps.logger, deps.streamOptions);
-        await provider({ fetchBean, source, stream });
+        const receipt = await provider({ fetchBean, source, stream, isCurrent });
+        if (receipt && !receipt.isCurrent()) throw new Error('Upload superseded');
         await stream.close();
-        return source;
+        return receipt ? { ...source, receipt } : source;
       },
       deps.client,
       deps.logger
     );
     // 不 await：与 Java 一样，事件回调里只负责入队
-    void deps.dispatcher.submit(task);
+    void deps.dispatcher
+      .submit(task)
+      .finally(() => attempt?.release())
+      .catch((error) => {
+        deps.logger.warn('Failed to submit upload', error);
+      });
   };
 }

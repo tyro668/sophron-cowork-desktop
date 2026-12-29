@@ -14,6 +14,7 @@ import {
 } from 'react';
 import type {
   DataPipeline,
+  DataPipelineRunStatus,
   DataDashboard,
   DataGroup,
   DataResultTable,
@@ -59,6 +60,7 @@ export function useDataDashboard(deps: {
   const [dashboard, setDashboard] = useState<DataDashboard>(EMPTY_DASHBOARD);
   const [runNodeStats, setRunNodeStats] = useState<WorkflowNodeRunStat[]>([]);
   const [lastRunFailure, setLastRunFailure] = useState<DataRunFailure | null>(null);
+  const [pipelineRunStatus, setStatus] = useState<DataPipelineRunStatus | ''>('');
   const [pipelinePage, setPipelinePage] = useState(1);
   const [outputPage, setOutputPage] = useState(1);
   const [pipelineGroupPages, setPipelineGroupPages] = useState<Record<string, number>>({});
@@ -91,8 +93,11 @@ export function useDataDashboard(deps: {
             options.query ?? (shouldLoadPipelines || shouldLoadResultTables ? searchQuery : ''),
           includeSummary: shouldLoadSummary,
           includePipelines: shouldLoadPipelines,
+          includeLatestRun: shouldLoadPipelines,
           includeRawTables: false,
           includeResultTables: shouldLoadResultTables,
+          pipelineRunStatus:
+            shouldLoadPipelines && pipelineRunStatus ? pipelineRunStatus : undefined,
           pipelinePerGroupLimit: shouldLoadPipelines && !isPipelineGroupPage ? TABLE_PAGE_SIZE : 0,
           pipelineGroupId: isPipelineGroupPage ? options.pipelineGroupId : undefined,
           pipelineOffset: isPipelineGroupPage
@@ -183,7 +188,7 @@ export function useDataDashboard(deps: {
         }
       }
     },
-    [activeTab, searchQuery, setError, setLoadingTab, setPendingNavigationTab]
+    [activeTab, searchQuery, pipelineRunStatus, setError, setLoadingTab, setPendingNavigationTab]
   );
 
   /** Drops any in-flight dashboard response (used on tab switches). */
@@ -210,6 +215,24 @@ export function useDataDashboard(deps: {
       (section) => section.rows
     );
   };
+
+  const setPipelineRunStatus = useCallback(
+    (status: DataPipelineRunStatus | '') => {
+      if (status === pipelineRunStatus) return;
+      // Never leave the previous filter's rows actionable while waiting for the new page.
+      requests.current.invalidate();
+      setStatus(status);
+      setLoadingTab('pipelines');
+      setPipelineGroupPages({});
+      setDashboard((current) => ({
+        ...current,
+        pipelines: [],
+        totalPipelines: 0,
+        pipelineGroupCounts: {},
+      }));
+    },
+    [pipelineRunStatus, setLoadingTab]
+  );
 
   const setPipelineGroupPage = useCallback(
     async (groupKey: string, page: number) => {
@@ -270,6 +293,8 @@ export function useDataDashboard(deps: {
     lastRunFailure,
     pipelinePage,
     outputPage,
+    pipelineRunStatus,
+    setPipelineRunStatus,
     pipelineGroupPages,
     outputGroupPages,
     loadDashboard,

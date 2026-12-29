@@ -15,6 +15,7 @@
 import { stat } from 'node:fs/promises';
 import * as path from 'node:path';
 
+import { UploadFence } from '../sync/upload-attempt';
 import {
   analyzeCells,
   createExcelMeta,
@@ -92,18 +93,40 @@ export function colSizeOverMessage(size: number): string {
 }
 
 export interface UnchangedFile {
+  /** Absent on legacy entries, which could have been written before stream.close(). */
+  acknowledged?: true;
   fileName: string;
   modifyTime: number;
 }
 
 /** `ExcelVersionProvider`：记录每张表上次同步时的文件修改时间（假同步判断用）。 */
 export interface ExcelVersionStore {
+  readonly uploads: UploadFence;
+  /** A persistent cloud store never accepts a bare row sink as delivery. */
+  readonly requiresUploadReceipt?: boolean;
   get(tableId: string): UnchangedFile[] | undefined;
   put(tableId: string, files: UnchangedFile[]): void;
   delete(tableId: string): void;
 }
 
+/** Standalone readers may write to a terminal sink. S3 always stages the exact
+ * read revision, and only its acknowledged task may persist it. */
+export function stageVersion(
+  store: ExcelVersionStore,
+  id: string,
+  files: UnchangedFile[],
+  stage?: (files: UnchangedFile[]) => void
+): void {
+  if (stage) stage(files);
+  else if (!store.requiresUploadReceipt) store.put(id, acknowledgedVersion(files));
+}
+
+export function acknowledgedVersion(files: UnchangedFile[]): UnchangedFile[] {
+  return files.map((file) => ({ ...file, acknowledged: true }));
+}
+
 export class MemoryExcelVersionStore implements ExcelVersionStore {
+  readonly uploads = new UploadFence();
   private readonly map = new Map<string, UnchangedFile[]>();
   get(id: string) {
     return this.map.get(id);
@@ -112,6 +135,7 @@ export class MemoryExcelVersionStore implements ExcelVersionStore {
     this.map.set(id, files);
   }
   delete(id: string) {
+    this.uploads.invalidate(id);
     this.map.delete(id);
   }
 }
@@ -499,7 +523,7 @@ export class LocalExcelSource {
 
   async isUnchanged(table: ExcelTableInfo): Promise<boolean> {
     const old = this.versionStore.get(table.id);
-    if (!old) return false;
+    if (!old?.length || !old.every((file) => file.acknowledged === true)) return false;
     const now = await this.currentFiles(table);
     return (
       old.length === now.length &&
@@ -548,13 +572,14 @@ export class LocalExcelSource {
   }
 
   /**
-   * `FullDataReader`（OVERWRITE）：按 `tableMeta` 的列补齐 / 截断后逐行写出，成功后记录文件版本。
+   * `FullDataReader`（OVERWRITE）：按 `tableMeta` 的列补齐 / 截断后逐行写出，独立终端写入完成后记版本，分片传输只交出快照。
    * `header` 为 tableMeta 的列名（含 3 个系统字段）或列数。
    */
   async writeFullData(
     table: ExcelTableInfo,
     header: number | string[],
-    writeRow: (row: (string | null)[]) => Promise<void>
+    writeRow: (row: (string | null)[]) => Promise<void>,
+    stage?: (files: UnchangedFile[]) => void
   ): Promise<number> {
     const headerSize = typeof header === 'number' ? header : header.length;
     const files = await this.currentFiles(table);
@@ -568,7 +593,7 @@ export class LocalExcelSource {
     const { head, rows } = await this.readMerged(table, { fixedHead, files: manualFiles });
     if (head.length === 0 && !fixedHead) throw new Error(emptyDataMessage(table.id));
     for (const row of rows) await writeRow(fillEmpty(row, headerSize));
-    this.versionStore.put(table.id, files);
+    stageVersion(this.versionStore, table.id, files, stage);
     return rows.length;
   }
 

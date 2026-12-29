@@ -1,3 +1,5 @@
+import type { DataDeleteTarget } from '../../../../shared/contracts';
+import { matchesDeleteTarget } from '../workspace-list';
 import { dataOperationMessage } from '../../../utils/harness-messages';
 import { RawTableError } from '../../../../shared/contracts/data/issues';
 /** Input/output table materialization: import, update, preview, export. */
@@ -33,6 +35,7 @@ import {
 import {
   normalizeImportSourcePath,
   normalizeRawTableConfig,
+  normalizeStoredRawTableConfig,
   normalizeRawTableSourceKind,
   normalizePreviewLimit,
   normalizePreviewOffset,
@@ -55,10 +58,17 @@ import {
 } from '../input-source';
 import { notifyRawTablesDeleted } from '../raw-table-deleted-hook';
 import { RawTableRepository } from '../repositories/raw-table-repository';
+import {
+  TableReplacementCoordinator,
+  type TableReplacement,
+} from './table-replacement-coordinator';
+import { stringConfigValue } from '../workflow-model';
 import { TableCommitJournal } from '../repositories/table-commit-journal';
 import { RawSourceRepository } from '../repositories/raw-source-repository';
 import { NormalizerService } from './normalizer-service';
 import * as fs from 'fs';
+import { createHash } from 'node:crypto';
+import { isRawTableUnavailable } from '../../../../shared/contracts';
 import { basename, dirname, relative } from 'path';
 import type { DataColumnTypeInfo } from '../../../../shared/data-field-types';
 import type { DataRawFolderMergeReport } from '../../../../shared/contracts';
@@ -80,13 +90,16 @@ function isRefreshOf(
   if (!config) return true;
   const comparable = (value: DataRawTableConfig) => {
     const copy = { ...(value as unknown as Record<string, unknown>) };
+    delete copy.sheetNames;
     delete copy.mergeReport;
     delete copy.missingMergeSheets;
     return JSON.stringify(copy);
   };
+  // Do not reopen the workbook to compare settings. A missing sheet would
+  // otherwise be replaced with the first remaining one before validation.
   return (
-    comparable(normalizeRawTableConfig(config, sourceKind, sourcePath)) ===
-    comparable(normalizeRawTableConfig(rawTable.inputConfig, sourceKind, sourcePath))
+    comparable(normalizeStoredRawTableConfig(config, sourceKind, sourcePath)) ===
+    comparable(normalizeStoredRawTableConfig(rawTable.inputConfig, sourceKind, sourcePath))
   );
 }
 
@@ -111,17 +124,107 @@ function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+export interface BoundTableSnapshot {
+  materialized: boolean;
+  name: string;
+  tableName: string;
+  sourceId?: string | null;
+  sourcePath?: string;
+  sourceKind?: string;
+  updatedAt: number;
+  healthReason?: string;
+  columns: string[];
+  columnTypes: DataColumnTypeInfo[];
+  rowCount: number;
+}
+
+export type ReferenceRead =
+  | { mode: 'describe' }
+  | { mode: 'sample'; limit: number; localPreview?: boolean }
+  | {
+      mode: 'stream';
+      header: number | string[];
+      writeRow: (row: (string | null)[]) => Promise<void>;
+    };
+
+export interface ReferenceSnapshot {
+  materialized: boolean;
+  columns: string[];
+  columnTypes: DataColumnTypeInfo[];
+  rowCount: number;
+  rows: Array<Record<string, string | number | boolean | null>>;
+  freshness: 'materialized' | 'source' | 'fallback';
+  versionKey: string;
+  updatedAt: number;
+}
+
+/** Version the entire file set, not the random TEMP name or just the newest file.
+ * Store only an opaque revision in cloud settings, never local paths. */
+function sourceRevision(raw: DataRawTable) {
+  const files = getImportSourceFiles(raw.sourcePath, raw.sourceKind, raw.inputConfig);
+  const hash = createHash('sha256');
+  // updatedAt also advances on a rename, so it cannot prove that a local
+  // file was imported. Reuse rows only for the untouched original import.
+  // Never widen the existing automatic invocation policy for user scripts:
+  // a rename alone must not run a published normalizer.
+  const custom = raw.inputConfig.dataProcessing?.strategy === 'customize';
+  let newerFile = false;
+  let changed = !!raw.health || raw.createdAt !== raw.updatedAt || raw.sourceKind === 'folder';
+  for (const path of raw.sourceKind === 'folder' ? [raw.sourcePath, ...files] : files) {
+    const stat = fs.statSync(path, { bigint: true });
+    hash.update(
+      JSON.stringify([
+        path,
+        String(stat.ino),
+        String(stat.size),
+        String(stat.mtimeNs),
+        String(stat.ctimeNs),
+      ])
+    );
+    if (
+      (path !== raw.sourcePath || raw.sourceKind !== 'folder') &&
+      Number(stat.mtimeMs) > raw.updatedAt
+    )
+      newerFile = true;
+    if (Math.max(Number(stat.mtimeMs), Number(stat.ctimeMs)) >= raw.createdAt) changed = true;
+  }
+  return { changed: custom ? newerFile : changed, key: `${raw.tableName}:${hash.digest('hex')}` };
+}
+
+function hasLocalInput(table: DataRawTable) {
+  return (
+    Boolean(table.sourcePath) &&
+    table.sourceKind !== 'cloud' &&
+    !isCloudRawTableConfig(table.inputConfig) &&
+    !/^(duckdb|raw-table):\/\//.test(table.sourcePath)
+  );
+}
+
+function checkSelectedSheets(table: DataRawTable) {
+  const config = table.inputConfig;
+  if (config.sourceKind !== 'excel') return;
+  const names = getWorkbookSheetNames(table.sourcePath, config.password);
+  const selected = config.mergeSheets?.length ? config.mergeSheets : [config.sheetName];
+  const missing = selected.find((sheet) => sheet && !names.includes(sheet));
+  if (missing) throw new Error(dataOperationMessage('missingSheet', { sheet: missing }));
+}
+
 export class RawTableService {
   /** Fired after a staged table commit completes — 'reimport' carries a raw
    * table id, 'rebind_output' a result table id. Listener errors are swallowed. */
   onTableCommitted?: (tableId: string, operation: 'reimport' | 'rebind_output') => void;
+  private readonly replacements: TableReplacementCoordinator;
   constructor(
     private readonly ctx: DataStoreContext,
     private readonly rawTables: RawTableRepository,
     private readonly normalizerService: NormalizerService,
-    private readonly tableCommits: TableCommitJournal,
+    tableCommits: TableCommitJournal,
     private readonly sources?: RawSourceRepository
-  ) {}
+  ) {
+    this.replacements = new TableReplacementCoordinator(ctx, tableCommits, (id, operation) =>
+      this.onTableCommitted?.(id, operation)
+    );
+  }
   async importRawTable(input: DataImportRawTableInput): Promise<DataRawTable> {
     return this.ctx.runExclusive(() => this.importRawTableUnsafe(input), 'importRawTable');
   }
@@ -251,63 +354,76 @@ export class RawTableService {
       return this.rawTables.requireRawTable(rawTable.id);
     }
 
-    const replacementTable = tableNameFromId('rawTable_update', uuidv4());
+    await this.replacements.replace([
+      {
+        rawTableId: rawTable.id,
+        targetTable: rawTable.tableName,
+        operation: 'reimport',
+        stage: (table) => this.stageReimport(table, rawTable, sourcePath, input),
+      },
+    ]);
+    return this.rawTables.requireRawTable(rawTable.id);
+  }
+
+  /** Build and validate private rows only. Never clear an old warning or
+   * publish source settings until the entire replacement set commits. */
+  private async stageReimport(
+    replacementTable: string,
+    rawTable: DataRawTable,
+    sourcePath: string,
+    input: DataUpdateRawTableInput,
+    batch?: { retainedInputs?: string }
+  ): Promise<MetadataWrite[]> {
+    const sourceKind = normalizeRawTableSourceKind(
+      input.sourceKind ?? rawTable.sourceKind,
+      sourcePath
+    );
+    const incomingConfig = mergePreservedPassword(input.config, rawTable.inputConfig);
+    const refresh = Boolean(batch) || isRefreshOf(rawTable, sourcePath, sourceKind, incomingConfig);
+    let prepared: PreparedRawTableImport;
     try {
-      await this.ctx.ensureReady();
-      const sourceKind = normalizeRawTableSourceKind(
-        input.sourceKind ?? rawTable.sourceKind,
-        sourcePath
+      // File watchers and direct refreshes must validate the same selection
+      // as workflow refreshes. Only an explicit edit may change the sheet.
+      if (refresh) checkSelectedSheets(rawTable);
+      prepared = await this.createRawTableTableFromSource(
+        replacementTable,
+        sourcePath,
+        sourceKind,
+        incomingConfig ?? rawTable.inputConfig
       );
-      const incomingConfig = mergePreservedPassword(input.config, rawTable.inputConfig);
-      const refresh = isRefreshOf(rawTable, sourcePath, sourceKind, incomingConfig);
-      let prepared: PreparedRawTableImport;
-      try {
-        prepared = await this.createRawTableTableFromSource(
-          replacementTable,
-          sourcePath,
-          sourceKind,
-          incomingConfig ?? rawTable.inputConfig
-        );
-      } catch (error) {
-        // A failed refresh (normalizer crash, unreadable file) keeps the old rows: 数据异常.
-        if (refresh) await this.markAbnormal(rawTable.id, errorText(error));
-        throw error;
-      }
       if (refresh) {
         const problem = await this.inspectRefresh(rawTable, replacementTable, prepared.rowCount);
-        if (problem) {
-          await this.markAbnormal(rawTable.id, problem);
-          throw new RawTableError('E_RAW_TABLE_ABNORMAL', problem);
-        }
+        if (problem) throw new RawTableError('E_RAW_TABLE_ABNORMAL', problem);
       }
-      const now = this.ctx.now();
-      await this.commitStagedTable({
-        rawTableId: rawTable.id,
-        operation: 'reimport',
-        stagingTable: replacementTable,
-        targetTable: rawTable.tableName,
-        metadataUpdate: this.rawTables.buildReimportUpdate({
-          id: rawTable.id,
-          name: name || rawTable.name,
-          sourcePath,
-          sourceKind,
-          configJson: JSON.stringify(prepared.config),
-          fileCount: prepared.fileCount,
-          rowCount: prepared.rowCount,
-          columnCount: prepared.columnCount,
-          updatedAt: now,
-        }),
-      });
-      if (this.sources && isCloudRawTableConfig(prepared.config)) {
-        await this.sources.markCloudSource(rawTable.id);
-      }
-      if (this.sources && rawTable.sourceId && prepared.config.sourceKind === 'folder') {
-        const owner = await this.sources.getSource(rawTable.sourceId);
-        if (owner && owner.buildMode === 'folder_merge') {
-          const fc = prepared.config;
-          await this.sources.updateSource({
-            id: owner.id,
-            config: {
+    } catch (error) {
+      if (refresh) await this.markAbnormal(rawTable.id, errorText(error), batch?.retainedInputs);
+      throw error;
+    }
+    const now = Math.max(rawTable.updatedAt + 1, this.ctx.now());
+    const writes: MetadataWrite[] = [
+      this.rawTables.buildReimportUpdate({
+        id: rawTable.id,
+        name: input.name?.trim() || rawTable.name,
+        sourcePath,
+        sourceKind,
+        configJson: JSON.stringify(prepared.config),
+        fileCount: prepared.fileCount,
+        rowCount: prepared.rowCount,
+        columnCount: prepared.columnCount,
+        updatedAt: now,
+      }),
+    ];
+    if (this.sources && isCloudRawTableConfig(prepared.config)) {
+      writes.push(this.sources.buildCloudSourceUpdate(rawTable.id));
+    }
+    if (this.sources && rawTable.sourceId && prepared.config.sourceKind === 'folder') {
+      const owner = await this.sources.getSource(rawTable.sourceId);
+      if (owner && owner.buildMode === 'folder_merge') {
+        const fc = prepared.config;
+        writes.push(
+          this.sources.buildConfigUpdate(
+            owner.id,
+            {
               ...owner.config,
               fileRange: fc.fileRange,
               sheetSelector: fc.sheetSelector,
@@ -320,25 +436,20 @@ export class RawTableService {
               fieldStrategy: fc.fieldStrategy,
               systemFields: fc.systemFields,
             },
-            at: now,
-          });
-        }
+            now
+          )
+        );
       }
-      if (rawTable.health) await this.rawTables.setRawTableHealth(rawTable.id, null);
-      return this.rawTables.requireRawTable(rawTable.id);
-    } catch (error) {
-      await this.ctx.dropTableIfExists(replacementTable).catch(() => undefined);
-      throw error;
     }
+    return writes;
   }
-  private async markAbnormal(id: string, reason: string): Promise<void> {
-    await this.rawTables
-      .setRawTableHealth(id, {
-        status: 'abnormal',
-        reason: reason.slice(0, 500),
-        at: this.ctx.now(),
-      })
-      .catch(() => undefined);
+  private async markAbnormal(id: string, reason: string, retainedInputs?: string): Promise<void> {
+    await this.rawTables.setRawTableHealth(id, {
+      status: 'abnormal',
+      retainedInputs,
+      reason: reason.slice(0, 500),
+      at: this.ctx.now(),
+    });
   }
 
   /**
@@ -416,34 +527,33 @@ export class RawTableService {
       if (!(await this.ctx.physicalTableExists(sourceRawTable.tableName))) {
         throw new Error(`Input table is not materialized: ${sourceRawTable.id}`);
       }
-      const stagingTable = tableNameFromId('output_rebind', uuidv4());
-      try {
-        await this.ctx.runSql(
-          `CREATE TABLE ${quoteIdentifier(stagingTable)} AS SELECT * FROM ${quoteIdentifier(
-            sourceRawTable.tableName
-          )}`
-        );
-        const rowCount = await this.ctx.countRows(stagingTable);
-        const columnCount = (await this.ctx.getTableColumns(stagingTable)).length;
-        await this.commitStagedTable({
+      await this.replacements.replace([
+        {
           rawTableId: resultTable.id,
           operation: 'rebind_output',
-          stagingTable,
           targetTable: resultTable.tableName,
-          metadataUpdate: this.rawTables.buildResultRebindUpdate({
-            id: resultTable.id,
-            name: nextName,
-            sourcePath: `raw-table://${sourceRawTable.id}`,
-            configJson: resultTableConfigJson(sourceRawTable.id, resultTable.cloudAction),
-            rowCount,
-            columnCount,
-            updatedAt: this.ctx.now(),
-          }),
-        });
-      } catch (error) {
-        await this.ctx.dropTableIfExists(stagingTable).catch(() => undefined);
-        throw error;
-      }
+          stage: async (stagingTable) => {
+            await this.ctx.runSql(
+              `CREATE TABLE ${quoteIdentifier(stagingTable)} AS SELECT * FROM ${quoteIdentifier(
+                sourceRawTable.tableName
+              )}`
+            );
+            const rowCount = await this.ctx.countRows(stagingTable);
+            const columnCount = (await this.ctx.getTableColumns(stagingTable)).length;
+            return [
+              this.rawTables.buildResultRebindUpdate({
+                id: resultTable.id,
+                name: nextName,
+                sourcePath: `raw-table://${sourceRawTable.id}`,
+                configJson: resultTableConfigJson(sourceRawTable.id, resultTable.cloudAction),
+                rowCount,
+                columnCount,
+                updatedAt: this.ctx.now(),
+              }),
+            ];
+          },
+        },
+      ]);
       return this.rawTables.requireResultTable(input.id);
     }
 
@@ -463,151 +573,8 @@ export class RawTableService {
     }
     return this.rawTables.requireResultTable(input.id);
   }
-  /**
-   * Journaled physical+metadata commit for a staged replacement table. The
-   * old target survives under a backup name until metadata commits, so a
-   * mid-commit failure can always restore the pre-commit state. When the
-   * restore itself fails the journal row stays recoverable ('prepared' or
-   * 'data_committed') and startup recovery retries it — mirroring the
-   * data_output_commits contract. Callers must already hold runExclusive.
-   */
-  private async commitStagedTable(input: {
-    rawTableId: string;
-    operation: 'reimport' | 'rebind_output';
-    stagingTable: string;
-    targetTable: string;
-    metadataUpdate: MetadataWrite;
-  }): Promise<void> {
-    const journalId = uuidv4();
-    const targetExisted = await this.ctx.physicalTableExists(input.targetTable);
-    const backupTable = targetExisted ? tableNameFromId('table_backup', journalId) : null;
-    await this.tableCommits.insertPreparedCommit({
-      id: journalId,
-      rawTableId: input.rawTableId,
-      operation: input.operation,
-      stagingTable: input.stagingTable,
-      targetTable: input.targetTable,
-      backupTable,
-      targetExisted,
-      at: this.ctx.now(),
-    });
-
-    let physicalCommitted = false;
-    try {
-      await this.ctx.runSql('BEGIN TRANSACTION');
-      if (backupTable) {
-        await this.ctx.dropTableIfExists(backupTable);
-        await this.ctx.runSql(
-          `ALTER TABLE ${quoteIdentifier(input.targetTable)} RENAME TO ${quoteIdentifier(backupTable)}`
-        );
-      }
-      await this.ctx.runSql(
-        `ALTER TABLE ${quoteIdentifier(input.stagingTable)} RENAME TO ${quoteIdentifier(input.targetTable)}`
-      );
-      await this.ctx.runSql('COMMIT');
-      physicalCommitted = true;
-      await this.tableCommits.updateCommitState(journalId, 'data_committed');
-
-      await this.ctx.commitMetadataWrites([
-        input.metadataUpdate,
-        this.tableCommits.buildStateUpdate(journalId, 'metadata_committed'),
-      ]);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      let restored: boolean;
-      if (physicalCommitted) {
-        try {
-          await this.restoreTableCommit({
-            targetTable: input.targetTable,
-            backupTable,
-            targetExisted,
-          });
-          restored = true;
-        } catch {
-          restored = false;
-        }
-      } else {
-        try {
-          await this.ctx.runSql('ROLLBACK');
-          restored = true;
-        } catch {
-          restored = false;
-        }
-      }
-      if (restored) {
-        await this.tableCommits
-          .updateCommitState(journalId, 'failed', message)
-          .catch(() => undefined);
-      } else {
-        await this.tableCommits
-          .updateCommitState(
-            journalId,
-            physicalCommitted ? 'data_committed' : 'prepared',
-            `commit failed and restore also failed; pending recovery: ${message}`
-          )
-          .catch(() => undefined);
-      }
-      throw error;
-    }
-
-    if (backupTable) {
-      await this.ctx.dropTableIfExists(backupTable).catch(() => undefined);
-    }
-    await this.ctx.dropTableIfExists(input.stagingTable).catch(() => undefined);
-    await this.tableCommits.updateCommitState(journalId, 'completed').catch(() => undefined);
-    this.ctx.notifyAfterExclusive(() => this.onTableCommitted?.(input.rawTableId, input.operation));
-  }
-  private async restoreTableCommit(input: {
-    targetTable: string;
-    backupTable: string | null;
-    targetExisted: boolean;
-  }): Promise<void> {
-    await this.ctx.runSql('BEGIN TRANSACTION');
-    try {
-      if (input.targetExisted && input.backupTable) {
-        if (await this.ctx.physicalTableExists(input.backupTable)) {
-          await this.ctx.dropTableIfExists(input.targetTable);
-          await this.ctx.runSql(
-            `ALTER TABLE ${quoteIdentifier(input.backupTable)} RENAME TO ${quoteIdentifier(input.targetTable)}`
-          );
-        }
-      } else {
-        await this.ctx.dropTableIfExists(input.targetTable);
-      }
-      await this.ctx.runSql('COMMIT');
-    } catch (error) {
-      await this.ctx.runSql('ROLLBACK').catch(() => undefined);
-      throw error;
-    }
-  }
-  /**
-   * Startup recovery for interrupted table commits (crash between the
-   * physical swap and the metadata commit). 'metadata_committed' rows only
-   * need leftover tables dropped; 'prepared'/'data_committed' rows get the
-   * pre-commit physical state restored. Registered as a post-ready hook.
-   */
-  async recoverPendingTableCommits(): Promise<void> {
-    const rows = await this.tableCommits.listPendingCommits();
-    for (const row of rows) {
-      const targetTable = String(row.target_table);
-      const backupTable = row.backup_table ? String(row.backup_table) : null;
-      const targetExisted = toNumber(row.target_existed) === 1;
-      if (row.state === 'metadata_committed') {
-        if (backupTable) {
-          await this.ctx.dropTableIfExists(backupTable).catch(() => undefined);
-        }
-        await this.ctx.dropTableIfExists(String(row.staging_table)).catch(() => undefined);
-        await this.tableCommits.updateCommitState(String(row.id), 'completed');
-        continue;
-      }
-      await this.restoreTableCommit({ targetTable, backupTable, targetExisted });
-      await this.ctx.dropTableIfExists(String(row.staging_table)).catch(() => undefined);
-      await this.tableCommits.updateCommitState(
-        String(row.id),
-        'failed',
-        'Recovered an interrupted table commit by restoring the previous table'
-      );
-    }
+  recoverPendingTableCommits(): Promise<void> {
+    return this.replacements.recover();
   }
   async previewRawTableSource(input: DataPreviewRawTableSourceInput): Promise<DataRawTablePreview> {
     // Builds and drops TEMP tables on the shared connection — DDL must
@@ -752,10 +719,12 @@ export class RawTableService {
   }
   async deleteRawTable(
     id: string,
-    options?: { keepEmptySource?: boolean; silent?: boolean }
+    options?: { keepEmptySource?: boolean; silent?: boolean; expected?: DataDeleteTarget }
   ): Promise<boolean> {
     const deleted = await this.ctx.runExclusive(async () => {
       await this.ctx.ensureReady();
+      if (options?.expected && !(await matchesDeleteTarget(this.ctx, id, false, options.expected)))
+        return false;
       const rawTable = await this.rawTables.getRawTable(id);
       if (!rawTable) {
         return false;
@@ -775,7 +744,8 @@ export class RawTableService {
     tableName: string,
     sourcePath: string,
     sourceKind: DataRawTableSourceKind,
-    inputConfig?: DataRawTableConfig
+    inputConfig?: DataRawTableConfig,
+    temporary = false
   ): Promise<PreparedRawTableImport> {
     const config = normalizeRawTableConfig(inputConfig, sourceKind, sourcePath);
     if (config.dataProcessing?.strategy === 'customize') {
@@ -783,7 +753,8 @@ export class RawTableService {
         tableName,
         sourcePath,
         sourceKind,
-        config
+        config,
+        temporary
       );
     }
     const tempTables: string[] = [];
@@ -801,7 +772,7 @@ export class RawTableService {
         );
       }
 
-      await this.createRawTableTableFromTempTables(tableName, tempTables, config);
+      await this.createRawTableTableFromTempTables(tableName, tempTables, config, temporary);
       const rowCount = await this.ctx.countRows(tableName);
       const columnCount = (await this.ctx.getTableColumns(tableName)).length;
       const nextConfig: DataRawTableConfig =
@@ -832,50 +803,64 @@ export class RawTableService {
     config: DataRawTableConfig,
     prefix: string
   ): Promise<{ tempTables: string[]; report: DataRawFolderMergeReport | null }> {
+    // The caller can clean up only after a successful return. Track the names
+    // before each CREATE: a partially built folder may fail on a later member.
+    const owned: string[] = [];
+    try {
+      return await this.buildOwnedSourceTables(sourcePath, sourceKind, config, prefix, owned);
+    } catch (error) {
+      for (const name of owned) await this.ctx.dropTableIfExists(name).catch(() => undefined);
+      throw error;
+    }
+  }
+
+  private async buildOwnedSourceTables(
+    sourcePath: string,
+    sourceKind: DataRawTableSourceKind,
+    config: DataRawTableConfig,
+    prefix: string,
+    owned: string[]
+  ): Promise<{ tempTables: string[]; report: DataRawFolderMergeReport | null }> {
+    const allocate = (suffix: string) => {
+      const name = tableNameFromId(prefix, `${uuidv4()}_${suffix}`);
+      owned.push(name);
+      return name;
+    };
     const tempTables: string[] = [];
     if (config.sourceKind === 'excel' && config.mergeSheets && config.mergeSheets.length > 1) {
       // Validate exactly the parsed data used for this import. Do not silently
       // union a renamed or missing Excel column, even during unattended refresh.
       let expected: string[] | undefined;
-      try {
-        for (const [index, sheetName] of config.mergeSheets.entries()) {
-          const headerRow = config.mergeHeaderRows?.[sheetName];
-          const parsed = parseWorkbookRows(
-            sourcePath,
-            {
-              ...config,
-              sheetName,
-              ...(typeof headerRow === 'number'
-                ? { headerMode: 'manual' as const, headerRow }
-                : {}),
-            },
-            'import'
-          );
-          validateSelectedSheet(parsed, sheetName, expected, config.mergeSheets?.[0]);
-          expected = parsed.columns;
-          const tempTable = tableNameFromId(prefix, `${uuidv4()}_${index}`);
-          tempTables.push(tempTable);
-          const allText = config.fieldStrategy === 'all_text';
-          await this.createTempTableFromWorkbookRows(
-            tempTable,
-            parsed,
-            allText ? undefined : config.columnTypeOverrides,
-            allText
-          );
-          await this.appendConstantColumn(tempTable, SHEET_SYSTEM_COLUMN, sheetName);
-        }
-      } catch (error) {
-        // The caller only owns these tables once this method has returned.
-        for (const table of tempTables)
-          await this.ctx.dropTableIfExists(table).catch(() => undefined);
-        throw error;
+      for (const [index, sheetName] of config.mergeSheets.entries()) {
+        const headerRow = config.mergeHeaderRows?.[sheetName];
+        const parsed = parseWorkbookRows(
+          sourcePath,
+          {
+            ...config,
+            sheetName,
+            ...(typeof headerRow === 'number' ? { headerMode: 'manual' as const, headerRow } : {}),
+          },
+          'import'
+        );
+        validateSelectedSheet(parsed, sheetName, expected, config.mergeSheets?.[0]);
+        expected = parsed.columns;
+        const tempTable = allocate(String(index));
+        tempTables.push(tempTable);
+        const allText = config.fieldStrategy === 'all_text';
+        await this.createTempTableFromWorkbookRows(
+          tempTable,
+          parsed,
+          allText ? undefined : config.columnTypeOverrides,
+          allText
+        );
+        await this.appendConstantColumn(tempTable, SHEET_SYSTEM_COLUMN, sheetName);
       }
       return { tempTables, report: null };
     }
     const importFiles = getImportSourceFiles(sourcePath, sourceKind, config);
     if (sourceKind !== 'folder') {
       for (const [index, filePath] of importFiles.entries()) {
-        const tempTable = tableNameFromId(prefix, `${uuidv4()}_${index}`);
+        const tempTable = allocate(String(index));
         await this.createImportTempTable(tempTable, filePath, index, config);
         tempTables.push(tempTable);
       }
@@ -924,7 +909,7 @@ export class RawTableService {
             columnTypeOverrides: folderConfig.columnTypeOverrides,
           };
         }
-        const tempTable = tableNameFromId(prefix, `${uuidv4()}_${index}_${subIndex}`);
+        const tempTable = allocate(`${index}_${subIndex}`);
         subIndex += 1;
         await this.createImportTempTable(tempTable, filePath, index, fileConfig);
         if (folderConfig.skipEmptyFiles && (await this.ctx.countRows(tempTable)) === 0) {
@@ -932,7 +917,7 @@ export class RawTableService {
           continue;
         }
         const types = await this.folderCompatibilityTypes(tempTable, folderConfig);
-        await this.castTempTableToVarchar(tempTable);
+        await this.castTempTableToVarchar(tempTable, owned);
         await this.appendFolderSystemColumns(tempTable, {
           sourcePath,
           filePath,
@@ -986,10 +971,11 @@ export class RawTableService {
     );
   }
   /** Folder files are stacked as text, then the merged table is re-typed once. */
-  private async castTempTableToVarchar(tableName: string): Promise<void> {
+  private async castTempTableToVarchar(tableName: string, owned: string[]): Promise<void> {
     const types = await this.ctx.getTableColumnTypes(tableName);
     if (types.every((column) => column.storageType.toUpperCase() === 'VARCHAR')) return;
     const casted = tableNameFromId('rawTable_cast', uuidv4());
+    owned.push(casted);
     const projection = types
       .map(
         (column) =>
@@ -1132,7 +1118,8 @@ export class RawTableService {
   async createRawTableTableFromTempTables(
     tableName: string,
     tempTables: string[],
-    config?: DataRawTableConfig
+    config?: DataRawTableConfig,
+    temporary = false
   ): Promise<void> {
     if (tempTables.length === 0) {
       throw new Error('No Excel or Csv files were found for the input table');
@@ -1144,7 +1131,7 @@ export class RawTableService {
       await this.ctx.runSql(`CREATE TEMP TABLE ${quoteIdentifier(unionTable)} AS ${unionSql}`);
       const { projection } = await this.rawProjection(unionTable, config);
       await this.ctx.runSql(
-        `CREATE TABLE ${quoteIdentifier(tableName)} AS SELECT ${projection} FROM ${quoteIdentifier(unionTable)}`
+        `CREATE ${temporary ? 'TEMP ' : ''}TABLE ${quoteIdentifier(tableName)} AS SELECT ${projection} FROM ${quoteIdentifier(unionTable)}`
       );
     } finally {
       await this.ctx.dropTableIfExists(unionTable).catch(() => undefined);
@@ -1226,22 +1213,7 @@ export class RawTableService {
       await this.appendConstantColumn(tableName, SHEET_SYSTEM_COLUMN, input.sheetName);
     }
   }
-  async describeBoundTable(
-    tableKind: 'raw' | 'result',
-    id: string
-  ): Promise<{
-    materialized: boolean;
-    name: string;
-    tableName: string;
-    sourceId?: string | null;
-    sourcePath?: string;
-    sourceKind?: string;
-    updatedAt: number;
-    healthReason?: string;
-    columns: string[];
-    columnTypes: import('../../../../shared/data-field-types').DataColumnTypeInfo[];
-    rowCount: number;
-  }> {
+  async describeBoundTable(tableKind: 'raw' | 'result', id: string): Promise<BoundTableSnapshot> {
     await this.ctx.ensureMetadataReady();
     const record =
       tableKind === 'result'
@@ -1281,11 +1253,14 @@ export class RawTableService {
     materialized: boolean;
     name: string;
     columns: string[];
-    columnTypes: import('../../../../shared/data-field-types').DataColumnTypeInfo[];
+    columnTypes: DataColumnTypeInfo[];
     rows: Array<Record<string, string | number | boolean | null>>;
     rowCount: number;
   }> {
-    const described = await this.describeBoundTable(tableKind, id);
+    return this.previewSnapshot(await this.describeBoundTable(tableKind, id), limit, offset);
+  }
+
+  private async previewSnapshot(described: BoundTableSnapshot, limit: number, offset: number) {
     if (!described.materialized) {
       return {
         materialized: false,
@@ -1316,7 +1291,13 @@ export class RawTableService {
     id: string,
     writeRow: (row: (string | null)[]) => Promise<void>
   ): Promise<{ columns: string[]; rowCount: number; materialized: boolean }> {
-    const described = await this.describeBoundTable(tableKind, id);
+    return this.iterateSnapshot(await this.describeBoundTable(tableKind, id), writeRow);
+  }
+
+  private async iterateSnapshot(
+    described: BoundTableSnapshot,
+    writeRow: (row: (string | null)[]) => Promise<void>
+  ) {
     if (!described.materialized) {
       return { columns: described.columns, rowCount: 0, materialized: false };
     }
@@ -1345,79 +1326,188 @@ export class RawTableService {
 
   /** Called inside the pipeline's exclusive section. Refresh only the referenced members,
    * never reconcile a whole folder (which can add or delete unrelated tables). */
-  async refreshWorkflowInputsUnsafe(
+  async prepareWorkflowInputsUnsafe(
     nodes: DataWorkflowNode[],
-    fallback?: string | null
+    fallback: string | null | undefined,
+    refresh: boolean
   ): Promise<void> {
-    const refreshed = new Set<string>();
-    const refs = nodes
-      .filter((node) => node.type === 'input' && node.config.disabled !== true)
-      .map(({ config }) => {
-        if (config.source === 'pipeline') return fallback;
-        if (config.source && config.source !== 'rawTable') return null;
-        return (
-          config.rawTableId ??
-          config.sourceRawTableId ??
-          (config.source === 'rawTable' ? (config.name ?? config.alias) : fallback)
-        );
-      });
-    if (!nodes.length) refs.push(fallback);
-    for (const ref of refs) {
-      if (typeof ref !== 'string' || !ref) continue;
-      const table = await this.rawTables.findRawTableByReference(ref);
-      if (!table || refreshed.has(table.id)) continue;
-      const config = table.inputConfig;
-      if (
-        table.sourceKind === 'cloud' ||
-        (config.sourceKind === 'csv' && config.cloudMirror) ||
-        /^(duckdb|raw-table):\/\//.test(table.sourcePath)
+    const sources = new Map<string, DataRawTable>();
+    const inputs = nodes.filter((node) => node.type === 'input' && node.config.disabled !== true);
+    // Resolve every eligible binding before staging. Keep historical fallback
+    // references, and trim strings just like the workflow compiler.
+    const resolveReference = ({ config, label, id }: DataWorkflowNode) => {
+      if (config.source === 'pipeline') return fallback;
+      if (config.source && config.source !== 'rawTable') return null;
+      const ref =
+        stringConfigValue(config.rawTableId) || stringConfigValue(config.sourceRawTableId);
+      if (ref) return ref;
+      if (config.source !== 'rawTable') return fallback;
+      const legacy = stringConfigValue(config.name) || stringConfigValue(config.alias);
+      if (!legacy)
+        throw new Error(dataOperationMessage('inputSourceRequired', { name: label || id }));
+      return legacy;
+    };
+    // An explicit opt-in to use last data applies only to imported runs. It
+    // must never let a latest run refresh the other inputs around a gap.
+    for (const node of nodes.length ? inputs : [undefined]) {
+      const ref = node ? resolveReference(node) : fallback;
+      if (!ref) continue;
+      const table = await this.rawTables.requireWorkflowInput(
+        ref,
+        node?.label || node?.id || ref,
+        !refresh && node?.config.allowMissingSourceMember === true
+      );
+      sources.set(table.id, table);
+    }
+    // A failed *source* read need not invalidate the entire last committed
+    // materialization. But never trust a legacy abnormal table or allow a
+    // detached reimport to turn a previously retained batch into a mixed one.
+    const tables = Array.from(sources.values());
+    const signature = createHash('sha256')
+      .update(
+        JSON.stringify(
+          tables
+            .map((t) => [t.id, t.tableName, t.updatedAt])
+            .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+        )
       )
-        continue;
-      try {
-        if (config.sourceKind === 'excel') {
-          const names = getWorkbookSheetNames(table.sourcePath, config.password);
-          const selected = config.mergeSheets?.length ? config.mergeSheets : [config.sheetName];
-          const missing = selected.find((sheet) => sheet && !names.includes(sheet));
-          if (missing) throw new Error(dataOperationMessage('missingSheet', { sheet: missing }));
+      .digest('hex');
+    const unverified = tables.find((t) => t.health && t.health.retainedInputs !== signature);
+    if (!refresh) {
+      if (unverified) throw new RawTableError('E_RAW_TABLE_ABNORMAL', unverified.health!.reason);
+      return;
+    }
+    const plans: TableReplacement[] = [];
+    for (const table of tables) {
+      const config = table.inputConfig;
+      if (!hasLocalInput(table)) continue;
+      plans.push({
+        rawTableId: table.id,
+        targetTable: table.tableName,
+        operation: 'reimport',
+        stage: async (staging) => {
+          try {
+            return await this.stageReimport(
+              staging,
+              table,
+              table.sourcePath,
+              {
+                id: table.id,
+                config,
+              },
+              { retainedInputs: unverified ? undefined : signature }
+            );
+          } catch (error) {
+            throw new Error(
+              dataOperationMessage('refreshFailed', { name: table.name, reason: errorText(error) }),
+              { cause: error }
+            );
+          }
+        },
+      });
+    }
+    await this.replacements.replace(plans);
+  }
+
+  /** The store holds its exclusive scope through the last row. A cloud request
+   * never calls updateRawTable, records health, or publishes a commit event. */
+  async readReferencedTable(
+    kind: 'raw' | 'result',
+    id: string,
+    request: ReferenceRead
+  ): Promise<ReferenceSnapshot> {
+    await this.ctx.ensureReady();
+    const raw = kind === 'raw' ? await this.rawTables.requireInputRawTable(id) : null;
+    if (isRawTableUnavailable(raw)) throw new Error(`E_SOURCE_MEMBER_MISSING: ${id}`);
+    const bound = await this.describeBoundTable(kind, id);
+    let snapshot = bound;
+    let versionKey = bound.tableName;
+    let freshness: ReferenceSnapshot['freshness'] = 'materialized';
+    let temp: string | undefined;
+    try {
+      if (raw && hasLocalInput(raw)) {
+        try {
+          const revision = sourceRevision(raw);
+          versionKey = revision.key;
+          if (
+            !revision.changed &&
+            raw.inputConfig.dataProcessing?.strategy === 'customize' &&
+            (raw.health || !bound.materialized)
+          ) {
+            throw new Error('E_REFERENCE_NOT_VERIFIED');
+          }
+          if (revision.changed || !bound.materialized) {
+            temp = tableNameFromId('reference_read', uuidv4());
+            snapshot = await this.prepareReference(raw, bound, temp);
+            if (sourceRevision(raw).key !== revision.key) throw new Error('E_REFERENCE_CHANGED');
+            freshness = 'source';
+          }
+        } catch (cause) {
+          // Only a human preview can label a stale snapshot. Protocol requests
+          // have no staleness field, so never substitute old data for a failed read.
+          if (request.mode !== 'sample' || !request.localPreview || !bound.materialized) {
+            throw new Error(dataOperationMessage('referenceReadFailed', { name: raw.name }), {
+              cause,
+            });
+          }
+          snapshot = bound;
+          freshness = 'fallback';
         }
-        await this.updateRawTableUnsafe({ id: table.id, config });
-        refreshed.add(table.id);
-      } catch (error) {
-        throw new Error(
-          dataOperationMessage('refreshFailed', { name: table.name, reason: errorText(error) }),
-          { cause: error }
-        );
       }
+      const { columns, columnTypes, materialized, updatedAt } = snapshot;
+      const output: ReferenceSnapshot = {
+        columns,
+        columnTypes,
+        materialized,
+        updatedAt,
+        versionKey,
+        freshness,
+        rowCount: snapshot.rowCount,
+        rows: [],
+      };
+      if (materialized && request.mode === 'sample') {
+        output.rows = (await this.previewSnapshot(snapshot, request.limit, 0)).rows;
+      } else if (materialized && request.mode === 'stream') {
+        const { header } = request;
+        if (
+          Array.isArray(header) &&
+          (header.length !== columns.length ||
+            header.some((name, index) => name !== columns[index]))
+        ) {
+          throw new Error(dataOperationMessage('referenceSchemaChanged'));
+        }
+        output.rowCount = (await this.iterateSnapshot(snapshot, request.writeRow)).rowCount;
+      }
+      return output;
+    } finally {
+      if (temp) await this.ctx.dropTableIfExists(temp);
     }
   }
 
-  async refreshRawTableIfSourceChanged(id: string): Promise<void> {
-    const rawTable = await this.rawTables.getRawTableRecord(id);
-    if (!rawTable || rawTable.sourceKind === 'cloud') return;
-    const sourcePath = rawTable.sourcePath;
-    if (
-      !sourcePath ||
-      sourcePath.startsWith('duckdb://') ||
-      sourcePath.startsWith('raw-table://')
-    ) {
-      return;
-    }
-    let newest = 0;
-    try {
-      const files = getImportSourceFiles(sourcePath, rawTable.sourceKind, rawTable.inputConfig);
-      for (const filePath of files) {
-        newest = Math.max(newest, Math.trunc(fs.statSync(filePath).mtimeMs));
-      }
-    } catch {
-      return;
-    }
-    if (newest <= rawTable.updatedAt) return;
-    await this.updateRawTable({
-      id,
-      filePath: sourcePath,
-      sourceKind: rawTable.sourceKind,
-      config: rawTable.inputConfig,
-    });
+  private async prepareReference(
+    raw: DataRawTable,
+    bound: BoundTableSnapshot,
+    tableName: string
+  ): Promise<BoundTableSnapshot> {
+    checkSelectedSheets(raw);
+    const { rowCount } = await this.createRawTableTableFromSource(
+      tableName,
+      raw.sourcePath,
+      raw.sourceKind,
+      raw.inputConfig,
+      true
+    );
+    const problem = await this.inspectRefresh(raw, tableName, rowCount);
+    if (problem) throw new RawTableError('E_RAW_TABLE_ABNORMAL', problem);
+    const columnTypes = await this.ctx.getTableColumnTypes(tableName);
+    return {
+      ...bound,
+      materialized: true,
+      tableName,
+      rowCount,
+      columnTypes,
+      columns: columnTypes.map((col) => col.name),
+    };
   }
 }
 

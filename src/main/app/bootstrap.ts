@@ -246,7 +246,7 @@ export async function bootstrap(): Promise<void> {
   setupTray();
 
   // Finish metadata upgrades (including legacy output-action migration) before scheduling.
-  await initializedDataPipelineStore.getDashboard({ includeSummary: false });
+  await initializedDataPipelineStore.initializeMetadata();
   appContext.automationStore = createAutomationStore(db);
   appContext.automationStore.migrateScheduledTasks();
   const recoveredAutomationRuns = appContext.automationStore.recoverInterruptedRuns();

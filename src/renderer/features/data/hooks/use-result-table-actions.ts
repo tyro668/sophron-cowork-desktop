@@ -1,8 +1,8 @@
+import { deleteSnapshot } from './delete-snapshot';
 import { resultTableDeleteImpact } from '../utils/delete-impact';
 import { formatDataErrorMessage } from '../model/errors';
 import { useCallback } from 'react';
 import type { DataResultTable } from '../../../../shared/contracts';
-import { DATA_DELETE_BATCH_SIZE } from '../../../components/data-view/shared';
 import { dataClient } from '../api/data-client';
 import { showToast } from '../../../utils/toast';
 import type { DataActionsDeps } from './data-action-deps';
@@ -116,32 +116,21 @@ export function useResultTableActions({
     if (!dataClient.has('deleteRawTable')) return;
     const count = dashboard.dashboard.totalResultTables;
     if (count <= 0) return;
-    const confirmed = await confirmDelete({
-      message: t('data.resultTables.deleteAllConfirm', { count }),
-    });
-    if (!confirmed) return;
     ui.setActionId('delete-all-result-tables');
     ui.setError(null);
     try {
-      let hasMoreResultTables = true;
-      while (hasMoreResultTables) {
-        const page = await dataClient.getDashboard({
+      if (
+        !(await deleteSnapshot({
+          scope: 'result',
           query: ui.searchQuery,
-          includeSummary: false,
-          includePipelines: false,
-          includeRawTables: false,
-          includeResultTables: true,
-          pipelineLimit: 0,
-          rawTableLimit: 0,
-          outputOffset: 0,
-          outputLimit: DATA_DELETE_BATCH_SIZE,
-        });
-        hasMoreResultTables = page.resultTables.length > 0;
-        if (!hasMoreResultTables) break;
-        for (const resultTable of page.resultTables) {
-          await dataClient.deleteRawTable(resultTable.id);
-        }
-      }
+          visible: dashboard.dashboard.resultTables,
+          count: count,
+          confirmDelete,
+          t,
+          message: t('data.resultTables.deleteAllConfirm', { count }),
+        }))
+      )
+        return;
       editors.setEditingResultTableId(null);
       dashboard.setOutputPage(1);
       await loadDashboard({

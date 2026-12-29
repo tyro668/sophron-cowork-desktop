@@ -236,3 +236,28 @@ describe('useDataActions pipeline creation', () => {
     expect(deps.ui.setError).toHaveBeenCalledWith('seed failed');
   });
 });
+
+it('L05 never calls an unfiltered delete-all with a run status filter', async () => {
+  const confirmDelete = vi.fn(async () => true);
+  const getDashboard = vi
+    .fn(async () => EMPTY)
+    .mockResolvedValueOnce({ ...EMPTY, pipelines: [makePipeline('outside-filter')] });
+  const deletePipeline = vi.fn();
+  setDataBridge({ getDashboard, deletePipeline });
+  const { hook } = renderActions({
+    confirmDelete,
+    dashboard: {
+      dashboard: { ...EMPTY, totalPipelines: 11 },
+      loadDashboard: vi.fn(async () => undefined),
+      setPipelinePage: vi.fn(),
+      pipelineRunStatus: 'failed',
+    } as unknown as DataDashboardState,
+  });
+  await act(async () => {
+    await hook.result.current.handleDeleteAllPipelines();
+  });
+  hook.unmount();
+  expect(deletePipeline).not.toHaveBeenCalled();
+  expect(getDashboard).not.toHaveBeenCalled();
+  expect(confirmDelete).not.toHaveBeenCalled();
+});

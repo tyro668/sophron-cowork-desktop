@@ -37,6 +37,7 @@ import {
   suggestReportName,
   isCloudDatasourceRefNameConfirmed,
 } from '../../../shared/contracts';
+import { UploadFence } from '../../local-agent/sync/upload-attempt';
 import { parseLocalAgentConfig } from '../../local-agent/config';
 import { DEFAULT_AGENT_VERSION } from '../../local-agent/constants';
 import { LocalReadStrategy, validateGroupName } from '../../local-agent/excel/local-config';
@@ -227,9 +228,16 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+// Recreating a service over the same backing store retires callbacks from the
+// previous instance, even if they were waiting in the success notification.
+const activeSessions = new WeakMap<CloudDatasourceStorePort, symbol>();
+
 class StoreVersionAdapter implements ExcelVersionStore {
+  readonly uploads = new UploadFence();
+  readonly requiresUploadReceipt = true;
   constructor(
     private readonly store: CloudDatasourceStorePort,
+    private readonly session: symbol,
     private readonly sourceName: () => string
   ) {}
   private all() {
@@ -239,11 +247,14 @@ class StoreVersionAdapter implements ExcelVersionStore {
     return this.all()[this.sourceName()]?.[id];
   }
   put(id: string, files: UnchangedFile[]) {
+    if (activeSessions.get(this.store) !== this.session) return;
     const all = this.all();
     const name = this.sourceName();
     this.store.write({ versions: { ...all, [name]: { ...(all[name] ?? {}), [id]: files } } });
   }
   delete(id: string) {
+    this.uploads.invalidate(id);
+    if (activeSessions.get(this.store) !== this.session) return;
     const all = this.all();
     const name = this.sourceName();
     if (!all[name]?.[id]) return;
@@ -282,6 +293,7 @@ export class CloudDatasourceService {
   private remoteEnv: Record<string, unknown> | null = null;
   private lastError: string | null = null;
   private activities: CloudDatasourceActivity[] = [];
+  private readonly session = Symbol('cloud-datasource');
   private readonly runtimes = new Map<string, GroupRuntime>();
   private connectTimer: ReturnType<typeof setTimeout> | null = null;
   private initialConnect = false;
@@ -303,6 +315,7 @@ export class CloudDatasourceService {
       this.deps.store.write({ groups });
     }
     for (const group of groups) this.ensureRuntime(group);
+    activeSessions.set(deps.store, this.session);
   }
 
   private groups(): StoredGroup[] {
@@ -316,7 +329,7 @@ export class CloudDatasourceService {
         group.sourceName,
         group.tables,
         this.deps.tableStore,
-        new StoreVersionAdapter(this.deps.store, (): string => source.sourceName)
+        new StoreVersionAdapter(this.deps.store, this.session, (): string => source.sourceName)
       );
       runtime = { source, entries: [], status: 'pending' };
       this.runtimes.set(group.id, runtime);
@@ -401,6 +414,10 @@ export class CloudDatasourceService {
     this.emit();
   }
 
+  private resetUploads(): void {
+    for (const { source } of this.runtimes.values()) source.versionStore.uploads.reset();
+  }
+
   // ---------------------------------------------------------------- config
 
   /** 解析并保存 config.yaml 内容；不回显 token。 */
@@ -408,9 +425,10 @@ export class CloudDatasourceService {
     const config = parseLocalAgentConfig(text, {});
     if (!config.server.agentId) throw new Error('config.yaml 缺少 server.agentId');
     if (!config.server.token) throw new Error('config.yaml 缺少 server.token');
-    const wasConnected = this.agent !== null;
-    if (wasConnected) this.disconnect();
+    if (this.agent) this.disconnect();
+    else this.resetUploads();
     this.deps.store.write({
+      versions: {},
       config: {
         config,
         fileName: fileName ? path.basename(fileName) : undefined,
@@ -434,7 +452,7 @@ export class CloudDatasourceService {
 
   clearConfig(): void {
     this.disconnect();
-    this.deps.store.write({ config: null });
+    this.deps.store.write({ versions: {}, config: null });
     this.lastError = null;
     this.emit();
   }
@@ -539,6 +557,7 @@ export class CloudDatasourceService {
   }
 
   disconnect(): void {
+    this.resetUploads();
     this.clearConnectTimer();
     this.initialConnect = false;
     const agent = this.agent;
@@ -680,6 +699,7 @@ export class CloudDatasourceService {
   async deleteGroup(id: string): Promise<void> {
     const group = this.findGroup(id);
     this.writeGroups(this.groups().filter((g) => g.id !== id));
+    this.runtimes.get(id)?.source.versionStore.uploads.reset();
     this.runtimes.delete(id);
     const versions = { ...(this.deps.store.read().versions ?? {}) };
     delete versions[group.sourceName];

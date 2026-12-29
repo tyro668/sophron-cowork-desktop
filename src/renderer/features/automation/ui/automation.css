@@ -1001,6 +1001,15 @@
   display: flex;
   align-items: center;
 }
+.au-log-more {
+  margin-left: auto;
+  padding: 4px 8px;
+  color: var(--au-green);
+  cursor: pointer;
+}
+.au-log-more:hover {
+  text-decoration: underline;
+}
 .au-details {
   padding: 16px 20px;
   overflow: auto;

@@ -21,7 +21,11 @@ export default defineConfig({
     react(),
     electron([
       {
-        entry: 'src/main/index.ts',
+        entry: {
+          index: 'src/main/index.ts',
+          'session-search-worker': 'src/main/session/session-search-worker.ts',
+          'xlsx-worker': 'src/main/data/xlsx-worker.ts',
+        },
         onstart(args) {
           args.startup(['.', '--remote-debugging-port=9223']);
         },
@@ -33,6 +37,7 @@ export default defineConfig({
             rolldownOptions: {
               external: [
                 ...nodeBuiltins,
+                'node:sqlite',
                 'better-sqlite3',
                 // Photon loads its WASM from the directory containing its CommonJS entry.
                 '@silvia-odwyer/photon-node',

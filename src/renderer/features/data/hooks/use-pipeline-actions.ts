@@ -1,3 +1,4 @@
+import { deleteSnapshot } from './delete-snapshot';
 import { formatIpcError } from '../../../utils/ipc-error';
 import { pipelineDeleteImpact } from '../utils/delete-impact';
 import { formatDataErrorMessage } from '../model/errors';
@@ -252,35 +253,25 @@ export function usePipelineActions({
   );
 
   const handleDeleteAllPipelines = useCallback(async () => {
-    if (!dataClient.isAvailable()) return;
+    // Bulk deletion is scoped by text only, never let it act on a status-filtered list.
+    if (!dataClient.isAvailable() || dashboard.pipelineRunStatus) return;
     const count = dashboard.dashboard.totalPipelines;
     if (count <= 0) return;
-    const confirmed = await confirmDelete({
-      message: t('data.deleteAllPipelinesConfirm', { count }),
-    });
-    if (!confirmed) return;
     ui.setActionId('delete-all-pipelines');
     ui.setError(null);
     try {
-      let hasMorePipelines = true;
-      while (hasMorePipelines) {
-        const page = await dataClient.getDashboard({
+      if (
+        !(await deleteSnapshot({
+          scope: 'pipeline',
           query: ui.searchQuery,
-          includeSummary: false,
-          includePipelines: true,
-          includeRawTables: false,
-          includeResultTables: false,
-          pipelineOffset: 0,
-          pipelineLimit: DATA_DELETE_BATCH_SIZE,
-          rawTableLimit: 0,
-          outputLimit: 0,
-        });
-        hasMorePipelines = page.pipelines.length > 0;
-        if (!hasMorePipelines) break;
-        for (const pipeline of page.pipelines) {
-          await dataClient.deletePipeline(pipeline.id);
-        }
-      }
+          visible: dashboard.dashboard.pipelines,
+          count: count,
+          confirmDelete,
+          t,
+          message: t('data.deleteAllPipelinesConfirm', { count }),
+        }))
+      )
+        return;
       editors.setEditingPipelineId(null);
       dashboard.setPipelinePage(1);
       await loadDashboard({ preserveError: true, tab: 'pipelines', pipelinePage: 1 });

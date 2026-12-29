@@ -61,6 +61,8 @@ import type {
   DataCreateResultTableInput,
   DataCreatePipelineInput,
   DataDashboard,
+  DataDeleteScope,
+  DataDeleteTarget,
   DataDashboardQuery,
   DataRawTable,
   DataDeleteRawTableNormalizerVersionInput,
@@ -219,6 +221,7 @@ export interface ElectronApi {
     ) => Promise<Array<{ path: string; modifiedAt: number; size: number }>>;
   };
   data: {
+    listDeleteTargets: (scope: DataDeleteScope) => Promise<DataDeleteTarget[]>;
     getDashboard: (payload?: DataDashboardQuery) => Promise<DataDashboard>;
     getPipeline: (id: string) => Promise<DataPipeline | null>;
     createPipeline: (payload: DataCreatePipelineInput) => Promise<DataPipeline>;
@@ -311,10 +314,10 @@ export interface ElectronApi {
     listRawTableNormalizerVersions: (
       payload: DataListRawTableNormalizerVersionsInput
     ) => Promise<DataListRawTableNormalizerVersionsResult>;
-    deletePipeline: (id: string) => Promise<{ success: boolean }>;
+    deletePipeline: (id: string, expected?: DataDeleteTarget) => Promise<{ success: boolean }>;
     listRawTableNormalizers: () => Promise<DataRawTableNormalizerUsage[]>;
     deleteRawTableNormalizer: (artifactId: string) => Promise<{ success: boolean }>;
-    deleteRawTable: (id: string) => Promise<{ success: boolean }>;
+    deleteRawTable: (id: string, expected?: DataDeleteTarget) => Promise<{ success: boolean }>;
     listCloudSpaces: (payload?: ListCloudSpacesInput) => Promise<ListCloudSpacesResult>;
     listCloudProjects: (payload: ListCloudProjectsInput) => Promise<ListCloudProjectsResult>;
     listCloudTables: (payload: ListCloudTablesInput) => Promise<ListCloudTablesResult>;

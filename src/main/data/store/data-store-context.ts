@@ -46,6 +46,7 @@ export class DataStoreContext {
   private exclusiveQueue: Promise<void> = Promise.resolve();
   private readonly exclusiveContext = new AsyncLocalStorage<ExclusiveScope>();
   private readonly postReadyHooks: Array<() => Promise<void>> = [];
+  private recoveryError: Error | null = null;
   private postReadyPromise: Promise<void> | null = null;
 
   constructor(dbPath: string, options: DataPipelineStoreOptions = {}) {
@@ -107,6 +108,12 @@ export class DataStoreContext {
     scope.afterRelease.push(notify);
   }
 
+  // A failed compensation leaves the journal as the only authority. A new
+  // connection must finish startup recovery before anyone can read or write.
+  blockUntilReopen(error: Error): void {
+    this.recoveryError = error;
+  }
+
   close(): void {
     try {
       this.connection?.closeSync();
@@ -118,10 +125,13 @@ export class DataStoreContext {
         this.instance = null;
         this.duckInitPromise = null;
         this.metadataInitPromise = null;
+        this.postReadyPromise = null;
+        this.recoveryError = null;
       }
     }
   }
   async ensureMetadataReady(): Promise<void> {
+    if (this.recoveryError) throw this.recoveryError;
     if (!this.metadataInitPromise) {
       // Reset on failure so a transient migration error can be retried
       // instead of pinning a rejected promise forever.
@@ -289,7 +299,11 @@ export class DataStoreContext {
       return column;
     });
   }
-  async createTypedTableFromRelation(tableName: string, relationTableName: string): Promise<void> {
+  async createTypedTableFromRelation(
+    tableName: string,
+    relationTableName: string,
+    temporary = false
+  ): Promise<void> {
     const columnTypes = await this.inferTableColumnTypes(relationTableName);
     const projections =
       columnTypes.length > 0
@@ -298,7 +312,7 @@ export class DataStoreContext {
             .join(', ')
         : '*';
     await this.runSql(
-      `CREATE TABLE ${quoteIdentifier(tableName)} AS SELECT ${projections} FROM ${quoteIdentifier(
+      `CREATE ${temporary ? 'TEMP ' : ''}TABLE ${quoteIdentifier(tableName)} AS SELECT ${projections} FROM ${quoteIdentifier(
         relationTableName
       )}`
     );
@@ -325,6 +339,7 @@ export class DataStoreContext {
     return rows.length > 0;
   }
   private assertMetadataWritable(): void {
+    if (this.recoveryError) throw this.recoveryError;
     if (this.metadataReadOnly) {
       throw new Error(this.metadataReadOnlyReason ?? 'Data pipeline metadata store is read-only');
     }
@@ -445,6 +460,7 @@ export class DataStoreContext {
     return reader.getRowObjectsJson() as T[];
   }
   requireConnection(): DuckDBConnection {
+    if (this.recoveryError) throw this.recoveryError;
     if (!this.connection) {
       throw new Error('DuckDB data store is not initialized');
     }

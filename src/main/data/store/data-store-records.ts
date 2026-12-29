@@ -219,7 +219,14 @@ function parseRawTableHealth(value: string | null | undefined): DataRawTableHeal
   try {
     const parsed = JSON.parse(value) as Partial<DataRawTableHealth>;
     return parsed?.status === 'abnormal' && typeof parsed.reason === 'string'
-      ? { status: 'abnormal', reason: parsed.reason, at: Number(parsed.at) || 0 }
+      ? {
+          status: 'abnormal',
+          reason: parsed.reason,
+          at: Number(parsed.at) || 0,
+          ...(typeof parsed.retainedInputs === 'string'
+            ? { retainedInputs: parsed.retainedInputs }
+            : {}),
+        }
       : null;
   } catch {
     return null;

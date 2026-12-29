@@ -35,7 +35,7 @@ import type {
   SessionRow,
   TraceStepRow,
 } from '../db/database';
-import { searchSessionsInDatabase } from './session-search';
+import { SessionSearch } from './session-search-client';
 import { PathResolver } from '../sandbox/path-resolver';
 import {
   SandboxAdapter,
@@ -513,8 +513,9 @@ export class SessionManager {
     return rows.map((row) => this.rowToSession(row));
   }
 
+  private readonly search = new SessionSearch();
   searchSessions(query: string, limit?: number) {
-    return searchSessionsInDatabase(this.db, query, limit);
+    return this.search.find(this.db, query, limit);
   }
 
   // Continue an existing session

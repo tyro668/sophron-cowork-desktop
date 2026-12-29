@@ -45,6 +45,8 @@ export const dataClient = {
   },
 
   // ---- dashboard / pipelines ----
+  listDeleteTargets: (...args: Parameters<DataApi['listDeleteTargets']>) =>
+    dataApi().listDeleteTargets(...args),
   getDashboard: (...args: Parameters<DataApi['getDashboard']>) => dataApi().getDashboard(...args),
   getPipeline: (...args: Parameters<DataApi['getPipeline']>) => dataApi().getPipeline(...args),
   createPipeline: (...args: Parameters<DataApi['createPipeline']>) =>

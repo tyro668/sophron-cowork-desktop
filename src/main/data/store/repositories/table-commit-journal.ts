@@ -4,7 +4,7 @@ import { DataTableCommitRow } from '../data-store-records';
 
 export class TableCommitJournal {
   constructor(private readonly ctx: DataStoreContext) {}
-  async insertPreparedCommit(row: {
+  buildPreparedCommit(row: {
     id: string;
     rawTableId: string;
     operation: string;
@@ -13,8 +13,8 @@ export class TableCommitJournal {
     backupTable: string | null;
     targetExisted: boolean;
     at: number;
-  }): Promise<void> {
-    await this.ctx.metaRunSql(
+  }): MetadataWrite {
+    return [
       `INSERT INTO data_table_commits (
          id, raw_table_id, operation, staging_table, target_table, backup_table,
          target_existed, state, error, created_at, updated_at
@@ -32,8 +32,8 @@ export class TableCommitJournal {
         targetExisted: row.targetExisted ? 1 : 0,
         createdAt: row.at,
         updatedAt: row.at,
-      }
-    );
+      },
+    ];
   }
   async listPendingCommits(): Promise<DataTableCommitRow[]> {
     return this.ctx.metaQueryRows<DataTableCommitRow>(
@@ -47,8 +47,5 @@ export class TableCommitJournal {
        WHERE id = $id`,
       { id, state, error, updatedAt: this.ctx.now() },
     ];
-  }
-  async updateCommitState(id: string, state: string, error: string | null = null): Promise<void> {
-    await this.ctx.metaRunSql(...this.buildStateUpdate(id, state, error));
   }
 }

@@ -24,6 +24,15 @@ const numOpt = num.optional();
 const numNullish = num.nullish();
 const obj = z.looseObject({});
 const objOpt = obj.optional();
+const workspaceScope = z.enum(['pipeline', 'raw', 'result']);
+const deleteTarget = z.strictObject({
+  id: str.min(1),
+  scope: workspaceScope,
+  name: str,
+  createdAt: z.int().nonnegative(),
+  updatedAt: z.int().nonnegative(),
+});
+const pageIndex = z.int().nonnegative().optional();
 
 const providerType = z.enum([
   'openrouter',
@@ -154,9 +163,9 @@ export const clientEventSchema = z.discriminatedUnion('type', [
   z.looseObject({ type: z.literal('session.list'), payload: obj }),
   z.looseObject({
     type: z.literal('session.search'),
-    payload: z.looseObject({
-      query: str,
-      limit: num.optional(),
+    payload: z.strictObject({
+      query: str.max(4096),
+      limit: z.int().positive().max(100).optional(),
     }),
   }),
   z.looseObject({
@@ -643,7 +652,21 @@ export const IPC_INPUT_SCHEMAS = {
   'automation.pause': [str],
   'automation.resume': [str],
   'automation.runNow': [str],
-  'automation.runs.list': [str, objOpt],
+  'automation.runs.list': [
+    str.min(1),
+    z
+      .strictObject({
+        beforeOrder: z.int().positive().optional(),
+        since: pageIndex,
+        summary: str.max(4096).optional(),
+        locale: z.enum(['zh', 'en']).optional(),
+        limit: z.int().positive().max(200).optional(),
+        offset: pageIndex,
+        status: z.enum(['queued', 'running', 'succeeded', 'failed', 'cancelled', 'all']).optional(),
+        includeQueued: boolOpt,
+      })
+      .optional(),
+  ],
   'automation.artifacts.list': [str],
   'automation.actions.listDefinitions': [],
   'automation.scripts.list': [],
@@ -814,27 +837,30 @@ export const IPC_INPUT_SCHEMAS = {
   'memory.listInjections': [numOpt],
   'memory.setEnabled': [bool],
   // data workspace
+  'data.listDeleteTargets': [z.strictObject({ scope: workspaceScope, query: str })],
   'data.getDashboard': [
     z
-      .looseObject({
+      .strictObject({
         query: strOpt,
         includeSummary: boolOpt,
         includePipelines: boolOpt,
         includeRawTables: boolOpt,
         includeResultTables: boolOpt,
-        pipelineOffset: numOpt,
-        pipelineLimit: numOpt,
-        rawTableOffset: numOpt,
-        rawTableLimit: numOpt,
-        outputOffset: numOpt,
-        outputLimit: numOpt,
-        rawTableSourceKind: strOpt,
+        pipelineOffset: pageIndex,
+        pipelineLimit: z.int().min(0).max(1000).optional(),
+        rawTableOffset: pageIndex,
+        rawTableLimit: z.int().min(0).max(1000).optional(),
+        outputOffset: pageIndex,
+        outputLimit: z.int().min(0).max(1000).optional(),
+        rawTableSourceKind: z.enum(['excel', 'csv', 'folder', 'cloud', 'all']).optional(),
         pipelineGroupId: strNullish,
         rawTableGroupId: strNullish,
         outputGroupId: strNullish,
-        pipelinePerGroupLimit: numOpt,
-        rawTablePerGroupLimit: numOpt,
-        outputPerGroupLimit: numOpt,
+        pipelinePerGroupLimit: z.int().min(0).max(1000).optional(),
+        includeLatestRun: boolOpt,
+        pipelineRunStatus: z.enum(['completed', 'failed', 'running']).optional(),
+        rawTablePerGroupLimit: z.int().min(0).max(1000).optional(),
+        outputPerGroupLimit: z.int().min(0).max(1000).optional(),
       })
       .optional(),
   ],
@@ -901,7 +927,7 @@ export const IPC_INPUT_SCHEMAS = {
   ],
   'data.previewRawTable': [z.looseObject({ id: str, limit: numOpt, offset: numOpt })],
   'data.exportTable': [
-    z.looseObject({
+    z.strictObject({
       tableKind: z.enum(['raw', 'result']),
       id: str,
       format: z.enum(['csv', 'xlsx']),
@@ -970,8 +996,8 @@ export const IPC_INPUT_SCHEMAS = {
   'data.publishRawTableNormalizerVersion': [z.looseObject({ versionId: str })],
   'data.deleteRawTableNormalizerVersion': [z.looseObject({ versionId: str })],
   'data.listRawTableNormalizerVersions': [z.looseObject({ artifactId: str })],
-  'data.deletePipeline': [str],
-  'data.deleteRawTable': [str],
+  'data.deletePipeline': [str.min(1), deleteTarget.optional()],
+  'data.deleteRawTable': [str.min(1), deleteTarget.optional()],
   'data.listRawTableNormalizers': [],
   'data.deleteRawTableNormalizer': [str],
   'data.listRawSources': [],

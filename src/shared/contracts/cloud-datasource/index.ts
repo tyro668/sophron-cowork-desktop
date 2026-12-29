@@ -124,6 +124,7 @@ export interface CloudDatasourceGroupInput {
 }
 
 export interface CloudDatasourceTablePreview {
+  freshness?: 'source' | 'materialized' | 'fallback';
   tableName: string;
   columns: string[];
   columnTypes: number[];

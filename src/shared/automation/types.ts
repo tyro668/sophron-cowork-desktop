@@ -267,6 +267,8 @@ export interface AutomationRunStep {
 }
 
 export interface AutomationRun {
+  /** Relative queue/start order within one local history; not a timestamp or a stable ID. */
+  historyOrder?: number;
   scriptRepairs?: Record<string, ScriptRepair>;
   executionSummary?: {
     tables: AutomationTableRef[];
@@ -365,6 +367,12 @@ export interface AutomationUpdateInput {
 }
 
 export interface AutomationRunQuery {
+  beforeOrder?: number;
+  since?: number;
+  summary?: string;
+  locale?: 'zh' | 'en';
+  /** The log UI groups queued requests under Running; exact status remains the default. */
+  includeQueued?: boolean;
   limit?: number;
   offset?: number;
   status?: AutomationRunStatus | 'all';

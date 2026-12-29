@@ -18,6 +18,8 @@ import type {
   DataCreateResultTableInput,
   DataCreatePipelineInput,
   DataDashboard,
+  DataDeleteScope,
+  DataDeleteTarget,
   DataDashboardQuery,
   DataRawTable,
   DataAssignGroupInput,
@@ -66,7 +68,7 @@ import { WatermarkRepository } from './store/repositories/watermark-repository';
 import { WorkflowRepository } from './store/repositories/workflow-repository';
 import { DashboardService } from './store/services/dashboard-service';
 import { InputSourceSummaryService } from './store/services/input-source-summary-service';
-import { RawTableService } from './store/services/raw-table-service';
+import { RawTableService, type ReferenceRead } from './store/services/raw-table-service';
 import { RawSourceRepository } from './store/repositories/raw-source-repository';
 import { RawSourceService } from './store/services/raw-source-service';
 import type {
@@ -262,11 +264,13 @@ export class DataPipelineStore {
   updateRawTable(input: DataUpdateRawTableInput): Promise<DataRawTable> {
     return this.rawTables.updateRawTable(input);
   }
-  deleteRawTable(id: string): Promise<boolean> {
-    return this.rawTables.deleteRawTable(id);
+  deleteRawTable(id: string, expected?: DataDeleteTarget): Promise<boolean> {
+    return this.rawTables.deleteRawTable(id, { expected });
   }
+  // Readers use the same connection as table swaps. Hold the lock through
+  // the last row, including streaming, so no reader sees an uncommitted swap.
   previewRawTable(input: DataPreviewRawTableInput): Promise<DataRawTablePreview> {
-    return this.rawTables.previewRawTable(input);
+    return this.ctx.runExclusive(() => this.rawTables.previewRawTable(input), 'previewRawTable');
   }
   previewRawTableSource(input: DataPreviewRawTableSourceInput): Promise<DataRawTablePreview> {
     return this.rawTables.previewRawTableSource(input);
@@ -276,11 +280,26 @@ export class DataPipelineStore {
     id: string;
     maxRows?: number;
   }): Promise<DataRawTableCsvExport> {
-    return this.rawTables.exportRawTableCsv(input);
+    return this.ctx.runExclusive(
+      () => this.rawTables.exportRawTableCsv(input),
+      'exportRawTableCsv'
+    );
   }
   /** Builds an export file payload (csv/xlsx) — the IPC layer owns dialogs + writes. */
+  getExportFileName(input: DataExportTableInput) {
+    return this.ctx.runExclusive(() => this.tableExport.fileName(input), 'getExportFileName');
+  }
+  exportTableToFile(input: DataExportTableInput, destination: string) {
+    return this.ctx.runExclusive(
+      () => this.tableExport.exportToFile(input, destination),
+      'exportTableToFile'
+    );
+  }
   buildTableExport(input: DataExportTableInput): Promise<PreparedTableExport> {
-    return this.tableExport.buildTableExport(input);
+    return this.ctx.runExclusive(
+      () => this.tableExport.buildTableExport(input),
+      'buildTableExport'
+    );
   }
   summarizeRawTableSource(
     input: DataSummarizeRawTableSourceInput
@@ -320,20 +339,32 @@ export class DataPipelineStore {
     return this.rawTableRepo.findResultTableByPhysicalName(tableName);
   }
   describeBoundTable(tableKind: 'raw' | 'result', id: string) {
-    return this.rawTables.describeBoundTable(tableKind, id);
+    return this.ctx.runExclusive(
+      () => this.rawTables.describeBoundTable(tableKind, id),
+      'describeBoundTable'
+    );
   }
   previewBoundTable(tableKind: 'raw' | 'result', id: string, limit = 100, offset = 0) {
-    return this.rawTables.previewBoundTable(tableKind, id, limit, offset);
+    return this.ctx.runExclusive(
+      () => this.rawTables.previewBoundTable(tableKind, id, limit, offset),
+      'previewBoundTable'
+    );
   }
   iterateBoundTableRows(
     tableKind: 'raw' | 'result',
     id: string,
     writeRow: (row: (string | null)[]) => Promise<void>
   ) {
-    return this.rawTables.iterateBoundTableRows(tableKind, id, writeRow);
+    return this.ctx.runExclusive(
+      () => this.rawTables.iterateBoundTableRows(tableKind, id, writeRow),
+      'iterateBoundTableRows'
+    );
   }
-  refreshRawTableIfSourceChanged(id: string) {
-    return this.rawTables.refreshRawTableIfSourceChanged(id);
+  readReferencedTable(kind: 'raw' | 'result', id: string, request: ReferenceRead) {
+    return this.ctx.runExclusive(
+      () => this.rawTables.readReferencedTable(kind, id, request),
+      'readReferencedTable'
+    );
   }
 
   // ---- normalizer artifacts ----
@@ -398,8 +429,8 @@ export class DataPipelineStore {
   getPipelineRecord(id: string): Promise<DataPipeline | null> {
     return this.pipelineService.getPipelineRecord(id);
   }
-  deletePipeline(id: string): Promise<boolean> {
-    return this.pipelineService.deletePipeline(id);
+  deletePipeline(id: string, expected?: DataDeleteTarget): Promise<boolean> {
+    return this.pipelineService.deletePipeline(id, expected);
   }
   deletePipelineMetadataOnly(id: string): Promise<boolean> {
     return this.pipelineService.deletePipelineMetadataOnly(id);
@@ -500,7 +531,16 @@ export class DataPipelineStore {
 
   // ---- misc ----
   getTableColumnSnapshot(tableName: string): Promise<DataColumnTypeInfo[]> {
-    return this.ctx.getTableColumnSnapshot(tableName);
+    return this.ctx.runExclusive(
+      () => this.ctx.getTableColumnSnapshot(tableName),
+      'getTableColumnSnapshot'
+    );
+  }
+  initializeMetadata(): Promise<void> {
+    return this.ctx.ensureMetadataReady();
+  }
+  listDeleteTargets(scope: DataDeleteScope) {
+    return this.dashboardService.listDeleteTargets(scope);
   }
   getDashboard(query: DataDashboardQuery = {}): Promise<DataDashboard> {
     return this.dashboardService.getDashboard(query);

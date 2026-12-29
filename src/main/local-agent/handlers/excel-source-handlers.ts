@@ -16,8 +16,17 @@ import { encodeCsvRow, type S3UploadStreamOptions } from '../s3/s3-upload-stream
 import { errorMessage } from '../transport/agent-socket';
 import type { SocketTaskContext } from '../transport/event-dispatcher';
 import { isPreviewFetch, WriteType, type FetchBean } from '../types';
-import { createS3SourceData, parseFetchBean } from './table-content-s3-dispatch';
-import { toSourceTableJson, type LocalExcelSource } from '../excel/local-excel-source';
+import {
+  createS3SourceData,
+  parseFetchBean,
+  type TableContentProvider,
+} from './table-content-s3-dispatch';
+import {
+  acknowledgedVersion,
+  toSourceTableJson,
+  type UnchangedFile,
+  type LocalExcelSource,
+} from '../excel/local-excel-source';
 
 /** 云端取数只依赖这些方法；云数据源引用源与 LocalExcelSource 都满足。 */
 export type CloudReportSource = Pick<
@@ -172,31 +181,45 @@ export class ExcelSourceHandlers {
 
   registerProvider(source: CloudReportSource): void {
     if (this.options.enableSync === false) return;
-    this.agent.registerTableContentProvider(
-      source.sourceName,
-      async ({ fetchBean, source: s3, stream }) => {
-        this.observe('request', ReceiveEvent.QUERY_CONTENT_OF_TABLE_S3_DISPATCH, fetchBean);
-        const excel = this.options.registry.get(fetchBean.sourceName);
-        if (!excel || !this.allowed(fetchBean.sourceName)) {
-          throw new Error(`sourceName: ${fetchBean.sourceName} is not exists`);
-        }
-        const table = await excel.getTable(fetchBean.tableName);
-        if (!table) throw new Error(`can not found table ${fetchBean.tableName}`);
-        const meta = await excel.queryMeta(table, fetchBean.messageId);
-        s3.meta = meta;
-        fetchBean.tableMeta = meta;
-        s3.type = WriteType.OVERWRITE;
-        const rows = await excel.writeFullData(table, meta.tableColumns!, (row) =>
-          stream.writeRow(row.map(transOutputValue))
-        );
-        this.observe(
-          'response',
-          ReceiveEvent.QUERY_CONTENT_OF_TABLE_S3_DISPATCH,
-          fetchBean,
-          `rows=${rows}`
-        );
+    const provider: TableContentProvider = async ({ fetchBean, source: s3, stream, isCurrent }) => {
+      this.observe('request', ReceiveEvent.QUERY_CONTENT_OF_TABLE_S3_DISPATCH, fetchBean);
+      const excel = this.options.registry.get(fetchBean.sourceName);
+      if (!excel || !this.allowed(fetchBean.sourceName)) {
+        throw new Error(`sourceName: ${fetchBean.sourceName} is not exists`);
       }
-    );
+      const table = await excel.getTable(fetchBean.tableName);
+      if (!table) throw new Error(`can not found table ${fetchBean.tableName}`);
+      const versions = excel.versionStore;
+      if (versions !== source.versionStore || !isCurrent()) throw new Error('Upload superseded');
+      const meta = await excel.queryMeta(table, fetchBean.messageId);
+      if (!isCurrent()) throw new Error('Upload superseded');
+      s3.meta = meta;
+      fetchBean.tableMeta = meta;
+      s3.type = WriteType.OVERWRITE;
+      let pending: UnchangedFile[] | undefined;
+      const rows = await excel.writeFullData(
+        table,
+        meta.tableColumns!,
+        (row) => stream.writeRow(row.map(transOutputValue)),
+        (files) => {
+          pending = files;
+        }
+      );
+      this.observe(
+        'response',
+        ReceiveEvent.QUERY_CONTENT_OF_TABLE_S3_DISPATCH,
+        fetchBean,
+        `rows=${rows}`
+      );
+      const snapshot = pending;
+      if (!snapshot) throw new Error('Missing upload snapshot');
+      return {
+        isCurrent,
+        confirm: () => versions.put(table.id, acknowledgedVersion(snapshot)),
+      };
+    };
+    provider.uploads = source.versionStore.uploads;
+    this.agent.registerTableContentProvider(source.sourceName, provider);
   }
 
   unregisterProvider(sourceName: string): void {

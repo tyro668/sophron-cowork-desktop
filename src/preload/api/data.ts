@@ -5,6 +5,8 @@ import type {
   DataCreateResultTableInput,
   DataCreatePipelineInput,
   DataDashboard,
+  DataDeleteScope,
+  DataDeleteTarget,
   DataDashboardQuery,
   DataRawTable,
   DataDeleteRawTableNormalizerVersionInput,
@@ -112,6 +114,8 @@ async function invokeDataCommand<T>(channel: string, payload?: unknown): Promise
 
 export function createDataApi(): ElectronApi['data'] {
   return {
+    listDeleteTargets: (scope: DataDeleteScope): Promise<DataDeleteTarget[]> =>
+      ipcRenderer.invoke('data.listDeleteTargets', scope),
     getDashboard: (payload?: DataDashboardQuery): Promise<DataDashboard> =>
       ipcRenderer.invoke('data.getDashboard', payload),
     getPipeline: (id: string): Promise<DataPipeline | null> =>
@@ -248,13 +252,13 @@ export function createDataApi(): ElectronApi['data'] {
       payload: DataListRawTableNormalizerVersionsInput
     ): Promise<DataListRawTableNormalizerVersionsResult> =>
       ipcRenderer.invoke('data.listRawTableNormalizerVersions', payload),
-    deletePipeline: (id: string): Promise<{ success: boolean }> =>
-      ipcRenderer.invoke('data.deletePipeline', id),
+    deletePipeline: (id: string, expected?: DataDeleteTarget): Promise<{ success: boolean }> =>
+      ipcRenderer.invoke('data.deletePipeline', id, expected),
     listRawTableNormalizers: () => ipcRenderer.invoke('data.listRawTableNormalizers'),
     deleteRawTableNormalizer: (artifactId: string): Promise<{ success: boolean }> =>
       ipcRenderer.invoke('data.deleteRawTableNormalizer', artifactId),
-    deleteRawTable: (id: string): Promise<{ success: boolean }> =>
-      ipcRenderer.invoke('data.deleteRawTable', id),
+    deleteRawTable: (id: string, expected?: DataDeleteTarget): Promise<{ success: boolean }> =>
+      ipcRenderer.invoke('data.deleteRawTable', id, expected),
     listCloudSpaces: (payload?: ListCloudSpacesInput): Promise<ListCloudSpacesResult> =>
       invokeDataCommand('data.listCloudSpaces', payload),
     listCloudProjects: (payload: ListCloudProjectsInput): Promise<ListCloudProjectsResult> =>

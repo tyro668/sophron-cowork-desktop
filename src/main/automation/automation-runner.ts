@@ -354,7 +354,7 @@ export class AutomationRunner {
             status: 'failed',
             startedAt: stepStartedAt,
             finishedAt: stepFinishedAt,
-            durationMs: stepFinishedAt - stepStartedAt,
+            durationMs: Math.max(0, stepFinishedAt - stepStartedAt),
             error: truncateText(error instanceof Error ? error.message : String(error)),
           });
           // Persist one terminal error, never intermediate failed attempts.
@@ -393,7 +393,7 @@ export class AutomationRunner {
           status: 'succeeded',
           startedAt: stepStartedAt,
           finishedAt: stepFinishedAt,
-          durationMs: stepFinishedAt - stepStartedAt,
+          durationMs: Math.max(0, stepFinishedAt - stepStartedAt),
           output: summarizeStepOutput(result),
         });
       }
@@ -413,7 +413,7 @@ export class AutomationRunner {
           status: outputs.size > 0 ? 'succeeded' : 'cancelled',
           executionSummary: executionSummary(),
           finishedAt,
-          durationMs: finishedAt - startedAt,
+          durationMs: Math.max(0, finishedAt - startedAt),
           artifactCount: emittedArtifacts.length,
           deliveryStatus: deliveryStatus ?? 'skipped',
           createdSessionId: findSessionArtifactId(emittedArtifacts),
@@ -442,7 +442,7 @@ export class AutomationRunner {
           status: 'failed',
           executionSummary: executionSummary(),
           finishedAt,
-          durationMs: finishedAt - startedAt,
+          durationMs: Math.max(0, finishedAt - startedAt),
           error: message,
           artifactCount: emittedArtifacts.length,
           deliveryStatus: deliveryStatus ?? 'skipped',

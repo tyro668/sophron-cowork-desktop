@@ -46,6 +46,13 @@ export function extractPlainTextFromStoredContent(rawContent: string): string {
   }
 }
 
+// A trigram tokenizer alone cannot find a one- or two-character Han term.
+// Pad each Han run, preserving substrings: 上海市 -> |上|海|市|. The markers
+// are for indexing only; final matching always uses the original visible text.
+export function searchableTrigrams(text: string): string {
+  return text.replace(/[\u3400-\u9fff]+/gu, (run) => '|' + run.split('').join('|') + '|');
+}
+
 export function buildMatchSnippet(plainText: string, normalizedQuery: string): string | undefined {
   const collapsed = plainText.replace(/\s+/g, ' ').trim();
   if (!collapsed || !normalizedQuery) return undefined;

@@ -2,9 +2,9 @@ import { rawTableIssue } from '../store/csv-encoding';
 import { cancelledError } from '../../../shared/cancel';
 import { cancelAiRun, startAiRun } from '../../agent/ai-runs';
 import { dialog } from 'electron';
-import * as fs from 'fs';
 import type {
   DataDeleteRawTableNormalizerVersionInput,
+  DataDeleteTarget,
   DataExportTableInput,
   DataExportTableResult,
   DataGenerateRawTableNormalizerDraftInput,
@@ -188,9 +188,9 @@ export function registerRawTablesIpc({
   handleIpc(
     'data.exportTable',
     async (_event, payload: DataExportTableInput): Promise<DataExportTableResult> => {
-      let prepared: { fileName: string; content: string | Buffer };
+      let defaultPath: string;
       try {
-        prepared = await requireDataPipelineStore().buildTableExport(payload);
+        defaultPath = await requireDataPipelineStore().getExportFileName(payload);
       } catch (error) {
         logError('[Data] Error building table export:', error);
         return { success: false, error: error instanceof Error ? error.message : String(error) };
@@ -204,14 +204,14 @@ export function registerRawTablesIpc({
         return { success: false, error: 'Main window is not available' };
       }
       const result = await dialog.showSaveDialog(mainWindow, {
-        defaultPath: prepared.fileName,
+        defaultPath,
         filters,
       });
       if (result.canceled || !result.filePath) {
         return { success: false, error: 'cancelled' };
       }
       try {
-        await fs.promises.writeFile(result.filePath, prepared.content);
+        await requireDataPipelineStore().exportTableToFile(payload, result.filePath);
         return { success: true, path: result.filePath };
       } catch (error) {
         logError('[Data] Error writing table export:', error);
@@ -227,9 +227,9 @@ export function registerRawTablesIpc({
     requireDataPipelineStore().deleteRawTableNormalizerArtifact(artifactId)
   );
 
-  handleIpc('data.deleteRawTable', async (_event, id: string) => {
+  handleIpc('data.deleteRawTable', async (_event, id: string, expected?: DataDeleteTarget) => {
     try {
-      return { success: await requireDataPipelineStore().deleteRawTable(id) };
+      return { success: await requireDataPipelineStore().deleteRawTable(id, expected) };
     } catch (error) {
       logError('[Data] Error deleting rawTable:', error);
       throw error;

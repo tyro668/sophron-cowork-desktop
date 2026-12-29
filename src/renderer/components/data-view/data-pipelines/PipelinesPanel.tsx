@@ -44,64 +44,38 @@ import { Button } from '../../ui/button';
 type TFn = (key: string, o?: Record<string, unknown>) => string;
 
 interface PipelineListMeta {
-  names: Record<string, string>;
-  inputs: string[];
-  outputs: string[];
   lastRun: DataPipelineRun | null;
 }
 
-type IoNode = { label: string; config?: unknown };
-const UUID_LIKE = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;
-function inputLabel(node: IoNode): string {
-  const config = (node.config ?? {}) as { rawTableName?: unknown; rawTableId?: unknown };
-  if (typeof config.rawTableName === 'string' && config.rawTableName) return config.rawTableName;
-  if (
-    typeof config.rawTableId === 'string' &&
-    config.rawTableId &&
-    !UUID_LIKE.test(config.rawTableId)
-  )
-    return config.rawTableId;
-  return node.label;
-}
-function outputLabel(node: IoNode): string {
-  const config = (node.config ?? {}) as { table?: unknown; resultTableName?: unknown };
-  if (typeof config.resultTableName === 'string' && config.resultTableName)
-    return config.resultTableName;
-  return typeof config.table === 'string' && config.table && !config.table.startsWith('output_')
-    ? config.table
-    : node.label;
-}
-
-/** Lazily loads per-row I/O summary + last run for the visible pipelines. */
 function usePipelineListMeta(pipelines: DataPipeline[]) {
-  const [meta, setMeta] = useState<Record<string, PipelineListMeta>>({});
+  const [standalone, setStandalone] = useState<Record<string, PipelineListMeta>>({});
   const [automationNames, setAutomationNames] = useState<Record<string, string>>({});
-  const key = pipelines.map((p) => `${p.id}:${p.updatedAt}:${p.lastRunAt ?? ''}`).join('|');
+  const meta: Record<string, PipelineListMeta> = {};
+  for (const p of pipelines) {
+    if (p.latestRun !== undefined) meta[p.id] = { lastRun: p.latestRun };
+    else if (standalone[p.id]) meta[p.id] = standalone[p.id];
+  }
   useEffect(() => {
     let active = true;
     if (!dataClient.isAvailable()) return;
-    for (const pipeline of pipelines) {
-      void Promise.all([
-        dataClient.has('getPipelineWorkflow')
-          ? dataClient.getPipelineWorkflow(pipeline.id).catch(() => null)
-          : Promise.resolve(null),
-        dataClient.has('listPipelineRuns')
-          ? dataClient.listPipelineRuns(pipeline.id, 1).catch(() => [])
-          : Promise.resolve([]),
-      ]).then(([workflow, runs]) => {
-        if (!active) return;
-        const nodes = workflow?.nodes ?? [];
-        setMeta((current) => ({
-          ...current,
-          [pipeline.id]: {
-            names: Object.fromEntries(nodes.map((n) => [n.id, n.label])),
-            inputs: nodes.filter((n) => n.type === 'input').map(inputLabel),
-            outputs: nodes.filter((n) => n.type === 'output').map(outputLabel),
-            lastRun: runs[0] ?? null,
-          },
-        }));
-      });
-    }
+    // Standalone lists do not necessarily come from the dashboard.
+    if (dataClient.has('listPipelineRuns'))
+      for (const p of pipelines) {
+        if (p.latestRun !== undefined) continue;
+        void dataClient
+          .listPipelineRuns(p.id, 1)
+          .then((runs) => {
+            if (active)
+              setStandalone((prev) => ({ ...prev, [p.id]: { lastRun: runs[0] ?? null } }));
+          })
+          .catch(() => undefined);
+      }
+    return () => {
+      active = false;
+    };
+  }, [pipelines]);
+  useEffect(() => {
+    let active = true;
     // .then() turns a synchronous throw (bridge missing) into a rejection.
     void Promise.resolve()
       .then(() => dataClient.listAutomations())
@@ -122,8 +96,7 @@ function usePipelineListMeta(pipelines: DataPipeline[]) {
     return () => {
       active = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [pipelines]);
   return { meta, automationNames };
 }
 
@@ -159,6 +132,7 @@ function LastRunCell({ run, t }: { run: DataPipelineRun | null | undefined; t: T
 export function PipelinesPanel({
   pipelines,
   totalPipelines,
+  runFilter,
   groups,
   groupCounts,
   groupPages,
@@ -180,6 +154,10 @@ export function PipelinesPanel({
 }: {
   pipelines: DataPipeline[];
   totalPipelines: number;
+  runFilter?: {
+    value: DataPipelineRun['status'] | '';
+    change: (value: DataPipelineRun['status'] | '') => void;
+  };
   groups: DataGroup[];
   groupCounts: Record<string, number>;
   groupPages: Record<string, number>;
@@ -204,30 +182,48 @@ export function PipelinesPanel({
   const [moveId, setMoveId] = useState<string | null>(null);
   const [renameTarget, setRenameTarget] = useState<DataListGroup | null>(null);
   const { meta, automationNames } = usePipelineListMeta(pipelines);
-  const [status, setStatus] = useState('');
-  const visible = status
-    ? pipelines.filter((p) => meta[p.id]?.lastRun?.status === status)
-    : pipelines;
+  // A paged dashboard filters in the store; standalone, unpaged lists can filter locally.
+  const [localStatus, setLocalStatus] = useState<DataPipelineRun['status'] | ''>('');
+  const status = runFilter?.value ?? localStatus;
+  const setStatus = runFilter?.change ?? setLocalStatus;
+  const visible =
+    !runFilter && status
+      ? pipelines.filter((p) => meta[p.id]?.lastRun?.status === status)
+      : pipelines;
   const selectedPipeline =
     visible.find((pipeline) => pipeline.id === selectedPipelineId) ?? visible[0];
   const info = selectedPipeline ? meta[selectedPipeline.id] : undefined;
   const run = info?.lastRun;
+  const [names, setNames] = useState<Record<string, string>>({});
   const [stats, setStats] = useState<WorkflowNodeRunStat[]>([]);
   useEffect(() => {
     let disposed = false;
     setStats([]);
+    setNames({});
+    if (selectedPipeline && dataClient.has('getPipelineWorkflow')) {
+      void dataClient
+        .getPipelineWorkflow(selectedPipeline.id)
+        .then((workflow) => {
+          if (!disposed)
+            setNames(
+              Object.fromEntries((workflow?.nodes ?? []).map((node) => [node.id, node.label]))
+            );
+        })
+        .catch(() => undefined);
+    }
     if (run && dataClient.has('getPipelineRunNodeStats')) {
       void dataClient
         .getPipelineRunNodeStats(run.pipelineId, run.id)
         .then((result) => {
-          if (!disposed) setStats(result);
+          if (disposed) return;
+          setStats(result);
         })
         .catch(() => undefined);
     }
     return () => {
       disposed = true;
     };
-  }, [run]);
+  }, [run, selectedPipeline]);
   const selectedPipelineBusy = selectedPipeline ? actionId === selectedPipeline.id : false;
   const bulkBusy = actionId === 'delete-all-pipelines';
   const moveValid =
@@ -270,7 +266,7 @@ export function PipelinesPanel({
             <select
               aria-label={t('jade.statuses')}
               value={status}
-              onChange={(e) => setStatus(e.target.value)}
+              onChange={(e) => setStatus(e.target.value as DataPipelineRun['status'] | '')}
               className="h-9 rounded-lg border border-border-muted bg-surface px-3 text-sm"
             >
               <option value="">{t('jade.statuses')}</option>
@@ -337,7 +333,7 @@ export function PipelinesPanel({
                   label: t('data.actions.deleteAll'),
                   icon: <Trash2 className="h-3.5 w-3.5" />,
                   danger: true,
-                  disabled: totalPipelines <= 0 || bulkBusy,
+                  disabled: !!status || totalPipelines <= 0 || bulkBusy,
                   onClick: onDeleteAll,
                 },
               ]}
@@ -392,7 +388,10 @@ export function PipelinesPanel({
             )}
           </div>
         </div>
-        <TableListFoot count={status ? visible.length : totalPipelines} groups={groups.length} />
+        <TableListFoot
+          count={!runFilter && status ? visible.length : totalPipelines}
+          groups={groups.length}
+        />
       </section>
       {selectedPipeline && (
         <aside className="dw-card dw-inspector">
@@ -435,8 +434,8 @@ export function PipelinesPanel({
                 ? stats.map((stat) => (
                     <div key={stat.nodeId}>
                       <dt className="min-w-0">
-                        <span className="truncate" title={info?.names[stat.nodeId]}>
-                          {info?.names[stat.nodeId] ?? stat.nodeType}
+                        <span className="truncate" title={names[stat.nodeId]}>
+                          {names[stat.nodeId] ?? stat.nodeType}
                         </span>
                       </dt>
                       <dd>
@@ -444,7 +443,7 @@ export function PipelinesPanel({
                       </dd>
                     </div>
                   ))
-                : Object.entries(info?.names ?? {}).map(([id, name]) => (
+                : Object.entries(names).map(([id, name]) => (
                     <div key={id}>
                       <dt>{name}</dt>
                     </div>

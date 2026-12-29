@@ -1,6 +1,8 @@
 import { ZodError } from 'zod';
 import type {
   DataCreatePipelineInput,
+  DataDeleteScope,
+  DataDeleteTarget,
   DataDashboardQuery,
   DataPreviewWorkflowNodeInput,
   DataRunPipelineInput,
@@ -16,6 +18,9 @@ export function registerDataPipelinesIpc({
   notifyDataPipelineCompleted,
   logError,
 }: DataIpcContext): void {
+  handleIpc('data.listDeleteTargets', (_event, scope: DataDeleteScope) =>
+    requireDataPipelineStore().listDeleteTargets(scope)
+  );
   handleIpc('data.getDashboard', async (_event, payload?: DataDashboardQuery) => {
     try {
       const dashboard = await requireDataPipelineStore().getDashboard(payload ?? {});
@@ -185,9 +190,9 @@ export function registerDataPipelinesIpc({
     }
   );
 
-  handleIpc('data.deletePipeline', async (_event, id: string) => {
+  handleIpc('data.deletePipeline', async (_event, id: string, expected?: DataDeleteTarget) => {
     try {
-      return { success: await requireDataPipelineStore().deletePipeline(id) };
+      return { success: await requireDataPipelineStore().deletePipeline(id, expected) };
     } catch (error) {
       logError('[Data] Error deleting pipeline:', error);
       throw error;

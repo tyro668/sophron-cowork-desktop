@@ -27,7 +27,8 @@ const SPE_TYPE_TO_FIELD: Record<number, DataFieldType> = {
 };
 
 /** 把云数据源预览结果转成原始表 / 结果表 `GlassDataGridPreview` 使用的 `DataRawTablePreview`。 */
-export function toDataRawTablePreview(preview: CloudDatasourceTablePreview): DataRawTablePreview {
+type Preview = DataRawTablePreview & Pick<CloudDatasourceTablePreview, 'freshness'>;
+export function toDataRawTablePreview(preview: CloudDatasourceTablePreview): Preview {
   const columnTypes = preview.columns.map((name, index) => {
     const type = SPE_TYPE_TO_FIELD[preview.columnTypes[index]] ?? 'text';
     return { name, type, storageType: type };
@@ -40,6 +41,7 @@ export function toDataRawTablePreview(preview: CloudDatasourceTablePreview): Dat
     return record;
   });
   return {
+    freshness: preview.freshness,
     columns: preview.columns,
     columnTypes,
     rows,
@@ -62,7 +64,7 @@ export function CloudDatasourcePreviewDialog({
 }: {
   open: boolean;
   title?: string;
-  preview: DataRawTablePreview | null;
+  preview: Preview | null;
   isLoading: boolean;
   error: string | null;
   onClose: () => void;
@@ -75,6 +77,13 @@ export function CloudDatasourcePreviewDialog({
       <RawTablePreviewDialog
         tableKind="raw"
         title={heading}
+        warnings={
+          preview?.freshness === 'fallback'
+            ? [t('cloudDatasource.snapshotFallback')]
+            : preview?.freshness === 'source'
+              ? [t('cloudDatasource.snapshotSource')]
+              : undefined
+        }
         preview={preview}
         isLoading={isLoading}
         error={error}
