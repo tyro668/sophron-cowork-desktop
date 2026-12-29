@@ -365,3 +365,26 @@ it('N118 少量字段时字段推断表不拉伸整表高度，且固定单行�
   expect(css).toContain('.dw-fields th,\n.dw-fields td {\n  height: 48px;');
   expect(css).not.toContain('.dw-fields:has(input) table');
 });
+it('N119 列类型操作按钮单行不换行，并在极窄容器切换为图标模式', () => {
+  render(
+    <ColumnTypeOverridesEditor overrides={[]} onChange={vi.fn()} loadColumns={async () => []} />
+  );
+  const bar = s.getByTestId('column-type-actions-bar');
+  const pickBtn = s.getByRole('button', {
+    name: i18n.t('data.rawTables.editor.pickColumnsFromFile'),
+  });
+  const addBtn = s.getByRole('button', {
+    name: i18n.t('data.rawTables.editor.addColumnType'),
+  });
+  expect(bar.className).toContain('dw-col-type-bar');
+  expect(pickBtn.getAttribute('title')).toBe(i18n.t('data.rawTables.editor.pickColumnsFromFile'));
+  expect(addBtn.getAttribute('title')).toBe(i18n.t('data.rawTables.editor.addColumnType'));
+  const css = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/renderer/components/data-view/workspace.css'),
+    'utf8'
+  );
+  expect(css).toContain(
+    '.dw-col-type-bar {\n  container-type: inline-size;\n  display: flex;\n  flex-wrap: nowrap;'
+  );
+  expect(css).toContain(".dw-col-type-bar[data-icon-only='true'] .dw-col-type-btn-label");
+});

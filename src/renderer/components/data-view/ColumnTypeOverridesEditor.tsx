@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Eye, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 import {
@@ -44,12 +44,55 @@ export function ColumnTypeOverridesEditor({
   disabled?: boolean;
   loadColumns: () => Promise<DataColumnTypeInfo[]>;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const dataTypeLabel = useDataFieldTypeLabel();
   const [fileColumns, setFileColumns] = useState<DataColumnTypeInfo[]>([]);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerLoading, setPickerLoading] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
+  const barRef = useRef<HTMLDivElement>(null);
+  const statusRef = useRef<HTMLSpanElement>(null);
+  const actionsRef = useRef<HTMLDivElement>(null);
+  const fullNeededWidthRef = useRef(0);
+  const [iconOnly, setIconOnly] = useState(false);
+  const statusText =
+    overrides.length > 0
+      ? t('data.rawTables.editor.columnTypesCount', { count: overrides.length })
+      : t('data.rawTables.editor.columnTypesAuto');
+  const pickLabel = t('data.rawTables.editor.pickColumnsFromFile');
+  const addLabel = t('data.rawTables.editor.addColumnType');
+
+  // Re-measure full-label width when copy changes so narrow sidebars switch cleanly to icon-only.
+  useLayoutEffect(() => {
+    fullNeededWidthRef.current = 0;
+    setIconOnly(false);
+  }, [statusText, pickLabel, addLabel, i18n.language]);
+
+  useLayoutEffect(() => {
+    const bar = barRef.current;
+    if (!bar) return;
+    const syncLayout = () => {
+      const available = bar.clientWidth;
+      if (available <= 0) return;
+      const status = statusRef.current;
+      const actions = actionsRef.current;
+      if (!status || !actions) return;
+      if (!iconOnly) {
+        const needed = Math.ceil(status.scrollWidth + actions.scrollWidth + 6);
+        fullNeededWidthRef.current = needed;
+        if (needed > available) {
+          setIconOnly(true);
+        }
+      } else if (fullNeededWidthRef.current > 0 && available >= fullNeededWidthRef.current + 4) {
+        setIconOnly(false);
+      }
+    };
+    syncLayout();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(syncLayout);
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, [iconOnly, statusText, pickLabel, addLabel]);
   const configuredNames = useMemo(
     () => new Set(overrides.map((entry) => entry.name.trim()).filter(Boolean)),
     [overrides]
@@ -116,30 +159,39 @@ export function ColumnTypeOverridesEditor({
           </button>
         </div>
       ))}
-      <div className="flex min-h-[36px] flex-wrap items-center gap-2">
-        <span className="ui-flush-text">
-          {overrides.length > 0
-            ? t('data.rawTables.editor.columnTypesCount', { count: overrides.length })
-            : t('data.rawTables.editor.columnTypesAuto')}
+      <div
+        ref={barRef}
+        className="dw-col-type-bar"
+        data-testid="column-type-actions-bar"
+        data-icon-only={iconOnly ? 'true' : 'false'}
+      >
+        <span ref={statusRef} className="ui-flush-text dw-col-type-status" title={statusText}>
+          {statusText}
         </span>
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={() => void openPicker()}
-          className={`${pillAccentClass} h-8 flex-shrink-0 px-3 text-xs`}
-        >
-          <Eye className="h-3.5 w-3.5" />
-          {t('data.rawTables.editor.pickColumnsFromFile')}
-        </button>
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={() => onChange([...overrides, { name: '', type: 'text' }])}
-          className={`${pillAccentClass} h-8 flex-shrink-0 px-3 text-xs`}
-        >
-          <Plus className="h-3.5 w-3.5" />
-          {t('data.rawTables.editor.addColumnType')}
-        </button>
+        <div ref={actionsRef} className="dw-col-type-actions">
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => void openPicker()}
+            title={pickLabel}
+            aria-label={pickLabel}
+            className={`${pillAccentClass} dw-col-type-btn flex-shrink-0`}
+          >
+            <Eye className="h-3.5 w-3.5 shrink-0" />
+            <span className="dw-col-type-btn-label">{pickLabel}</span>
+          </button>
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => onChange([...overrides, { name: '', type: 'text' }])}
+            title={addLabel}
+            aria-label={addLabel}
+            className={`${pillAccentClass} dw-col-type-btn flex-shrink-0`}
+          >
+            <Plus className="h-3.5 w-3.5 shrink-0" />
+            <span className="dw-col-type-btn-label">{addLabel}</span>
+          </button>
+        </div>
       </div>
       <Dialog
         open={pickerOpen}
