@@ -33,4 +33,13 @@ describe('result table editor matches config design c09–c12', () => {
     expect(src).toMatch(/<ResultTableAutomations[\s\S]*?grid\s*\/>/);
     expect(src).toContain('<TabsContent value="automation" className={configFlushBodyClass}>');
   });
+  it('aligns basic-info fields in a dedicated grid with inline source-type info control', () => {
+    const css = readFileSync('src/renderer/components/data-view/workspace.css', 'utf8');
+    expect(src).toContain('className="dw-result-fields"');
+    expect(src).toContain('className="ui-form-value dw-result-inline-control"');
+    expect(css).toContain('.dw-result-config .dw-result-fields');
+    expect(css).toContain('.dw-result-config .dw-result-inline-control');
+    expect(css).toContain('flex-wrap: nowrap;');
+    expect(css).not.toContain('.dw-result-config .ui-group:first-child');
+  });
 });

@@ -197,7 +197,6 @@
   font-size: var(--mac-caption, 14px);
   color: var(--color-text-secondary);
 }
-.dw-fields footer button,
 .dw-source-path button {
   display: grid;
   place-items: center;
@@ -210,13 +209,11 @@
 .dw-inspector button:disabled {
   opacity: 0.45;
 }
-.dw-fields footer button:enabled:hover,
 .dw-source-path button:hover {
   color: var(--color-accent-text);
   background: var(--color-surface-hover);
 }
-.dw-count,
-.dw-fields footer button[aria-current='page'] {
+.dw-count {
   display: grid;
   place-items: center;
   min-width: 30px;
@@ -466,15 +463,10 @@
 .dw-result-config .ui-group {
   padding: 8px 10px 16px;
 }
-.dw-result-config .ui-group:first-child {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-}
 .dw-result-config .ui-group-title {
   gap: 12px;
   padding-bottom: 14px;
   border-bottom: 1px solid var(--color-border-subtle);
-  grid-column: 1/-1;
 }
 .dw-result-config .ui-group-title > svg {
   color: var(--color-accent-text);
@@ -483,15 +475,54 @@
   margin-left: auto;
   font-size: var(--mac-body, 14px);
 }
-.dw-result-config .ui-form-value {
-  flex-wrap: wrap;
-}
 .dw-result-config .ui-form-row {
-  padding-top: 14px;
+  padding: 14px 16px 6px;
+}
+.dw-result-config .ui-form-value {
+  justify-content: flex-start;
+}
+.dw-result-config .ui-flush-text {
+  padding-inline: 0;
+}
+.dw-result-config .dw-result-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 14px 20px;
+  padding: 16px 16px 4px;
+  align-items: start;
+}
+.dw-result-config .dw-result-fields .ui-form-row {
+  padding: 0;
+  min-height: 0;
+  align-items: start;
+  align-content: start;
+  gap: 6px;
+}
+.dw-result-config .dw-result-fields .ui-form-row:last-child {
+  min-height: 0;
+  padding-bottom: 0;
+}
+.dw-result-config .dw-result-fields .ui-form-label {
+  min-height: 20px;
+}
+.dw-result-config .dw-result-fields .ui-form-value > input,
+.dw-result-config .dw-result-fields .ui-form-value > button[role='combobox'] {
+  height: 36px;
+}
+.dw-result-config .dw-result-inline-control {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+}
+.dw-result-config .dw-result-inline-control > button[role='combobox'] {
+  flex: 1 1 0%;
+  width: auto;
+  min-width: 0;
 }
 .dw-lineage {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: clamp(10px, 2vw, 20px);
   padding: 16px 16px 10px;
   overflow: auto;
@@ -499,15 +530,15 @@
 .dw-lineage > div {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 12px;
+  justify-content: flex-start;
+  gap: 10px;
   min-height: 112px;
   flex: 1 0 164px;
   min-width: 164px;
   border-radius: 14px;
   border: 1px solid var(--color-border-muted);
   background: var(--color-surface-muted);
-  padding: 14px;
+  padding: 14px 16px;
 }
 .dw-lineage > div:last-child {
   background: var(--color-accent-muted);
@@ -517,7 +548,7 @@
   max-width: 100%;
   flex-direction: column;
   align-items: start;
-  gap: 12px;
+  gap: 10px;
 }
 .dw-lineage > div > span.inline-flex span {
   font-size: var(--mac-body, 14px);
@@ -530,6 +561,7 @@
 }
 .dw-lineage > svg {
   flex: none;
+  align-self: center;
 }
 .dw-fields {
   padding: 0 16px;
@@ -539,15 +571,16 @@
   gap: 10px;
 }
 .dw-fields header > div {
-  max-width: 42%;
+  width: clamp(180px, 32%, 250px);
+  flex: none;
 }
 .dw-fields table {
-  height: 100%;
+  height: auto;
   min-width: 576px;
 }
 .dw-fields th,
 .dw-fields td {
-  height: clamp(42px, 5.2vh, 58px);
+  height: 48px;
   font-size: var(--mac-body, 14px);
   padding-inline: 12px;
   text-align: left;
@@ -914,7 +947,7 @@
   .dw-fields {
     padding-inline: 12px;
   }
-  .dw-fields header > span.ml-auto {
+  .dw-fields .dw-fields-note {
     display: none;
   }
   .dw-config,
@@ -1019,6 +1052,9 @@
 .dw-editor .ui-config-flush {
   padding: 0 var(--jade-gutter) var(--jade-card-gap);
 }
+[data-testid='raw-customize-pane'] > .ui-form-row:first-child {
+  padding-top: 12px;
+}
 .dw-editor [role='tabpanel']:has(> .glass-data-grid-preview) {
   padding: 0 var(--jade-gutter) var(--jade-card-gap);
 }
@@ -1039,9 +1075,6 @@
   }
 }
 
-.dw-fields:has(input) table {
-  height: auto;
-}
 .dw-import .dw-import-options {
   border: 1px solid var(--color-border-subtle);
   border-radius: 14px;

@@ -1907,7 +1907,7 @@ export function RawTableEditorWorkbench({
             className={`ui-config-flush flex min-h-0 flex-1 flex-col overflow-hidden bg-surface ${splitConfig ? 'dw-config' : ''}`}
           >
             {splitConfig && <div className="dw-card dw-file">{fileRow}</div>}
-            <div className={splitConfig ? 'dw-card dw-options' : 'flex-shrink-0 bg-surface'}>
+            <div className={splitConfig ? 'dw-card dw-options' : 'flex-shrink-0'}>
               <div className="grid">
                 <section className="ui-group ui-form-flush bg-surface">
                   <div className="ui-group-title">{t('data.rawTables.editor.sectionSource')}</div>
@@ -2038,7 +2038,7 @@ export function RawTableEditorWorkbench({
                 </section>
 
                 <section
-                  className="ui-group ui-form-flush flex min-h-0 flex-1 flex-col overflow-hidden !border-b-0 bg-surface"
+                  className="ui-group ui-form-flush flex min-h-0 flex-1 flex-col overflow-hidden bg-surface"
                   data-testid="raw-customize-pane"
                 >
                   {customizeStep === 'rules' ? (
@@ -2365,7 +2365,7 @@ export function RawTableEditorWorkbench({
                   }
                   return (
                     <div
-                      className="flex min-h-[48px] flex-shrink-0 items-center gap-2.5 border-t border-border-subtle bg-surface px-4 py-2"
+                      className="ui-group flex min-h-[48px] flex-shrink-0 items-center gap-2.5 px-4 py-2"
                       data-testid="raw-customize-actions"
                     >
                       {cells}

@@ -49,11 +49,8 @@ export function CustomizeRulesStep({
         />
       </RawTableConfigRow>
 
-      <div className="ui-form-row min-h-0 flex-1 !pr-0">
-        <div
-          className="ui-form-label items-start pt-3"
-          title={t('data.rawTables.editor.rulePromptHint')}
-        >
+      <div className="ui-form-row ui-form-row-fill min-h-0 flex-1">
+        <div className="ui-form-label" title={t('data.rawTables.editor.rulePromptHint')}>
           {t('data.rawTables.editor.ruleLabel')}
           <span className="ml-0.5 text-error">*</span>
         </div>

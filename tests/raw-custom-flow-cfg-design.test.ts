@@ -18,6 +18,10 @@ describe('raw table 自定义 flow matches config design c15–c19', () => {
     expect(workbench).not.toContain('flex h-4.5 w-4.5 items-center justify-center rounded-full');
   });
   it('rules step: model above flush prompt, no secrets/examples rows, bottom action row', () => {
+    const globalsCss = read('src/renderer/styles/globals.css');
+    expect(rulesStep).toContain('ui-form-row ui-form-row-fill min-h-0 flex-1');
+    expect(rulesStep).not.toContain('!pr-0');
+    expect(globalsCss).toContain('.ui-form-row.ui-form-row-fill {\n  align-items: stretch;\n}');
     expect(rulesStep).toContain('ui-composer-flush min-h-0 flex-1');
     expect(rulesStep).toContain("t('data.rawTables.editor.customizeModelLabel')");
     expect(rulesStep).toContain('data-testid="raw-customize-prompt-count"');
@@ -27,6 +31,10 @@ describe('raw table 自定义 flow matches config design c15–c19', () => {
       rulesStep.indexOf('ui-composer-flush min-h-0 flex-1')
     );
     expect(workbench).toContain('data-testid="raw-customize-actions"');
+    expect(workbench).toContain(
+      'className="ui-group flex min-h-[48px] flex-shrink-0 items-center gap-2.5 px-4 py-2"'
+    );
+    expect(workbench).not.toContain('!border-b-0');
     expect(workbench).toContain('data-testid="raw-customize-generate"');
     expect(workbench).not.toContain(
       'min-w-[8rem] items-center justify-center gap-1.5 rounded-lg bg-accent'

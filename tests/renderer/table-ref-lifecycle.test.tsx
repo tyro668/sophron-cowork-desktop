@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import fs from 'node:fs';
+import path from 'node:path';
 import { it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   cleanup,
@@ -162,20 +164,18 @@ it('N108 空态忙碌不进新建', async () => {
   f.click(await s.findByTestId('cloud-datasource-create-raw-table-empty'));
   expect(d.onCreateRawTable).not.toHaveBeenCalled();
 });
-it('N109 宽表翻页前后按字段搜索重置到第一页', async () => {
+it('N109 宽表统一滚动展示全部字段并支持实时搜索与提示常驻', async () => {
   const columns = Array.from({ length: 20 }, (_, n) => 'Field' + n);
   vi.spyOn(dataClient, 'previewRawTable').mockResolvedValue({ columns, rows: [] } as never);
   render(<FieldPreview target={{ id: 'one', updatedAt: 1 }} />);
   await s.findByText('Field0');
-  f.click(s.getByLabelText('下一页'));
-  expect(s.getByText('Field8')).toBeTruthy();
-  f.click(s.getByText('3', { selector: 'button' }));
   expect(s.getByText('Field19')).toBeTruthy();
-  f.click(s.getByLabelText('上一页'));
-  expect(s.getByText('Field9')).toBeTruthy();
+  expect(s.queryByLabelText('下一页')).toBeNull();
+  expect(s.getByText('前两条记录作为样本')).toBeTruthy();
   f.change(s.getByRole('textbox'), { target: { value: 'field1' } });
   expect(s.getByText('Field1')).toBeTruthy();
   expect(s.queryByText('Field9')).toBeNull();
+  expect(s.getByTestId('field-inference-match-count').textContent).toBe('11 / 20');
 });
 it('N110 换源不继续显示上一文件复制成功', async () => {
   const copy = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
@@ -246,7 +246,7 @@ import {
   InfoTip,
   ConfigTabBar,
 } from '../../src/renderer/components/data-view/raw-source-wizard/shared';
-it('N114 宽表只取两条，翻页后搜索回第一页，清空不改字段', async () => {
+it('N114 宽表只取两条，统一滚动展示并保留底栏提示，搜索清空不改字段', async () => {
   const preview = vi.spyOn(dataClient, 'previewRawTable').mockResolvedValue({
     columns: Array.from({ length: 19 }, (_, i) => 'Amount_' + (i + 1)),
     rows: [],
@@ -255,18 +255,18 @@ it('N114 宽表只取两条，翻页后搜索回第一页，清空不改字段',
   render(<FieldPreview target={{ id: 'orders', updatedAt: 45 }} onChange={change} />);
   await s.findByText('Amount_1');
   expect(preview).toHaveBeenCalledWith({ id: 'orders', limit: 2, offset: 0 });
-  f.click(s.getByLabelText(i18n.t('data.groups.nextPage')));
-  expect(s.getByText('Amount_16')).toBeTruthy();
-  f.click(s.getByLabelText(i18n.t('data.groups.prevPage')));
-  expect(s.queryByText('Amount_16')).toBeNull();
-  f.click(s.getByRole('button', { name: '3' }));
   expect(s.getByText('Amount_19')).toBeTruthy();
+  expect(s.queryByLabelText(i18n.t('data.groups.nextPage'))).toBeNull();
+  expect(s.getByText('调整类型只影响导入结果，不会修改源文件。')).toBeTruthy();
   const input = s.getByTestId('field-inference').querySelector('input')!;
   f.change(input, { target: { value: ' AMOUNT_10 ' } });
   expect(s.queryByText('Amount_19')).toBeNull();
   expect(s.getByText('Amount_10')).toBeTruthy();
+  expect(s.getByTestId('field-inference-match-count').textContent).toBe('1 / 19');
   f.change(input, { target: { value: '' } });
   expect(s.getByText('Amount_1')).toBeTruthy();
+  expect(s.getByText('Amount_19')).toBeTruthy();
+  expect(s.queryByTestId('field-inference-match-count')).toBeNull();
   expect(change).not.toHaveBeenCalled();
   expect(preview).toHaveBeenCalledOnce();
 });
@@ -340,4 +340,28 @@ it('N117 保存时点叉和 Esc 不得关闭，失败后可 Esc 退出', async (
   f.keyDown(close, { key: 'Escape', code: 'Escape' });
   await waitFor(() => expect(d.onOpenChange.mock.calls).toEqual([[false]]));
   expect(d.onSave).toHaveBeenCalledOnce();
+});
+it('N118 少量字段时字段推断表不拉伸整表高度，且固定单行高度', async () => {
+  vi.spyOn(dataClient, 'previewRawTable').mockResolvedValue({
+    columns: ['sku', 'qty'],
+    columnTypes: [
+      { name: 'sku', type: 'text' },
+      { name: 'qty', type: 'integer' },
+    ],
+    rows: [
+      { sku: 'A01', qty: 7 },
+      { sku: 'A02', qty: 3 },
+    ],
+  } as never);
+  render(<FieldPreview target={{ id: 'two-cols', updatedAt: 1 }} onChange={vi.fn()} />);
+  await s.findByText('sku');
+  const table = s.getByTestId('field-inference').querySelector('table')!;
+  expect(table.className).not.toContain('h-full');
+  const css = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/renderer/components/data-view/workspace.css'),
+    'utf8'
+  );
+  expect(css).toContain('.dw-fields table {\n  height: auto;');
+  expect(css).toContain('.dw-fields th,\n.dw-fields td {\n  height: 48px;');
+  expect(css).not.toContain('.dw-fields:has(input) table');
 });

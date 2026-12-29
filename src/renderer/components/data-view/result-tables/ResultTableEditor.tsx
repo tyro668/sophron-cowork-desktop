@@ -453,63 +453,67 @@ function ResultTableRecordEditor({
                 <SlidersHorizontal size={17} />
                 {t('data.resultTables.sections.basic')}
               </div>
-              <div className="ui-form-row">
-                <div className="ui-form-label items-center">
-                  {t('data.resultTables.basic.nameLabel')}
-                </div>
-                <div className="ui-form-value">
-                  <input
-                    value={localName}
-                    onChange={(event) => setLocalName(event.target.value)}
-                    disabled={busy}
-                    maxLength={50}
-                    aria-label={t('data.resultTables.editor.name')}
-                    data-testid="result-basic-name"
-                    className="outline-none hover:bg-surface-hover focus:bg-surface-hover disabled:opacity-60"
-                  />
-                </div>
-              </div>
-              <div className="ui-form-row">
-                <div className="ui-form-label items-center">
-                  {t('data.resultTables.source.type')}
-                </div>
-                <div className="ui-form-value !flex-row items-center gap-2">
-                  <GlassSelect
-                    ariaLabel={t('data.resultTables.source.type')}
-                    value={sourceType}
-                    disabled={busy}
-                    onValueChange={(value) => setSourceType(value === 'copy' ? 'copy' : 'pipeline')}
-                    options={[
-                      { value: 'pipeline', label: t('data.resultTables.source.typePipeline') },
-                      { value: 'copy', label: t('data.resultTables.source.typeCopy') },
-                    ]}
-                    triggerClassName="min-w-0 flex-1 justify-between text-[13px] text-text-primary disabled:opacity-60"
-                    contentClassName="w-[var(--radix-select-trigger-width)]"
-                  />
-                  <ResultTableSourceTypeInfoTip currentType={sourceType} />
-                </div>
-              </div>
-              {sourceType === 'copy' && (
+              <div className="dw-result-fields">
                 <div className="ui-form-row">
                   <div className="ui-form-label items-center">
-                    {t('data.resultTables.source.rawTable')}
+                    {t('data.resultTables.basic.nameLabel')}
                   </div>
                   <div className="ui-form-value">
-                    <RawTableTreeSelect
-                      value={sourceRawTableId}
-                      rawTables={rawTables}
-                      sources={rawSources}
-                      groups={rawGroups}
-                      loading={isRawTablesLoading}
+                    <input
+                      value={localName}
+                      onChange={(event) => setLocalName(event.target.value)}
                       disabled={busy}
-                      ariaLabel={t('data.resultTables.source.rawTable')}
-                      placeholder={t('data.resultTables.source.selectRawTable')}
-                      loadingLabel={t('data.resultTables.editor.loadingRawTables')}
-                      onValueChange={setSourceRawTableId}
+                      maxLength={50}
+                      aria-label={t('data.resultTables.editor.name')}
+                      data-testid="result-basic-name"
+                      className="outline-none hover:bg-surface-hover focus:bg-surface-hover disabled:opacity-60"
                     />
                   </div>
                 </div>
-              )}
+                <div className="ui-form-row">
+                  <div className="ui-form-label items-center">
+                    {t('data.resultTables.source.type')}
+                  </div>
+                  <div className="ui-form-value dw-result-inline-control">
+                    <GlassSelect
+                      ariaLabel={t('data.resultTables.source.type')}
+                      value={sourceType}
+                      disabled={busy}
+                      onValueChange={(value) =>
+                        setSourceType(value === 'copy' ? 'copy' : 'pipeline')
+                      }
+                      options={[
+                        { value: 'pipeline', label: t('data.resultTables.source.typePipeline') },
+                        { value: 'copy', label: t('data.resultTables.source.typeCopy') },
+                      ]}
+                      triggerClassName="min-w-0 flex-1 justify-between text-[13px] text-text-primary disabled:opacity-60"
+                      contentClassName="w-[var(--radix-select-trigger-width)]"
+                    />
+                    <ResultTableSourceTypeInfoTip currentType={sourceType} />
+                  </div>
+                </div>
+                {sourceType === 'copy' && (
+                  <div className="ui-form-row">
+                    <div className="ui-form-label items-center">
+                      {t('data.resultTables.source.rawTable')}
+                    </div>
+                    <div className="ui-form-value">
+                      <RawTableTreeSelect
+                        value={sourceRawTableId}
+                        rawTables={rawTables}
+                        sources={rawSources}
+                        groups={rawGroups}
+                        loading={isRawTablesLoading}
+                        disabled={busy}
+                        ariaLabel={t('data.resultTables.source.rawTable')}
+                        placeholder={t('data.resultTables.source.selectRawTable')}
+                        loadingLabel={t('data.resultTables.editor.loadingRawTables')}
+                        onValueChange={setSourceRawTableId}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
             </section>
             <section
               className="ui-group ui-form-flush bg-surface"
@@ -531,7 +535,6 @@ function ResultTableRecordEditor({
               </div>
               <div className="dw-lineage" aria-label={t('data.resultTables.lineage.flowLabel')}>
                 <div>
-                  {' '}
                   {upstreamRawNames(resultTable, relatedPipeline, rawTables).map((name) => (
                     <LineageChip key={name} kind={t('data.resultTables.lineage.raw')} name={name} />
                   ))}
