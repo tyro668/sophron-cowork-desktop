@@ -56,11 +56,6 @@ export function WelcomeView() {
   const [showPermissionMenu, setShowPermissionMenu] = useState(false);
   const [showProjectMenu, setShowProjectMenu] = useState(false);
   const [showCreateProjectDialog, setShowCreateProjectDialog] = useState(false);
-  useEffect(() => {
-    const open = () => setShowCreateProjectDialog(true);
-    window.addEventListener('jiusi:create-project', open);
-    return () => window.removeEventListener('jiusi:create-project', open);
-  }, []);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const {
     startSession,
@@ -206,7 +201,7 @@ export function WelcomeView() {
 
     if (confirmDialog) {
       const confirmed = await confirmDialog.confirmDelete({
-        title: t('sidebar.removeProject'),
+        title: t('sidebar.removeProjectTitle'),
         message:
           relatedSessionIds.length > 0
             ? t('sidebar.removeProjectConfirm', {
@@ -563,7 +558,7 @@ export function WelcomeView() {
                               void handleDeleteProject(project);
                             }}
                             aria-label={t('welcome.deleteProject', { name: project.label })}
-                            title={t('sidebar.removeProject')}
+                            title={t('sidebar.removeProjectTitle')}
                             className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-text-muted opacity-0 transition-opacity hover:bg-error/10 hover:text-error group-hover/project-row:opacity-100 focus-visible:opacity-100"
                           >
                             <Trash2 className="h-3.5 w-3.5" />

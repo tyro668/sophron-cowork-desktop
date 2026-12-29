@@ -1179,24 +1179,7 @@ export function Sidebar() {
                 </button>
               )}
             </div>
-            {groupedSessions.length === 0 ? (
-              <div className="mx-3 mt-3 rounded-xl bg-surface-active/70 p-4">
-                <p className="flex items-center gap-2 text-[15px] font-medium">
-                  <Folder size={18} />
-                  {t('jade.none')}
-                </p>
-                <p className="mt-2 text-sm text-text-secondary">{t('jade.organize')}</p>
-                <button
-                  className="mt-2 flex items-center gap-1 text-sm font-semibold text-accent"
-                  onClick={() => {
-                    window.dispatchEvent(new Event('jiusi:create-project'));
-                  }}
-                >
-                  {t('welcome.newProject')}
-                  <ChevronRight size={14} />
-                </button>
-              </div>
-            ) : (
+            {groupedSessions.length > 0 && (
               <div className={''}>
                 {groupedSessions.map((group) => {
                   const isProjectExpanded = expandedProjectKeys.has(group.key);

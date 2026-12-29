@@ -64,6 +64,14 @@ describe('Sidebar project UI hierarchy', () => {
     expect(source).not.toContain("t('sidebar.noWorkspacePath')");
     expect(source).not.toContain("t('sidebar.projectTaskCount'");
   });
+
+  it('keeps the project list blank without an inline empty-state card when empty', () => {
+    const source = fs.readFileSync(sidebarPath, 'utf8');
+
+    expect(source).not.toContain("t('jade.none')");
+    expect(source).not.toContain("t('jade.organize')");
+    expect(source).not.toContain('jiusi:create-project');
+  });
 });
 
 describe('Sidebar Codex activity rail + task panel (no horizontal dividers)', () => {
