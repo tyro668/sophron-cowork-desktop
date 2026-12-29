@@ -379,4 +379,108 @@ describe('ConfigStore config sets', () => {
     const invalidStore = new ConfigStore();
     expect(invalidStore.get('thinkingLevel')).toBe('medium');
   });
+
+  it('unsets the default config set and preserves that state across mutations and reload', () => {
+    mocks.seed = {
+      provider: 'openai',
+      customProtocol: 'openai',
+      apiKey: 'sk-openai-default',
+      baseUrl: 'https://api.openai.com/v1',
+      model: 'gpt-6.2-sol',
+      enableThinking: true,
+      isConfigured: true,
+    };
+
+    const store = new ConfigStore();
+    const unset = store.switchSet({ id: '' });
+
+    expect(unset.activeConfigSetId).toBe('');
+    expect(unset.configSets).toHaveLength(1);
+    expect(unset.configSets[0].isSystem).toBe(false);
+    expect(unset.provider).toBe('deepseek');
+    expect(unset.model).toBe('');
+    expect(unset.apiKey).toBe('');
+    expect(unset.isConfigured).toBe(true);
+    expect(store.hasUsableCredentialsForActiveSet()).toBe(false);
+    expect(store.getRuntimeConfigForSet('')).toBeNull();
+    expect(store.getRuntimeConfigForSet('default')).toMatchObject({
+      provider: 'openai',
+      apiKey: 'sk-openai-default',
+      model: 'gpt-6.2-sol',
+    });
+
+    // Clearing default also clears projected API env vars.
+    process.env.OPENAI_API_KEY = 'sk-stale';
+    process.env.OPENAI_MODEL = 'stale-model';
+    store.applyToEnv();
+    expect(process.env.OPENAI_API_KEY).toBeUndefined();
+    expect(process.env.OPENAI_MODEL).toBeUndefined();
+
+    // Reloading from persisted store must not resurrect a default or duplicate sets.
+    mocks.seed = { ...store.getAll() };
+    const reloaded = new ConfigStore();
+    expect(reloaded.getAll().activeConfigSetId).toBe('');
+    expect(reloaded.getAll().configSets).toHaveLength(1);
+    expect(reloaded.getAll().configSets[0].isSystem).toBe(false);
+    expect(reloaded.getAll().model).toBe('');
+
+    // Unrelated updates, set edits, rename, create, and delete keep default unset.
+    reloaded.update({ theme: 'dark' });
+    expect(reloaded.get('activeConfigSetId')).toBe('');
+
+    const edited = reloaded.updateSet({
+      id: 'default',
+      updates: { apiKey: 'sk-openai-edited' },
+    });
+    expect(edited.activeConfigSetId).toBe('');
+    expect(edited.apiKey).toBe('');
+    expect(edited.configSets[0].profiles.openai?.apiKey).toBe('sk-openai-edited');
+
+    const renamed = reloaded.renameSet({ id: 'default', name: 'Renamed Primary' });
+    expect(renamed.activeConfigSetId).toBe('');
+
+    const created = reloaded.createSet({ name: 'Second Set', mode: 'clone' });
+    expect(created.activeConfigSetId).toBe('');
+    const second = created.configSets.find((set) => set.id !== 'default')!;
+    const afterDeleteDefault = reloaded.deleteSet({ id: 'default' });
+    expect(afterDeleteDefault.activeConfigSetId).toBe('');
+    expect(afterDeleteDefault.configSets).toHaveLength(1);
+    expect(afterDeleteDefault.configSets[0].id).toBe(second.id);
+
+    // Deleting the last remaining non-default set leaves an empty list and persists across reload.
+    const afterDeleteLast = reloaded.deleteSet({ id: second.id });
+    expect(afterDeleteLast.activeConfigSetId).toBe('');
+    expect(afterDeleteLast.configSets).toEqual([]);
+    expect(afterDeleteLast.isConfigured).toBe(false);
+    expect(afterDeleteLast.model).toBe('');
+
+    mocks.seed = { ...reloaded.getAll() };
+    const reloadedEmpty = new ConfigStore();
+    expect(reloadedEmpty.getAll().configSets).toEqual([]);
+    expect(reloadedEmpty.getAll().activeConfigSetId).toBe('');
+    expect(reloadedEmpty.isConfigured()).toBe(false);
+
+    // Non-model updates stay safe when configSets is empty.
+    reloadedEmpty.update({ theme: 'light' });
+    expect(reloadedEmpty.get('theme')).toBe('light');
+    expect(reloadedEmpty.getAll().configSets).toEqual([]);
+
+    // Creating a new blank set from empty works and can then be set as default.
+    const createdFresh = reloadedEmpty.createSet({ name: 'Fresh Set', mode: 'blank' });
+    expect(createdFresh.configSets).toHaveLength(1);
+    expect(createdFresh.activeConfigSetId).toBe('');
+    const freshId = createdFresh.configSets[0].id;
+    reloadedEmpty.updateSet({
+      id: freshId,
+      updates: { provider: 'openai', apiKey: 'sk-openai-edited', model: 'gpt-6.2-sol' },
+    });
+
+    // Re-setting a default restores top-level projection and protection.
+    const restored = reloadedEmpty.switchSet({ id: freshId });
+    expect(restored.activeConfigSetId).toBe(freshId);
+    expect(restored.configSets[0].isSystem).toBe(true);
+    expect(restored.apiKey).toBe('sk-openai-edited');
+    expect(restored.model).toBe('gpt-6.2-sol');
+    expect(() => reloadedEmpty.deleteSet({ id: freshId })).toThrowError();
+  });
 });

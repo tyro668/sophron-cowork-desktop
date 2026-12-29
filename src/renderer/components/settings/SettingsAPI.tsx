@@ -9,9 +9,11 @@ import {
   Eye,
   EyeOff,
   Info,
+  Layers3,
   Loader2,
   Cable,
   Plug,
+  Plus,
   RefreshCw,
   Save,
   SlidersHorizontal,
@@ -83,6 +85,7 @@ export function SettingsAPI() {
     presets,
     currentPreset,
     modelOptions,
+    configSets,
     selectedConfigSetId,
     isSaving,
     isLoadingConfig,
@@ -119,6 +122,7 @@ export function SettingsAPI() {
     cancelPendingConfigSetAction,
     saveAndContinuePendingConfigSetAction,
     discardAndContinuePendingConfigSetAction,
+    requestCreateBlankConfigSet,
   } = apiConfigState;
 
   useEffect(() => setShowApiKey(false), [selectedConfigSetId, provider, customProtocol]);
@@ -128,6 +132,29 @@ export function SettingsAPI() {
       <div className="flex h-full items-center justify-center py-12">
         <Loader2 className="h-5 w-5 animate-spin text-accent" />
         <span className="ml-2 text-[13px] text-text-secondary">{t('common.loading')}</span>
+      </div>
+    );
+  }
+
+  if (configSets.length === 0) {
+    return (
+      <div className="ps-api ps-scroll scrollbar-hover h-full overflow-y-auto">
+        <section className="ps-card ps-api-empty">
+          <div className="ps-api-empty-body">
+            <Layers3 className="ps-icon" aria-hidden="true" />
+            <h4>{t('api.noConfigSets')}</h4>
+            <p>{t('api.noConfigSetsHint')}</p>
+            <button
+              type="button"
+              className="ps-action bg-cta text-cta-foreground"
+              disabled={isMutatingConfigSet || isSaving}
+              onClick={() => void requestCreateBlankConfigSet()}
+            >
+              <Plus size={16} />
+              {t('api.newSet')}
+            </button>
+          </div>
+        </section>
       </div>
     );
   }
@@ -181,6 +208,7 @@ export function SettingsAPI() {
       />
       {pendingConfigSetAction && (
         <PendingConfigSetBanner
+          pendingConfigSetAction={pendingConfigSetAction}
           pendingConfigSet={pendingConfigSet}
           isMutatingConfigSet={isMutatingConfigSet}
           isSaving={isSaving}

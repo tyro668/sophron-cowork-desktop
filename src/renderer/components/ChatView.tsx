@@ -21,9 +21,8 @@ import {
 } from '../hooks/useComposerAttachments';
 import { useComposerModelSwitcher } from '../hooks/useComposerModelSwitcher';
 import { useSkillMentions } from '../hooks/useSkillMentions';
-import { BUILTIN_LLM_PROVIDER } from '../../shared/builtin-llm';
 import { ChatComposerForm } from './chat/ChatComposerForm';
-import { getAgentModelLabel } from './AgentModelSelector';
+import { getAgentModelLabel, hasSelectableAgentModel } from './AgentModelSelector';
 import { ChatHeader } from './chat/ChatHeader';
 import { ChatTurnNav, type ChatTurnItem } from './chat/ChatTurnNav';
 import { MessageCard } from './MessageCard';
@@ -151,9 +150,7 @@ export function ChatView({ contextPanel }: ChatViewProps = {}) {
   const canStop = isSessionRunning || hasActiveTurn || pendingCount > 0;
   const modelLabel = getAgentModelLabel(appConfig, t('chat.noModel'));
   const hasSelectedModel = Boolean(appConfig?.model?.trim());
-  const hasConfiguredModel = Boolean(
-    isConfigured && (appConfig?.model?.trim() || appConfig?.provider === BUILTIN_LLM_PROVIDER)
-  );
+  const hasConfiguredModel = hasSelectableAgentModel(appConfig, isConfigured);
   const skillMentions = useSkillMentions({
     prompt,
     setPrompt,

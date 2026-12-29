@@ -476,6 +476,40 @@
   gap: 7px;
   flex: none;
 }
+.personal-settings .ps-schemes .ps-scheme-default.is-default {
+  border-color: color-mix(in srgb, var(--color-accent) 42%, var(--ps-line));
+  background: var(--ps-tint);
+  color: var(--color-accent-text, var(--color-accent));
+}
+.personal-settings .ps-api-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 360px;
+  padding: 40px var(--pad);
+  text-align: center;
+}
+.ps-api-empty-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 380px;
+}
+.ps-api-empty-body h4 {
+  margin-top: 18px;
+  font-size: var(--mac-title, 19px);
+  font-weight: var(--mac-heading-weight, 650);
+  color: var(--ps-ink);
+}
+.ps-api-empty-body p {
+  margin: 8px 0 24px;
+  font-size: var(--mac-body, 14px);
+  line-height: 1.6;
+  color: var(--ps-dim);
+}
+.ps-api-empty-body .ps-action {
+  min-width: 148px;
+}
 .ps-schemes .ps-scheme-more {
   display: inline-flex;
   align-items: center;

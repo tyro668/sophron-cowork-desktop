@@ -76,7 +76,11 @@ export function useApiConfigSetActions({
       clearError();
       try {
         const result = await configClient.switchSet({ id: setId });
-        applyPersistedConfigToStore(result.config, presets, setId);
+        applyPersistedConfigToStore(
+          result.config,
+          presets,
+          setId || selectedConfigSetIdRef.current
+        );
         return true;
       } catch (switchError) {
         reportMutationError(switchError);
@@ -85,7 +89,14 @@ export function useApiConfigSetActions({
         dispatch({ type: 'SET_IS_MUTATING_CONFIG_SET', payload: false });
       }
     },
-    [applyPersistedConfigToStore, clearError, dispatch, presets, reportMutationError]
+    [
+      applyPersistedConfigToStore,
+      clearError,
+      dispatch,
+      presets,
+      reportMutationError,
+      selectedConfigSetIdRef,
+    ]
   );
 
   const selectConfigSet = useCallback(
@@ -165,7 +176,8 @@ export function useApiConfigSetActions({
         const result = await configClient.createSet({
           name: trimmed,
           mode: payload.mode,
-          fromSetId: payload.mode === 'clone' ? activeConfigSetId : undefined,
+          fromSetId:
+            payload.mode === 'clone' ? activeConfigSetId || selectedConfigSetId : undefined,
         });
         const createdSet = result.config.configSets?.find(
           (set) => !configSets.some((existing) => existing.id === set.id)
@@ -190,6 +202,7 @@ export function useApiConfigSetActions({
       dispatch,
       presets,
       reportMutationError,
+      selectedConfigSetId,
       showErrorKey,
       showSuccessKey,
     ]
@@ -204,7 +217,7 @@ export function useApiConfigSetActions({
 
   const requestConfigSetSwitch = useCallback(
     async (setId: string) => {
-      if (!setId || setId === activeConfigSetId) return;
+      if (setId === activeConfigSetId) return;
 
       const action: PendingConfigSetAction = { type: 'switch', targetSetId: setId };
       if (hasUnsavedChanges) {

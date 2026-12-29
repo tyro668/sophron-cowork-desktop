@@ -837,6 +837,33 @@ export class ConfigStore {
     };
   }
 
+  private createEmptyProjection(): {
+    provider: ProviderType;
+    customProtocol: CustomProtocolType;
+    activeProfileKey: ProviderProfileKey;
+    profiles: Record<ProviderProfileKey, ProviderProfile>;
+    apiKey: string;
+    baseUrl?: string;
+    model: string;
+    contextWindow?: number;
+    maxTokens?: number;
+    enableThinking: boolean;
+    thinkingLevel: ThinkingLevel;
+  } {
+    return {
+      // 无默认模型时不使用内置 sophron 作为顶层回退，避免误判为已启用内置模型。
+      provider: 'deepseek',
+      customProtocol: 'openai',
+      activeProfileKey: 'deepseek',
+      profiles: {} as Record<ProviderProfileKey, ProviderProfile>,
+      apiKey: '',
+      baseUrl: '',
+      model: '',
+      enableThinking: false,
+      thinkingLevel: defaultConfig.thinkingLevel,
+    };
+  }
+
   private projectFromConfigSet(configSet: ApiConfigSet): {
     provider: ProviderType;
     customProtocol: CustomProtocolType;
@@ -974,11 +1001,12 @@ export class ConfigStore {
       profiles: Record<ProviderProfileKey, ProviderProfile>;
       enableThinking: boolean;
       thinkingLevel: ThinkingLevel;
-    }
+    },
+    options?: { allowEmpty?: boolean }
   ): ApiConfigSet[] {
     const list = Array.isArray(rawSets) ? rawSets : [];
     if (list.length === 0) {
-      return [this.makeDefaultConfigSetFromLegacy(legacy)];
+      return options?.allowEmpty ? [] : [this.makeDefaultConfigSetFromLegacy(legacy)];
     }
 
     const normalized: ApiConfigSet[] = [];
@@ -1008,11 +1036,6 @@ export class ConfigStore {
       });
       normalizedSet.id = nextId;
       normalized.push(normalizedSet);
-    }
-
-    const hasSystemSet = normalized.some((set) => set.isSystem);
-    if (!hasSystemSet) {
-      normalized.unshift(this.makeDefaultConfigSetFromLegacy(legacy));
     }
 
     return normalized;
@@ -1103,26 +1126,39 @@ export class ConfigStore {
   private normalizeConfig(rawConfig: Partial<AppConfig> | undefined): AppConfig {
     const raw = rawConfig || {};
     const legacy = this.normalizeLegacyProjection(raw);
-    const normalizedFromRaw = this.normalizeConfigSets(raw.configSets, legacy);
-    let configSets = this.shouldPreferLegacyConfigSetProjection(normalizedFromRaw, legacy)
-      ? [this.makeDefaultConfigSetFromLegacy(legacy)]
-      : normalizedFromRaw;
+    // 空字符串表示用户显式取消了默认模型，区别于未设置或失效 ID 的历史配置回退。
+    const hasExplicitEmptyActive = raw.activeConfigSetId === '';
+    const normalizedFromRaw = this.normalizeConfigSets(raw.configSets, legacy, {
+      allowEmpty: hasExplicitEmptyActive && Array.isArray(raw.configSets),
+    });
+    let configSets =
+      !hasExplicitEmptyActive &&
+      this.shouldPreferLegacyConfigSetProjection(normalizedFromRaw, legacy)
+        ? [this.makeDefaultConfigSetFromLegacy(legacy)]
+        : normalizedFromRaw;
 
     const requestedActiveSetId = toNonEmptyString(raw.activeConfigSetId);
-    const activeConfigSetId = configSets.some((set) => set.id === requestedActiveSetId)
-      ? (requestedActiveSetId as string)
-      : configSets[0].id;
+    const activeConfigSetId =
+      hasExplicitEmptyActive || configSets.length === 0
+        ? ''
+        : configSets.some((set) => set.id === requestedActiveSetId)
+          ? (requestedActiveSetId as string)
+          : configSets[0].id;
 
     // The "default" (system) flag always tracks the active set: switching the
     // default transfers the flag, so previously-default sets become deletable
     // while the active default stays protected from deletion.
     configSets = configSets.map((set) => ({
       ...set,
-      isSystem: set.id === activeConfigSetId,
+      isSystem: Boolean(activeConfigSetId) && set.id === activeConfigSetId,
     }));
 
-    const activeConfigSet = configSets.find((set) => set.id === activeConfigSetId) || configSets[0];
-    const projected = this.projectFromConfigSet(activeConfigSet);
+    const activeConfigSet = activeConfigSetId
+      ? configSets.find((set) => set.id === activeConfigSetId) || null
+      : null;
+    const projected = activeConfigSet
+      ? this.projectFromConfigSet(activeConfigSet)
+      : this.createEmptyProjection();
     const builtinLlmModel = toNonEmptyString(raw.builtinLlmModel) || '';
 
     const result: AppConfig = {
@@ -1179,9 +1215,13 @@ export class ConfigStore {
     nextConfigSets: ApiConfigSet[],
     requestedActiveConfigSetId: string
   ): AppConfig {
-    const activeConfigSet =
-      nextConfigSets.find((set) => set.id === requestedActiveConfigSetId) || nextConfigSets[0];
-    const projected = this.projectFromConfigSet(activeConfigSet);
+    const hasExplicitEmptyActive = requestedActiveConfigSetId === '' || nextConfigSets.length === 0;
+    const activeConfigSet = hasExplicitEmptyActive
+      ? null
+      : nextConfigSets.find((set) => set.id === requestedActiveConfigSetId) || nextConfigSets[0];
+    const projected = activeConfigSet
+      ? this.projectFromConfigSet(activeConfigSet)
+      : this.createEmptyProjection();
     return {
       ...base,
       provider: projected.provider,
@@ -1193,7 +1233,7 @@ export class ConfigStore {
       profiles: projected.profiles,
       enableThinking: projected.enableThinking,
       thinkingLevel: projected.thinkingLevel,
-      activeConfigSetId: activeConfigSet.id,
+      activeConfigSetId: activeConfigSet ? activeConfigSet.id : '',
       configSets: nextConfigSets,
     };
   }
@@ -1407,17 +1447,18 @@ export class ConfigStore {
     if (target.isSystem) {
       throw new Error('System config set cannot be deleted');
     }
-    if (current.configSets.length <= 1) {
-      throw new Error('At least one config set must be kept');
-    }
 
     const nextSets = current.configSets
       .filter((set) => set.id !== payload.id)
       .map((set) => this.cloneConfigSet(set));
 
-    const fallbackActive = nextSets.find((set) => set.isSystem)?.id || nextSets[0]?.id;
+    const fallbackActive = nextSets.find((set) => set.isSystem)?.id || nextSets[0]?.id || '';
     const nextActiveConfigSetId =
-      current.activeConfigSetId === payload.id ? fallbackActive : current.activeConfigSetId;
+      current.activeConfigSetId === ''
+        ? ''
+        : current.activeConfigSetId === payload.id
+          ? fallbackActive
+          : current.activeConfigSetId;
 
     this.saveConfig(this.composeProjectedConfig(current, nextSets, nextActiveConfigSetId));
 
@@ -1426,11 +1467,12 @@ export class ConfigStore {
 
   switchSet(payload: { id: string }): AppConfig {
     const current = this.getAll();
-    if (!current.configSets.some((set) => set.id === payload.id)) {
+    const targetId = payload.id.trim();
+    if (targetId && !current.configSets.some((set) => set.id === targetId)) {
       throw new Error('Config set not found');
     }
 
-    this.saveConfig(this.composeProjectedConfig(current, current.configSets, payload.id));
+    this.saveConfig(this.composeProjectedConfig(current, current.configSets, targetId));
 
     return this.getAll();
   }
@@ -1479,45 +1521,27 @@ export class ConfigStore {
   update(updates: ConfigStoreUpdate, options?: { targetSetId?: string }): void {
     const current = this.getAll();
     let nextConfigSets = current.configSets.map((set) => this.cloneConfigSet(set));
+    const hasExplicitEmptyActive =
+      updates.activeConfigSetId === '' ||
+      (updates.activeConfigSetId === undefined && current.activeConfigSetId === '');
 
-    if (Array.isArray(updates.configSets) && updates.configSets.length > 0) {
-      const normalizedSets = this.normalizeConfigSets(updates.configSets, {
-        provider: current.provider,
-        customProtocol: normalizeCustomProtocol(
-          current.customProtocol,
-          defaultProtocolForProvider(current.provider)
-        ),
-        activeProfileKey: current.activeProfileKey,
-        profiles: this.cloneProfiles(current.profiles),
-        enableThinking: current.enableThinking,
-        thinkingLevel: current.thinkingLevel,
-      });
-      nextConfigSets = normalizedSets;
+    if (Array.isArray(updates.configSets)) {
+      if (updates.configSets.length === 0 && hasExplicitEmptyActive) {
+        nextConfigSets = [];
+      } else if (updates.configSets.length > 0) {
+        nextConfigSets = this.normalizeConfigSets(updates.configSets, {
+          provider: current.provider,
+          customProtocol: normalizeCustomProtocol(
+            current.customProtocol,
+            defaultProtocolForProvider(current.provider)
+          ),
+          activeProfileKey: current.activeProfileKey,
+          profiles: this.cloneProfiles(current.profiles),
+          enableThinking: current.enableThinking,
+          thinkingLevel: current.thinkingLevel,
+        });
+      }
     }
-
-    const requestedActiveConfigSetId =
-      toNonEmptyString(updates.activeConfigSetId) || current.activeConfigSetId;
-    const activeConfigSetId = nextConfigSets.some((set) => set.id === requestedActiveConfigSetId)
-      ? requestedActiveConfigSetId
-      : nextConfigSets[0].id;
-
-    const targetSetId =
-      options?.targetSetId && nextConfigSets.some((set) => set.id === options.targetSetId)
-        ? options.targetSetId
-        : activeConfigSetId;
-    const targetIndex = nextConfigSets.findIndex((set) => set.id === targetSetId);
-    const targetSet =
-      targetIndex >= 0
-        ? this.cloneConfigSet(nextConfigSets[targetIndex])
-        : this.cloneConfigSet(nextConfigSets[0]);
-
-    const nextProfiles = this.cloneProfiles(targetSet.profiles);
-    let nextActiveProfileKey = targetSet.activeProfileKey;
-    let nextProvider: ProviderType = targetSet.provider || 'deepseek';
-    let nextCustomProtocol: CustomProtocolType = normalizeCustomProtocol(
-      targetSet.customProtocol,
-      defaultProtocolForProvider(nextProvider)
-    );
 
     const mutatesActiveSet =
       updates.profiles !== undefined ||
@@ -1532,7 +1556,40 @@ export class ConfigStore {
       updates.enableThinking !== undefined ||
       updates.thinkingLevel !== undefined;
 
+    if (mutatesActiveSet && nextConfigSets.length === 0) {
+      nextConfigSets = [
+        this.makeDefaultConfigSetFromLegacy(this.normalizeLegacyProjection(current)),
+      ];
+    }
+
+    const requestedActiveConfigSetId =
+      toNonEmptyString(updates.activeConfigSetId) || current.activeConfigSetId;
+    const activeConfigSetId =
+      hasExplicitEmptyActive || nextConfigSets.length === 0
+        ? ''
+        : nextConfigSets.some((set) => set.id === requestedActiveConfigSetId)
+          ? requestedActiveConfigSetId
+          : nextConfigSets[0].id;
+
     if (mutatesActiveSet) {
+      const targetSetId =
+        options?.targetSetId && nextConfigSets.some((set) => set.id === options.targetSetId)
+          ? options.targetSetId
+          : activeConfigSetId || nextConfigSets[0].id;
+      const targetIndex = nextConfigSets.findIndex((set) => set.id === targetSetId);
+      const targetSet =
+        targetIndex >= 0
+          ? this.cloneConfigSet(nextConfigSets[targetIndex])
+          : this.cloneConfigSet(nextConfigSets[0]);
+
+      const nextProfiles = this.cloneProfiles(targetSet.profiles);
+      let nextActiveProfileKey = targetSet.activeProfileKey;
+      let nextProvider: ProviderType = targetSet.provider || 'deepseek';
+      let nextCustomProtocol: CustomProtocolType = normalizeCustomProtocol(
+        targetSet.customProtocol,
+        defaultProtocolForProvider(nextProvider)
+      );
+
       if (updates.profiles) {
         for (const key of PROFILE_KEYS) {
           if (updates.profiles[key]) {
@@ -1754,6 +1811,9 @@ export class ConfigStore {
 
   hasUsableCredentialsForActiveSet(config: AppConfig = this.getAll()): boolean {
     const normalized = this.normalizeConfig(config);
+    if (!normalized.activeConfigSetId) {
+      return false;
+    }
     return this.hasUsableCredentialsForProjection({
       provider: normalized.provider,
       customProtocol: normalized.customProtocol,
@@ -1835,6 +1895,14 @@ export class ConfigStore {
     delete process.env.GEMINI_BASE_URL;
     delete process.env.CLAUDE_CODE_PATH;
     delete process.env.COWORK_WORKDIR;
+
+    if (!config.activeConfigSetId) {
+      if (projectedConfig.defaultWorkdir) {
+        process.env.COWORK_WORKDIR = projectedConfig.defaultWorkdir;
+      }
+      log('[Config] No active default config set; cleared API env vars');
+      return;
+    }
 
     const useOpenAI = isOpenAIProvider({
       provider: projectedConfig.provider,

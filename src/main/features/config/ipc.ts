@@ -221,9 +221,13 @@ export function registerConfigIpc(): void {
     }
   });
 
-  handleIpc('config.codexImportCli', () => {
+  handleIpc('config.codexImportCli', async () => {
     try {
+      const previousConfig = configStore.getAll();
       const imported = ensureCodexCredentials({ forceImport: true });
+      if (imported) {
+        await syncConfigAfterMutation(previousConfig);
+      }
       return { success: imported, status: getCodexAuthStatus() };
     } catch (error) {
       logError('[Config] Error importing codex CLI credentials:', error);
@@ -239,6 +243,7 @@ export function registerConfigIpc(): void {
 
   handleIpc('config.codexLogin', async (event) => {
     try {
+      const previousConfig = configStore.getAll();
       const status = await loginCodex({
         onAuthUrl: (url) => {
           void shell.openExternal(url);
@@ -250,6 +255,7 @@ export function registerConfigIpc(): void {
             event.sender.send('config.codexLoginPrompt', { requestId, message });
           }),
       });
+      await syncConfigAfterMutation(previousConfig);
       return { success: true, status };
     } catch (error) {
       logError('[Config] Codex OAuth login failed:', error);
@@ -272,9 +278,12 @@ export function registerConfigIpc(): void {
     return { success: true };
   });
 
-  handleIpc('config.codexLogout', () => {
+  handleIpc('config.codexLogout', async () => {
     try {
-      return { success: true, status: logoutCodex() };
+      const previousConfig = configStore.getAll();
+      const status = logoutCodex();
+      await syncConfigAfterMutation(previousConfig);
+      return { success: true, status };
     } catch (error) {
       logError('[Config] Error removing codex credentials:', error);
       return {

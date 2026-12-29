@@ -81,6 +81,7 @@ export function pickApiConfigSetManagerProps(
 }
 
 export function PendingConfigSetBanner({
+  pendingConfigSetAction,
   pendingConfigSet,
   isMutatingConfigSet,
   isSaving,
@@ -88,6 +89,7 @@ export function PendingConfigSetBanner({
   onDiscardAndContinue,
   onCancel,
 }: {
+  pendingConfigSetAction?: PendingConfigSetAction | null;
   pendingConfigSet: ApiConfigSet | null;
   isMutatingConfigSet: boolean;
   isSaving: boolean;
@@ -96,10 +98,14 @@ export function PendingConfigSetBanner({
   onCancel: () => void;
 }) {
   const { t } = useTranslation();
+  const isUnsettingDefault =
+    pendingConfigSetAction?.type === 'switch' && !pendingConfigSetAction.targetSetId;
   return (
     <div className="mx-5 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-warning/30 bg-warning/10 px-4 py-2.5">
       <p className="min-w-0 flex-1 text-[12.5px] font-medium text-text-primary">
-        {t('api.unsavedSwitchPrompt', { name: pendingConfigSet?.name || '-' })}
+        {isUnsettingDefault
+          ? t('api.unsavedUnsetDefaultPrompt')
+          : t('api.unsavedSwitchPrompt', { name: pendingConfigSet?.name || '-' })}
       </p>
       <div className="flex shrink-0 items-center gap-2">
         <button
@@ -166,7 +172,7 @@ export function ApiConfigSetManager({
   }, [selectedConfigSetId, currentConfigSet?.name]);
 
   const canDeleteSet = (set: ApiConfigSet): boolean =>
-    !set.isSystem && set.id !== activeConfigSetId && configSets.length > 1;
+    !set.isSystem && set.id !== activeConfigSetId;
 
   // Avoid repeating the model ID when the scheme is already named after it.
   const getSetSubtitle = (set: ApiConfigSet): string => {
@@ -246,11 +252,11 @@ export function ApiConfigSetManager({
       contentClassName="w-40"
     >
       <GlassMenuItem
-        icon={<Star className="h-3.5 w-3.5" />}
-        disabled={isDefault || locked}
-        onSelect={() => void onSwitchSet(set.id)}
+        icon={<Star className={`h-3.5 w-3.5${isDefault ? ' fill-current' : ''}`} />}
+        disabled={locked}
+        onSelect={() => void onSwitchSet(isDefault ? '' : set.id)}
       >
-        {t('api.setAsDefaultSet')}
+        {isDefault ? t('api.unsetDefaultSet') : t('api.setAsDefaultSet')}
       </GlassMenuItem>
       <GlassMenuItem
         icon={<Pencil className="h-3.5 w-3.5" />}
@@ -344,8 +350,8 @@ export function ApiConfigSetManager({
               <GlassSelect
                 ariaLabel={t('api.configSet')}
                 value={selectedConfigSetId}
-                disabled={locked}
-                placeholder={t('api.configSet')}
+                disabled={locked || configSets.length === 0}
+                placeholder={configSets.length === 0 ? t('api.noConfigSets') : t('api.configSet')}
                 onValueChange={(id) => void onSelectSet(id)}
                 triggerClassName="ps-scheme-select"
                 options={configSets.map((set) => ({
@@ -372,12 +378,12 @@ export function ApiConfigSetManager({
         {currentConfigSet && (
           <button
             type="button"
-            className="ps-action ps-scheme-default"
-            onClick={() => void onSwitchSet(currentConfigSet.id)}
-            disabled={currentIsDefault || locked || isEditing}
+            className={`ps-action ps-scheme-default${currentIsDefault ? ' is-default' : ''}`}
+            onClick={() => void onSwitchSet(currentIsDefault ? '' : currentConfigSet.id)}
+            disabled={locked || isEditing}
           >
-            <Star size={15} />
-            {t('api.setAsDefaultSet')}
+            <Star size={15} className={currentIsDefault ? 'fill-current' : undefined} />
+            {currentIsDefault ? t('api.unsetDefaultSet') : t('api.setAsDefaultSet')}
           </button>
         )}
         {currentConfigSet?.provider === 'lmbp' && (
@@ -498,6 +504,7 @@ export function ApiConfigSetManager({
         {showPendingBanner && pendingConfigSetAction && (
           <div className="border-t border-border-subtle">
             <PendingConfigSetBanner
+              pendingConfigSetAction={pendingConfigSetAction}
               pendingConfigSet={pendingConfigSet}
               isMutatingConfigSet={locked}
               isSaving={isSaving}

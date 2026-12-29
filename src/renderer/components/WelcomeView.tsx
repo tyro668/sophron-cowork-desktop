@@ -15,8 +15,11 @@ import {
   isInternalDefaultWorkingDirPath,
 } from '../utils/working-dir-label';
 import { normalizeWorkspacePath } from '../utils/sidebar-project-groups';
-import { BUILTIN_LLM_PROVIDER } from '../../shared/builtin-llm';
-import { AgentModelSelector, getAgentModelLabel } from './AgentModelSelector';
+import {
+  AgentModelSelector,
+  getAgentModelLabel,
+  hasSelectableAgentModel,
+} from './AgentModelSelector';
 import { ComposerAttachmentBar } from './ComposerAttachmentBar';
 import { useOptionalConfirmDialog } from './ConfirmDialog';
 import { CreateProjectDialog } from './CreateProjectDialog';
@@ -125,9 +128,7 @@ export function WelcomeView() {
     attachedCloudTables.length > 0;
   useRestartBlocker(hasSubmitContent);
   const canSubmit = hasSelectedModel && hasWorkingDir && hasSubmitContent;
-  const hasConfiguredModel = Boolean(
-    isConfigured && (appConfig?.model?.trim() || appConfig?.provider === BUILTIN_LLM_PROVIDER)
-  );
+  const hasConfiguredModel = hasSelectableAgentModel(appConfig, isConfigured);
   const fallbackWorkingDirLabel = getWorkingDirDisplayName(
     effectiveWorkingDir,
     t('welcome.defaultWorkingFolder'),

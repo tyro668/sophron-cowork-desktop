@@ -19,13 +19,13 @@ export type VisibleApiProviderOption =
   VisibleApiProviderType | 'custom:openai' | 'custom:anthropic';
 
 export const VISIBLE_API_PROVIDER_OPTIONS = [
+  'openai-codex',
   'deepseek',
   'moonshot',
   'aliyun',
   'zai',
   'anthropic',
   'openai',
-  'openai-codex',
   'openrouter',
   'ollama',
   'lmbp',

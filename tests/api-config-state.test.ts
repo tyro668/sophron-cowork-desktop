@@ -21,13 +21,13 @@ const discoveryHookPath = path.resolve(process.cwd(), 'src/renderer/hooks/useApi
 describe('api config state helpers', () => {
   it('exposes first-class providers and OpenAI/Anthropic compatible protocols in the API provider picker', () => {
     expect(VISIBLE_API_PROVIDER_OPTIONS).toEqual([
+      'openai-codex',
       'deepseek',
       'moonshot',
       'aliyun',
       'zai',
       'anthropic',
       'openai',
-      'openai-codex',
       'openrouter',
       'ollama',
       'lmbp',

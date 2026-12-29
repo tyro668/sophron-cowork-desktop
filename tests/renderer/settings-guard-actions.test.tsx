@@ -202,6 +202,32 @@ it.each(['inline', 'sidebar'] as const)('W14 兼容 %s 选中与新增，保存�
   expect(button('api.newSet').disabled).toBe(true);
   expect(screen.getByText('北区').closest('button')?.disabled).toBe(true);
 });
+it('W14b 取消默认前存在未保存修改时显示取消默认专用提示', () => {
+  const s = setup();
+  state.mockReturnValue({
+    ...s,
+    activeConfigSetId: 'b',
+    pendingConfigSetAction: { type: 'switch', targetSetId: '' },
+    pendingConfigSet: null,
+  });
+  render(view());
+  expect(screen.getByText(t('api.unsavedUnsetDefaultPrompt'))).toBeTruthy();
+  expect(button('api.unsetDefaultSet')).toBeTruthy();
+});
+it('W14c 删除所有方案后显示空态，可直接新建方案', async () => {
+  const s = setup();
+  state.mockReturnValue({
+    ...s,
+    configSets: [],
+    activeConfigSetId: '',
+    selectedConfigSetId: '',
+    currentConfigSet: null,
+  });
+  render(view());
+  expect(screen.getByText(t('api.noConfigSets'))).toBeTruthy();
+  await click(button('api.newSet'));
+  expect(s.requestCreateBlankConfigSet).toHaveBeenCalledOnce();
+});
 it('W15 分析空间测试不保存，连接失败保留输入，重试、取消、查看、断开分离', async () => {
   const origin = 'https://example.invalid';
   client.save

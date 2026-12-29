@@ -286,4 +286,64 @@ describe('api config set helpers', () => {
     expect(bootstrap.configSets[0].thinkingLevel).toBe('high');
     expect(bootstrap.configSets[1].thinkingLevel).toBe('medium');
   });
+
+  it('preserves explicit empty activeConfigSetId and snapshots the first config set', () => {
+    const config = {
+      provider: 'deepseek',
+      customProtocol: 'openai',
+      activeProfileKey: 'deepseek',
+      activeConfigSetId: '',
+      apiKey: '',
+      baseUrl: '',
+      model: '',
+      profiles: {},
+      configSets: [
+        {
+          id: 'work',
+          name: 'Work OpenAI',
+          isSystem: false,
+          provider: 'openai',
+          customProtocol: 'openai',
+          activeProfileKey: 'openai',
+          profiles: {
+            openai: {
+              apiKey: 'sk-work-openai',
+              baseUrl: 'https://api.openai.com/v1',
+              model: 'gpt-6.2-sol',
+            },
+          },
+          enableThinking: true,
+          thinkingLevel: 'high',
+          updatedAt: '2026-01-02T00:00:00.000Z',
+        },
+      ],
+      isConfigured: true,
+    } as AppConfig;
+
+    const bootstrap = buildApiConfigBootstrap(config, FALLBACK_PROVIDER_PRESETS);
+    expect(bootstrap.activeConfigSetId).toBe('');
+    expect(bootstrap.snapshot.activeProfileKey).toBe('openai');
+    expect(bootstrap.snapshot.profiles.openai.apiKey).toBe('sk-work-openai');
+    expect(bootstrap.snapshot.enableThinking).toBe(true);
+    expect(bootstrap.snapshot.thinkingLevel).toBe('high');
+  });
+
+  it('preserves explicitly empty configSets array in UI bootstrap', () => {
+    const config = {
+      provider: 'deepseek',
+      customProtocol: 'openai',
+      activeProfileKey: 'deepseek',
+      activeConfigSetId: '',
+      apiKey: '',
+      baseUrl: '',
+      model: '',
+      profiles: {},
+      configSets: [],
+      isConfigured: false,
+    } as unknown as AppConfig;
+
+    const bootstrap = buildApiConfigBootstrap(config, FALLBACK_PROVIDER_PRESETS);
+    expect(bootstrap.configSets).toEqual([]);
+    expect(bootstrap.activeConfigSetId).toBe('');
+  });
 });

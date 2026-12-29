@@ -151,6 +151,17 @@ export function getAgentModelLabel(
   return (getConfigSetModel(selected) && selected?.name) || fallback;
 }
 
+export function hasSelectableAgentModel(
+  appConfig: AppConfig | null | undefined,
+  isConfigured: boolean
+): boolean {
+  if (!isConfigured || !appConfig) return false;
+  if (appConfig.model?.trim() || appConfig.provider === BUILTIN_LLM_PROVIDER) {
+    return true;
+  }
+  return getAgentModelOptions(appConfig).length > 0;
+}
+
 export function AgentModelSelector({
   open,
   onOpenChange,

@@ -467,7 +467,10 @@ export function buildApiConfigSets(
 ): ApiConfigSet[] {
   const now = new Date().toISOString();
 
-  if (config?.configSets && config.configSets.length > 0) {
+  if (Array.isArray(config?.configSets)) {
+    if (config.configSets.length === 0) {
+      return [];
+    }
     return config.configSets.map((set, index) => {
       const isMigratedOllamaSet = isLegacyOllamaConfig({
         provider: isProviderType(set.provider) ? set.provider : 'openrouter',
@@ -551,7 +554,7 @@ export function buildApiConfigSets(
     {
       id: fallbackId,
       name: DEFAULT_CONFIG_SET_NAME_ZH,
-      isSystem: true,
+      isSystem: config?.activeConfigSetId !== '',
       provider: activeMeta.provider,
       customProtocol: activeMeta.customProtocol,
       activeProfileKey: snapshot.activeProfileKey,
@@ -567,13 +570,18 @@ export function buildApiConfigBootstrap(
   config: AppConfig | null | undefined,
   presets: ProviderPresets
 ): ApiConfigBootstrap {
-  const snapshot = buildApiConfigSnapshot(config, presets);
   const configSets = buildApiConfigSets(config, presets);
-  const activeConfigSetId =
-    typeof config?.activeConfigSetId === 'string' &&
-    configSets.some((set) => set.id === config.activeConfigSetId)
+  const hasExplicitEmptyActive = config?.activeConfigSetId === '' || configSets.length === 0;
+  const activeConfigSetId = hasExplicitEmptyActive
+    ? ''
+    : typeof config?.activeConfigSetId === 'string' &&
+        configSets.some((set) => set.id === config.activeConfigSetId)
       ? config.activeConfigSetId
       : configSets[0]?.id || DEFAULT_CONFIG_SET_ID;
+  const snapshot =
+    hasExplicitEmptyActive && configSets[0]
+      ? buildSnapshotFromConfigSet(configSets[0], presets)
+      : buildApiConfigSnapshot(config, presets);
 
   return {
     snapshot,
@@ -622,9 +630,6 @@ export function translateApiConfigErrorMessage(
   }
   if (message === 'System config set cannot be deleted') {
     return t('api.configSetSystemDeleteForbidden');
-  }
-  if (message === 'At least one config set must be kept') {
-    return t('api.configSetKeepOne');
   }
 
   const limitMatch = message.match(/^Config set limit reached: max\s+(\d+)$/);

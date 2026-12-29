@@ -27,7 +27,6 @@ import {
   isCustomOpenAiLoopbackGateway,
   isElectron,
   modelPresetForProfile,
-  normalizeThinkingLevel,
   profileKeyFromProvider,
   profileKeyToProvider,
   canProviderRefreshModels,
@@ -81,21 +80,24 @@ export function useApiConfigState(options: UseApiConfigStateOptions = {}) {
         ? 'gemini'
         : 'anthropic';
 
+  const initialSelectedConfigSetId =
+    initialBootstrap.activeConfigSetId || initialBootstrap.configSets[0]?.id || '';
+
   const [state, dispatch] = useReducer(apiConfigReducer, undefined, (): ApiConfigState => ({
     presets: FALLBACK_PROVIDER_PRESETS,
     profiles: initialBootstrap.snapshot.profiles,
     activeProfileKey: initialBootstrap.snapshot.activeProfileKey,
     providerUnset:
-      initialBootstrap.configSets.find((set) => set.id === initialBootstrap.activeConfigSetId)
-        ?.provider === '',
+      initialBootstrap.configSets.find((set) => set.id === initialSelectedConfigSetId)?.provider ===
+      '',
     configSets: initialBootstrap.configSets,
     activeConfigSetId: initialBootstrap.activeConfigSetId,
-    selectedConfigSetId: initialBootstrap.activeConfigSetId,
+    selectedConfigSetId: initialSelectedConfigSetId,
     pendingConfigSetAction: null,
     isMutatingConfigSet: false,
     lastCustomProtocol: initialLastCustomProtocol,
-    enableThinking: Boolean(initialConfig?.enableThinking),
-    thinkingLevel: normalizeThinkingLevel(initialConfig?.thinkingLevel, 'medium'),
+    enableThinking: initialBootstrap.snapshot.enableThinking,
+    thinkingLevel: initialBootstrap.snapshot.thinkingLevel,
     discoveredModels: {},
     isLoadingConfig: true,
     savedDraftSignature: '',
@@ -150,6 +152,10 @@ export function useApiConfigState(options: UseApiConfigStateOptions = {}) {
 
   const selectedConfigSetIdRef = useRef(selectedConfigSetId);
   const hasAppliedLoadedStateRef = useRef(false);
+  const loadedConfigMetaRef = useRef({
+    isConfigured: Boolean(initialConfig?.isConfigured),
+    model: initialConfig?.model?.trim() || '',
+  });
   useEffect(() => {
     selectedConfigSetIdRef.current = selectedConfigSetId;
   }, [selectedConfigSetId]);
@@ -288,18 +294,22 @@ export function useApiConfigState(options: UseApiConfigStateOptions = {}) {
       const bootstrap = buildApiConfigBootstrap(config, loadedPresets);
 
       // The initial reducer state may be only a placeholder before config.get()
-      // resolves. On the first real load, select the persisted active set;
-      // later refreshes preserve the user's editor selection.
+      // resolves. On the first real load, select the persisted active set (or
+      // first set when no default is set); later refreshes preserve the user's
+      // editor selection.
+      const defaultSelectionId = bootstrap.activeConfigSetId || bootstrap.configSets[0]?.id || '';
       const candidateSelectedId =
         requestedSelectedConfigSetId ??
-        (hasAppliedLoadedStateRef.current
-          ? selectedConfigSetIdRef.current
-          : bootstrap.activeConfigSetId);
+        (hasAppliedLoadedStateRef.current ? selectedConfigSetIdRef.current : defaultSelectionId);
       const selectedConfigSetId = bootstrap.configSets.some((set) => set.id === candidateSelectedId)
         ? (candidateSelectedId as string)
-        : bootstrap.activeConfigSetId;
+        : defaultSelectionId;
       selectedConfigSetIdRef.current = selectedConfigSetId;
       hasAppliedLoadedStateRef.current = true;
+      loadedConfigMetaRef.current = {
+        isConfigured: Boolean(config?.isConfigured),
+        model: config?.model?.trim() || '',
+      };
       const selectedSet =
         bootstrap.configSets.find((set) => set.id === selectedConfigSetId) ?? null;
       const snapshot =
@@ -714,8 +724,29 @@ export function useApiConfigState(options: UseApiConfigStateOptions = {}) {
           thinkingLevel,
         };
 
-        const isEditingDefaultSet = selectedConfigSetId === activeConfigSetId;
-        if (!isEditingDefaultSet && isElectron && configClient.isAvailable()) {
+        const activeDefaultSet = activeConfigSetId
+          ? (configSets.find((set) => set.id === activeConfigSetId) ?? null)
+          : null;
+        // 首次配置（尚无任何可用模型，或默认方案只是无模型的空占位）保存时自动设为默认，
+        // 避免保存后回到对话仍显示“无模型”；若已有可用配置且用户主动取消过默认，则保持无默认。
+        const activeDefaultIsEmptyPlaceholder =
+          Boolean(activeDefaultSet) &&
+          (activeDefaultSet!.provider === 'sophron' || activeDefaultSet!.provider === '') &&
+          !loadedConfigMetaRef.current.model;
+        const shouldAutoPromoteDefault =
+          Boolean(selectedConfigSetId) &&
+          ((!activeConfigSetId && !loadedConfigMetaRef.current.isConfigured) ||
+            activeDefaultIsEmptyPlaceholder);
+        const isEditingDefaultSet =
+          Boolean(activeConfigSetId) && selectedConfigSetId === activeConfigSetId;
+
+        if (
+          !isEditingDefaultSet &&
+          !shouldAutoPromoteDefault &&
+          selectedConfigSetId &&
+          isElectron &&
+          configClient.isAvailable()
+        ) {
           // Editing a non-default set: persist into that set only, keeping the
           // default set untouched.
           const result = await configClient.updateSet({
@@ -724,12 +755,13 @@ export function useApiConfigState(options: UseApiConfigStateOptions = {}) {
           });
           applyPersistedConfigToStore(result.config, presets, selectedConfigSetId);
         } else {
-          const savePayload = { ...payload, activeConfigSetId };
+          const targetActiveId = shouldAutoPromoteDefault ? selectedConfigSetId : activeConfigSetId;
+          const savePayload = { ...payload, activeConfigSetId: targetActiveId };
           if (onSave) {
             await onSave(savePayload);
           } else {
             const result = await configClient.save(savePayload);
-            applyPersistedConfigToStore(result.config, presets);
+            applyPersistedConfigToStore(result.config, presets, selectedConfigSetId || undefined);
           }
         }
 
@@ -753,6 +785,7 @@ export function useApiConfigState(options: UseApiConfigStateOptions = {}) {
     },
     [
       activeConfigSetId,
+      configSets,
       selectedConfigSetId,
       activeProfileKey,
       apiKey,

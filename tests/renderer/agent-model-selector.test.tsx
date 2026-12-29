@@ -9,6 +9,7 @@ import {
   getAgentModelDisplayId,
   getAgentModelId,
   getAgentModelLabel,
+  hasSelectableAgentModel,
 } from '../../src/renderer/components/AgentModelSelector';
 import { LlmPromptComposer } from '../../src/renderer/components/LlmPromptComposer';
 import { AutomationPromptPermissionFields } from '../../src/renderer/components/settings/schedule/editor-controls';
@@ -143,4 +144,17 @@ it('shows actionable setup guidance and an enabled model menu only when needed',
   view.rerender(<AutomationPromptPermissionFields {...props} appConfig={config} />);
   expect(view.queryByText(/登录.*内置模型.*第三方模型/)).toBeNull();
   view.unmount();
+});
+
+it('keeps the model selector selectable when default is unset but configured sets exist', () => {
+  const unsetDefaultConfig = {
+    provider: 'deepseek',
+    model: '',
+    activeConfigSetId: '',
+    configSets: [localSet],
+  } as AppConfig;
+
+  expect(hasSelectableAgentModel(unsetDefaultConfig, true)).toBe(true);
+  expect(hasSelectableAgentModel(unsetDefaultConfig, false)).toBe(false);
+  expect(hasSelectableAgentModel({ ...unsetDefaultConfig, configSets: [] }, true)).toBe(false);
 });

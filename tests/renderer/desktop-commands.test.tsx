@@ -192,14 +192,18 @@ describe('方案工具栏', () => {
     );
   }
   const field = () => screen.getByLabelText('方案名称') as HTMLInputElement;
-  it('新建、设为默认、禁止重复设为默认', async () => {
+  it('新建、设为默认、取消默认', async () => {
     const v = render(toolbar());
     await click('新建方案');
     expect(actions.onRequestCreateBlankSet).toHaveBeenCalledOnce();
     await click('设为默认');
     expect(actions.onSwitchSet).toHaveBeenCalledWith('b');
     v.rerender(toolbar({ activeConfigSetId: 'b' }));
-    expect(button('设为默认').disabled).toBe(true);
+    expect(button('取消默认').disabled).toBe(false);
+    await click('取消默认');
+    expect(actions.onSwitchSet).toHaveBeenLastCalledWith('');
+    v.rerender(toolbar({ activeConfigSetId: '' }));
+    expect(button('设为默认').disabled).toBe(false);
   });
   it('Esc 取消、空白不提交、失败不丢草稿、勾选确认去空格', async () => {
     render(toolbar());
@@ -248,6 +252,15 @@ describe('方案工具栏', () => {
     await click('取消');
     expect(actions.onDeleteSet).not.toHaveBeenCalled();
     await press(await open());
+    await press(within(screen.getByRole('dialog')).getByRole('button', { name: '删除方案' }));
+    expect(actions.onDeleteSet).toHaveBeenCalledWith('b');
+  });
+  it('取消默认后最后一个方案也可删除', async () => {
+    render(toolbar({ configSets: [b], activeConfigSetId: '', selectedConfigSetId: 'b' }));
+    await menu(button('方案操作'));
+    const item = await screen.findByRole('menuitem', { name: '删除方案' });
+    expect(item.getAttribute('aria-disabled')).not.toBe('true');
+    await press(item);
     await press(within(screen.getByRole('dialog')).getByRole('button', { name: '删除方案' }));
     expect(actions.onDeleteSet).toHaveBeenCalledWith('b');
   });
