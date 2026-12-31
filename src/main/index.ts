@@ -4,23 +4,20 @@
  * Electron main-process composition root. This file only performs startup,
  * dependency assembly, and exit cleanup wiring:
  *
- * - Environment/bootstrap flags: .env load, saved-config env application,
+ * - Environment/bootstrap flags: .env load,
  *   hardware acceleration, dev-mode CDP port, single-instance lock.
- * - IPC assembly: every feature domain registers its handlers via
- *   features/<domain>/ipc.ts (see registerAllIpc).
  * - Lifecycle: app event handlers live in app/lifecycle.ts; service
  *   construction and window/menu/tray wiring live in app/bootstrap.ts.
  *
  * Shared runtime state lives in app/context.ts (appContext); cross-process
  * types live in src/shared/contracts.
  */
+import { hasSingleInstanceLock } from './app/launch-library';
 import { app } from 'electron';
 import { resolve } from 'path';
 import { config } from 'dotenv';
-import { configStore } from './config/config-store';
 import { bootstrap, handleBootstrapFailure } from './app/bootstrap';
 import { registerAppLifecycle } from './app/lifecycle';
-import { registerAllIpc } from './features';
 import { installSystemProxyDispatcher } from './network/system-proxy';
 import { log, logWarn } from './utils/logger';
 
@@ -35,11 +32,6 @@ if (dotenvResult.error) {
 // Route Node fetch/WebSocket in the main process through explicit env proxies or
 // Electron's OS-level proxy settings so API probes and LLM calls match system routing.
 installSystemProxyDispatcher();
-
-// Apply saved config (this overrides .env if config exists)
-if (configStore.isConfigured()) {
-  configStore.applyToEnv();
-}
 
 // Disable hardware acceleration for better compatibility
 app.disableHardwareAcceleration();
@@ -60,18 +52,10 @@ if (isDev) {
   );
 }
 
-const hasSingleInstanceLock = isDev || app.requestSingleInstanceLock();
 if (!hasSingleInstanceLock) {
   logWarn('[App] Another instance is already running, quitting this instance');
   app.quit();
+} else {
+  registerAppLifecycle();
+  void app.whenReady().then(bootstrap).catch(handleBootstrapFailure);
 }
-
-// Register all feature IPC handlers (each uses the validating handleIpc wrapper)
-registerAllIpc();
-
-// App lifecycle handlers: second-instance focus, window-all-closed, signals,
-// before-quit cleanup
-registerAppLifecycle();
-
-// Initialize app
-void app.whenReady().then(bootstrap).catch(handleBootstrapFailure);

@@ -92,7 +92,8 @@ describe('PluginRuntimeService', () => {
     vi.resetModules();
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    (await import('../src/main/db/database')).closeDatabase();
     if (testRoot && fs.existsSync(testRoot)) {
       fs.rmSync(testRoot, { recursive: true, force: true });
     }

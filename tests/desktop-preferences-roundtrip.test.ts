@@ -2,6 +2,7 @@ import { afterAll, beforeEach, expect, it, vi } from 'vitest';
 import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { ConfigStore, configStore } from '../src/main/config/config-store';
+import { closeDatabase } from '../src/main/db/database';
 import { registerSessionIpc } from '../src/main/features/session/ipc';
 import { buildMacMenu, setupDockMenu } from '../src/main/app/menu';
 
@@ -65,6 +66,7 @@ beforeEach(() => {
   } as unknown as Parameters<typeof registerSessionIpc>[0]);
 });
 afterAll(() => {
+  closeDatabase();
   rmSync(fx.dir, { recursive: true, force: true });
 });
 
@@ -76,7 +78,7 @@ it.each([
   await send({ theme });
   expect(fx.nativeTheme.themeSource).toBe(theme);
   expect(fx.background).toHaveBeenCalledWith(bg);
-  expect(existsSync(join(fx.dir, 'config.json'))).toBe(true);
+  expect(existsSync(join(fx.dir, 'data', 'cowork.db'))).toBe(true);
   expect(new ConfigStore().get('theme')).toBe(theme);
 });
 it.each(['lake', 'lavender', 'orange', 'rose', 'mint'])(

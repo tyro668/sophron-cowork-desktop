@@ -1,40 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('electron-store', () => {
-  class MockStore<T extends Record<string, unknown>> {
-    public store: Record<string, unknown>;
-    public path = '/tmp/mock-config-store-env.json';
-
-    constructor(options: { defaults?: Record<string, unknown> }) {
-      this.store = {
-        ...(options?.defaults || {}),
-      };
-    }
-
-    get<K extends keyof T>(key: K): T[K] {
-      return this.store[key as string] as T[K];
-    }
-
-    set(key: string | Record<string, unknown>, value?: unknown): void {
-      if (typeof key === 'string') {
-        this.store[key] = value;
-        return;
-      }
-      this.store = {
-        ...this.store,
-        ...key,
-      };
-    }
-
-    clear(): void {
-      this.store = {};
-    }
-  }
-
-  return {
-    default: MockStore,
-  };
-});
+import { memorySettings } from './fixtures/application-settings';
 
 import {
   ConfigStore,
@@ -118,7 +84,7 @@ describe('ConfigStore applyToEnv', () => {
 
   it('updates Personal Analysis updatedAt only when connection settings change', () => {
     vi.useFakeTimers();
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings());
 
     vi.setSystemTime(new Date('2026-06-10T01:00:00.000Z'));
     store.update({
@@ -152,7 +118,7 @@ describe('ConfigStore applyToEnv', () => {
   });
 
   it('preserves a disconnected API key across reads and re-enables it when saved again', () => {
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings());
     const connection = { apiOrigin: 'https://cloud.example', apiKey: 'saved-key' };
     store.update({ personalAnalysis: { ...connection, connectionStatus: 'disconnected' } });
     expect(store.getAll().personalAnalysis).toMatchObject({
@@ -164,7 +130,7 @@ describe('ConfigStore applyToEnv', () => {
   });
 
   it('clears stale COWORK_WORKDIR when config value is removed', () => {
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings());
 
     store.update({
       defaultWorkdir: '/tmp/cowork-valid-workdir',
@@ -184,7 +150,7 @@ describe('ConfigStore applyToEnv', () => {
   });
 
   it('exports loopback placeholder key for custom anthropic profile when api key is empty', () => {
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings());
 
     store.update({
       provider: 'custom',
@@ -199,7 +165,7 @@ describe('ConfigStore applyToEnv', () => {
   });
 
   it('keeps Avora transport credentials and endpoint out of config and the child process environment', () => {
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings());
     store.update({
       provider: 'lmbp',
       model: 'dev_test/scheme/model',
@@ -221,7 +187,7 @@ describe('ConfigStore applyToEnv', () => {
   });
 
   it('exports loopback placeholder key for custom openai profile when api key is empty', () => {
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings());
 
     store.update({
       provider: 'custom',
@@ -237,7 +203,7 @@ describe('ConfigStore applyToEnv', () => {
   });
 
   it('exports ollama placeholder key and normalized base url when api key is empty', () => {
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings());
 
     store.update({
       provider: 'ollama',
@@ -292,7 +258,7 @@ describe('ConfigStore applyToEnv', () => {
     ];
 
     for (const item of cases) {
-      const store = new ConfigStore();
+      const store = new ConfigStore(memorySettings());
       store.update({
         provider: item.provider,
         customProtocol: 'openai',
@@ -313,7 +279,7 @@ describe('ConfigStore applyToEnv', () => {
   });
 
   it('normalizes trailing /v1 for anthropic-compatible base url when applying env', () => {
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings());
 
     store.update({
       provider: 'custom',
@@ -328,7 +294,7 @@ describe('ConfigStore applyToEnv', () => {
   });
 
   it('exports gemini credentials without leaking anthropic auth env', () => {
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings());
 
     store.update({
       provider: 'gemini',

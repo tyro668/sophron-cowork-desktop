@@ -1,3 +1,4 @@
+import { isMigrationPaused } from '../migration/libraries';
 /**
  * @module main/session/session-manager
  *
@@ -276,6 +277,7 @@ export class SessionManager {
    * Initialize MCP servers from configuration
    */
   private async initializeMCP(): Promise<void> {
+    if (isMigrationPaused('connections')) return;
     try {
       const servers = mcpConfigStore.getEnabledServers();
       await this.mcpManager.initializeServers(servers);

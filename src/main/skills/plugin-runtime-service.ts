@@ -1,3 +1,4 @@
+import { isMigrationPaused } from '../migration/libraries';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { execFile } from 'node:child_process';
@@ -295,6 +296,7 @@ export class PluginRuntimeService {
   }
 
   async getEnabledRuntimePlugins(): Promise<InstalledPlugin[]> {
+    if (isMigrationPaused('connections')) return [];
     const plugins = this.listInstalled().filter(
       (plugin) =>
         plugin.enabled &&

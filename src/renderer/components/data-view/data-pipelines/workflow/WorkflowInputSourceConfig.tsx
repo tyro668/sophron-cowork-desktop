@@ -51,9 +51,14 @@ export function rawTableOptionsBySource(
     return {
       value: table.id,
       label: table.name,
-      hint: unavailable
-        ? String(t('data.rawTables.status.unavailable'))
-        : String(t('data.rawSources.done.rowsValue', { rows: table.rowCount.toLocaleString() })),
+      hint:
+        table.materialized === false
+          ? String(t('migration.reconnect'))
+          : unavailable
+            ? String(t('data.rawTables.status.unavailable'))
+            : String(
+                t('data.rawSources.done.rowsValue', { rows: table.rowCount.toLocaleString() })
+              ),
       disabled: unavailable,
       muted: unavailable,
       ...(source
@@ -212,11 +217,13 @@ export function WorkflowInputSourceConfig({
               className="truncate"
               title={t(`data.rawTables.sources.${selectedRawTable.sourceKind}`)}
             >
-              {t('data.workflow.inputTableInfo', {
-                columns: selectedRawTable.columnCount.toLocaleString(),
-                rows: selectedRawTable.rowCount.toLocaleString(),
-                updated: formatUpdated(selectedRawTable.updatedAt),
-              })}
+              {selectedRawTable.materialized === false
+                ? t('migration.reconnect')
+                : t('data.workflow.inputTableInfo', {
+                    columns: selectedRawTable.columnCount.toLocaleString(),
+                    rows: selectedRawTable.rowCount.toLocaleString(),
+                    updated: formatUpdated(selectedRawTable.updatedAt),
+                  })}
             </span>
           ) : null}
         </Cell>

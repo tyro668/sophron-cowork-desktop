@@ -31,6 +31,7 @@ import {
   profileKeyToProvider,
   canProviderRefreshModels,
   resolveProfileModelOptions,
+  shouldAutoPromoteConfigSetAsDefault,
   toPersistedProfiles,
   translateApiConfigErrorMessage,
 } from './api-config-model';
@@ -152,10 +153,7 @@ export function useApiConfigState(options: UseApiConfigStateOptions = {}) {
 
   const selectedConfigSetIdRef = useRef(selectedConfigSetId);
   const hasAppliedLoadedStateRef = useRef(false);
-  const loadedConfigMetaRef = useRef({
-    isConfigured: Boolean(initialConfig?.isConfigured),
-    model: initialConfig?.model?.trim() || '',
-  });
+  const loadedActiveModelRef = useRef(initialConfig?.model?.trim() || '');
   useEffect(() => {
     selectedConfigSetIdRef.current = selectedConfigSetId;
   }, [selectedConfigSetId]);
@@ -306,10 +304,7 @@ export function useApiConfigState(options: UseApiConfigStateOptions = {}) {
         : defaultSelectionId;
       selectedConfigSetIdRef.current = selectedConfigSetId;
       hasAppliedLoadedStateRef.current = true;
-      loadedConfigMetaRef.current = {
-        isConfigured: Boolean(config?.isConfigured),
-        model: config?.model?.trim() || '',
-      };
+      loadedActiveModelRef.current = config?.model?.trim() || '';
       const selectedSet =
         bootstrap.configSets.find((set) => set.id === selectedConfigSetId) ?? null;
       const snapshot =
@@ -724,19 +719,12 @@ export function useApiConfigState(options: UseApiConfigStateOptions = {}) {
           thinkingLevel,
         };
 
-        const activeDefaultSet = activeConfigSetId
-          ? (configSets.find((set) => set.id === activeConfigSetId) ?? null)
-          : null;
-        // 首次配置（尚无任何可用模型，或默认方案只是无模型的空占位）保存时自动设为默认，
-        // 避免保存后回到对话仍显示“无模型”；若已有可用配置且用户主动取消过默认，则保持无默认。
-        const activeDefaultIsEmptyPlaceholder =
-          Boolean(activeDefaultSet) &&
-          (activeDefaultSet!.provider === 'sophron' || activeDefaultSet!.provider === '') &&
-          !loadedConfigMetaRef.current.model;
-        const shouldAutoPromoteDefault =
-          Boolean(selectedConfigSetId) &&
-          ((!activeConfigSetId && !loadedConfigMetaRef.current.isConfigured) ||
-            activeDefaultIsEmptyPlaceholder);
+        const shouldAutoPromoteDefault = shouldAutoPromoteConfigSetAsDefault({
+          configSets,
+          activeConfigSetId,
+          selectedConfigSetId,
+          activeModel: loadedActiveModelRef.current,
+        });
         const isEditingDefaultSet =
           Boolean(activeConfigSetId) && selectedConfigSetId === activeConfigSetId;
 
@@ -756,7 +744,10 @@ export function useApiConfigState(options: UseApiConfigStateOptions = {}) {
           applyPersistedConfigToStore(result.config, presets, selectedConfigSetId);
         } else {
           const targetActiveId = shouldAutoPromoteDefault ? selectedConfigSetId : activeConfigSetId;
-          const savePayload = { ...payload, activeConfigSetId: targetActiveId };
+          const savePayload =
+            targetActiveId || configSets.length > 0
+              ? { ...payload, activeConfigSetId: targetActiveId }
+              : payload;
           if (onSave) {
             await onSave(savePayload);
           } else {

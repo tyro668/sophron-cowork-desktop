@@ -9,6 +9,8 @@ import {
   Radio,
   Stethoscope,
   SlidersHorizontal,
+  FileCog,
+  Database,
   Keyboard,
   Brain,
   Cloud,
@@ -20,6 +22,8 @@ import { SettingsAPI } from './settings/SettingsAPI';
 import { SettingsSandbox } from './settings/SettingsSandbox';
 import { SettingsConnectors } from './settings/SettingsConnectors';
 import { SettingsSkills } from './settings/SettingsSkills';
+import { SettingsMigration } from './settings/SettingsMigration';
+import { SettingsData } from './settings/SettingsData';
 import { SettingsGeneral } from './settings/SettingsGeneral';
 import { SettingsLogs } from './settings/SettingsLogs';
 import { SettingsMemory } from './settings/SettingsMemory';
@@ -48,6 +52,13 @@ const SETTINGS_GROUPS = [
       { id: 'cloud-space', label: 'settings.cloudSpace', icon: Cloud },
       { id: 'connectors', label: 'settings.connectors', icon: Plug },
       { id: 'remote', label: 'settings.remote', icon: Radio },
+    ],
+  },
+  {
+    label: 'settings.groups.configurationData',
+    tabs: [
+      { id: 'configuration', label: 'settings.configuration', icon: FileCog },
+      { id: 'data', label: 'settings.data', icon: Database },
     ],
   },
   {
@@ -205,7 +216,6 @@ export function SettingsPanel({ initialTab }: SettingsPanelProps) {
           </div>
         </div>
 
-        {/* 圆角卡片式配置页：通用、云空间、沙盒、日志、快捷键 */}
         <div
           className={
             isWorkspaceTab
@@ -217,6 +227,8 @@ export function SettingsPanel({ initialTab }: SettingsPanelProps) {
           <div className={activeTab === 'cloud-space' ? '' : 'hidden'}>
             {viewedTabs.has('cloud-space') && <SettingsCloudSpace />}
           </div>
+          {activeTab === 'configuration' && <SettingsMigration />}
+          {activeTab === 'data' && <SettingsData />}
           <div className={activeTab === 'sandbox' ? '' : 'hidden'}>
             {viewedTabs.has('sandbox') && <SettingsSandbox />}
           </div>

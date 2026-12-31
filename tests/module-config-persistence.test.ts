@@ -2,6 +2,7 @@ import { afterAll, expect, it, vi } from 'vitest';
 import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { ConfigStore } from '../src/main/config/config-store';
+import { closeDatabase } from '../src/main/db/database';
 import type { GatewayConfig, RemoteConfig, TunnelConfig } from '../src/shared/contracts/remote';
 
 // Only the Electron host and the logger are replaced. No controller, provider,
@@ -18,7 +19,11 @@ vi.mock('electron', () => {
   return { app, ipcMain, default: { app, ipcMain } };
 });
 vi.mock('../src/main/utils/logger', () => ({ log: vi.fn(), logWarn: vi.fn(), logError: vi.fn() }));
-afterAll(() => rmSync(dir, { recursive: true, force: true }));
+afterAll(async () => {
+  closeDatabase();
+  (await import('../src/main/db/database')).closeDatabase();
+  rmSync(dir, { recursive: true, force: true });
+});
 const placeholder = '(not a credential)';
 const url = 'https://qa.invalid';
 it('MemoryRuntimeConfig: reopens both model records and evaluation options independently', () => {
@@ -114,6 +119,7 @@ it('AppConfig: keeps workspace, skill path, built-in model and disconnected anal
   expect(reloaded.personalAnalysis.updatedAt).toBeGreaterThan(0);
 });
 async function reopenMcp() {
+  (await import('../src/main/db/database')).closeDatabase();
   vi.resetModules();
   return (await import('../src/main/mcp/mcp-config-store')).mcpConfigStore;
 }
@@ -135,7 +141,7 @@ it.each(['stdio', 'sse', 'streamable-http'] as const)(
         : { url, headers: { 'X-QA': 'demo' } }),
     };
     (await reopenMcp()).saveServer(config);
-    expect(existsSync(join(dir, 'mcp-config.json'))).toBe(true);
+    expect(existsSync(join(dir, 'data', 'cowork.db'))).toBe(true);
     const store = await reopenMcp();
     expect(store.getServer(config.id)).toStrictEqual(config);
     const renamed = { ...config, name: 'renamed' };
@@ -147,6 +153,7 @@ it.each(['stdio', 'sse', 'streamable-http'] as const)(
   }
 );
 async function reopenRemote() {
+  (await import('../src/main/db/database')).closeDatabase();
   vi.resetModules();
   return (await import('../src/main/remote/remote-config-store')).remoteConfigStore;
 }
@@ -178,7 +185,7 @@ it.each(tunnels)(
     };
     const store = await reopenRemote();
     store.setGatewayConfig(gateway);
-    expect(store.getPath()).toBe(join(dir, 'remote-config.json'));
+    expect(store.getPath()).toBe(join(dir, 'data', 'cowork.db'));
     const next = await reopenRemote();
     expect(next.getGatewayConfig()).toEqual(gateway);
     next.setGatewayConfig({ port: 38081 });

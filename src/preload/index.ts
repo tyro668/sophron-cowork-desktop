@@ -13,6 +13,7 @@ import { createUpdateApi } from './api/update';
 import { createAuthApi } from './api/auth';
 import { createShellApi } from './api/shell';
 import { createDataApi } from './api/data';
+import { createMigrationApi } from './api/migration';
 import { createConfigApi } from './api/config';
 import { createWindowApi } from './api/window';
 import { createMcpApi } from './api/mcp';
@@ -33,6 +34,7 @@ const electronApi = {
   ...createShellApi(),
   data: createDataApi(),
   config: createConfigApi(),
+  migration: createMigrationApi(),
   window: createWindowApi(),
   mcp: createMcpApi(),
   skills: createSkillsApi(),

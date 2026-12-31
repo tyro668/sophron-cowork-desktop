@@ -566,6 +566,45 @@ export function buildApiConfigSets(
   ];
 }
 
+export function isConfiguredModelConfigSet(set: ApiConfigSet): boolean {
+  return set.provider !== '' && set.provider !== 'sophron';
+}
+
+/**
+ * 仅在保存首个已配置模型时自动设为默认：
+ * - 列表中尚无其他已配置模型方案；
+ * - 当前保存的方案此前未配置过（避免取消默认后再次编辑保存又被设回默认）；
+ * - 当前没有已生效的默认模型（无默认，或默认仅为无模型的空占位）。
+ */
+export function shouldAutoPromoteConfigSetAsDefault(params: {
+  configSets: ApiConfigSet[];
+  activeConfigSetId: string;
+  selectedConfigSetId: string;
+  activeModel: string;
+}): boolean {
+  const { configSets, activeConfigSetId, selectedConfigSetId, activeModel } = params;
+  if (!selectedConfigSetId) return false;
+
+  const hasOtherConfiguredSet = configSets.some(
+    (set) => set.id !== selectedConfigSetId && isConfiguredModelConfigSet(set)
+  );
+  if (hasOtherConfiguredSet) return false;
+
+  const selectedSet = configSets.find((set) => set.id === selectedConfigSetId) ?? null;
+  if (selectedSet && isConfiguredModelConfigSet(selectedSet)) {
+    return false;
+  }
+
+  if (!activeConfigSetId) {
+    return true;
+  }
+
+  const activeDefaultSet = configSets.find((set) => set.id === activeConfigSetId) ?? null;
+  return Boolean(
+    activeDefaultSet && !isConfiguredModelConfigSet(activeDefaultSet) && !activeModel.trim()
+  );
+}
+
 export function buildApiConfigBootstrap(
   config: AppConfig | null | undefined,
   presets: ProviderPresets

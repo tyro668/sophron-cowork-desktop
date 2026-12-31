@@ -188,6 +188,7 @@ export interface ElectronApi {
   on: (callback: (event: ServerEvent) => void) => () => void;
   invoke: <T>(event: ClientEvent) => Promise<T>;
   platform: NodeJS.Platform;
+  getLocale: () => Promise<'zh' | 'en' | null>;
   setLocale: (locale: 'zh' | 'en') => Promise<void>;
   getSystemTheme: () => Promise<{ shouldUseDarkColors: boolean }>;
   getVersion: () => Promise<string>;
@@ -221,6 +222,8 @@ export interface ElectronApi {
     ) => Promise<Array<{ path: string; modifiedAt: number; size: number }>>;
   };
   data: {
+    getDuckDbPath: () => Promise<string>;
+    showDuckDbInFolder: () => Promise<boolean>;
     listDeleteTargets: (scope: DataDeleteScope) => Promise<DataDeleteTarget[]>;
     getDashboard: (payload?: DataDashboardQuery) => Promise<DataDashboard>;
     getPipeline: (id: string) => Promise<DataPipeline | null>;
@@ -337,6 +340,7 @@ export interface ElectronApi {
       payload: PreviewCloudDriveFileInput
     ) => Promise<PreviewCloudDriveFileResult>;
   };
+  migration: import('./migration').MigrationApi;
   config: {
     get: () => Promise<AppConfig>;
     getPresets: () => Promise<ProviderPresets>;

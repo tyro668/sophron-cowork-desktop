@@ -1,20 +1,18 @@
+import { isMigrationPaused } from '../migration/libraries';
 import { app } from 'electron';
 import type { LMBPServer as GatewaySdk } from '../../../vendor/lmbp/src';
-import { existsSync, mkdirSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo, Socket } from 'node:net';
-import { join } from 'node:path';
 import type { LmbpPairingStatus } from '../../shared/contracts';
 import { getAppNameForLanguage } from '../../shared/branding';
 import { harnessMessage } from '../utils/harness-messages';
 import { log } from '../utils/logger';
 import { LmbpSchemeQueue } from './lmbp-scheme-queue';
+import { LMBP_PORT_KEY, LmbpStorage } from './lmbp-storage';
 
 const HOST = '127.0.0.1';
 const TENANT = 'sophron';
 const END_USER = 'local-user';
-const PORT_KEY = 'sophron.loopback.port';
-const DB_NAME = 'gateway.sqlite';
 const SCHEME_HEADER = 'x-sophron-lmbp-scheme';
 
 async function bindLoopback(server: Server, port: number): Promise<number> {
@@ -80,10 +78,9 @@ function approvePairing(sdk: GatewaySdk, code: string) {
   }
 }
 
-export async function startLmbpGateway(directory: string) {
-  const { LMBPServer, SqliteStore } = await import('../../../vendor/lmbp/src');
-  mkdirSync(directory, { recursive: true, mode: 0o700 });
-  const store = new SqliteStore(join(directory, DB_NAME));
+export async function startLmbpGateway(storage: LmbpStorage) {
+  const { LMBPServer } = await import('../../../vendor/lmbp/src');
+  const store = storage.open();
   const server = createServer();
   const sockets = new Set<Socket>();
   server.on('connection', (socket) => {
@@ -93,7 +90,7 @@ export async function startLmbpGateway(directory: string) {
 
   let savedPort = 0;
   try {
-    savedPort = Number(store.getSecret(PORT_KEY)?.toString() || 0);
+    savedPort = Number(store.getSecret(LMBP_PORT_KEY)?.toString() || 0);
     const port = await bindLoopback(server, savedPort);
     const host = HOST + ':' + port;
     const origin = 'http://' + host;
@@ -116,7 +113,7 @@ export async function startLmbpGateway(directory: string) {
     });
     const requests = attachGateway(server, sdk, host, apiKey);
     // Avora binds its identity to this issuer, including the port.
-    if (!savedPort) store.putSecret(PORT_KEY, Buffer.from(String(port)));
+    if (!savedPort) store.putSecret(LMBP_PORT_KEY, Buffer.from(String(port)));
 
     return {
       getStatus: () => getPairingStatus(sdk),
@@ -162,21 +159,23 @@ export async function startLmbpGateway(directory: string) {
 
 let gateway: ReturnType<typeof startLmbpGateway> | undefined;
 let stopping: Promise<void> | undefined;
-function gatewayDirectory() {
-  return join(app.getPath('userData'), 'lmbp');
-}
 
-export function getLmbpGateway(): ReturnType<typeof startLmbpGateway> {
+let storage: LmbpStorage | undefined;
+
+export async function getLmbpGateway(): ReturnType<typeof startLmbpGateway> {
+  if (isMigrationPaused('gateway')) throw new Error(harnessMessage('migrationPaused'));
   if (stopping) return stopping.then(getLmbpGateway);
-  gateway ??= startLmbpGateway(gatewayDirectory()).catch((error) => {
+  if (!storage) throw new Error(harnessMessage('lmbpUnavailable'));
+  gateway ??= startLmbpGateway(storage).catch((error) => {
     gateway = undefined;
     throw error;
   });
   return gateway;
 }
 
-export async function resumeLmbpGateway() {
-  if (existsSync(join(gatewayDirectory(), DB_NAME))) await getLmbpGateway();
+export async function resumeLmbpGateway(current: LmbpStorage) {
+  storage = current;
+  if (storage.hasSavedPort()) await getLmbpGateway();
 }
 
 export function stopLmbpGateway(): Promise<void> {

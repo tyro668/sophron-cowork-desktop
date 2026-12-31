@@ -16,10 +16,24 @@ export const APP_DATA_GUARD_REASON =
   'data_create_pipeline to create a pipeline, data_apply_workflow_plan to define its nodes, ' +
   'data_run_pipeline to run it and data_preview_table to read results.';
 
-const WRITE_TOOLS = new Set(['write', 'edit', 'write_file', 'edit_file', 'create_file']);
+const FILE_TOOLS = new Set([
+  'read',
+  'read_file',
+  'write',
+  'edit',
+  'write_file',
+  'edit_file',
+  'create_file',
+]);
 const COMMAND_TOOLS = new Set(['bash', 'shell', 'execute_command', 'run_command', 'exec_command']);
 const CONFIG_FILES = [
+  'libraries/current',
+  'library.json',
+  'settings.json',
+  'settings.key',
+  'lmbp/gateway.sqlite',
   'config.json',
+  'cloud-datasource.json',
   'desktop-auth.json',
   'mcp-config.json',
   'remote-config.json',
@@ -36,14 +50,21 @@ export interface AppDataGuardOptions {
   homeDir?: string;
 }
 
+function storageRoot(userDataDir: string) {
+  return norm(resolve(userDataDir)).replace(/\/libraries\/[a-f0-9-]{36}$/i, '');
+}
+
 function norm(p: string): string {
   return p.replace(/\\/g, '/').replace(/\/+$/, '');
 }
 
 export function isProtectedAppDataPath(target: string, options: AppDataGuardOptions): boolean {
   if (!target.trim()) return false;
-  const root = norm(resolve(options.userDataDir));
-  const abs = norm(isAbsolute(target) ? resolve(target) : resolve(options.cwd ?? root, target));
+  const root = storageRoot(options.userDataDir);
+  const abs = norm(
+    isAbsolute(target) ? resolve(target) : resolve(options.cwd ?? options.userDataDir, target)
+  );
+  if (abs.startsWith(root + '/libraries/')) return true;
   if (DB_FILE.test('/' + abs.split('/').pop())) return true;
   if (
     /\.(?:duckdb|db|sqlite3?)(?:-wal|-shm|-journal|\.wal)?$/i.test(abs) &&
@@ -57,7 +78,7 @@ export function isProtectedAppDataPath(target: string, options: AppDataGuardOpti
 
 function commandTouchesAppData(command: string, options: AppDataGuardOptions): boolean {
   if (DB_FILE.test(command)) return true;
-  const root = norm(resolve(options.userDataDir));
+  const root = storageRoot(options.userDataDir);
   const text = norm(command.replace(/\\/g, '/'));
   const roots = [root];
   const home = norm(options.homeDir ?? homedir());
@@ -69,7 +90,7 @@ function commandTouchesAppData(command: string, options: AppDataGuardOptions): b
       const rest = text.slice(index + r.length);
       // Paths into the user's working directory (DefaultWorkingDir, memory, …) stay allowed;
       // the app data dir itself, its data/ folder and config files do not.
-      if (/^\/data(?:\/|\b)/.test(rest)) return true;
+      if (/^\/(?:data|libraries)(?:\/|\b)/.test(rest)) return true;
       if (CONFIG_FILES.some((file) => rest.startsWith('/' + file))) return true;
       index = text.indexOf(r, index + r.length);
     }
@@ -91,7 +112,7 @@ export function checkAppDataAccess(
   options: AppDataGuardOptions
 ): string | null {
   const name = toolName.toLowerCase();
-  if (WRITE_TOOLS.has(name)) {
+  if (FILE_TOOLS.has(name)) {
     const target = input.path ?? input.file_path ?? input.filePath;
     if (typeof target === 'string' && isProtectedAppDataPath(target, options)) {
       return APP_DATA_GUARD_REASON;

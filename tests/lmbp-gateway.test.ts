@@ -1,4 +1,4 @@
-import { generateKeyPairSync } from 'node:crypto';
+import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -7,6 +7,9 @@ import { Socket } from 'node:net';
 import { build } from 'esbuild';
 import { expect, it } from 'vitest';
 import { startLmbpGateway } from '../src/main/config/lmbp-gateway';
+import { LmbpStorage } from '../src/main/config/lmbp-storage';
+import { createSecretCipher } from '../src/main/config/settings-encryption';
+import { openDatabase } from '../src/main/db/database';
 import { LmbpSchemeQueue } from '../src/main/config/lmbp-scheme-queue';
 
 it('bundles the SDK, pairing QR generator and protocol schemas into the gateway', async () => {
@@ -55,7 +58,11 @@ it('waits for a whole stream on the same scheme and drops a cancelled waiter', (
 
 it('keeps the loopback issuer, signing key and approved devices across restarts', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'sophron-lmbp-'));
-  let gateway = await startLmbpGateway(directory);
+  const db = openDatabase(join(directory, 'cowork.db'));
+  const cipher = createSecretCipher(randomBytes(32));
+  const storage = new LmbpStorage(db.raw, cipher, directory);
+  expect(storage.hasSavedPort()).toBe(false);
+  let gateway = await startLmbpGateway(storage);
   try {
     const link = new URL(gateway.getStatus().link);
     const origin = link.searchParams.get('gateway')!;
@@ -84,7 +91,11 @@ it('keeps the loopback issuer, signing key and approved devices across restarts'
     expect(() => gateway.resolveModel(devices[0].id + '/offline')).toThrow();
 
     await gateway.close();
-    gateway = await startLmbpGateway(directory);
+    expect(db.raw.open).toBe(true);
+    expect(storage.hasSavedPort()).toBe(true);
+    expect(await readdir(directory)).not.toContain('lmbp');
+    expect(db.raw.prepare('SELECT count(*) FROM lmbp_devices').pluck().get()).toBe(1);
+    gateway = await startLmbpGateway(new LmbpStorage(db.raw, cipher, directory));
     expect(gateway.getStatus().link).toBe(link.href);
     expect(await (await fetch(origin + '/.well-known/jwks.json')).json()).toEqual(keys);
     expect(gateway.getStatus().devices).toEqual(devices);
@@ -98,6 +109,7 @@ it('keeps the loopback issuer, signing key and approved devices across restarts'
     expect(gateway.getStatus().devices).toEqual([]);
   } finally {
     await gateway.close();
+    db.close();
     await rm(directory, { recursive: true, force: true });
   }
 });

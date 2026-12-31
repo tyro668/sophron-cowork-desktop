@@ -65,7 +65,7 @@ describe('main database migrations', () => {
     const db = openRawDb();
     migrateMainSchema(db);
 
-    expect(ledgerVersions(db)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+    expect(ledgerVersions(db)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
     for (const table of [
       'projects',
       'sessions',
@@ -82,6 +82,13 @@ describe('main database migrations', () => {
       'automation_groups',
       'skill_invocations',
       'app_meta',
+      'app_settings',
+      'lmbp_secrets',
+      'lmbp_device_auths',
+      'lmbp_devices',
+      'lmbp_idempotency',
+      'lmbp_tasks',
+      'lmbp_events',
       'app_schema_migrations',
     ]) {
       expect(tableNames(db)).toContain(table);
@@ -112,7 +119,7 @@ describe('main database migrations', () => {
 
     migrateMainSchema(db);
 
-    expect(ledgerVersions(db)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+    expect(ledgerVersions(db)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
     const session = db
       .prepare('SELECT project_id, cwd, agent_session_id FROM sessions WHERE id = ?')
       .get('s1') as {
@@ -145,7 +152,7 @@ describe('main database migrations', () => {
     db.exec('DROP TABLE skills');
 
     migrateMainSchema(db);
-    expect(ledgerVersions(db)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+    expect(ledgerVersions(db)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
     expect(tableNames(db)).not.toContain('skills');
   });
 
@@ -177,6 +184,8 @@ describe('main database migrations', () => {
       11,
       12,
       13,
+      14,
+      15,
       MAIN_SCHEMA_VERSION + 100,
     ]);
   });

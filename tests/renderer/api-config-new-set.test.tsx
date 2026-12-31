@@ -7,33 +7,7 @@ import './i18n-test';
 
 const mocks = vi.hoisted(() => ({ seed: {} as Record<string, unknown> }));
 
-vi.mock('electron-store', () => {
-  class MockStore<T extends Record<string, unknown>> {
-    public store: Record<string, unknown>;
-    public path = '/tmp/mock-api-config-new-set.json';
-
-    constructor(options: { defaults?: Record<string, unknown> }) {
-      this.store = { ...(options.defaults || {}), ...mocks.seed };
-    }
-
-    get<K extends keyof T>(key: K): T[K] {
-      return this.store[key as string] as T[K];
-    }
-
-    set(key: string | Record<string, unknown>, value?: unknown): void {
-      if (typeof key === 'string') {
-        this.store[key] = value;
-      } else {
-        this.store = { ...this.store, ...key };
-      }
-    }
-
-    clear(): void {
-      this.store = {};
-    }
-  }
-  return { default: MockStore };
-});
+import { memorySettings } from '../fixtures/application-settings';
 
 describe('new API config set editor', () => {
   beforeEach(() => {
@@ -42,7 +16,7 @@ describe('new API config set editor', () => {
 
   it('keeps the first saved provider and model after save and remount', async () => {
     const { ConfigStore } = await import('../../src/main/config/config-store');
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings(mocks.seed));
     (window as unknown as { electronAPI: ElectronApi }).electronAPI = {
       config: {
         get: async () => store.getAll(),
@@ -134,7 +108,7 @@ describe('new API config set editor', () => {
     };
 
     const { ConfigStore } = await import('../../src/main/config/config-store');
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings(mocks.seed));
     (window as unknown as { electronAPI: ElectronApi }).electronAPI = {
       config: {
         get: async () => store.getAll(),
@@ -258,5 +232,43 @@ describe('new API config set editor', () => {
     expect(afterEmptyRemount.result.current.activeConfigSetId).toBe(recreatedId);
     expect(store.getAll().activeConfigSetId).toBe(recreatedId);
     expect(store.getAll().model).toBe(API_PROVIDER_PRESETS.deepseek.models[0]?.id);
+
+    // Adding a second model must NOT change the default model.
+    await act(async () => {
+      await afterEmptyRemount.result.current.requestCreateBlankConfigSet();
+    });
+    const secondId = afterEmptyRemount.result.current.selectedConfigSetId;
+    expect(secondId).not.toBe(recreatedId);
+    act(() => {
+      afterEmptyRemount.result.current.changeProvider('openai');
+    });
+    act(() => {
+      afterEmptyRemount.result.current.setApiKey('sk-second-model');
+    });
+    await act(async () => {
+      await afterEmptyRemount.result.current.handleSave();
+    });
+    expect(afterEmptyRemount.result.current.activeConfigSetId).toBe(recreatedId);
+    expect(store.getAll().activeConfigSetId).toBe(recreatedId);
+
+    // Even after cancelling default, adding a third model must NOT become default.
+    await act(async () => {
+      await afterEmptyRemount.result.current.requestConfigSetSwitch('');
+    });
+    expect(store.getAll().activeConfigSetId).toBe('');
+    await act(async () => {
+      await afterEmptyRemount.result.current.requestCreateBlankConfigSet();
+    });
+    act(() => {
+      afterEmptyRemount.result.current.changeProvider('anthropic');
+    });
+    act(() => {
+      afterEmptyRemount.result.current.setApiKey('sk-third-model');
+    });
+    await act(async () => {
+      await afterEmptyRemount.result.current.handleSave();
+    });
+    expect(afterEmptyRemount.result.current.activeConfigSetId).toBe('');
+    expect(store.getAll().activeConfigSetId).toBe('');
   });
 });

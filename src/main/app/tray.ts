@@ -5,6 +5,7 @@ import { appContext } from './context';
 import { getRuntimeAppName } from './notifications';
 import { createWindow } from './window';
 import { getTrayIconPath } from './brand-icons';
+import { settingsStore } from '../config/settings-store';
 import { configStore } from '../config/config-store';
 import en from '../../shared/i18n/locales/en.json';
 import zh from '../../shared/i18n/locales/zh.json';
@@ -56,7 +57,7 @@ export function setupTray() {
   appContext.tray = new Tray(resolvedIconPath);
   appContext.tray.setToolTip(getRuntimeAppName());
 
-  refreshTrayMenu(app.getLocale());
+  refreshTrayMenu(settingsStore.read('locale') ?? app.getLocale());
   appContext.tray.on('click', openMainWindow);
   if (process.platform === 'darwin') {
     appContext.tray.on('right-click', () => appContext.tray?.popUpContextMenu(trayMenu));

@@ -7,7 +7,7 @@ import './styles/bottom-tabs.css';
 import './styles/mac-typography.css';
 import 'katex/dist/katex.min.css';
 import 'highlight.js/styles/github-dark-dimmed.min.css';
-import './i18n/config'; // Initialize i18n
+import { i18nReady } from './i18n/config';
 import {
   normalizeRendererLogValue,
   RendererDiagnosticsDeduper,
@@ -84,8 +84,10 @@ if (window.electronAPI?.platform === 'darwin') {
 }
 
 // Note: StrictMode removed to prevent double-rendering issues with IPC
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <ErrorBoundary>
-    <App />
-  </ErrorBoundary>
-);
+void i18nReady.then(() => {
+  ReactDOM.createRoot(document.getElementById('root')!).render(
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
+  );
+});

@@ -1,9 +1,15 @@
+import {
+  isMigrationPaused,
+  isSwitchingLibraries,
+  finishLibraryStartup,
+} from '../migration/libraries';
 import { markPersonalAnalysisKeyDisconnected } from '../features/data/cloud-connection-state';
 import { scriptFilesGenerator } from '../features/automation/script-generator';
 import { createRawTableReimporter } from '../automation/raw-table-reimport';
 import { setSkillUsageSink } from '../skills/skill-usage';
 import { app, BrowserWindow, dialog, nativeTheme } from 'electron';
 import * as fs from 'fs';
+import { randomBytes } from 'node:crypto';
 import { join } from 'path';
 import { APP_INTERNAL_NAME } from '../../shared/branding';
 import { applyRuntimeLogo } from './brand-icons';
@@ -20,6 +26,9 @@ import { createAutomationAgentRuntimeExtension } from '../automation/tools';
 import { AutomationToolService } from '../automation/tools/service';
 import { configStore } from '../config/config-store';
 import { resumeLmbpGateway, startLmbpGateway } from '../config/lmbp-gateway';
+import { LmbpStorage } from '../config/lmbp-storage';
+import { createSecretCipher } from '../config/settings-encryption';
+import { settingsStore } from '../config/settings-store';
 import { setPermissionRules } from '../config/permission-rules-store';
 import { getPermissionRulesForPolicy } from '../../shared/permission-policies';
 import { createDataAgentRuntimeExtension } from '../data/data-agent-extension';
@@ -29,7 +38,8 @@ import { createDataPipelineStore } from '../data/data-pipeline-store';
 import { DataToolService } from '../data/data-tool-service';
 import { createLlmRawTableNormalizerProjectGenerator } from '../data/raw-table-normalizer-generator';
 import { RequirementAnalysisReceiptStore } from '../data/requirement-analysis-receipt-store';
-import { initDatabase } from '../db/database';
+import { initDatabase, openDatabase } from '../db/database';
+import { registerAllIpc } from '../features';
 import { AgentRuntimeExtensionManager } from '../extensions/agent-runtime-extension-manager';
 import { rescheduleAutomations } from '../features/automation/service';
 import { MemoryExtension } from '../memory/memory-extension';
@@ -76,11 +86,6 @@ export async function bootstrap(): Promise<void> {
   if (process.platform === 'win32') {
     app.setAppUserModelId('com.sophron.app');
   }
-  applyRuntimeLogo({
-    logoVariant: configStore.get('logoVariant'),
-    accentTheme: configStore.get('accentTheme'),
-  });
-
   // Smoke test mode: verify the app can start, then exit cleanly
   if (process.argv.includes('--smoke-test')) {
     log('[SmokeTest] App launched successfully in smoke test mode');
@@ -103,8 +108,18 @@ export async function bootstrap(): Promise<void> {
     }
     const gatewayDir = fs.mkdtempSync(join(app.getPath('temp'), 'sophron-lmbp-smoke-'));
     try {
-      const gateway = await startLmbpGateway(gatewayDir);
-      await gateway.close();
+      const smokeDb = openDatabase(join(gatewayDir, 'cowork.db'));
+      try {
+        const storage = new LmbpStorage(
+          smokeDb.raw,
+          createSecretCipher(randomBytes(32)),
+          gatewayDir
+        );
+        const gateway = await startLmbpGateway(storage);
+        await gateway.close();
+      } finally {
+        smokeDb.close();
+      }
       log('[SmokeTest] LMBP gateway: OK');
     } catch (error) {
       log('[SmokeTest] FAIL: LMBP gateway failed to start:', error);
@@ -117,12 +132,24 @@ export async function bootstrap(): Promise<void> {
     return app.exit(0);
   }
 
+  // Settings require the migrated main database and Electron's ready-time credential APIs.
+  const db = initDatabase();
+  appContext.appDatabase = db;
+  if (configStore.isConfigured()) configStore.applyToEnv();
+  registerAllIpc();
+  applyRuntimeLogo({
+    logoVariant: configStore.get('logoVariant'),
+    accentTheme: configStore.get('accentTheme'),
+  });
+
   // Apply dev logs setting from config
   const enableDevLogs = configStore.get('enableDevLogs');
   setDevLogsEnabled(enableDevLogs);
-  void resumeLmbpGateway().catch((error) =>
-    logWarn('[LMBP] Could not resume local pairing:', error)
-  );
+  const gatewayStorage = new LmbpStorage(db.raw, settingsStore.secrets, app.getPath('userData'));
+  if (!isMigrationPaused('gateway'))
+    void resumeLmbpGateway(gatewayStorage).catch((error) =>
+      logWarn('[LMBP] Could not resume local pairing:', error)
+    );
   setPermissionRules(
     getPermissionRulesForPolicy(configStore.get('permissionPolicy')),
     configStore.get('permissionPolicy')
@@ -130,7 +157,7 @@ export async function bootstrap(): Promise<void> {
 
   // Log environment variables for debugging
   log(`=== ${APP_INTERNAL_NAME} Starting ===`);
-  log('Config file:', configStore.getPath());
+  log('Settings database:', configStore.getPath());
   log('Is configured:', configStore.isConfigured());
   log(`[Runtime] Using ${APP_INTERNAL_NAME} agent SDK for all providers`);
   log('Developer logs:', enableDevLogs ? 'Enabled' : 'Disabled');
@@ -150,10 +177,6 @@ export async function bootstrap(): Promise<void> {
   log('  OPENAI_MODEL:', process.env.OPENAI_MODEL || '(not set)');
   log('  OPENAI_API_MODE:', process.env.OPENAI_API_MODE || '(default)');
   log('===========================');
-
-  // Initialize database
-  const db = initDatabase();
-  appContext.appDatabase = db;
 
   // Initialize active working directory from existing projects (null if none exist yet)
   initializeWorkingDir(db);
@@ -231,7 +254,7 @@ export async function bootstrap(): Promise<void> {
     setConfiguredGlobalSkillsPath: (nextPath: string) => {
       configStore.update({ globalSkillsPath: nextPath });
     },
-    watchStorage: true,
+    watchStorage: !isMigrationPaused('connections'),
   });
   appContext.skillsManager.onStorageChanged((event) => {
     sendToRenderer({
@@ -293,11 +316,13 @@ export async function bootstrap(): Promise<void> {
     registry: automationActionRegistry,
   });
   initializedDataPipelineStore.setOutputCommitListener((ids) => {
+    if (isMigrationPaused('automation')) return;
     void appContext.automationService?.runForResultTables(ids).catch((error) => {
       logWarn('[Automation] Output change dispatch failed:', error);
     });
   });
   initializedDataPipelineStore.setTableCommitListener((tableId, operation) => {
+    if (isMigrationPaused('automation')) return;
     const service = appContext.automationService;
     const task =
       operation === 'rebind_output'
@@ -340,8 +365,13 @@ export async function bootstrap(): Promise<void> {
   extensionManager.register(createAutomationAgentRuntimeExtension(automationToolService));
   extensionManager.register(createScriptPackageAgentRuntimeExtension(appContext.scriptPackages));
 
-  appContext.sessionManager.restorePendingTurns();
-  appContext.automationScheduler.start();
+  if (!isMigrationPaused('connections')) appContext.sessionManager.restorePendingTurns();
+  if (!isMigrationPaused('automation')) {
+    if (isSwitchingLibraries()) {
+      db.raw.transaction(() => appContext.automationService?.rescheduleAfterSwitch())();
+    }
+    appContext.automationScheduler.start();
+  }
 
   // Show window after core managers are ready so first-load actions can be handled.
   createWindow();
@@ -421,18 +451,19 @@ export async function bootstrap(): Promise<void> {
 
   // 云数据源（本地宝）：配置有效且自动连接（默认开启）时在启动时连接云端
   try {
-    startCloudDatasource();
+    if (!isMigrationPaused('connections')) startCloudDatasource();
   } catch (error) {
     logError('[App] Failed to start cloud connection:', error);
   }
 
   // 远程控制启用时启动
-  if (remoteConfigStore.isEnabled()) {
+  if (!isMigrationPaused('connections') && remoteConfigStore.isEnabled()) {
     remoteManager.start().catch((error) => {
       logError('[App] Failed to start remote control:', error);
     });
   }
 
+  finishLibraryStartup(true);
   app.on('activate', () => {
     const existingWindow =
       appContext.mainWindow && !appContext.mainWindow.isDestroyed()
@@ -451,6 +482,11 @@ export async function bootstrap(): Promise<void> {
 
 export function handleBootstrapFailure(error: unknown) {
   logError('[App] Startup failed:', error);
+  try {
+    finishLibraryStartup(false);
+  } catch (recoveryError) {
+    logError('[App] Library rollback failed:', recoveryError);
+  }
   const message = error instanceof Error ? error.message : 'Unknown startup error';
   dialog.showErrorBox(`${getRuntimeAppName()} 启动失败`, `${message}\n\n请查看日志获取更多信息。`);
   app.quit();

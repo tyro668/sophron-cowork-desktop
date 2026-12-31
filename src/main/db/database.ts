@@ -1,3 +1,4 @@
+import { isImportedLibrary } from '../migration/libraries';
 import {
   installMessageSearchIndex,
   registerSearchText,
@@ -32,6 +33,7 @@ import {
 import { randomUUID } from 'crypto';
 import { log, logError, logWarn } from '../utils/logger';
 import { SCRIPT_VERSIONS_TABLE_SQL } from '../automation/script-packages/version-store';
+import { SqliteStore as LmbpSqliteStore } from '../../../vendor/lmbp/src/store';
 
 export interface DatabaseInstance {
   // Raw database access (for advanced queries)
@@ -940,6 +942,28 @@ export const MAIN_SCHEMA_MIGRATIONS: readonly MainSchemaMigration[] = [
       installMessageSearchIndex(database);
     },
   },
+  {
+    version: 14,
+    name: 'app_settings',
+    up: (database) => {
+      database.exec(`
+        CREATE TABLE IF NOT EXISTS app_settings (
+          namespace TEXT PRIMARY KEY NOT NULL,
+          value BLOB NOT NULL,
+          updated_at INTEGER NOT NULL
+        )
+      `);
+    },
+  },
+  {
+    version: 15,
+    name: 'lmbp_gateway',
+    up(database) {
+      // The SDK installs its six tables and indexes synchronously on the supplied connection.
+      // Only the running gateway owns a separate connection that it can close.
+      new LmbpSqliteStore(database);
+    },
+  },
 ];
 
 export const MAIN_SCHEMA_VERSION =
@@ -947,6 +971,8 @@ export const MAIN_SCHEMA_VERSION =
 
 export function migrateMainSchema(database: Database.Database): void {
   try {
+    // SQLite resolves trigger functions when preparing statements, even on read-only connections.
+    registerSearchText(database);
     // Detect a newer-version database BEFORE writing anything: reading
     // sqlite_master and the ledger are pure reads, so an older binary leaves
     // a foreign-version file untouched.
@@ -969,7 +995,6 @@ export function migrateMainSchema(database: Database.Database): void {
       }
     }
 
-    registerSearchText(database);
     // Enable WAL mode for better performance (a write — only for schemas we own)
     database.pragma('journal_mode = WAL');
 
@@ -1132,7 +1157,7 @@ export function openDatabase(dbPath: string): DatabaseInstance {
   // Apply versioned schema migrations (read-only open when the on-disk
   // schema is newer than this build)
   migrateMainSchema(rawDb);
-  pruneOrphanedTempProjects(rawDb);
+  if (!isImportedLibrary()) pruneOrphanedTempProjects(rawDb);
   const backfill = () => {
     if (!rawDb.open) return;
     try {

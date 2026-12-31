@@ -39,6 +39,8 @@ export default defineConfig({
                 ...nodeBuiltins,
                 'node:sqlite',
                 'better-sqlite3',
+                'libsodium',
+                'libsodium-wrappers',
                 // Photon loads its WASM from the directory containing its CommonJS entry.
                 '@silvia-odwyer/photon-node',
                 '@duckdb/node-api',

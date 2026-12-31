@@ -1,20 +1,19 @@
 /**
  * @module main/config/config-store
  *
- * Persistent application configuration (1373 lines).
+ * Persistent application configuration.
  *
  * Responsibilities:
- * - electron-store backed config persistence (API keys, model presets, settings)
+ * - Application settings (API keys, model presets, settings)
  * - Config set management: create, rename, delete, switch between config profiles
  * - API key validation and provider credential resolution
  * - Model preset definitions (Anthropic, OpenAI, Gemini, OpenRouter, Ollama)
  *
- * Dependencies: electron-store, auth-utils, api-model-presets
+ * Dependencies: settings-store, auth-utils, api-model-presets
  */
-import Store, { type Options as StoreOptions } from 'electron-store';
+import { type ApplicationSettings, settingsStore } from './settings-store';
 import { log, logWarn } from '../utils/logger';
 import { sanitizeUrlForLog } from '../utils/sanitize-url';
-import { createEncryptedStoreWithKeyRotation } from '../utils/store-encryption';
 import {
   isOpenAIProvider,
   isOllamaLegacyCustomOpenAIConfig,
@@ -603,33 +602,7 @@ function defaultProtocolForProvider(provider: ProviderType): CustomProtocolType 
 }
 
 export class ConfigStore {
-  private store: Store<AppConfig>;
-
-  constructor() {
-    const storeOptions: StoreOptions<AppConfig> & { projectName?: string } = {
-      name: 'config',
-      projectName: 'sophron',
-      defaults: defaultConfig,
-    };
-
-    // Cast to satisfy the Record<string, unknown> constraint of the encrypted store utility;
-    // AppConfig is a structurally compatible object type at runtime.
-    type AppConfigRecord = AppConfig & Record<string, unknown>;
-    this.store = createEncryptedStoreWithKeyRotation<AppConfigRecord>({
-      stableKey: 'sophron-config-stable-v1',
-      legacyKeys: [],
-      storeOptions: storeOptions as StoreOptions<AppConfigRecord> & { projectName?: string },
-      logPrefix: '[ConfigStore]',
-      log,
-      warn: logWarn,
-    }) as unknown as Store<AppConfig>;
-    this.ensureNormalized();
-  }
-
-  private ensureNormalized(): void {
-    const normalized = this.normalizeConfig(this.store.store as Partial<AppConfig>);
-    this.store.set(normalized);
-  }
+  constructor(private readonly store: ApplicationSettings = settingsStore) {}
 
   /**
    * Auto-fix model IDs that don't match pi-ai registry format.
@@ -1207,7 +1180,7 @@ export class ConfigStore {
 
   private saveConfig(config: AppConfig): void {
     const normalized = this.normalizeConfig(config);
-    this.store.set(normalized);
+    this.store.writeApplication(normalized);
   }
 
   private composeProjectedConfig(
@@ -1297,9 +1270,9 @@ export class ConfigStore {
    * Get all config
    */
   getAll(): AppConfig {
-    const config = this.normalizeConfig(this.store.store as Partial<AppConfig>);
+    const config = this.normalizeConfig({ ...defaultConfig, ...this.store.readApplication() });
     // Limits belong to the selected profile. Project only on read, never save
-    // duplicate or undefined top-level values to electron-store.
+    // duplicate or undefined top-level values to the database.
     const profile = config.profiles[config.activeProfileKey];
     if (profile?.contextWindow !== undefined) config.contextWindow = profile.contextWindow;
     if (profile?.maxTokens !== undefined) config.maxTokens = profile.maxTokens;
@@ -1311,7 +1284,7 @@ export class ConfigStore {
    */
   get<K extends keyof AppConfig>(key: K): AppConfig[K] {
     if (DIRECT_READ_KEYS.has(key)) {
-      const rawValue = this.store.get(key as string) as AppConfig[K] | undefined;
+      const rawValue = this.store.readApplication()[key];
       if (rawValue !== undefined) {
         // Per-field guards: reject raw values that fail type/range checks
         if (key === 'provider' && !isProviderType(rawValue)) {
@@ -2017,8 +1990,7 @@ export class ConfigStore {
    * Reset config to defaults
    */
   reset(): void {
-    this.store.clear();
-    this.ensureNormalized();
+    this.saveConfig(defaultConfig);
   }
 
   /**

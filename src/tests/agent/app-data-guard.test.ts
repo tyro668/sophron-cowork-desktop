@@ -17,6 +17,8 @@ describe('app data guard', () => {
       `python3 -c "import duckdb; duckdb.connect('${userDataDir}/data/workspace.duckdb')"`,
       `ls ${userDataDir}/data`,
       `cat ~/.config/sophron/config.json`,
+      `cat ~/.config/sophron/settings.json`,
+      `cat ~/.config/sophron/lmbp/gateway.sqlite-wal`,
       `cd ${userDataDir}/data/raw-table-normalizers && cat x.py`,
     ];
     for (const command of cmds) {
@@ -64,6 +66,13 @@ describe('app data guard', () => {
   });
 
   it('classifies protected paths', () => {
+    expect(isProtectedAppDataPath(`${userDataDir}/settings.json`, opts)).toBe(true);
+    expect(checkAppDataAccess('read', { path: '../settings.key' }, opts)).toBe(
+      APP_DATA_GUARD_REASON
+    );
+    expect(checkAppDataAccess('read', { path: '../data/cowork.db' }, opts)).toBe(
+      APP_DATA_GUARD_REASON
+    );
     expect(isProtectedAppDataPath(`${userDataDir}/data`, opts)).toBe(true);
     expect(isProtectedAppDataPath(`${userDataDir}/data/cowork.db-wal`, opts)).toBe(true);
     expect(isProtectedAppDataPath(`${userDataDir}/memory/notes.md`, opts)).toBe(false);

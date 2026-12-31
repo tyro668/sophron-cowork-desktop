@@ -1,29 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => {
-  const state: Record<string, unknown> = {};
-  const get = vi.fn((path: string, fallback?: unknown) => {
-    const value = path.split('.').reduce<unknown>((current, segment) => {
-      if (!current || typeof current !== 'object') return undefined;
-      return (current as Record<string, unknown>)[segment];
-    }, state);
-    return value ?? fallback;
-  });
-  const set = vi.fn((path: string, value: unknown) => {
-    const segments = path.split('.');
-    let target = state;
-    for (const segment of segments.slice(0, -1)) {
-      const existing = target[segment];
-      if (!existing || typeof existing !== 'object') target[segment] = {};
-      target = target[segment] as Record<string, unknown>;
-    }
-    target[segments.at(-1)!] = value;
-  });
-  return { state, store: { get, set } };
-});
+const mocks = vi.hoisted(() => ({
+  state: { gateway: { enabled: true, auth: { mode: 'open' } }, channels: {} } as Record<
+    string,
+    unknown
+  >,
+}));
 
-vi.mock('../../main/utils/store-encryption', () => ({
-  createEncryptedStoreWithKeyRotation: vi.fn(() => mocks.store),
+vi.mock('../../main/config/settings-store', () => ({
+  settingsStore: {
+    read: () => structuredClone(mocks.state),
+    write: (_section: string, remote: Record<string, unknown>) => {
+      mocks.state = remote;
+    },
+  },
 }));
 
 vi.mock('../../main/utils/logger', () => ({
@@ -42,8 +32,6 @@ describe('RemoteConfigStore channel enabled compatibility', () => {
       dingtalk: { enabled: false },
       wecom: { enabled: false },
     };
-    mocks.store.get.mockClear();
-    mocks.store.set.mockClear();
   });
 
   it('does not re-enable a disabled bot when its credentials are saved', () => {

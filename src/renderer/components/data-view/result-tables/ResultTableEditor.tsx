@@ -296,7 +296,14 @@ function ResultTableRecordEditor({
             {t('data.resultTables.editor.back')}
           </button>
           <div className="flex min-w-0 items-center gap-2">
-            <RawTableStatusBadge label={t('data.resultTables.status.available')} tone="success" />
+            <RawTableStatusBadge
+              label={
+                resultTable.materialized === false
+                  ? t('migration.rebuild')
+                  : t('data.resultTables.status.available')
+              }
+              tone={resultTable.materialized === false ? 'warning' : 'success'}
+            />
             {isNameEditing ? (
               <input
                 ref={nameInputRef}

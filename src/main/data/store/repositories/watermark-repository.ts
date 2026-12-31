@@ -1,3 +1,4 @@
+import { importedLibraryId } from '../../../migration/libraries';
 /** data_pipeline_watermarks row access. Watermarks are keyed by source fingerprint too. */
 import { DataStoreContext, type MetadataWrite } from '../data-store-context';
 
@@ -13,6 +14,12 @@ export interface WatermarkLookup {
   value: string | null;
   /** A watermark existed but for another source fingerprint (or column): it was ignored. */
   reset: boolean;
+}
+
+// A source can be byte-identical while the destination DuckDB is still empty.
+function localFingerprint(fingerprint: string) {
+  const library = importedLibraryId();
+  return library ? library + '/' + fingerprint : fingerprint;
 }
 
 export class WatermarkRepository {
@@ -34,7 +41,10 @@ export class WatermarkRepository {
     );
     const row = rows[0];
     if (!row) return { value: null, reset: false };
-    if (row.column_name !== column || (row.source_fingerprint ?? '') !== fingerprint) {
+    if (
+      row.column_name !== column ||
+      (row.source_fingerprint ?? '') !== localFingerprint(fingerprint)
+    ) {
       return { value: null, reset: true };
     }
     const value = row.watermark_value;
@@ -57,7 +67,7 @@ export class WatermarkRepository {
           column: update.column,
           value: update.value,
           updatedAt: this.ctx.now(),
-          fingerprint: update.fingerprint,
+          fingerprint: localFingerprint(update.fingerprint),
         },
       ]);
     }

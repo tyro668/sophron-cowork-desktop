@@ -128,7 +128,7 @@ export function ResultTableTree({
           </div>
         </td>
         <td className="truncate px-2 text-sm text-text-secondary">
-          {resultTable.rowCount.toLocaleString()}
+          {resultTable.materialized === false ? '—' : resultTable.rowCount.toLocaleString()}
         </td>
         <td className="truncate px-2 text-sm text-text-secondary">
           {formatResultTableRelatedPipelineNames(resultTable, t)}
@@ -136,7 +136,14 @@ export function ResultTableTree({
         <td className="px-2 text-sm text-text-secondary">
           <div className="dw-result-state">
             <span className="truncate">{formatTimestamp(resultTable.updatedAt, t)}</span>
-            <RawTableStatusBadge label={t('data.resultTables.status.available')} tone="success" />
+            <RawTableStatusBadge
+              label={
+                resultTable.materialized === false
+                  ? t('migration.rebuild')
+                  : t('data.resultTables.status.available')
+              }
+              tone={resultTable.materialized === false ? 'warning' : 'success'}
+            />
           </div>
         </td>
       </tr>

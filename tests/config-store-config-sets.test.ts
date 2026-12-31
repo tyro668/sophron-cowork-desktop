@@ -4,42 +4,7 @@ const mocks = vi.hoisted(() => ({
   seed: {} as Record<string, unknown>,
 }));
 
-vi.mock('electron-store', () => {
-  class MockStore<T extends Record<string, unknown>> {
-    public store: Record<string, unknown>;
-    public path = '/tmp/mock-config-store.json';
-
-    constructor(options: { defaults?: Record<string, unknown> }) {
-      this.store = {
-        ...(options?.defaults || {}),
-        ...mocks.seed,
-      };
-    }
-
-    get<K extends keyof T>(key: K): T[K] {
-      return this.store[key as string] as T[K];
-    }
-
-    set(key: string | Record<string, unknown>, value?: unknown): void {
-      if (typeof key === 'string') {
-        this.store[key] = value;
-        return;
-      }
-      this.store = {
-        ...this.store,
-        ...key,
-      };
-    }
-
-    clear(): void {
-      this.store = {};
-    }
-  }
-
-  return {
-    default: MockStore,
-  };
-});
+import { memorySettings } from './fixtures/application-settings';
 
 import { ConfigStore } from '../src/main/config/config-store';
 
@@ -59,7 +24,7 @@ describe('ConfigStore config sets', () => {
       isConfigured: true,
     };
 
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings(mocks.seed));
     const config = store.getAll();
 
     expect(config.activeConfigSetId).toBe('default');
@@ -82,7 +47,7 @@ describe('ConfigStore config sets', () => {
       isConfigured: true,
     };
 
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings(mocks.seed));
 
     const created = store.createSet({ name: 'Work OpenAI', mode: 'clone' });
     expect(created.configSets.length).toBe(2);
@@ -114,7 +79,7 @@ describe('ConfigStore config sets', () => {
       isConfigured: true,
     };
 
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings(mocks.seed));
     const created = store.createSet({ name: 'Side Set', mode: 'clone' });
     const sideSet = created.configSets.find((set) => set.id !== 'default');
     expect(sideSet).toBeTruthy();
@@ -163,7 +128,7 @@ describe('ConfigStore config sets', () => {
   });
 
   it('transfers default protection on switch so the old default becomes deletable', () => {
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings(mocks.seed));
 
     // Initially the built-in default set is active and protected.
     expect(() => store.deleteSet({ id: 'default' })).toThrowError();
@@ -192,7 +157,7 @@ describe('ConfigStore config sets', () => {
   });
 
   it('guards the active default and keeps the active set after deleting a non-default set', () => {
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings(mocks.seed));
     const created = store.createSet({ name: 'My Set', mode: 'clone' });
     const customSet = created.configSets.find((set) => set.id !== 'default');
     expect(customSet).toBeTruthy();
@@ -218,7 +183,7 @@ describe('ConfigStore config sets', () => {
       isConfigured: true,
     };
 
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings(mocks.seed));
     const created = store.createSet({ name: 'Blank Set', mode: 'blank' });
     const blankSet = created.configSets.find((set) => set.id !== 'default');
     expect(blankSet).toBeTruthy();
@@ -243,7 +208,7 @@ describe('ConfigStore config sets', () => {
   });
 
   it('allows renaming default set but still blocks deleting it', () => {
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings(mocks.seed));
     const renamed = store.renameSet({ id: 'default', name: 'Main Profile' });
     expect(renamed.configSets[0].name).toBe('Main Profile');
     expect(() => store.deleteSet({ id: 'default' })).toThrowError();
@@ -260,7 +225,7 @@ describe('ConfigStore config sets', () => {
       isConfigured: true,
     };
 
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings(mocks.seed));
     const created = store.createSet({ name: 'Gemini Blank', mode: 'blank' });
     const blankSet = created.configSets.find((set) => set.id !== 'default');
 
@@ -276,7 +241,7 @@ describe('ConfigStore config sets', () => {
       isConfigured: true,
     };
 
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings(mocks.seed));
     expect(store.get('theme')).toBe('dark');
 
     store.update({ theme: 'system' });
@@ -292,7 +257,7 @@ describe('ConfigStore config sets', () => {
       isConfigured: true,
     };
 
-    const lightStore = new ConfigStore();
+    const lightStore = new ConfigStore(memorySettings(mocks.seed));
     expect(lightStore.get('theme')).toBe('light');
 
     mocks.seed = {
@@ -300,24 +265,24 @@ describe('ConfigStore config sets', () => {
       isConfigured: true,
     };
 
-    const invalidStore = new ConfigStore();
+    const invalidStore = new ConfigStore(memorySettings(mocks.seed));
     expect(invalidStore.get('theme')).toBe('light');
   });
 
   it('persists the selected logo and rejects an invalid stored variant', () => {
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings(mocks.seed));
     expect(store.get('logoVariant')).toBe('mark');
     store.update({ logoVariant: 'fold' });
     expect(store.get('logoVariant')).toBe('fold');
     expect(store.createSet({ name: 'Logo carry', mode: 'clone' }).logoVariant).toBe('fold');
 
     mocks.seed = { logoVariant: 'unknown' };
-    const invalidStore = new ConfigStore();
+    const invalidStore = new ConfigStore(memorySettings(mocks.seed));
     expect(invalidStore.get('logoVariant')).toBe('mark');
   });
 
   it('keeps the Dock icon by default and persists turning it off, including cloned sets', () => {
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings(mocks.seed));
     expect(store.get('keepDockIconOnClose')).toBe(true);
     store.update({ keepDockIconOnClose: false });
     expect(store.get('keepDockIconOnClose')).toBe(false);
@@ -326,11 +291,11 @@ describe('ConfigStore config sets', () => {
     );
 
     mocks.seed = { keepDockIconOnClose: 'no' };
-    expect(new ConfigStore().get('keepDockIconOnClose')).toBe(true);
+    expect(new ConfigStore(memorySettings(mocks.seed)).get('keepDockIconOnClose')).toBe(true);
   });
 
   it('persists the selected permission policy across reopen and config-set changes', () => {
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings(mocks.seed));
     expect(store.get('permissionPolicy')).toBe('auto_review');
 
     store.update({ permissionPolicy: 'default' });
@@ -338,12 +303,12 @@ describe('ConfigStore config sets', () => {
     expect(created.permissionPolicy).toBe('default');
 
     mocks.seed = { ...store.getAll() };
-    const reopened = new ConfigStore();
+    const reopened = new ConfigStore(memorySettings(mocks.seed));
     expect(reopened.get('permissionPolicy')).toBe('default');
   });
 
   it('persists thinking level per set and projects it into runtime config', () => {
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings(mocks.seed));
     expect(store.get('thinkingLevel')).toBe('medium');
 
     store.update({ enableThinking: true, thinkingLevel: 'high' });
@@ -371,12 +336,12 @@ describe('ConfigStore config sets', () => {
       enableThinking: true,
       isConfigured: true,
     };
-    const legacyStore = new ConfigStore();
+    const legacyStore = new ConfigStore(memorySettings(mocks.seed));
     expect(legacyStore.get('thinkingLevel')).toBe('medium');
     expect(legacyStore.getAll().configSets[0].thinkingLevel).toBe('medium');
 
     mocks.seed = { thinkingLevel: 'ultra' };
-    const invalidStore = new ConfigStore();
+    const invalidStore = new ConfigStore(memorySettings(mocks.seed));
     expect(invalidStore.get('thinkingLevel')).toBe('medium');
   });
 
@@ -391,7 +356,7 @@ describe('ConfigStore config sets', () => {
       isConfigured: true,
     };
 
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings(mocks.seed));
     const unset = store.switchSet({ id: '' });
 
     expect(unset.activeConfigSetId).toBe('');
@@ -418,7 +383,7 @@ describe('ConfigStore config sets', () => {
 
     // Reloading from persisted store must not resurrect a default or duplicate sets.
     mocks.seed = { ...store.getAll() };
-    const reloaded = new ConfigStore();
+    const reloaded = new ConfigStore(memorySettings(mocks.seed));
     expect(reloaded.getAll().activeConfigSetId).toBe('');
     expect(reloaded.getAll().configSets).toHaveLength(1);
     expect(reloaded.getAll().configSets[0].isSystem).toBe(false);
@@ -455,7 +420,7 @@ describe('ConfigStore config sets', () => {
     expect(afterDeleteLast.model).toBe('');
 
     mocks.seed = { ...reloaded.getAll() };
-    const reloadedEmpty = new ConfigStore();
+    const reloadedEmpty = new ConfigStore(memorySettings(mocks.seed));
     expect(reloadedEmpty.getAll().configSets).toEqual([]);
     expect(reloadedEmpty.getAll().activeConfigSetId).toBe('');
     expect(reloadedEmpty.isConfigured()).toBe(false);

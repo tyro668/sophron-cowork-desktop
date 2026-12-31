@@ -460,6 +460,7 @@ const scheduleAutomationConfig = z
 export const IPC_INPUT_SCHEMAS = {
   // system / update / auth
   'get-version': [],
+  'system.getLocale': [],
   'system.setLocale': [z.enum(['zh', 'en'])],
   'system.getTheme': [],
   'update.getState': [],
@@ -478,6 +479,20 @@ export const IPC_INPUT_SCHEMAS = {
   'dialog.selectRawTableSource': [rawTableSourceKind.exclude(['cloud']).optional()],
   'artifacts.listRecentFiles': [str, num, numOpt],
   // config
+  'migration.matchSources': [],
+  'migration.remapSources': [z.uuid()],
+  'migration.overview': [],
+  'migration.export': [],
+  'migration.preview': [
+    z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z0-9_-]{43}$/),
+  ],
+  'migration.cancel': [z.uuid()],
+  'migration.restore': [z.uuid(), z.string().trim().min(1).max(64)],
+  'migration.switch': [z.union([z.literal('local'), z.uuid()])],
+  'migration.activate': [z.enum(['automation', 'gateway', 'connections'])],
   'config.get': [],
   'config.getPresets': [],
   'config.save': [appConfigUpdate],
@@ -837,6 +852,8 @@ export const IPC_INPUT_SCHEMAS = {
   'memory.listInjections': [numOpt],
   'memory.setEnabled': [bool],
   // data workspace
+  'data.getDuckDbPath': [],
+  'data.showDuckDbInFolder': [],
   'data.listDeleteTargets': [z.strictObject({ scope: workspaceScope, query: str })],
   'data.getDashboard': [
     z

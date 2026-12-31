@@ -4,7 +4,7 @@ import { appContext } from '../app/context';
  *
  * IPC assembly: every feature domain exposes a register*Ipc() that wires its
  * channels through the validating handleIpc wrapper (or ipcMain.on for
- * fire-and-forget events). Called once from main/index.ts before app ready.
+ * fire-and-forget events). Called during bootstrap once the settings database is available.
  */
 import { registerSessionIpc } from './session/ipc';
 import { registerSystemIpc } from './system/ipc';
@@ -12,6 +12,7 @@ import { registerUpdateIpc } from './update/ipc';
 import { registerAuthIpc } from './auth/ipc';
 import { registerShellIpc } from './shell/ipc';
 import { registerDataIpc } from './data/ipc';
+import { registerMigrationIpc } from './migration/ipc';
 import { registerConfigIpc } from './config/ipc';
 import { registerMcpIpc } from './mcp/ipc';
 import { registerSkillsIpc } from './skills/ipc';
@@ -33,6 +34,7 @@ export function registerAllIpc(): void {
   registerShellIpc();
   registerDataIpc();
   registerConfigIpc();
+  registerMigrationIpc();
   registerMcpIpc();
   registerSkillsIpc();
   registerPluginsIpc();

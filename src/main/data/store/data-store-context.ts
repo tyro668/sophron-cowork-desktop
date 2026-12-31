@@ -326,6 +326,20 @@ export class DataStoreContext {
   async dropTableIfExists(tableName: string): Promise<void> {
     await this.runSql(`DROP TABLE IF EXISTS ${quoteIdentifier(tableName)}`);
   }
+  async getLocalTableNames() {
+    // A library with no local data must stay browsable without creating a DuckDB file.
+    const names = new Set<string>();
+    if (this.connection || fs.existsSync(this.dbPath)) {
+      await this.runExclusive(async () => {
+        await this.ensureReady();
+        const rows = await this.queryRows<{ table_name: string }>(
+          'SELECT table_name FROM information_schema.tables'
+        );
+        for (const row of rows) names.add(row.table_name);
+      }, 'localTableStatus');
+    }
+    return names;
+  }
   async physicalTableExists(tableName: string): Promise<boolean> {
     const rows = await this.queryRows<{ table_name: string }>(
       `

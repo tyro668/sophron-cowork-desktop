@@ -43,6 +43,8 @@ function mockBetterSqlite(): void {
         return undefined;
       }
 
+      function(): void {}
+
       exec(): void {}
 
       prepare(): { run: () => void; get: () => undefined; all: () => [] } {

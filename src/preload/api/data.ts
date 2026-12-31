@@ -114,6 +114,8 @@ async function invokeDataCommand<T>(channel: string, payload?: unknown): Promise
 
 export function createDataApi(): ElectronApi['data'] {
   return {
+    getDuckDbPath: () => ipcRenderer.invoke('data.getDuckDbPath'),
+    showDuckDbInFolder: () => ipcRenderer.invoke('data.showDuckDbInFolder'),
     listDeleteTargets: (scope: DataDeleteScope): Promise<DataDeleteTarget[]> =>
       ipcRenderer.invoke('data.listDeleteTargets', scope),
     getDashboard: (payload?: DataDashboardQuery): Promise<DataDashboard> =>

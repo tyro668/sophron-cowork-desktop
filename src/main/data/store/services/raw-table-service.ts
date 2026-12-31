@@ -1,4 +1,5 @@
 import type { DataDeleteTarget } from '../../../../shared/contracts';
+import { isImportedLibrary } from '../../../migration/libraries';
 import { matchesDeleteTarget } from '../workspace-list';
 import { dataOperationMessage } from '../../../utils/harness-messages';
 import { RawTableError } from '../../../../shared/contracts/data/issues';
@@ -650,6 +651,7 @@ export class RawTableService {
     const offset = normalizePreviewOffset(input.offset);
     const tableName = quoteIdentifier(rawTable.tableName);
     if (!(await this.ctx.physicalTableExists(rawTable.tableName))) {
+      if (isImportedLibrary()) throw new Error(dataOperationMessage('migrationUnloaded'));
       return {
         columns: [],
         columnTypes: [],

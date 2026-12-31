@@ -5,13 +5,15 @@ import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import i18n from './i18n-test';
 import { createRemoteApi } from '../../src/preload/api/remote';
+import { settingsStore } from '../../src/main/config/settings-store';
+import { closeDatabase } from '../../src/main/db/database';
 import { remoteConfigStore as store } from '../../src/main/remote/remote-config-store';
 import { registerRemoteIpc } from '../../src/main/features/remote/ipc';
 import { RemoteControlPanel } from '../../src/renderer/components/RemoteControlPanel';
 import { showToast } from '../../src/renderer/utils/toast';
 import type { ControllableChannelType } from '../../src/shared/contracts/remote';
 
-// Run the actual preload, validation, handlers, manager and file store in-process.
+// Run the actual preload, validation, handlers, manager and SQLite store in-process.
 // No gateway is started: only the panel sees a simulated running status.
 const host = await vi.hoisted(async () => {
   vi.stubGlobal('electronAPI', { remote: {}, platform: 'linux' });
@@ -110,16 +112,17 @@ const change = (id: string, value: string) => fireEvent.change(field(id), { targ
 const toggle = (action: string) =>
   screen.getByRole('switch', { name: action }) as HTMLButtonElement;
 async function reopen() {
+  (await import('../../src/main/db/database')).closeDatabase();
   vi.resetModules();
   const next = (await import('../../src/main/remote/remote-config-store')).remoteConfigStore;
   expect(next).not.toBe(store);
-  expect(next.getPath()).toBe(join(host.dir, 'remote-config.json'));
+  expect(next.getPath()).toBe(join(host.dir, 'data', 'cowork.db'));
   return next;
 }
 beforeAll(async () => {
   registerRemoteIpc();
   await i18n.changeLanguage('zh');
-  expect(store.getPath()).toBe(join(host.dir, 'remote-config.json'));
+  expect(store.getPath()).toBe(join(host.dir, 'data', 'cowork.db'));
 });
 beforeEach(() => {
   vi.clearAllMocks();
@@ -139,7 +142,11 @@ afterEach(async () => {
   vi.unstubAllGlobals();
   expect((await api.getStatus()).running).toBe(false);
 });
-afterAll(() => rmSync(host.dir, { recursive: true, force: true }));
+afterAll(async () => {
+  closeDatabase();
+  (await import('../../src/main/db/database')).closeDatabase();
+  rmSync(host.dir, { recursive: true, force: true });
+});
 it.each(types)('%s: switch off, reopen with no other change, switch back on', async (type) => {
   await renderPanel();
   await manage(type);
@@ -500,10 +507,10 @@ it('discarding a Webhook edit cannot configure a tunnel for another channel, eve
 it.each(types)(
   '%s: corrupt persisted type or flag fails closed on toggle without replacing a neighboring channel',
   async (type) => {
-    const disk = (store as unknown as { store: { set: (key: string, entry: unknown) => void } })
-      .store;
     for (const patch of [{ enabled: 'false' }, { type: type === 'feishu' ? 'lark' : 'feishu' }]) {
-      disk.set(`channels.${type}`, { ...channels[type], ...patch });
+      const remote = settingsStore.read('remote');
+      Object.assign(remote.channels[type]!, patch);
+      settingsStore.write('remote', remote);
       const before = store.getAll();
       expect((await api.setChannelEnabled(type, false)).success).toBe(false);
       const next = await reopen();
@@ -521,8 +528,7 @@ it('combined channel and tunnel edit fails as one write, then retries once and p
   };
   store.addPairedUser(paired);
   const before = store.getAll();
-  const disk = (store as unknown as { store: { set: (entry: unknown) => void } }).store;
-  const write = vi.spyOn(disk, 'set').mockImplementationOnce(() => {
+  const write = vi.spyOn(settingsStore, 'write').mockImplementationOnce(() => {
     throw new Error('offline disk failure');
   });
   const edit = () =>

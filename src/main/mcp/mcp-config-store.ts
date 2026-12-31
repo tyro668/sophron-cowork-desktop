@@ -1,4 +1,4 @@
-import Store, { type Options as StoreOptions } from 'electron-store';
+import { settingsStore } from '../config/settings-store';
 import { app } from 'electron';
 import * as fs from 'fs';
 import * as crypto from 'crypto';
@@ -62,25 +62,11 @@ export const MCP_SERVER_PRESETS: Record<
  * MCP Server Configuration Store
  */
 class MCPConfigStore {
-  private store: Store<{ servers: MCPServerConfig[] }>;
-
-  constructor() {
-    const storeOptions: StoreOptions<{ servers: MCPServerConfig[] }> & { projectName?: string } = {
-      name: 'mcp-config',
-      projectName: 'sophron',
-      defaults: {
-        servers: [],
-      },
-    };
-
-    this.store = new Store<{ servers: MCPServerConfig[] }>(storeOptions);
-  }
-
   /**
    * Get all MCP server configurations
    */
   getServers(): MCPServerConfig[] {
-    return this.store.get('servers', []);
+    return settingsStore.read('mcpServers');
   }
 
   /**
@@ -104,7 +90,7 @@ class MCPConfigStore {
       servers.push(config);
     }
 
-    this.store.set('servers', servers);
+    settingsStore.write('mcpServers', servers);
   }
 
   /**
@@ -113,14 +99,14 @@ class MCPConfigStore {
   deleteServer(serverId: string): void {
     const servers = this.getServers();
     const filtered = servers.filter((s) => s.id !== serverId);
-    this.store.set('servers', filtered);
+    settingsStore.write('mcpServers', filtered);
   }
 
   /**
    * Update all server configurations
    */
   setServers(servers: MCPServerConfig[]): void {
-    this.store.set('servers', servers);
+    settingsStore.write('mcpServers', servers);
   }
 
   /**

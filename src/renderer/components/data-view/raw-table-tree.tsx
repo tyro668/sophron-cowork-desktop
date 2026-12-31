@@ -678,22 +678,26 @@ function renderPageTableRow(
           label={
             draft
               ? ctx.t('data.rawTables.status.draft')
-              : rawTable?.health
-                ? ctx.t('data.rawTables.status.abnormal')
-                : isRawTableUnavailable(rawTable)
-                  ? ctx.t('data.rawTables.status.unavailable')
-                  : ctx.t('data.rawTables.status.available')
+              : rawTable?.materialized === false
+                ? ctx.t('migration.reconnect')
+                : rawTable?.health
+                  ? ctx.t('data.rawTables.status.abnormal')
+                  : isRawTableUnavailable(rawTable)
+                    ? ctx.t('data.rawTables.status.unavailable')
+                    : ctx.t('data.rawTables.status.available')
           }
           title={
             rawTable?.health?.reason ??
             (isRawTableUnavailable(rawTable) ? ctx.t('data.rawSources.missing.inline') : undefined)
           }
           tone={
-            rawTable?.health || isRawTableUnavailable(rawTable)
-              ? 'error'
-              : draft
-                ? 'warning'
-                : 'success'
+            rawTable?.materialized === false
+              ? 'warning'
+              : rawTable?.health || isRawTableUnavailable(rawTable)
+                ? 'error'
+                : draft
+                  ? 'warning'
+                  : 'success'
           }
         />
       </td>
@@ -718,6 +722,7 @@ function renderSourceRow(
     t: (key: string, options?: Record<string, unknown>) => string;
   }
 ) {
+  const unloaded = members.some((member) => member.materialized === false);
   const missing = members.filter((member) => isRawTableUnavailable(member)).length;
   const abnormal = members.filter((member) => member.health);
   const merged = source.buildMode === 'folder_merge' || source.buildMode === 'excel_merge_sheets';
@@ -816,11 +821,13 @@ function renderSourceRow(
         <div className="flex items-center gap-1">
           <RawTableStatusBadge
             label={
-              abnormal.length > 0
-                ? ctx.t('data.rawTables.status.abnormal')
-                : missing > 0
-                  ? ctx.t('data.rawSources.list.missingMembers', { count: missing })
-                  : ctx.t('data.rawTables.status.available')
+              unloaded
+                ? ctx.t('migration.reconnect')
+                : abnormal.length > 0
+                  ? ctx.t('data.rawTables.status.abnormal')
+                  : missing > 0
+                    ? ctx.t('data.rawSources.list.missingMembers', { count: missing })
+                    : ctx.t('data.rawTables.status.available')
             }
             title={
               abnormal.length > 0
@@ -829,7 +836,7 @@ function renderSourceRow(
                   ? ctx.t('data.rawSources.missing.inline')
                   : undefined
             }
-            tone={abnormal.length > 0 || missing > 0 ? 'error' : 'success'}
+            tone={unloaded ? 'warning' : abnormal.length > 0 || missing > 0 ? 'error' : 'success'}
           />
           <button
             type="button"

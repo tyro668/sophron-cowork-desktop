@@ -31,11 +31,12 @@ beforeEach(async () => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   localStorage.removeItem(lastTabKey);
 });
 
 describe('Settings navigation', () => {
-  it('groups all ten destinations by purpose, in order, and opens General first', () => {
+  it('groups all twelve destinations by purpose, in order, and opens General first', () => {
     render(<SettingsPanel />);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('设置');
     const groups = navigation().getAllByRole('group');
@@ -50,11 +51,45 @@ describe('Settings navigation', () => {
       ['应用偏好', '通用', '快捷键'],
       ['助理能力', '模型配置', '记忆', '技能'],
       ['连接与访问', '云空间', 'MCP 连接器', '远程控制'],
+      [
+        i18n.t('settings.groups.configurationData'),
+        i18n.t('settings.configuration'),
+        i18n.t('settings.data'),
+      ],
       ['安全与诊断', '沙盒', '日志与诊断'],
     ]);
     expectActive('通用');
     expect(screen.getByRole('heading', { name: '外观' })).toBeTruthy();
     expect(screen.queryByTestId('model-settings')).toBeNull();
+  });
+
+  it('separates migration from General and shows the active DuckDB location only on Data', async () => {
+    const path = '/library/libraries/example/data/workspace.duckdb';
+    const data = {
+      getDuckDbPath: vi.fn(async () => path),
+      showDuckDbInFolder: vi.fn(async () => true),
+    };
+    vi.stubGlobal('electronAPI', { data });
+    render(<SettingsPanel />);
+    expect(screen.queryByText(i18n.t('migration.title'))).toBeNull();
+    fireEvent.click(navigation().getByRole('button', { name: i18n.t('settings.configuration') }));
+    expectActive(i18n.t('settings.configuration'));
+    const card = screen.getByText(i18n.t('migration.title')).closest('section')!;
+    expect(
+      within(card)
+        .getAllByRole('button')
+        .map((item) => item.textContent?.trim())
+    ).toEqual(['import', 'export', 'switch'].map((key) => i18n.t('migration.' + key)));
+    expect(data.getDuckDbPath).not.toHaveBeenCalled();
+    fireEvent.click(navigation().getByRole('button', { name: i18n.t('settings.data') }));
+    expectActive(i18n.t('settings.data'));
+    expect(screen.queryByText(i18n.t('migration.title'))).toBeNull();
+    expect(screen.getByRole('heading', { name: i18n.t('settings.duckDb.path') })).toBeTruthy();
+    const location = await screen.findByText(path);
+    expect(location.getAttribute('title')).toBe(path);
+    const row = within(location.parentElement!);
+    fireEvent.click(row.getByRole('button', { name: i18n.t('settings.duckDb.open') }));
+    expect(data.showDuckDbInFolder).toHaveBeenCalledWith();
   });
 
   it('restores the last page after unmount by id, even when language changes', async () => {
@@ -73,6 +108,7 @@ describe('Settings navigation', () => {
       'App preferences',
       'Assistant capabilities',
       'Connections & access',
+      'Configuration & data',
       'Security & diagnostics',
     ]);
     expectActive('Shortcuts');

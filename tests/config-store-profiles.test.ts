@@ -4,42 +4,7 @@ const mocks = vi.hoisted(() => ({
   seed: {} as Record<string, unknown>,
 }));
 
-vi.mock('electron-store', () => {
-  class MockStore<T extends Record<string, unknown>> {
-    public store: Record<string, unknown>;
-    public path = '/tmp/mock-config-store.json';
-
-    constructor(options: { defaults?: Record<string, unknown> }) {
-      this.store = {
-        ...(options?.defaults || {}),
-        ...mocks.seed,
-      };
-    }
-
-    get<K extends keyof T>(key: K): T[K] {
-      return this.store[key as string] as T[K];
-    }
-
-    set(key: string | Record<string, unknown>, value?: unknown): void {
-      if (typeof key === 'string') {
-        this.store[key] = value;
-        return;
-      }
-      this.store = {
-        ...this.store,
-        ...key,
-      };
-    }
-
-    clear(): void {
-      this.store = {};
-    }
-  }
-
-  return {
-    default: MockStore,
-  };
-});
+import { memorySettings } from './fixtures/application-settings';
 
 import { ConfigStore } from '../src/main/config/config-store';
 
@@ -61,7 +26,7 @@ describe('ConfigStore provider profiles', () => {
       isConfigured: true,
     };
 
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings(mocks.seed));
     const config = store.getAll();
 
     expect(config.activeProfileKey).toBe('openai');
@@ -109,7 +74,7 @@ describe('ConfigStore provider profiles', () => {
       isConfigured: true,
     };
 
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings(mocks.seed));
     store.update({ provider: 'openrouter' });
     const switched = store.getAll();
 
@@ -124,7 +89,7 @@ describe('ConfigStore provider profiles', () => {
   });
 
   it('updates active profile credentials only for current profile', () => {
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings(mocks.seed));
 
     store.update({ provider: 'openrouter' });
     store.update({
@@ -146,7 +111,7 @@ describe('ConfigStore provider profiles', () => {
   });
 
   it('keeps gemini and custom gemini profiles isolated from other providers', () => {
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings(mocks.seed));
 
     store.update({
       provider: 'gemini',
@@ -176,7 +141,7 @@ describe('ConfigStore provider profiles', () => {
   });
 
   it('treats global configured state as any set usable while active set can still be unusable', () => {
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings(mocks.seed));
 
     store.update({ provider: 'openrouter', apiKey: 'sk-or-global' });
     const created = store.createSet({ name: 'Blank Active', mode: 'blank' });
@@ -189,7 +154,7 @@ describe('ConfigStore provider profiles', () => {
   });
 
   it('treats local custom anthropic gateway as usable without api key', () => {
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings(mocks.seed));
 
     store.update({
       provider: 'custom',
@@ -205,7 +170,7 @@ describe('ConfigStore provider profiles', () => {
   });
 
   it('treats ipv6 loopback custom anthropic gateway as usable without api key', () => {
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings(mocks.seed));
 
     store.update({
       provider: 'custom',
@@ -221,7 +186,7 @@ describe('ConfigStore provider profiles', () => {
   });
 
   it('treats loopback custom gemini gateway as usable without api key', () => {
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings(mocks.seed));
 
     store.update({
       provider: 'custom',
@@ -237,7 +202,7 @@ describe('ConfigStore provider profiles', () => {
   });
 
   it('treats loopback custom openai gateway as usable without api key', () => {
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings(mocks.seed));
 
     store.update({
       provider: 'custom',
@@ -253,7 +218,7 @@ describe('ConfigStore provider profiles', () => {
   });
 
   it('does not treat ollama as configured when model is still empty', () => {
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings(mocks.seed));
 
     store.update({
       provider: 'ollama',
@@ -268,7 +233,7 @@ describe('ConfigStore provider profiles', () => {
   });
 
   it('keeps non-loopback custom anthropic gateway requiring api key', () => {
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings(mocks.seed));
 
     store.update({
       provider: 'custom',

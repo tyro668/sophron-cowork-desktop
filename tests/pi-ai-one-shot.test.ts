@@ -9,41 +9,9 @@ const mocks = vi.hoisted(() => ({
   buildSyntheticPiModel: vi.fn(),
 }));
 
-vi.mock('electron-store', () => {
-  class MockStore<T extends Record<string, unknown>> {
-    public store: Record<string, unknown>;
-    public path = '/tmp/mock-pi-ai-one-shot-config.json';
-
-    constructor(options: { defaults?: Record<string, unknown> }) {
-      this.store = {
-        ...(options?.defaults || {}),
-      };
-    }
-
-    get<K extends keyof T>(key: K): T[K] {
-      return this.store[key as string] as T[K];
-    }
-
-    set(key: string | Record<string, unknown>, value?: unknown): void {
-      if (typeof key === 'string') {
-        this.store[key] = value;
-        return;
-      }
-      this.store = {
-        ...this.store,
-        ...key,
-      };
-    }
-
-    clear(): void {
-      this.store = {};
-    }
-  }
-
-  return {
-    default: MockStore,
-  };
-});
+vi.mock('../src/main/config/settings-store', async () => ({
+  settingsStore: (await import('./fixtures/application-settings')).memorySettings(),
+}));
 
 vi.mock('@earendil-works/pi-ai/compat', () => ({
   completeSimple: mocks.completeSimple,
@@ -181,7 +149,7 @@ function createConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     theme: 'light',
     accentTheme: 'mint',
     logoVariant: 'mark',
-  keepDockIconOnClose: true,
+    keepDockIconOnClose: true,
     permissionPolicy: 'auto_review',
     sandboxEnabled: false,
     memoryEnabled: false,

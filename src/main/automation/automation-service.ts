@@ -333,6 +333,24 @@ export class AutomationService {
     return this.registry.list();
   }
 
+  // Switching libraries must not replay timers that elapsed while this one was offline.
+  rescheduleAfterSwitch(): void {
+    const now = this.now();
+    for (const item of this.store.list().automations) {
+      if (
+        !item.enabled ||
+        item.invalidMetadata ||
+        item.status === 'paused' ||
+        item.nextRunAt == null ||
+        item.nextRunAt > now
+      )
+        continue;
+      this.store.setRuntimeState(item.id, {
+        nextRunAt: computeNextAutomationRunAt(item.trigger, now),
+      });
+    }
+  }
+
   async runDueAutomations(): Promise<void> {
     const now = this.now();
     for (const automation of this.store.listRunnable(now)) {

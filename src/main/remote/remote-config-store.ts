@@ -1,11 +1,5 @@
-/**
- * Remote Config Store
- * 远程控制配置存储
- */
-
-import Store from 'electron-store';
-import { log, logWarn } from '../utils/logger';
-import { createEncryptedStoreWithKeyRotation } from '../utils/store-encryption';
+import { createRemoteDefaults, settingsStore } from '../config/settings-store';
+import { log } from '../utils/logger';
 import type {
   RemoteConfig,
   GatewayConfig,
@@ -19,77 +13,29 @@ import type {
   WebSocketChannelConfig,
   PairedUser,
 } from './types';
-import { DEFAULT_REMOTE_CONFIG } from './types';
 
 class RemoteConfigStore {
-  private store: Store<RemoteConfig & { pairedUsers: PairedUser[] }>;
-
-  constructor() {
-    // Cast to satisfy the Record<string, unknown> constraint of the encrypted store utility;
-    // RemoteConfig & { pairedUsers: PairedUser[] } is structurally compatible at runtime.
-    type RemoteConfigRecord = RemoteConfig & { pairedUsers: PairedUser[] } & Record<
-        string,
-        unknown
-      >;
-    this.store = createEncryptedStoreWithKeyRotation<RemoteConfigRecord>({
-      stableKey: 'sophron-remote-stable-v1',
-      legacyKeys: [],
-      storeOptions: {
-        name: 'remote-config',
-        projectName: 'sophron',
-        defaults: {
-          ...DEFAULT_REMOTE_CONFIG,
-          pairedUsers: [],
-        },
-      },
-      logPrefix: '[RemoteConfigStore]',
-      log,
-      warn: logWarn,
-    }) as unknown as Store<RemoteConfig & { pairedUsers: PairedUser[] }>;
-
-    // Migrate: change pairing mode to allowlist (allow everyone by default)
-    this.migrateAuthMode();
-  }
-
-  /**
-   * Migrate old pairing mode to allowlist, preserving existing paired users
-   */
-  private migrateAuthMode(): void {
-    const gateway = this.store.get('gateway');
-    if (gateway?.auth?.mode === 'pairing') {
-      // Carry over already-paired user IDs so they are not locked out.
-      // Use channelType:userId format to preserve channel scoping.
-      const pairedUsers = this.store.get('pairedUsers', []);
-      const allowlist = pairedUsers.map((u: PairedUser) => `${u.channelType}:${u.userId}`);
-
-      log(
-        '[RemoteConfig] Migrating auth mode from pairing to allowlist, preserving',
-        allowlist.length,
-        'users'
-      );
-      this.store.set('gateway.auth', {
-        mode: 'allowlist',
-        allowlist,
-        requirePairing: false,
-      });
-    }
+  private saveChannel<K extends keyof RemoteConfig['channels']>(
+    type: K,
+    config: RemoteConfig['channels'][K]
+  ): void {
+    const remote = settingsStore.read('remote');
+    settingsStore.write('remote', { ...remote, channels: { ...remote.channels, [type]: config } });
   }
 
   /**
    * Get all remote config
    */
   getAll(): RemoteConfig {
-    return {
-      gateway: this.store.get('gateway'),
-      channels: this.store.get('channels'),
-    };
+    const { gateway, channels } = settingsStore.read('remote');
+    return { gateway, channels };
   }
 
   /**
    * Get gateway config
    */
   getGatewayConfig(): GatewayConfig {
-    return this.store.get('gateway');
+    return settingsStore.read('remote').gateway;
   }
 
   /**
@@ -115,10 +61,13 @@ class RemoteConfigStore {
    * Update gateway config
    */
   setGatewayConfig(config: Partial<GatewayConfig>): void {
-    const current = this.getGatewayConfig();
-    this.store.set('gateway', {
-      ...current,
-      ...this.filterProtoPollution(config as Record<string, unknown>),
+    const remote = settingsStore.read('remote');
+    settingsStore.write('remote', {
+      ...remote,
+      gateway: {
+        ...remote.gateway,
+        ...this.filterProtoPollution(config as Record<string, unknown>),
+      },
     });
     log('[RemoteConfig] Gateway config updated');
   }
@@ -127,15 +76,15 @@ class RemoteConfigStore {
    * Get feishu channel config
    */
   getFeishuConfig(): FeishuChannelConfig | undefined {
-    return this.store.get('channels.feishu');
+    return settingsStore.read('remote').channels.feishu;
   }
 
   /**
    * Set feishu channel config
    */
   setFeishuConfig(config: FeishuChannelConfig): void {
-    const current = this.store.get(`channels.${config.type}`);
-    this.store.set(`channels.${config.type}`, this.withPreservedChannelEnabled(config, current));
+    const current = settingsStore.read('remote').channels[config.type];
+    this.saveChannel(config.type, this.withPreservedChannelEnabled(config, current));
     log('[RemoteConfig] Feishu config updated');
   }
 
@@ -143,29 +92,26 @@ class RemoteConfigStore {
    * Get wechat channel config
    */
   getWechatConfig(): WechatChannelConfig | undefined {
-    return this.store.get('channels.wechat');
+    return settingsStore.read('remote').channels.wechat;
   }
 
   /**
    * Set wechat channel config
    */
   setWechatConfig(config: WechatChannelConfig): void {
-    this.store.set(
-      'channels.wechat',
-      this.withPreservedChannelEnabled(config, this.getWechatConfig())
-    );
+    this.saveChannel('wechat', this.withPreservedChannelEnabled(config, this.getWechatConfig()));
     log('[RemoteConfig] WeChat config updated');
   }
 
   /** Get the WeCom AI Bot channel config. */
   getWecomConfig(): WecomChannelConfig | undefined {
-    return this.store.get('channels.wecom');
+    return settingsStore.read('remote').channels.wecom;
   }
 
   /** Persist the WeCom AI Bot channel config. */
   setWecomConfig(config: WecomChannelConfig): void {
     const current = this.getWecomConfig();
-    this.store.set('channels.wecom', this.withPreservedChannelEnabled(config, current));
+    this.saveChannel('wecom', this.withPreservedChannelEnabled(config, current));
     log('[RemoteConfig] WeCom config updated');
   }
 
@@ -173,14 +119,14 @@ class RemoteConfigStore {
    * Get telegram channel config
    */
   getTelegramConfig(): TelegramChannelConfig | undefined {
-    return this.store.get('channels.telegram');
+    return settingsStore.read('remote').channels.telegram;
   }
 
   /**
    * Set telegram channel config
    */
   setTelegramConfig(config: TelegramChannelConfig): void {
-    this.store.set('channels.telegram', config);
+    this.saveChannel('telegram', config);
     log('[RemoteConfig] Telegram config updated');
   }
 
@@ -188,7 +134,7 @@ class RemoteConfigStore {
    * Get dingtalk channel config
    */
   getDingtalkConfig(): DingtalkChannelConfig | undefined {
-    return this.store.get('channels.dingtalk');
+    return settingsStore.read('remote').channels.dingtalk;
   }
 
   /**
@@ -196,13 +142,13 @@ class RemoteConfigStore {
    */
   setDingtalkConfig(config: DingtalkChannelConfig): void {
     const current = this.getDingtalkConfig();
-    this.store.set('channels.dingtalk', this.withPreservedChannelEnabled(config, current));
+    this.saveChannel('dingtalk', this.withPreservedChannelEnabled(config, current));
     log('[RemoteConfig] DingTalk config updated');
   }
 
   /** The envelope is a view of the existing flat record, not a second copy on disk. */
   getChannelConfig(type: ControllableChannelType): ChannelConfig | undefined {
-    const config = this.store.get(`channels.${type}`);
+    const config = settingsStore.read('remote').channels[type];
     if (!config) return undefined;
     if (
       config.type !== type ||
@@ -238,11 +184,12 @@ class RemoteConfigStore {
     }
     if (gatewayConfig) {
       // The channel and edited Webhook settings must land in a single disk write.
-      this.store.set({
-        pairedUsers: this.getPairedUsers(),
-        channels: { ...this.store.get('channels'), [type]: { ...config, enabled } },
+      const remote = settingsStore.read('remote');
+      settingsStore.write('remote', {
+        ...remote,
+        channels: { ...remote.channels, [type]: { ...config, enabled } },
         gateway: {
-          ...this.getGatewayConfig(),
+          ...remote.gateway,
           ...this.filterProtoPollution(gatewayConfig as Record<string, unknown>),
         },
       });
@@ -269,7 +216,7 @@ class RemoteConfigStore {
     if (!config) {
       throw new Error(`Channel is not configured: ${type}`);
     }
-    this.store.set(`channels.${type}.enabled`, enabled);
+    this.saveChannelConfig({ ...config, enabled });
     log(`[RemoteConfig] Channel ${type} enabled:`, enabled);
   }
 
@@ -277,14 +224,14 @@ class RemoteConfigStore {
    * Get websocket channel config
    */
   getWebSocketConfig(): WebSocketChannelConfig | undefined {
-    return this.store.get('channels.websocket');
+    return settingsStore.read('remote').channels.websocket;
   }
 
   /**
    * Set websocket channel config
    */
   setWebSocketConfig(config: WebSocketChannelConfig): void {
-    this.store.set('channels.websocket', config);
+    this.saveChannel('websocket', config);
     log('[RemoteConfig] WebSocket config updated');
   }
 
@@ -292,14 +239,14 @@ class RemoteConfigStore {
    * Check if remote is enabled
    */
   isEnabled(): boolean {
-    return this.store.get('gateway.enabled', false);
+    return this.getGatewayConfig().enabled ?? false;
   }
 
   /**
    * Enable/disable remote
    */
   setEnabled(enabled: boolean): void {
-    this.store.set('gateway.enabled', enabled);
+    this.setGatewayConfig({ enabled });
     log('[RemoteConfig] Remote enabled:', enabled);
   }
 
@@ -307,7 +254,7 @@ class RemoteConfigStore {
    * Get all paired users
    */
   getPairedUsers(): PairedUser[] {
-    return this.store.get('pairedUsers', []);
+    return settingsStore.read('remote').pairedUsers;
   }
 
   /**
@@ -325,8 +272,7 @@ class RemoteConfigStore {
       users.push(user);
     }
 
-    this.store.set('pairedUsers', users);
-    this.syncAllowlist(users);
+    this.savePairedUsers(users);
     log('[RemoteConfig] Paired user added:', user.userId);
   }
 
@@ -338,8 +284,7 @@ class RemoteConfigStore {
     const newUsers = users.filter((u) => !(u.channelType === channelType && u.userId === userId));
 
     if (newUsers.length !== users.length) {
-      this.store.set('pairedUsers', newUsers);
-      this.syncAllowlist(newUsers);
+      this.savePairedUsers(newUsers);
       log('[RemoteConfig] Paired user removed:', userId);
       return true;
     }
@@ -347,17 +292,13 @@ class RemoteConfigStore {
     return false;
   }
 
-  /**
-   * Sync allowlist from paired users when auth mode is allowlist
-   */
-  private syncAllowlist(users: PairedUser[]): void {
-    const gateway = this.store.get('gateway');
-    if (gateway?.auth?.mode === 'allowlist') {
-      this.store.set(
-        'gateway.auth.allowlist',
-        users.map((u) => `${u.channelType}:${u.userId}`)
-      );
+  private savePairedUsers(users: PairedUser[]): void {
+    const remote = settingsStore.read('remote');
+    const { gateway } = remote;
+    if (gateway.auth?.mode === 'allowlist') {
+      gateway.auth.allowlist = users.map((u) => `${u.channelType}:${u.userId}`);
     }
+    settingsStore.write('remote', { ...remote, pairedUsers: users });
   }
 
   /**
@@ -372,14 +313,14 @@ class RemoteConfigStore {
    * Get config file path
    */
   getPath(): string {
-    return this.store.path;
+    return settingsStore.path;
   }
 
   /**
    * Reset all config
    */
   reset(): void {
-    this.store.clear();
+    settingsStore.write('remote', createRemoteDefaults());
     log('[RemoteConfig] Config reset');
   }
 }

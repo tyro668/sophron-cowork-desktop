@@ -10,6 +10,7 @@ type MenuItem = { label: string; click?: () => void };
 const mocks = vi.hoisted(() => ({
   templates: [] as MenuItem[][],
   locale: 'zh-CN',
+  savedLocale: null as 'zh' | 'en' | null,
   tray: null as unknown as EventEmitter & { setContextMenu: ReturnType<typeof vi.fn> },
 }));
 
@@ -36,6 +37,9 @@ vi.mock('../src/main/app/context', () => ({ appContext: { tray: null, mainWindow
 vi.mock('../src/main/app/window', () => ({ createWindow: vi.fn() }));
 vi.mock('../src/main/app/brand-icons', () => ({ getTrayIconPath: () => '/tray.png' }));
 vi.mock('../src/main/app/notifications', () => ({ getRuntimeAppName: () => '九思助理' }));
+vi.mock('../src/main/config/settings-store', () => ({
+  settingsStore: { read: () => mocks.savedLocale },
+}));
 vi.mock('../src/main/config/config-store', () => ({ configStore: { get: () => 'mark' } }));
 
 const menu = () => mocks.templates[mocks.templates.length - 1];
@@ -44,6 +48,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.templates.length = 0;
   mocks.locale = 'zh-CN';
+  mocks.savedLocale = null;
   appContext.tray = null;
   appContext.mainWindow = null;
   appContext.isQuitting = false;
@@ -57,6 +62,12 @@ describe('tray menu', () => {
     expect(menu().map((item) => item.label)).toEqual(['Open', 'Quit']);
     refreshTrayMenu('zh-TW');
     expect(menu().map((item) => item.label)).toEqual(['打开', '退出']);
+  });
+
+  it('uses the persisted locale before the renderer starts', () => {
+    mocks.savedLocale = 'en';
+    setupTray();
+    expect(menu().map((item) => item.label)).toEqual(['Open', 'Quit']);
   });
 
   it('opens the hidden window on a tray click and from the Open item', () => {

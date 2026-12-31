@@ -11,6 +11,7 @@
  *   store/repositories/*    — row-level access per metadata table
  *   store/services/*        — workflow/rawTable/normalizer application logic
  */
+import { isImportedLibrary } from '../migration/libraries';
 import type { WatermarkUpdate } from './store/repositories/watermark-repository';
 import type {
   DataPipeline,
@@ -326,14 +327,18 @@ export class DataPipelineStore {
   findRawTableByAutomationSyncKey(syncKey: string): Promise<DataRawTable | null> {
     return this.rawTableRepo.findRawTableByAutomationSyncKey(syncKey);
   }
-  getRawTableRecord(id: string): Promise<DataRawTable | null> {
-    return this.rawTableRepo.getRawTableRecord(id);
+  async getRawTableRecord(id: string): Promise<DataRawTable | null> {
+    const table = await this.rawTableRepo.getRawTableRecord(id);
+    if (table) await this.markLocalTables([table]);
+    return table;
   }
   findRawTableRecordByName(name: string): Promise<DataRawTable | null> {
     return this.rawTableRepo.findRawTableRecordByName(name);
   }
-  getResultTableRecord(id: string): Promise<DataResultTable | null> {
-    return this.rawTableRepo.getResultTableRecord(id);
+  async getResultTableRecord(id: string): Promise<DataResultTable | null> {
+    const table = await this.rawTableRepo.getResultTableRecord(id);
+    if (table) await this.markLocalTables([table]);
+    return table;
   }
   findResultTableByPhysicalName(tableName: string): Promise<DataResultTable | null> {
     return this.rawTableRepo.findResultTableByPhysicalName(tableName);
@@ -536,14 +541,26 @@ export class DataPipelineStore {
       'getTableColumnSnapshot'
     );
   }
+  // Drain data writes without opening a physical database or querying any of its tables.
+  withMigrationLock<T>(work: () => Promise<T>): Promise<T> {
+    return this.ctx.runExclusive(work, 'libraryMigration');
+  }
   initializeMetadata(): Promise<void> {
     return this.ctx.ensureMetadataReady();
   }
   listDeleteTargets(scope: DataDeleteScope) {
     return this.dashboardService.listDeleteTargets(scope);
   }
-  getDashboard(query: DataDashboardQuery = {}): Promise<DataDashboard> {
-    return this.dashboardService.getDashboard(query);
+  async getDashboard(query: DataDashboardQuery = {}): Promise<DataDashboard> {
+    const dashboard = await this.dashboardService.getDashboard(query);
+    await this.markLocalTables([...dashboard.rawTables, ...dashboard.resultTables]);
+    return dashboard;
+  }
+
+  private async markLocalTables(tables: (DataRawTable | DataResultTable)[]) {
+    if (!tables.length || !isImportedLibrary()) return;
+    const names = await this.ctx.getLocalTableNames();
+    for (const table of tables) table.materialized = names.has(table.tableName);
   }
 
   // ---- groups ----

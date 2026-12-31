@@ -733,6 +733,8 @@ export interface DataRawTableHealth {
 }
 
 export interface DataRawTable {
+  /** False when this library retains only the SQLite definition and previous statistics. */
+  materialized?: boolean;
   id: string;
   name: string;
   groupId: string | null;
@@ -762,6 +764,8 @@ export function isRawTableUnavailable(table?: Pick<DataRawTable, 'memberStatus'>
 }
 
 export interface DataResultTable {
+  /** False when this library retains only the SQLite definition and previous statistics. */
+  materialized?: boolean;
   id: string;
   name: string;
   groupId: string | null;

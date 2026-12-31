@@ -29,17 +29,19 @@ export function TableInspector({
     : raw?.sourceKind === 'cloud'
       ? t('data.rawTables.sources.cloud')
       : raw?.sourcePath;
-  const sample = useFieldSample({ id: table.id, updatedAt: table.updatedAt });
+  const unloaded = table.materialized === false;
+  const size = t('data.rawSources.excel.sheetMeta', {
+    rows: table.rowCount,
+    cols: table.columnCount,
+  });
+  const sample = useFieldSample(unloaded ? null : { id: table.id, updatedAt: table.updatedAt });
   const data = sample?.data;
   const types = new Map(data?.columnTypes?.map((c) => [c.name, c.type]));
   const pipelines = table.relatedPipelineNames?.join(', ');
   const Icon = raw ? FileSpreadsheet : Table2;
   const metadata = [
     [raw ? t('data.columns.source') : copy.input, raw ? path?.split(/[\\/]/).pop() : pipelines],
-    [
-      copy.size,
-      t('data.rawSources.excel.sheetMeta', { rows: table.rowCount, cols: table.columnCount }),
-    ],
+    [copy.size, unloaded ? t('migration.previous', { size }) : size],
     [copy.group, group || t('data.groups.ungrouped')],
     [
       t('data.columns.updatedAt'),
@@ -90,12 +92,14 @@ export function TableInspector({
           </dl>
         ) : (
           <p className="py-4 text-sm text-text-muted">
-            {sample?.error ||
-              t(
-                sample
-                  ? 'data.rawTables.editor.columnsEmpty'
-                  : 'data.rawTables.editor.columnsLoading'
-              )}
+            {unloaded
+              ? t(raw ? 'migration.reconnect' : 'migration.rebuild')
+              : sample?.error ||
+                t(
+                  sample
+                    ? 'data.rawTables.editor.columnsEmpty'
+                    : 'data.rawTables.editor.columnsLoading'
+                )}
           </p>
         )}
         {raw && pipelines && (
@@ -119,7 +123,7 @@ export function TableInspector({
         </button>
         <button
           type="button"
-          disabled={busy}
+          disabled={busy || unloaded}
           title={t('data.rawTables.actions.preview')}
           onClick={onPreview}
         >

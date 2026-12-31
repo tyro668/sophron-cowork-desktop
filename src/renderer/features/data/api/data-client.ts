@@ -20,6 +20,8 @@ function dataApi(): DataApi {
 }
 
 export const dataClient = {
+  getDuckDbPath: () => dataApi().getDuckDbPath(),
+  showDuckDbInFolder: () => dataApi().showDuckDbInFolder(),
   showItemInFolder: (filePath: string) =>
     window.electronAPI?.showItemInFolder?.(filePath) ?? Promise.resolve(false),
   replaceTableAutomationAssociation: (

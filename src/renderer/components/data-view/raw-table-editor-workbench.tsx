@@ -1713,13 +1713,15 @@ export function RawTableEditorWorkbench({
             <div className="flex min-w-0 items-center gap-2">
               <RawTableStatusBadge
                 label={
-                  rawTable?.health
-                    ? t('data.rawTables.status.abnormal')
-                    : isRawTableUnavailable(rawTable)
-                      ? t('data.rawTables.status.unavailable')
-                      : isConfigured
-                        ? t('data.rawTables.status.available')
-                        : t('data.rawTables.status.draft')
+                  rawTable?.materialized === false
+                    ? t('migration.reconnect')
+                    : rawTable?.health
+                      ? t('data.rawTables.status.abnormal')
+                      : isRawTableUnavailable(rawTable)
+                        ? t('data.rawTables.status.unavailable')
+                        : isConfigured
+                          ? t('data.rawTables.status.available')
+                          : t('data.rawTables.status.draft')
                 }
                 title={
                   rawTable?.health?.reason ??
@@ -1728,11 +1730,13 @@ export function RawTableEditorWorkbench({
                     : undefined)
                 }
                 tone={
-                  rawTable?.health || isRawTableUnavailable(rawTable)
-                    ? 'error'
-                    : isConfigured
-                      ? 'success'
-                      : 'warning'
+                  rawTable?.materialized === false
+                    ? 'warning'
+                    : rawTable?.health || isRawTableUnavailable(rawTable)
+                      ? 'error'
+                      : isConfigured
+                        ? 'success'
+                        : 'warning'
                 }
               />
               {isNameEditing ? (

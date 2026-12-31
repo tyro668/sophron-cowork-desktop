@@ -4,42 +4,7 @@ const mocks = vi.hoisted(() => ({
   seed: {} as Record<string, unknown>,
 }));
 
-vi.mock('electron-store', () => {
-  class MockStore<T extends Record<string, unknown>> {
-    public store: Record<string, unknown>;
-    public path = '/tmp/mock-config-store-performance.json';
-
-    constructor(options: { defaults?: Record<string, unknown> }) {
-      this.store = {
-        ...(options?.defaults || {}),
-        ...mocks.seed,
-      };
-    }
-
-    get<K extends keyof T>(key: K): T[K] {
-      return this.store[key as string] as T[K];
-    }
-
-    set(key: string | Record<string, unknown>, value?: unknown): void {
-      if (typeof key === 'string') {
-        this.store[key] = value;
-        return;
-      }
-      this.store = {
-        ...this.store,
-        ...key,
-      };
-    }
-
-    clear(): void {
-      this.store = {};
-    }
-  }
-
-  return {
-    default: MockStore,
-  };
-});
+import { memorySettings } from './fixtures/application-settings';
 
 import { ConfigStore } from '../src/main/config/config-store';
 
@@ -49,7 +14,7 @@ describe('ConfigStore lightweight reads', () => {
   });
 
   it('reads direct scalar keys without invoking full normalization pipeline', () => {
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings(mocks.seed));
     const normalizeSpy = vi.spyOn(
       store as unknown as { normalizeConfig: () => unknown },
       'normalizeConfig'
@@ -62,7 +27,7 @@ describe('ConfigStore lightweight reads', () => {
   });
 
   it('reads model through getAll() to ensure normalizeModelIds is applied', () => {
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings(mocks.seed));
     const normalizeSpy = vi.spyOn(
       store as unknown as { normalizeConfig: () => unknown },
       'normalizeConfig'
@@ -75,7 +40,7 @@ describe('ConfigStore lightweight reads', () => {
   });
 
   it('preserves behavior for profile reads through getAll()', () => {
-    const store = new ConfigStore();
+    const store = new ConfigStore(memorySettings(mocks.seed));
 
     store.update({
       provider: 'openai',

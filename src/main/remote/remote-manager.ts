@@ -1,3 +1,5 @@
+import { isMigrationPaused } from '../migration/libraries';
+import { harnessMessage } from '../utils/harness-messages';
 /**
  * Remote Manager
  * 远程控制系统管理器，整合 Gateway、Channels 和 MessageRouter
@@ -219,6 +221,7 @@ export class RemoteManager extends EventEmitter {
    * Initialize and start remote control
    */
   async start(): Promise<void> {
+    if (isMigrationPaused('connections')) throw new Error(harnessMessage('migrationPaused'));
     const config = remoteConfigStore.getAll();
 
     if (!config.gateway.enabled) {

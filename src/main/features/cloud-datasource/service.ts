@@ -1,3 +1,5 @@
+import { isMigrationPaused } from '../../migration/libraries';
+import { harnessMessage } from '../../utils/harness-messages';
 /**
  * 云数据源服务：把 `src/main/local-agent`（本地宝云端通道 + Excel 数据源）接到应用里。
  *
@@ -123,6 +125,7 @@ export function normalizeStoredGroup(raw: StoredGroup): StoredGroup {
 }
 
 export interface CloudDatasourcePersisted {
+  versionLibrary?: string;
   config: StoredCloudConfig | null;
   autoConnect: boolean;
   groups: StoredGroup[];
@@ -465,6 +468,7 @@ export class CloudDatasourceService {
   // ---------------------------------------------------------------- connection
 
   connect(): void {
+    if (isMigrationPaused('connections')) throw new Error(harnessMessage('migrationPaused'));
     const stored = this.deps.store.read().config;
     if (!stored) throw new Error('请先导入 config.yaml');
     if (this.agent) return;

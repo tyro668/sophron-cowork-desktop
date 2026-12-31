@@ -1,3 +1,4 @@
+import { isMigrationPaused } from '../migration/libraries';
 import {
   trackCloudOutput,
   hasCloudOutput,
@@ -7,7 +8,7 @@ import {
 import { assertMetadataReady } from './automation-metadata';
 import { orderActions, bindActionInputs } from './automation-inputs';
 import { TemporaryOutputGuard, TemporaryOutputError } from './temporary-output-guard';
-import { dataOperationMessage } from '../utils/harness-messages';
+import { dataOperationMessage, harnessMessage } from '../utils/harness-messages';
 import { planTableExecution } from '../../shared/automation/table-execution-plan';
 import { tableBindingKey } from '../../shared/automation/table-bindings';
 import { automationRunScope, automationTableChangeScope } from './automation-run-scope';
@@ -90,6 +91,7 @@ export class AutomationRunner {
     context?: AutomationTableTriggerContext,
     timer?: TimerDispatch
   ): Promise<AutomationRun> | null {
+    if (isMigrationPaused('automation')) throw new Error(harnessMessage('migrationPaused'));
     assertMetadataReady(automation);
     // Never merge a new occurrence into an obsolete queued one, even when the
     // replacement deadline passes before the busy slot is released.

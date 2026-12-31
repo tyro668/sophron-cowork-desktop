@@ -34,6 +34,8 @@ module.exports = {
     'package.json',
     'node_modules/@img/**/*',
     'node_modules/better-sqlite3/**/*',
+    'node_modules/libsodium/**/*',
+    'node_modules/libsodium-wrappers/**/*',
     'node_modules/@silvia-odwyer/photon-node/**/*',
     'node_modules/@duckdb/**/*',
     'node_modules/@anthropic-ai/sdk/**/*',
