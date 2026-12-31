@@ -8,12 +8,12 @@ import type { DataStoreContext } from '../../src/main/data/store/data-store-cont
 import {
   createCloudTableStoreAdapter,
   ReferencedTableSource,
-} from '../../src/main/features/cloud-datasource/referenced-source';
+} from '../../src/main/core/cloud-datasource/referenced-source';
 import * as XLSX from '../../src/main/utils/xlsx';
 import {
   CloudDatasourceService,
   MemoryCloudDatasourceStore,
-} from '../../src/main/features/cloud-datasource/service';
+} from '../../src/main/core/cloud-datasource/service';
 import { silentLocalAgentLogger as logger } from '../../src/main/local-agent/logger';
 import {
   EXCEL_SYNC_STREAM_OPTIONS,
@@ -36,7 +36,7 @@ afterEach(() => {
   for (const close of cleanup.splice(0)) close();
 });
 
-async function fixture(excel = false) {
+async function fixture(excel = false, simulateClockSkew = false) {
   const dir = mkdtempSync(join(tmpdir(), 'reference-read-'));
   const raw = new Database(join(dir, 'meta.sqlite'));
   const data = createDataPipelineStore(join(dir, 'tables.duckdb'), {
@@ -65,6 +65,11 @@ async function fixture(excel = false) {
   };
   if (excel) sheets(['12.75', '7.15']);
   else writeFileSync(path, 'key,amount\n001,12.75\n');
+  // A downloaded file can already have a backdated mtime when it is first imported.
+  if (simulateClockSkew) utimesSync(path, 2, 2);
+  const clock = simulateClockSkew
+    ? vi.spyOn(ctx, 'now').mockReturnValue(Date.now() + 5000)
+    : undefined;
   const imported = (
     await data.createRawSource(
       excel
@@ -86,6 +91,7 @@ async function fixture(excel = false) {
           }
     )
   ).tables[0];
+  clock?.mockRestore();
   const id = imported.id;
   const source = new ReferencedTableSource(
     'demo',
@@ -586,4 +592,14 @@ it('does not send a contradictory failure if caching an acknowledged upload thro
   expect((await f.upload()).statuses).toEqual([Status.START_SYNC, Status.UPLOAD_SUCCESS]);
   expect(await f.skip()).toBe(false);
   await f.pristine();
+});
+
+it('distinguishes an unchanged backdated file from a replacement despite clock skew', async () => {
+  const { source, table, path, pristine, local } = await fixture(false, true);
+  expect((await local()).record?.inputConfig).not.toHaveProperty('importRevision');
+  expect((await source.previewTable(table)).freshness).toBe('materialized');
+  writeFileSync(path, 'key,amount\n001,41.01\n');
+  utimesSync(path, 1, 1);
+  expect((await source.readTable(table)).rows).toEqual([['001', '41.01']]);
+  await pristine();
 });

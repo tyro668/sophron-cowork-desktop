@@ -1,3 +1,4 @@
+import { host } from '#sophorn-host';
 import { homedir } from 'os';
 import { isAbsolute, resolve } from 'path';
 
@@ -138,17 +139,11 @@ export function checkAppDataAccess(
   return null;
 }
 
-let cachedUserDataDir: string | null | undefined;
-
-/** Electron userData dir, resolved lazily so pure unit tests need no electron. */
+/** Resolve against the active profile; never cache a pre-switch path. */
 export function resolveAppUserDataDir(): string | null {
-  if (cachedUserDataDir !== undefined) return cachedUserDataDir;
   try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const electron = require('electron') as { app?: { getPath?: (name: string) => string } };
-    cachedUserDataDir = electron.app?.getPath?.('userData') ?? null;
+    return host.userData || null;
   } catch {
-    cachedUserDataDir = null;
+    return null;
   }
-  return cachedUserDataDir;
 }

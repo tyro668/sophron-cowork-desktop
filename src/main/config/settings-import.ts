@@ -1,7 +1,7 @@
+import { host } from '#sophorn-host';
 import { existsSync } from 'node:fs';
-import { app } from 'electron';
 import { join } from 'node:path';
-import Store from 'electron-store';
+import Store from '../core/profile-store';
 import { DEFAULT_AUTO_CONNECT } from '../../shared/contracts/cloud-datasource';
 import type { AppConfig, InstalledPlugin, McpServerConfig } from '../../shared/contracts';
 import {
@@ -9,7 +9,7 @@ import {
   type PairedUser,
   type RemoteConfig,
 } from '../../shared/contracts/remote';
-import type { CloudDatasourcePersisted } from '../features/cloud-datasource/service';
+import type { CloudDatasourcePersisted } from '../core/cloud-datasource/service';
 
 export interface Settings {
   application: Partial<AppConfig>;
@@ -29,7 +29,7 @@ export function createRemoteDefaults(): Settings['remote'] {
 
 // Open without defaults so reading an old store neither creates nor rewrites it.
 function readPreviousStore<T extends object>(name: string, encryptionKey?: string): Partial<T> {
-  const cwd = app.getPath('userData');
+  const cwd = host.userData;
   if (!existsSync(join(cwd, name + '.json'))) return {};
   const options = { name, cwd, encryptionKey };
   try {
@@ -89,7 +89,7 @@ export function validateSettings(settings: Partial<Settings>): asserts settings 
 }
 
 export function importPreviousSettings(): Settings {
-  const settings = existsSync(join(app.getPath('userData'), 'settings.json'))
+  const settings = existsSync(join(host.userData, 'settings.json'))
     ? readPreviousStore<SettingsFile>('settings', 'sophron-settings-stable-v1')
     : collectPreviousSettings();
   if (settings.settingsVersion !== SETTINGS_VERSION) throw new Error('Unsupported settings format');

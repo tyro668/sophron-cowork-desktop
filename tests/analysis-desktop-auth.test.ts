@@ -240,11 +240,11 @@ describe('Analysis Space desktop account', () => {
     const { service, request } = fixture();
     request.mockResolvedValueOnce(reply(token)).mockResolvedValueOnce(reply(me));
     await service.login();
-    vi.doMock('../src/main/app/context', () => ({ desktopAuthService: service }));
+    vi.doMock('../src/main/core/context', () => ({ desktopAuthService: service }));
     vi.doMock('../src/main/config/config-store', () => ({ configStore: {} }));
     try {
       const { withSophronRuntimeAuth, resolveApiTestInputForAuth } =
-        await import('../src/main/app/runtime-config');
+        await import('../src/main/core/runtime-config');
       const config = {
         provider: 'openai',
         apiKey: 'independent-model-key',
@@ -265,7 +265,7 @@ describe('Analysis Space desktop account', () => {
       );
       expect(request).toHaveBeenCalledTimes(2);
     } finally {
-      vi.doUnmock('../src/main/app/context');
+      vi.doUnmock('../src/main/core/context');
       vi.doUnmock('../src/main/config/config-store');
     }
   });

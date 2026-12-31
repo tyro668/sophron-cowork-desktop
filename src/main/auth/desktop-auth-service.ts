@@ -1,7 +1,7 @@
+import { host } from '#sophorn-host';
 import * as http from 'http';
 import * as crypto from 'crypto';
-import Store, { type Options as StoreOptions } from 'electron-store';
-import { shell } from 'electron';
+import Store, { type Options as StoreOptions } from '../core/profile-store';
 import type {
   AiCreditBalance,
   AiCreditUsageSummary,
@@ -518,7 +518,7 @@ export class DesktopAuthService {
         );
       }
 
-      await shell.openExternal(authorizeUrl.toString());
+      await host.openExternal(authorizeUrl.toString());
       const callbackUrl = await Promise.race([callbackServer.waitForCallback, loginCancelled]);
       const error = callbackUrl.searchParams.get('error');
       if (error) {

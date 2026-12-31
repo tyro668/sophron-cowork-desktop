@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import Database from 'better-sqlite3';
@@ -14,7 +22,7 @@ import { AutomationRunner } from '../src/main/automation/automation-runner';
 import { AutomationService } from '../src/main/automation/automation-service';
 import { DataStoreContext } from '../src/main/data/store/data-store-context';
 import { WatermarkRepository } from '../src/main/data/store/repositories/watermark-repository';
-import { ElectronCloudDatasourceStore } from '../src/main/features/cloud-datasource/store';
+import { ProfileCloudDatasourceStore } from '../src/main/core/cloud-datasource/store';
 import { createAutomationStore } from '../src/main/automation/automation-store';
 import { settingsStore } from '../src/main/config/settings-store';
 import { LmbpStorage, LMBP_PORT_KEY } from '../src/main/config/lmbp-storage';
@@ -122,7 +130,7 @@ it.each([false, true])(
         `INSERT INTO data_pipeline_watermarks (pipeline_id,node_id,column_name,watermark_value,updated_at,source_fingerprint) VALUES (?,'source','id','10',1,'fingerprint')`
       )
       .run(pipeline.id);
-    new ElectronCloudDatasourceStore().write({ versions: { remote: { table: [] } } });
+    new ProfileCloudDatasourceStore().write({ versions: { remote: { table: [] } } });
     const payload = 'sqlite-only-' + randomBytes(900000).toString('hex');
     db.raw.prepare("INSERT INTO app_meta(key,value) VALUES('test',?)").run(payload);
     expect(existsSync(db.raw.name + '-wal')).toBe(true);
@@ -184,7 +192,7 @@ it.each([false, true])(
       await watermarks.getPipelineWatermark(pipeline.id, 'source', 'id', 'fingerprint')
     ).toEqual({ value: null, reset: true });
     expect(settingsStore.read('cloudDatasource').versions).toEqual({ remote: { table: [] } });
-    expect(new ElectronCloudDatasourceStore().read().versions).toEqual({});
+    expect(new ProfileCloudDatasourceStore().read().versions).toEqual({});
     const store = createAutomationStore(restored);
     const registry = new AutomationActionRegistry();
     const runner = new AutomationRunner({ store, registry });
@@ -338,4 +346,11 @@ it('skips expired timers on switch and falls back to the previous library if ope
   target.install(staged.directory, staged.manifest.packageId, 'Other');
   new LibraryRegistry(target.base).finishStartup(false);
   expect(new LibraryRegistry(target.base).current).toBe('local');
+});
+
+it('rejects a standalone Core profile before writing Desktop library state', () => {
+  const dir = join(root, 'core');
+  mkdirSync(join(dir, '.sophorn-core-v1'), { recursive: true });
+  expect(() => new LibraryRegistry(dir)).toThrow(/Core profile/);
+  expect(readdirSync(dir)).toEqual(['.sophorn-core-v1']);
 });

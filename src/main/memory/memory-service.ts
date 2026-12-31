@@ -1,6 +1,6 @@
+import { host } from '#sophorn-host';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { app } from 'electron';
 import type { AppConfig } from '../config/config-store';
 import type { AgentRuntimeConfig } from '../../shared/contracts';
 import { configStore } from '../config/config-store';
@@ -628,9 +628,7 @@ export class MemoryService {
     const configuredRoot =
       this.storageRootOverride?.trim() || this.getAppConfig().memoryRuntime.storageRoot?.trim();
     const configuredArtifactsRoot = this.getAppConfig().memoryRuntime.evalArtifactsRoot?.trim();
-    const storageRoot = path.resolve(
-      configuredRoot || path.join(app.getPath('userData'), 'memory')
-    );
+    const storageRoot = path.resolve(configuredRoot || path.join(host.userData, 'memory'));
     const safeArtifactsDir = path.join(storageRoot, 'eval-artifacts');
     const artifactsDir = path.resolve(configuredArtifactsRoot || safeArtifactsDir);
 

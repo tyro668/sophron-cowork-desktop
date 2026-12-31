@@ -1,9 +1,9 @@
+import { host } from '#sophorn-host';
 /**
  * Skills resolution and sync for the agent runner: builtin/user/configured
  * skills directories, runtime-plugin skill paths, and bundled-executable
  * prompt hints. Extracted from AgentRunner — runner delegates here.
  */
-import { app } from 'electron';
 import * as path from 'path';
 import * as fs from 'fs';
 import type { ServerEvent } from '../../shared/contracts';
@@ -95,7 +95,7 @@ export class AgentRunnerSkills {
   }
 
   getBundledPathHints(): string {
-    if (!app.isPackaged) return '';
+    if (!host.packaged) return '';
 
     const hints: string[] = [];
 
@@ -178,8 +178,8 @@ ${hints.join('\n')}
     // In development, skills are in the project's assets/skills directory
     // In production, they're extracted via extraResources to resources/skills
     const found = resolveBuiltinSkillsPath({
-      appPath: app.getAppPath(),
-      resourcesPath: process.resourcesPath,
+      appPath: host.appRoot,
+      resourcesPath: host.resources,
       moduleDir: __dirname,
     });
     if (found) {
@@ -228,7 +228,7 @@ ${hints.join('\n')}
   }
 
   private getExternalClaudeSkillsDir(): string {
-    return path.join(app.getPath('home'), '.claude', 'skills');
+    return path.join(host.home, '.claude', 'skills');
   }
 
   syncUserSkillsToAppDir(appSkillsDir: string): void {

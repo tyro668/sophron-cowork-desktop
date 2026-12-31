@@ -14,7 +14,7 @@ import {
   importInputFromLegacyTable,
   planAutoTableImports,
   sortByFromStrategy,
-} from '../../src/main/features/cloud-datasource/legacy-table-import';
+} from '../../src/main/core/cloud-datasource/legacy-table-import';
 import {
   SheetSelectStrategy,
   TableAppendStrategy,

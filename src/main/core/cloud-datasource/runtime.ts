@@ -4,25 +4,24 @@
 import { readFile } from 'node:fs/promises';
 
 import type { CloudDatasourceState } from '../../../shared/contracts';
-import { appContext } from '../../app/context';
+import { publish } from '../outputs';
 import { createAppLocalAgentLogger } from '../../local-agent/app-logger';
 import { requireDataPipelineStore } from '../data/service';
 import { createCloudTableStoreAdapter } from './referenced-source';
 import { CloudDatasourceService } from './service';
 import { setRawTableDeletedHook } from '../../data/store/raw-table-deleted-hook';
-import { ElectronCloudDatasourceStore } from './store';
+import { ProfileCloudDatasourceStore } from './store';
 
 let service: CloudDatasourceService | null = null;
 
 function broadcast(state: CloudDatasourceState): void {
-  const win = appContext.mainWindow;
-  if (win && !win.isDestroyed()) win.webContents.send('cloudDatasource.state', state);
+  publish('cloudDatasource.state', state);
 }
 
 export function getCloudDatasourceService(): CloudDatasourceService {
   if (!service) {
     service = new CloudDatasourceService({
-      store: new ElectronCloudDatasourceStore(),
+      store: new ProfileCloudDatasourceStore(),
       logger: createAppLocalAgentLogger(),
       notify: broadcast,
       tableStore: createCloudTableStoreAdapter(() => requireDataPipelineStore()),

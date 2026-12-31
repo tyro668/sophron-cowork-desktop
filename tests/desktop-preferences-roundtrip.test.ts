@@ -51,10 +51,10 @@ vi.mock('electron', () => {
 vi.mock('../src/main/app/context', () => ({
   appContext: { mainWindow: { webContents: { send: fx.send } } },
 }));
-vi.mock('../src/main/app/events', () => ({ sendToRenderer: fx.send }));
+vi.mock('../src/main/core/events', () => ({ routeEvent: fx.send }));
 vi.mock('../src/main/app/brand-icons', () => ({ applyRuntimeLogo: fx.logo }));
-vi.mock('../src/main/app/workdir', () => ({}));
-vi.mock('../src/main/app/projects', () => ({}));
+vi.mock('../src/main/core/workdir', () => ({ createProjectWorkspace: vi.fn() }));
+vi.mock('../src/main/core/projects', () => ({ listProjects: vi.fn() }));
 vi.mock('../src/main/ipc-handle', () => ({ handleIpc: vi.fn() }));
 vi.mock('../src/main/config/permission-rules-store', () => ({ setPermissionRules: fx.rules }));
 vi.mock('../src/main/utils/logger', () => ({ log: vi.fn(), logWarn: vi.fn(), logError: vi.fn() }));

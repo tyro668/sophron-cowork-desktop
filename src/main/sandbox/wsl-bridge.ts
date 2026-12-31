@@ -1,3 +1,4 @@
+import { host } from '#sophorn-host';
 /**
  * WSL Bridge - Communication bridge between Windows and WSL2
  *
@@ -13,7 +14,6 @@ import { promisify } from 'util';
 import { v4 as uuidv4 } from 'uuid';
 import * as path from 'path';
 import * as fs from 'fs';
-import { app } from 'electron';
 import { log, logError } from '../utils/logger';
 import type {
   WSLStatus,
@@ -649,11 +649,11 @@ export class WSLBridge implements SandboxExecutor {
    * Get the path to the WSL agent script
    */
   private getAgentScriptPath(): string {
-    const isPackaged = app.isPackaged;
+    const isPackaged = host.packaged;
 
     if (isPackaged) {
       // Production: in resources folder
-      return path.join(process.resourcesPath || '', 'wsl-agent', 'index.js');
+      return path.join(host.resources || '', 'wsl-agent', 'index.js');
     } else {
       // Development: __dirname = dist-electron/main, need to go up 2 levels to project root
       return path.join(__dirname, '..', '..', 'dist-wsl-agent', 'index.js');

@@ -1,3 +1,4 @@
+import { commands } from '../../core/commands';
 import type {
   AutomationAssignGroupInput,
   AutomationTableRef,
@@ -10,7 +11,7 @@ import type {
   AutomationUpdateInput,
 } from '../../../shared/automation/types';
 import { handleIpc } from '../../ipc-handle';
-import { requireAutomationService, rescheduleAutomations } from './service';
+import { requireAutomationService, rescheduleAutomations } from '../../core/automation/service';
 
 export function registerAutomationIpc(): void {
   handleIpc(
@@ -32,7 +33,7 @@ export function registerAutomationIpc(): void {
     }
   );
   handleIpc('automation.list', (_event, query?: AutomationListQuery) => {
-    return requireAutomationService().list(query);
+    return commands.automations.list(query);
   });
 
   handleIpc('automation.get', (_event, id: string) => {
@@ -40,9 +41,7 @@ export function registerAutomationIpc(): void {
   });
 
   handleIpc('automation.create', (_event, payload: AutomationCreateInput) => {
-    const created = requireAutomationService().create(payload);
-    rescheduleAutomations();
-    return created;
+    return commands.automations.create(payload);
   });
 
   handleIpc('automation.update', (_event, id: string, updates: AutomationUpdateInput) => {
@@ -76,11 +75,11 @@ export function registerAutomationIpc(): void {
   });
 
   handleIpc('automation.runNow', async (_event, id: string) => {
-    return requireAutomationService().runNow(id);
+    return commands.automations.run(id);
   });
 
   handleIpc('automation.runs.list', (_event, id: string, query?: AutomationRunQuery) => {
-    return requireAutomationService().listRuns(id, query);
+    return commands.automations.runs(id, query);
   });
 
   handleIpc('automation.artifacts.list', (_event, runId: string) => {

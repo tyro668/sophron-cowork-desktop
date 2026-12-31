@@ -1,10 +1,10 @@
+import { host } from '#sophorn-host';
 /**
  * Shared logging utility with timestamps and file logging
  */
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { app } from 'electron';
 import { AsyncLocalStorage } from 'async_hooks';
 import { randomUUID } from 'crypto';
 
@@ -80,8 +80,8 @@ function attachLogStreamErrorHandler(stream: fs.WriteStream, filePath: string): 
 
 function resolveUserDataPath(): string {
   try {
-    if (app && typeof app.getPath === 'function') {
-      const userDataPath = app.getPath('userData');
+    if (host.userData) {
+      const userDataPath = host.userData;
       if (userDataPath?.trim()) {
         return userDataPath;
       }
@@ -95,8 +95,8 @@ function resolveUserDataPath(): string {
 
 function resolveAppVersion(): string {
   try {
-    if (app && typeof app.getVersion === 'function') {
-      return app.getVersion();
+    if (host.version) {
+      return host.version;
     }
   } catch {
     // ignore and return fallback
@@ -140,7 +140,7 @@ Started: ${new Date().toISOString()}
 Platform: ${process.platform}
 Arch: ${process.arch}
 Node: ${process.version}
-Electron: ${process.versions.electron}
+Host: ${host.runtime}
 App Version: ${resolveAppVersion()}
 ================================================================================
 

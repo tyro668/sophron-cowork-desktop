@@ -159,9 +159,21 @@ export interface ReferenceSnapshot {
   updatedAt: number;
 }
 
+function fileStamp(path: string) {
+  const stat = fs.statSync(path, { bigint: true });
+  const stamp = JSON.stringify([
+    path,
+    String(stat.ino),
+    String(stat.size),
+    String(stat.mtimeNs),
+    String(stat.ctimeNs),
+  ]);
+  return { stat, stamp };
+}
+
 /** Version the entire file set, not the random TEMP name or just the newest file.
  * Store only an opaque revision in cloud settings, never local paths. */
-function sourceRevision(raw: DataRawTable) {
+function sourceRevision(raw: DataRawTable, importRevision?: string) {
   const files = getImportSourceFiles(raw.sourcePath, raw.sourceKind, raw.inputConfig);
   const hash = createHash('sha256');
   // updatedAt also advances on a rename, so it cannot prove that a local
@@ -172,24 +184,19 @@ function sourceRevision(raw: DataRawTable) {
   let newerFile = false;
   let changed = !!raw.health || raw.createdAt !== raw.updatedAt || raw.sourceKind === 'folder';
   for (const path of raw.sourceKind === 'folder' ? [raw.sourcePath, ...files] : files) {
-    const stat = fs.statSync(path, { bigint: true });
-    hash.update(
-      JSON.stringify([
-        path,
-        String(stat.ino),
-        String(stat.size),
-        String(stat.mtimeNs),
-        String(stat.ctimeNs),
-      ])
-    );
+    const { stat, stamp } = fileStamp(path);
+    hash.update(stamp);
     if (
       (path !== raw.sourcePath || raw.sourceKind !== 'folder') &&
       Number(stat.mtimeMs) > raw.updatedAt
     )
       newerFile = true;
-    if (Math.max(Number(stat.mtimeMs), Number(stat.ctimeMs)) >= raw.createdAt) changed = true;
+    if (!importRevision && Math.max(Number(stat.mtimeMs), Number(stat.ctimeMs)) >= raw.createdAt)
+      changed = true;
   }
-  return { changed: custom ? newerFile : changed, key: `${raw.tableName}:${hash.digest('hex')}` };
+  const revision = hash.digest('hex');
+  if (importRevision && importRevision !== revision) changed = true;
+  return { changed: custom ? newerFile : changed, key: `${raw.tableName}:${revision}` };
 }
 
 function hasLocalInput(table: DataRawTable) {
@@ -236,6 +243,12 @@ export class RawTableService {
     const tableName = tableNameFromId('rawTable', id);
     try {
       const sourceKind = normalizeRawTableSourceKind(input.sourceKind, sourcePath);
+      // Capture the stamp before reading. File clocks and Date.now() need not agree,
+      // and a file replaced during import must not inherit the old snapshot.
+      const importRevision =
+        sourceKind === 'csv' || sourceKind === 'excel'
+          ? createHash('sha256').update(fileStamp(sourcePath).stamp).digest('hex')
+          : undefined;
       const prepared = await this.createRawTableTableFromSource(
         tableName,
         sourcePath,
@@ -249,7 +262,7 @@ export class RawTableService {
         name,
         sourcePath,
         sourceKind,
-        configJson: JSON.stringify(prepared.config),
+        configJson: JSON.stringify({ ...prepared.config, importRevision }),
         fileCount: prepared.fileCount,
         tableName,
         rowCount: prepared.rowCount,
@@ -1419,7 +1432,8 @@ export class RawTableService {
     request: ReferenceRead
   ): Promise<ReferenceSnapshot> {
     await this.ctx.ensureReady();
-    const raw = kind === 'raw' ? await this.rawTables.requireInputRawTable(id) : null;
+    const input = kind === 'raw' ? await this.rawTables.requireReferenceInput(id) : null;
+    const raw = input?.table ?? null;
     if (isRawTableUnavailable(raw)) throw new Error(`E_SOURCE_MEMBER_MISSING: ${id}`);
     const bound = await this.describeBoundTable(kind, id);
     let snapshot = bound;
@@ -1429,7 +1443,7 @@ export class RawTableService {
     try {
       if (raw && hasLocalInput(raw)) {
         try {
-          const revision = sourceRevision(raw);
+          const revision = sourceRevision(raw, input?.importRevision);
           versionKey = revision.key;
           if (
             !revision.changed &&

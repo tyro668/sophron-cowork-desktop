@@ -8,9 +8,9 @@ function readProjectFile(relativePath: string): string {
 
 describe('memory integration wiring', () => {
   it('registers the memory extension in the main process and exposes IPC handlers', () => {
-    const bootstrap = readProjectFile('src/main/app/bootstrap.ts');
+    const bootstrap = readProjectFile('src/main/core/start.ts');
     const memoryIpc = readProjectFile('src/main/features/memory/ipc.ts');
-    expect(bootstrap).toContain('new MemoryExtension(appContext.memoryService)');
+    expect(bootstrap).toContain('new MemoryExtension(coreContext.memoryService)');
     expect(memoryIpc).toContain("handleIpc('memory.getOverview'");
     expect(memoryIpc).toContain("'memory.search'");
     expect(memoryIpc).toContain("'memory.listFiles'");

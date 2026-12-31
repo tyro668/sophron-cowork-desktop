@@ -1,5 +1,5 @@
+import { host } from '#sophorn-host';
 import { settingsStore } from '../config/settings-store';
-import { app } from 'electron';
 import * as fs from 'fs';
 import * as crypto from 'crypto';
 import path from 'path';
@@ -132,11 +132,11 @@ class MCPConfigStore {
   private getMcpServerPath(filename: string): string | null {
     // In development: __dirname points to dist-electron/main
     // In production: appPath points to the app.asar or unpacked app
-    if (app.isPackaged) {
+    if (host.packaged) {
       // Production: use compiled JavaScript files from extraResources/mcp
       // Convert .ts extension to .js
       const jsFilename = filename.replace(/\.ts$/, '.js');
-      const mcpPath = path.join(process.resourcesPath || '', 'mcp', jsFilename);
+      const mcpPath = path.join(host.resources || '', 'mcp', jsFilename);
 
       // Check if compiled JS file exists in resources
       try {

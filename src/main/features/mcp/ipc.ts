@@ -1,4 +1,4 @@
-import { appContext } from '../../app/context';
+import { coreContext } from '../../core/context';
 import { handleIpc } from '../../ipc-handle';
 import { mcpConfigStore } from '../../mcp/mcp-config-store';
 import type { MCPServerConfig } from '../../mcp/mcp-manager';
@@ -27,8 +27,8 @@ export function registerMcpIpc(): void {
   handleIpc('mcp.saveServer', async (_event, config: MCPServerConfig) => {
     // Persist first so a required OAuth login does not lose the connector.
     mcpConfigStore.saveServer(config);
-    if (appContext.sessionManager) {
-      const mcpManager = appContext.sessionManager.getMCPManager();
+    if (coreContext.sessionManager) {
+      const mcpManager = coreContext.sessionManager.getMCPManager();
       try {
         const result = await mcpManager.updateServer(config, { interactiveAuth: true });
         if (result.authorizing) {
@@ -55,9 +55,9 @@ export function registerMcpIpc(): void {
   });
 
   handleIpc('mcp.cancelAuthorization', async (_event, serverId: string) => {
-    if (!appContext.sessionManager) return { success: true };
+    if (!coreContext.sessionManager) return { success: true };
     try {
-      await appContext.sessionManager.getMCPManager().cancelAuthorization(serverId);
+      await coreContext.sessionManager.getMCPManager().cancelAuthorization(serverId);
       return { success: true };
     } catch (err) {
       logError('[MCP] Failed to cancel authorization:', err);
@@ -66,11 +66,11 @@ export function registerMcpIpc(): void {
   });
 
   handleIpc('mcp.reauthorize', async (_event, serverId: string) => {
-    if (!appContext.sessionManager) {
+    if (!coreContext.sessionManager) {
       return { success: false, error: 'Session manager is not ready' };
     }
     try {
-      const result = await appContext.sessionManager.getMCPManager().reauthorizeServer(serverId);
+      const result = await coreContext.sessionManager.getMCPManager().reauthorizeServer(serverId);
       if (result.authorizing) return { success: true, authorizing: true };
       if (result.needsAuth) return { success: true, needsAuth: true };
       return { success: true };
@@ -83,8 +83,8 @@ export function registerMcpIpc(): void {
   handleIpc('mcp.deleteServer', async (_event, serverId: string) => {
     mcpConfigStore.deleteServer(serverId);
     // Remove and disconnect only this specific server
-    if (appContext.sessionManager) {
-      const mcpManager = appContext.sessionManager.getMCPManager();
+    if (coreContext.sessionManager) {
+      const mcpManager = coreContext.sessionManager.getMCPManager();
       try {
         await mcpManager.removeServer(serverId);
         log(`[MCP] Server ${serverId} removed successfully`);
@@ -97,10 +97,10 @@ export function registerMcpIpc(): void {
 
   handleIpc('mcp.getTools', () => {
     try {
-      if (!appContext.sessionManager) {
+      if (!coreContext.sessionManager) {
         return [];
       }
-      const mcpManager = appContext.sessionManager.getMCPManager();
+      const mcpManager = coreContext.sessionManager.getMCPManager();
       return mcpManager.getTools();
     } catch (error) {
       logError('[MCP] Error getting tools:', error);
@@ -110,10 +110,10 @@ export function registerMcpIpc(): void {
 
   handleIpc('mcp.getServerStatus', () => {
     try {
-      if (!appContext.sessionManager) {
+      if (!coreContext.sessionManager) {
         return [];
       }
-      const mcpManager = appContext.sessionManager.getMCPManager();
+      const mcpManager = coreContext.sessionManager.getMCPManager();
       return mcpManager.getServerStatus();
     } catch (error) {
       logError('[MCP] Error getting server status:', error);

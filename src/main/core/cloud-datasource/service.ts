@@ -13,7 +13,7 @@ import { harnessMessage } from '../../utils/harness-messages';
  *   `sourceDelete` + `addSource`；
  * - 状态变化通过 `notify` 推给渲染进程。
  *
- * 本文件不依赖 electron，便于单测；electron 相关的存储与对话框在 store.ts / ipc.ts。
+ * Transport-independent datasource service; storage and UI are injected separately.
  */
 import { randomUUID } from 'node:crypto';
 import * as path from 'node:path';

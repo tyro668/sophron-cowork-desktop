@@ -1,6 +1,6 @@
 import type { StoredPersonalAnalysisConfig } from '../../../shared/personal-analysis-types';
 import { configStore } from '../../config/config-store';
-import { sendToRenderer } from '../../app/events';
+import { routeEvent } from '../events';
 
 /** Reject only the configuration that issued the request, never a newly saved key. */
 export function markPersonalAnalysisKeyDisconnected(rejected: StoredPersonalAnalysisConfig): void {
@@ -17,7 +17,7 @@ export function markPersonalAnalysisKeyDisconnected(rejected: StoredPersonalAnal
     connectionStatus: 'disconnected',
     updatedAt: Date.now(),
   });
-  sendToRenderer({
+  routeEvent({
     type: 'config.status',
     payload: {
       isConfigured: configStore.isConfigured(),

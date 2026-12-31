@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { app } from 'electron';
+import { host } from '#sophorn-host';
 import { log, logWarn } from './logger';
 
 const APP_STORAGE_DIR_NAME = 'agent';
@@ -41,7 +41,7 @@ function copyMissing(src: string, dst: string): number {
  * path so writes never land back in the legacy directory.
  */
 export function getAppStorageDir(): string {
-  const userData = app.getPath('userData');
+  const userData = host.userData;
   const storageDir = path.join(userData, APP_STORAGE_DIR_NAME);
   const legacyDir = path.join(userData, LEGACY_APP_STORAGE_DIR_NAME);
   const markerPath = path.join(storageDir, IMPORT_MARKER);

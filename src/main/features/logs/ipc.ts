@@ -1,3 +1,4 @@
+import { coreContext } from '../../core/context';
 import { app, dialog, shell } from 'electron';
 import * as fs from 'fs';
 import { appContext } from '../../app/context';
@@ -62,7 +63,7 @@ export function registerLogsIpc(): void {
           chromeVersion: process.versions.chrome,
         },
         runtime: {
-          currentWorkingDir: appContext.currentWorkingDir,
+          currentWorkingDir: coreContext.currentWorkingDir,
           logsDirectory: getLogsDirectory(),
           logFileCount: logFiles.length,
           totalLogSizeBytes: logFiles.reduce((total, file) => total + file.size, 0),
@@ -84,13 +85,13 @@ export function registerLogsIpc(): void {
           mode: getSandboxAdapter().mode,
           initialized: getSandboxAdapter().initialized,
         },
-        sessions: appContext.sessionManager ? appContext.sessionManager.listSessions() : [],
+        sessions: coreContext.sessionManager ? coreContext.sessionManager.listSessions() : [],
         logFiles,
         deps: {
           getMessages: (sessionId: string) =>
-            appContext.sessionManager ? appContext.sessionManager.getMessages(sessionId) : [],
+            coreContext.sessionManager ? coreContext.sessionManager.getMessages(sessionId) : [],
           getTraceSteps: (sessionId: string) =>
-            appContext.sessionManager ? appContext.sessionManager.getTraceSteps(sessionId) : [],
+            coreContext.sessionManager ? coreContext.sessionManager.getTraceSteps(sessionId) : [],
         },
       });
 

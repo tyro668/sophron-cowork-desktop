@@ -12,11 +12,11 @@ import {
   sanitizeRawTableForIpc,
   normalizeRawTableConfig,
 } from '../../src/main/data/store/input-source';
-import { toExcelTableConfig } from '../../src/main/features/cloud-datasource/legacy-table-import';
+import { toExcelTableConfig } from '../../src/main/core/cloud-datasource/legacy-table-import';
 import {
   CloudDatasourceService,
   MemoryCloudDatasourceStore,
-} from '../../src/main/features/cloud-datasource/service';
+} from '../../src/main/core/cloud-datasource/service';
 import { silentLocalAgentLogger } from '../../src/main/local-agent/logger';
 import { buildJoinConflictConfig, readJoinUiConfig } from '../../src/shared/operator-config/join';
 import type {

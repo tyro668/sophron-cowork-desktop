@@ -1,3 +1,4 @@
+import { host } from '#sophorn-host';
 /**
  * @module main/skills/skills-manager
  *
@@ -13,7 +14,6 @@
  */
 import * as fs from 'fs';
 import * as path from 'path';
-import { app } from 'electron';
 import chokidar, { type FSWatcher } from 'chokidar';
 import type { Skill, PluginInstallResult } from '../../shared/contracts';
 import type { DatabaseInstance } from '../db/database';
@@ -328,8 +328,8 @@ export class SkillsManager {
    */
   private getBuiltinSkillsPath(): string {
     return resolveBuiltinSkillsPath({
-      appPath: app.getAppPath(),
-      resourcesPath: process.resourcesPath,
+      appPath: host.appRoot,
+      resourcesPath: host.resources,
       moduleDir: __dirname,
     });
   }
@@ -346,7 +346,7 @@ export class SkillsManager {
     // Validate resolved path is within expected directories
     if (configuredPath) {
       const resolved = path.resolve(configuredPath);
-      const allowedBases = [app.getPath('userData'), app.getPath('home'), process.cwd()];
+      const allowedBases = [host.userData, host.home, process.cwd()];
       const isWithinAllowed = allowedBases.some((base) => isPathWithinRoot(resolved, base));
       if (!isWithinAllowed) {
         throw new Error(`Skills path outside allowed directories: ${resolved}`);
@@ -528,7 +528,7 @@ export class SkillsManager {
   }
 
   private getUserSkillsPath(): string {
-    return path.join(app.getPath('home'), '.claude', 'skills');
+    return path.join(host.home, '.claude', 'skills');
   }
 
   private async importUserSkills(globalSkillsPath: string): Promise<void> {

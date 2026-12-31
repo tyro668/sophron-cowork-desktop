@@ -6,8 +6,8 @@ import { SandboxSync } from '../sandbox/sandbox-sync';
 import { harnessMessage } from '../utils/harness-messages';
 import { log } from '../utils/logger';
 import { getUnsupportedWorkspacePathReason } from '../workspace-path-constraints';
-import { appContext } from './context';
-import { sendToRenderer } from './events';
+import { coreContext } from './context';
+import { routeEvent } from './events';
 import { mapProjectRow } from './projects';
 
 export const DEFAULT_WORKING_DIR_NAME = 'DefaultWorkingDir';
@@ -47,16 +47,16 @@ export function resolveMostRecentProjectCwd(db?: DatabaseInstance | null): strin
  * Leaves it null when no project exists yet so the user is prompted to add one.
  */
 export function initializeWorkingDir(db?: DatabaseInstance | null): string | null {
-  appContext.currentWorkingDir = resolveMostRecentProjectCwd(db);
-  log('[App] Initial working directory:', appContext.currentWorkingDir || '(none)');
-  return appContext.currentWorkingDir;
+  coreContext.currentWorkingDir = resolveMostRecentProjectCwd(db);
+  log('[App] Initial working directory:', coreContext.currentWorkingDir || '(none)');
+  return coreContext.currentWorkingDir;
 }
 
 /**
  * Get current working directory
  */
 export function getWorkingDir(): string | null {
-  return appContext.currentWorkingDir;
+  return coreContext.currentWorkingDir;
 }
 
 export function getWorkspacePathUnsupportedReason(workspacePath?: string): string | null {
@@ -116,7 +116,7 @@ export async function createProjectWorkspace(
     }
   }
 
-  const db = appContext.appDatabase;
+  const db = coreContext.appDatabase;
   if (!db?.projects) {
     return { success: false, error: 'Project store not initialized' };
   }
@@ -132,9 +132,9 @@ export async function createProjectWorkspace(
     }) ?? ensured;
   const project = mapProjectRow(updated);
 
-  appContext.currentWorkingDir = project.cwd;
-  sendToRenderer({ type: 'project.update', payload: { project } });
-  sendToRenderer({ type: 'workdir.changed', payload: { path: project.cwd } });
+  coreContext.currentWorkingDir = project.cwd;
+  routeEvent({ type: 'project.update', payload: { project } });
+  routeEvent({ type: 'workdir.changed', payload: { path: project.cwd } });
 
   log('[App] Created/activated project workspace:', project.id, normalizedFolders);
   return { success: true, project };
@@ -158,20 +158,20 @@ export async function setWorkingDir(
     return { success: false, path: newDir, error: 'Directory does not exist' };
   }
 
-  if (sessionId && appContext.sessionManager) {
+  if (sessionId && coreContext.sessionManager) {
     // Update only this session's cwd
     log('[App] Updating session cwd:', sessionId, '->', newDir);
-    appContext.sessionManager.updateSessionCwd(sessionId, newDir);
+    coreContext.sessionManager.updateSessionCwd(sessionId, newDir);
 
     // Clear this session's sandbox mapping so next query uses the new directory
     SandboxSync.clearSession(sessionId);
     const { LimaSync } = await import('../sandbox/lima-sync');
     LimaSync.clearSession(sessionId);
   } else {
-    appContext.currentWorkingDir = newDir;
-    if (appContext.appDatabase?.projects) {
-      const project = appContext.appDatabase.projects.ensureForCwd(newDir);
-      sendToRenderer({
+    coreContext.currentWorkingDir = newDir;
+    if (coreContext.appDatabase?.projects) {
+      const project = coreContext.appDatabase.projects.ensureForCwd(newDir);
+      routeEvent({
         type: 'project.update',
         payload: { project: mapProjectRow(project) },
       });
@@ -180,7 +180,7 @@ export async function setWorkingDir(
 
   // Notify renderer of workdir change (for UI display)
   // This updates what the user sees, and will be passed to startSession for new sessions
-  sendToRenderer({
+  routeEvent({
     type: 'workdir.changed',
     payload: { path: newDir },
   });

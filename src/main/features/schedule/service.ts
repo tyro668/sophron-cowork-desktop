@@ -9,8 +9,8 @@ import {
   buildScheduledTaskFallbackTitle,
   buildScheduledTaskTitle,
 } from '../../../shared/schedule/task-title';
-import { appContext } from '../../app/context';
-import { resolveAutomationProjectCwd } from '../../app/projects';
+import { coreContext } from '../../core/context';
+import { resolveAutomationProjectCwd } from '../../core/projects';
 import type {
   ScheduledTask,
   ScheduledTaskCreateInput,
@@ -26,11 +26,11 @@ export async function resolveScheduledTaskTitle(
   const fallback = fallbackTitle
     ? buildScheduledTaskTitle(fallbackTitle)
     : buildScheduledTaskFallbackTitle(normalizedPrompt);
-  if (!appContext.sessionManager) {
+  if (!coreContext.sessionManager) {
     return fallback;
   }
   try {
-    return await appContext.sessionManager.generateScheduledTaskTitle(normalizedPrompt);
+    return await coreContext.sessionManager.generateScheduledTaskTitle(normalizedPrompt);
   } catch (error) {
     logWarn('[Schedule] Failed to generate title via session title flow, using fallback', error);
     return fallback;

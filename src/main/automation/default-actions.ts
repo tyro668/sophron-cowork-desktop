@@ -353,52 +353,7 @@ export function createDefaultAutomationActionRegistry(
     },
   });
 
-  registry.register({
-    type: 'data.raw.preview',
-    retrySafe: true,
-    bindableInputs: ['limit'],
-    title: 'Preview input table',
-    category: 'data',
-    icon: 'table',
-    version: 1,
-    defaultConfig: { rawTableId: '', limit: 20 },
-    configSchema: objectSchema(
-      {
-        rawTableId: { type: 'string', title: 'Input table' },
-        limit: { type: 'integer', title: 'Rows', default: 20 },
-      },
-      ['rawTableId']
-    ),
-    validate: (config) => {
-      if (typeof config.rawTableId !== 'string' || !config.rawTableId.trim()) {
-        throw new Error(
-          `E_PREVIEW_TABLE_REQUIRED: ${dataOperationMessage('previewTableRequired')}`
-        );
-      }
-    },
-    execute: async (config, context, node) => {
-      const rawTableId = String(config.rawTableId);
-      const rawTable = await options.dataPipelineStore.getRawTableRecord(rawTableId);
-      if (isRawTableUnavailable(rawTable)) {
-        throw new Error(
-          `E_SOURCE_MEMBER_MISSING: Input table "${rawTable!.name}" is unavailable because its source no longer exists.`
-        );
-      }
-      const preview = await options.dataPipelineStore.previewRawTable({
-        id: rawTableId,
-        limit: Number(config.limit) || 20,
-      });
-      context.emitArtifact({
-        sourceNodeId: node.id,
-        kind: 'table',
-        title: 'Input preview',
-        summary: `${preview.rows.length} preview rows`,
-        content: JSON.stringify(preview.rows),
-        dataRef: { kind: 'raw_table', id: String(config.rawTableId) },
-      });
-      return preview;
-    },
-  });
+  registerPreviewAction(registry, options);
 
   registry.register({
     type: 'data.result.preview',
@@ -451,4 +406,56 @@ export function createDefaultAutomationActionRegistry(
     });
   }
   return registry;
+}
+
+export function registerPreviewAction(
+  registry: AutomationActionRegistry,
+  options: Pick<DefaultAutomationActionOptions, 'dataPipelineStore'>
+) {
+  registry.register({
+    type: 'data.raw.preview',
+    retrySafe: true,
+    bindableInputs: ['limit'],
+    title: 'Preview input table',
+    category: 'data',
+    icon: 'table',
+    version: 1,
+    defaultConfig: { rawTableId: '', limit: 20 },
+    configSchema: objectSchema(
+      {
+        rawTableId: { type: 'string', title: 'Input table' },
+        limit: { type: 'integer', title: 'Rows', default: 20 },
+      },
+      ['rawTableId']
+    ),
+    validate: (config) => {
+      if (typeof config.rawTableId !== 'string' || !config.rawTableId.trim()) {
+        throw new Error(
+          `E_PREVIEW_TABLE_REQUIRED: ${dataOperationMessage('previewTableRequired')}`
+        );
+      }
+    },
+    execute: async (config, context, node) => {
+      const rawTableId = String(config.rawTableId);
+      const rawTable = await options.dataPipelineStore.getRawTableRecord(rawTableId);
+      if (isRawTableUnavailable(rawTable)) {
+        throw new Error(
+          `E_SOURCE_MEMBER_MISSING: Input table "${rawTable!.name}" is unavailable because its source no longer exists.`
+        );
+      }
+      const preview = await options.dataPipelineStore.previewRawTable({
+        id: rawTableId,
+        limit: Number(config.limit) || 20,
+      });
+      context.emitArtifact({
+        sourceNodeId: node.id,
+        kind: 'table',
+        title: 'Input preview',
+        summary: `${preview.rows.length} preview rows`,
+        content: JSON.stringify(preview.rows),
+        dataRef: { kind: 'raw_table', id: String(config.rawTableId) },
+      });
+      return preview;
+    },
+  });
 }

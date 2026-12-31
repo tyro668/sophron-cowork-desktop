@@ -1,3 +1,4 @@
+import { commands } from '../../core/commands';
 import enTranslations from '../../../shared/i18n/locales/en.json';
 import { ipcMain, dialog } from 'electron';
 import { isAbsolute } from 'path';
@@ -7,9 +8,10 @@ import {
   getPermissionRulesForPolicy,
   isPermissionPolicy,
 } from '../../../shared/permission-policies';
-import type { AppContext } from '../../app/context';
-import { sendToRenderer } from '../../app/events';
-import { mapProjectRow, listProjectsForRenderer } from '../../app/projects';
+import { coreContext } from '../../core/context';
+import type { DesktopContext } from '../../app/context';
+import { routeEvent } from '../../core/events';
+import { mapProjectRow } from '../../core/projects';
 import {
   DARK_BG,
   LIGHT_BG,
@@ -17,12 +19,11 @@ import {
   applyNativeThemePreference,
 } from '../../app/theme';
 import {
-  createProjectWorkspace,
   getWorkingDir,
   getSessionWorkspaceError,
   resolveMostRecentProjectCwd,
   setWorkingDir,
-} from '../../app/workdir';
+} from '../../core/workdir';
 import { eventRequiresSessionManager } from '../../client-event-utils';
 import {
   configStore,
@@ -35,12 +36,9 @@ import { setPermissionRules } from '../../config/permission-rules-store';
 import { handleIpc } from '../../ipc-handle';
 import { logWarn, logError } from '../../utils/logger';
 
-type SessionIpcContext = Pick<
-  AppContext,
-  'sessionManager' | 'mainWindow' | 'currentWorkingDir' | 'appDatabase'
->;
+type SessionIpcContext = Pick<DesktopContext, 'mainWindow'>;
 
-export function registerSessionIpc(context: SessionIpcContext): void {
+export function registerSessionIpc(context: SessionIpcContext, services = coreContext): void {
   function openFolderDialog(options: Electron.OpenDialogOptions) {
     return context.mainWindow
       ? dialog.showOpenDialog(context.mainWindow, options)
@@ -53,7 +51,7 @@ export function registerSessionIpc(context: SessionIpcContext): void {
       data = parseClientEvent('client-event', raw);
     } catch (error) {
       logError('[IPC] Rejected malformed client-event:', error);
-      sendToRenderer({
+      routeEvent({
         type: 'error',
         payload: { message: error instanceof Error ? error.message : 'Invalid client event' },
       });
@@ -63,7 +61,7 @@ export function registerSessionIpc(context: SessionIpcContext): void {
       await handleClientEvent(data);
     } catch (error) {
       logError('Error handling client event:', error);
-      sendToRenderer({
+      routeEvent({
         type: 'error',
         payload: { message: error instanceof Error ? error.message : 'Unknown error' },
       });
@@ -82,7 +80,7 @@ export function registerSessionIpc(context: SessionIpcContext): void {
         ? configStore.hasUsableCredentialsForConfigSetId(requestedModelConfigSetId)
         : configStore.hasUsableCredentialsForActiveSet();
       if (!hasUsableCredentials) {
-        sendToRenderer({
+        routeEvent({
           type: 'error',
           payload: {
             message: enTranslations.api.configRequiredActiveSet,
@@ -95,13 +93,13 @@ export function registerSessionIpc(context: SessionIpcContext): void {
     }
 
     if (eventRequiresSessionManager(event)) {
-      const sessionManager = context.sessionManager;
+      const sessionManager = services.sessionManager;
       if (!sessionManager) throw new Error('Session manager not initialized');
       switch (event.type) {
         case 'session.start': {
           const workspaceError = getSessionWorkspaceError(event.payload.cwd);
           if (workspaceError) {
-            sendToRenderer({ type: 'error', payload: { message: workspaceError } });
+            routeEvent({ type: 'error', payload: { message: workspaceError } });
             return null;
           }
           const { session } = await sessionManager.startSession(
@@ -185,11 +183,11 @@ export function registerSessionIpc(context: SessionIpcContext): void {
             event.payload.sessionId,
             event.payload.titleSuffix
           );
-          sendToRenderer({
+          routeEvent({
             type: 'session.list',
             payload: {
-              sessions: sessionManager.listSessions(),
-              projects: listProjectsForRenderer(),
+              sessions: commands.sessions.list(),
+              projects: commands.projects.list(),
             },
           });
           return newId;
@@ -199,16 +197,16 @@ export function registerSessionIpc(context: SessionIpcContext): void {
           return sessionManager.batchDeleteSessions(event.payload.sessionIds);
 
         case 'session.list': {
-          const sessions = sessionManager.listSessions();
-          sendToRenderer({
+          const sessions = commands.sessions.list();
+          routeEvent({
             type: 'session.list',
-            payload: { sessions, projects: listProjectsForRenderer() },
+            payload: { sessions, projects: commands.projects.list() },
           });
           return sessions;
         }
 
         case 'session.search':
-          return sessionManager.searchSessions(event.payload.query, event.payload.limit);
+          return commands.sessions.search(event.payload.query, event.payload.limit);
 
         case 'session.getMessages':
           return sessionManager.getMessages(event.payload.sessionId);
@@ -232,10 +230,10 @@ export function registerSessionIpc(context: SessionIpcContext): void {
 
     switch (event.type) {
       case 'project.create':
-        return createProjectWorkspace(event.payload.folders, event.payload.name);
+        return commands.projects.create(event.payload.folders, event.payload.name);
 
       case 'project.rename': {
-        const db = context.appDatabase;
+        const db = services.appDatabase;
         if (!db?.projects) {
           throw new Error('Project store not initialized');
         }
@@ -246,12 +244,12 @@ export function registerSessionIpc(context: SessionIpcContext): void {
           return null;
         }
         const project = mapProjectRow(updated);
-        sendToRenderer({ type: 'project.update', payload: { project } });
+        routeEvent({ type: 'project.update', payload: { project } });
         return project;
       }
 
       case 'project.renameByCwd': {
-        const db = context.appDatabase;
+        const db = services.appDatabase;
         if (!db?.projects) {
           throw new Error('Project store not initialized');
         }
@@ -263,22 +261,22 @@ export function registerSessionIpc(context: SessionIpcContext): void {
         const ensured = db.projects.ensureForCwd(cwd);
         const updated = db.projects.update(ensured.id, { name: normalizedName }) ?? ensured;
         const project = mapProjectRow(updated);
-        sendToRenderer({ type: 'project.update', payload: { project } });
+        routeEvent({ type: 'project.update', payload: { project } });
         return project;
       }
 
       case 'project.delete': {
-        const db = context.appDatabase;
+        const db = services.appDatabase;
         if (!db?.projects) {
           throw new Error('Project store not initialized');
         }
         const existing = db.projects.get(event.payload.projectId);
         db.projects.delete(event.payload.projectId);
-        sendToRenderer({ type: 'project.delete', payload: { projectId: event.payload.projectId } });
-        if (existing && context.currentWorkingDir === existing.cwd) {
+        routeEvent({ type: 'project.delete', payload: { projectId: event.payload.projectId } });
+        if (existing && services.currentWorkingDir === existing.cwd) {
           const nextCwd = resolveMostRecentProjectCwd(db);
-          context.currentWorkingDir = nextCwd;
-          sendToRenderer({ type: 'workdir.changed', payload: { path: nextCwd || '' } });
+          services.currentWorkingDir = nextCwd;
+          routeEvent({ type: 'workdir.changed', payload: { path: nextCwd || '' } });
         }
         return { success: true };
       }
@@ -288,7 +286,7 @@ export function registerSessionIpc(context: SessionIpcContext): void {
           properties: ['openDirectory', 'createDirectory'],
         });
         if (!folderResult.canceled && folderResult.filePaths.length > 0) {
-          sendToRenderer({
+          routeEvent({
             type: 'folder.selected',
             payload: { path: folderResult.filePaths[0] },
           });
@@ -317,7 +315,7 @@ export function registerSessionIpc(context: SessionIpcContext): void {
         const dialogDefaultPath =
           event.payload.currentPath && isAbsolute(event.payload.currentPath)
             ? event.payload.currentPath
-            : context.currentWorkingDir || undefined;
+            : services.currentWorkingDir || undefined;
         const workdirResult = await openFolderDialog({
           properties: ['openDirectory'],
           title: 'Select Working Directory',
@@ -384,7 +382,7 @@ export function registerSessionIpc(context: SessionIpcContext): void {
           if (nextPolicy) {
             setPermissionRules(getPermissionRulesForPolicy(nextPolicy), nextPolicy);
           }
-          sendToRenderer({
+          routeEvent({
             type: 'config.status',
             payload: {
               isConfigured: configStore.isConfigured(),

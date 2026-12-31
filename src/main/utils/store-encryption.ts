@@ -1,9 +1,9 @@
+import { host } from '#sophorn-host';
 import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { app } from 'electron';
-import Store, { type Options as StoreOptions } from 'electron-store';
+import Store, { type Options as StoreOptions } from '../core/profile-store';
 
 type Logger = (...args: unknown[]) => void;
 
@@ -30,8 +30,8 @@ function uniqueValues(values: string[]): string[] {
 function buildLegacyDirCandidates(moduleDirname: string): string[] {
   const candidates = [moduleDirname, path.resolve(process.cwd(), 'dist-electron', 'main')];
 
-  if (process.resourcesPath) {
-    candidates.push(path.join(process.resourcesPath, 'app.asar', 'dist-electron', 'main'));
+  if (host.resources) {
+    candidates.push(path.join(host.resources, 'app.asar', 'dist-electron', 'main'));
   }
 
   return uniqueValues(candidates);
@@ -95,8 +95,8 @@ function resolveStorePath<T extends Record<string, unknown>>(
   }
 
   try {
-    if (app && typeof app.getPath === 'function') {
-      const userDataPath = app.getPath('userData');
+    if (host.userData) {
+      const userDataPath = host.userData;
       if (userDataPath?.trim()) {
         return path.join(userDataPath, `${name}.json`);
       }

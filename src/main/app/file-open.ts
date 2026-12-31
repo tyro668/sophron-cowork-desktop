@@ -14,7 +14,7 @@ import {
   DEFAULT_WORKING_DIR_NAME,
   LEGACY_DEFAULT_WORKING_DIR_NAME,
   getWorkingDir,
-} from './workdir';
+} from '../core/workdir';
 
 export function resolveFilePathForShell(filePath: string, cwd?: string, logScope = 'shell.path') {
   if (!filePath) {

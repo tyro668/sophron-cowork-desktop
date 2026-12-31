@@ -30,7 +30,10 @@ export default defineConfig({
           args.startup(['.', '--remote-debugging-port=9223']);
         },
         vite: {
-          resolve: piSdkResolve,
+          resolve: {
+            ...piSdkResolve,
+            alias: { '#sophorn-host': resolve(import.meta.dirname, 'src/main/desktop/host.ts') },
+          },
           build: {
             outDir: 'dist-electron/main',
             emptyOutDir: true,

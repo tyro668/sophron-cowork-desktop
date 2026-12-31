@@ -1,13 +1,13 @@
-import { appContext } from '../../app/context';
+import { coreContext } from '../context';
 import { AutomationService } from '../../automation/automation-service';
 
 export function requireAutomationService(): AutomationService {
-  if (!appContext.automationService) {
+  if (!coreContext.automationService) {
     throw new Error('Automation service not initialized');
   }
-  return appContext.automationService;
+  return coreContext.automationService;
 }
 
 export function rescheduleAutomations(): void {
-  appContext.automationScheduler?.reschedule();
+  coreContext.automationScheduler?.reschedule();
 }

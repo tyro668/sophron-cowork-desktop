@@ -1,6 +1,6 @@
 import { buildScheduledTaskTitle } from '../../../shared/schedule/task-title';
-import { ensureProjectIdForLegacyCwd } from '../../app/projects';
-import { getWorkspacePathUnsupportedReason } from '../../app/workdir';
+import { ensureProjectIdForLegacyCwd } from '../../core/projects';
+import { getWorkspacePathUnsupportedReason } from '../../core/workdir';
 import { handleIpc } from '../../ipc-handle';
 import type {
   ScheduledTask,
@@ -8,7 +8,7 @@ import type {
   ScheduledTaskUpdateInput,
 } from '../../schedule/scheduled-task-manager';
 import { logError } from '../../utils/logger';
-import { requireAutomationService, rescheduleAutomations } from '../automation/service';
+import { requireAutomationService, rescheduleAutomations } from '../../core/automation/service';
 import {
   scheduleInputToTrigger,
   scheduleInputToActionGraph,

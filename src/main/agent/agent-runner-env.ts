@@ -1,9 +1,9 @@
+import { host } from '#sophorn-host';
 /**
  * Bundled-toolchain environment for the agent runner: resolves packaged
  * node/python/tool bin directories and enriches process.env.PATH for
  * packaged builds (login-shell and registry fallbacks included).
  */
-import { app } from 'electron';
 import * as path from 'path';
 import * as fs from 'fs';
 import * as os from 'os';
@@ -36,11 +36,11 @@ export function getBundledNodePaths(): { node: string; npx: string } | null {
   const platform = process.platform;
   const arch = process.arch;
   let resourcesPath: string;
-  if (!app.isPackaged) {
+  if (!host.packaged || !host.resources) {
     const projectRoot = path.join(__dirname, '..', '..');
     resourcesPath = path.join(projectRoot, 'resources', 'node', `${platform}-${arch}`);
   } else {
-    resourcesPath = path.join(process.resourcesPath, 'node');
+    resourcesPath = path.join(host.resources, 'node');
   }
   const binDir = platform === 'win32' ? resourcesPath : path.join(resourcesPath, 'bin');
   const nodePath = path.join(binDir, platform === 'win32' ? 'node.exe' : 'node');
@@ -59,7 +59,7 @@ export function resolveBundledPythonBinDir(): string | null {
   const arch = process.arch === 'arm64' ? 'arm64' : 'x64';
 
   const candidates: string[] = [];
-  if (!app.isPackaged) {
+  if (!host.packaged || !host.resources) {
     const projectRoot = path.join(__dirname, '..', '..');
     if (platform === 'darwin') {
       candidates.push(path.join(projectRoot, 'resources', 'python', `darwin-${arch}`, 'bin'));
@@ -67,7 +67,7 @@ export function resolveBundledPythonBinDir(): string | null {
     candidates.push(path.join(projectRoot, 'resources', 'python', 'bin'));
   } else {
     // Packaged layout: Resources/python/bin/python3
-    candidates.push(path.join(process.resourcesPath, 'python', 'bin'));
+    candidates.push(path.join(host.resources, 'python', 'bin'));
   }
 
   const pythonExe = platform === 'win32' ? 'python.exe' : 'python3';
@@ -85,13 +85,13 @@ export function resolveBundledToolsBinDir(): string | null {
   const arch = process.arch === 'arm64' ? 'arm64' : 'x64';
 
   const candidates: string[] = [];
-  if (!app.isPackaged) {
+  if (!host.packaged || !host.resources) {
     const projectRoot = path.join(__dirname, '..', '..');
     candidates.push(path.join(projectRoot, 'resources', 'tools', `darwin-${arch}`, 'bin'));
     candidates.push(path.join(projectRoot, 'resources', 'tools', 'bin'));
   } else {
-    candidates.push(path.join(process.resourcesPath, 'tools', `darwin-${arch}`, 'bin'));
-    candidates.push(path.join(process.resourcesPath, 'tools', 'bin'));
+    candidates.push(path.join(host.resources, 'tools', `darwin-${arch}`, 'bin'));
+    candidates.push(path.join(host.resources, 'tools', 'bin'));
   }
 
   for (const binDir of candidates) {
@@ -121,7 +121,7 @@ export async function enrichProcessPathForBuild(): Promise<void> {
   if (pathEnriched) return;
   pathEnriched = true;
 
-  if (!app.isPackaged) {
+  if (!host.packaged || !host.resources) {
     log('[AgentRunner] Dev mode — skipping PATH enrichment');
     return;
   }

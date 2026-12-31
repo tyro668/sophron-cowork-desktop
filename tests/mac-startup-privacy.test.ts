@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { app, safeStorage } from 'electron';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getSessionWorkspaceError, initializeWorkingDir } from '../src/main/app/workdir';
+import { getSessionWorkspaceError, initializeWorkingDir } from '../src/main/core/workdir';
 import type { DatabaseInstance } from '../src/main/db/database';
 import { setSecretStore } from '../src/main/exec-guard/secret-store';
 import { setupExecGuard } from '../src/main/exec-guard/setup';
@@ -15,8 +15,8 @@ import {
 } from '../src/main/mcp/mcp-oauth';
 import { setAppLocale } from '../src/main/utils/harness-messages';
 
-vi.mock('../src/main/app/context', () => ({ appContext: {} }));
-vi.mock('../src/main/app/events', () => ({ sendToRenderer: vi.fn() }));
+vi.mock('../src/main/core/context', () => ({ coreContext: {} }));
+vi.mock('../src/main/core/events', () => ({ routeEvent: vi.fn() }));
 vi.mock('../src/main/config/config-store', () => ({ configStore: { get: () => false } }));
 vi.mock('../src/main/sandbox/sandbox-sync', () => ({ SandboxSync: {} }));
 vi.mock('../src/main/utils/logger', () => ({ log: vi.fn(), logWarn: vi.fn() }));

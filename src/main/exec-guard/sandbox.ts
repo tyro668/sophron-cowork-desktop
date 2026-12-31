@@ -1,3 +1,4 @@
+import { host } from '#sophorn-host';
 /**
  * OS sandbox for code the app did not write: Linux bubblewrap (firejail fallback), macOS
  * sandbox-exec. The process sees the system runtimes read-only, the folders it works in
@@ -123,10 +124,8 @@ function unique(paths: Array<string | undefined>): string[] {
 export function runtimeReadPaths(): string[] {
   const home = os.homedir();
   const paths: string[] = [path.dirname(process.execPath)];
-  if (process.resourcesPath) paths.push(process.resourcesPath);
-  if (process.platform === 'darwin' && process.versions.electron) {
-    paths.push(path.resolve(path.dirname(process.execPath), '../Frameworks'));
-  }
+  if (host.resources) paths.push(host.resources);
+  paths.push(...host.runtimePaths);
   const resources = path.resolve(process.cwd(), 'resources');
   if (existsSync(resources)) paths.push(resources);
   for (const entry of (process.env.PATH ?? '').split(path.delimiter)) {

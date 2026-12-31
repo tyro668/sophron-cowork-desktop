@@ -60,11 +60,12 @@ export class MessageRouter {
   // Periodic cleanup timer
   private cleanupInterval: NodeJS.Timeout | null = null;
 
-  constructor() {
-    this.startPeriodicCleanup();
+  constructor(autoCleanup = true) {
+    if (autoCleanup) this.startPeriodicCleanup();
   }
 
   startPeriodicCleanup(): void {
+    if (this.cleanupInterval) return;
     this.cleanupInterval = setInterval(
       () => {
         this.cleanupStaleSessions();

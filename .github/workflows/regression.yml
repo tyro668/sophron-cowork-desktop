@@ -24,12 +24,16 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npx tsc -b
+      - name: Standalone Sophorn Core and CLI (plain Node)
+        run: npm run test:core
       - name: Workspace, history, migration and IPC regression
         run: >-
           npm test -- run --maxWorkers=1 --no-file-parallelism --testTimeout=90000
           src/tests/contracts/architecture-boundaries.test.ts
           src/tests/contracts/ipc-boundary.test.ts
           tests/agent-runner-loop-guard-abort.test.ts
+          tests/app-quit-lifecycle.test.ts
+          tests/automation-scheduler.test.ts
           tests/automation/input-batch-consistency.test.ts
           tests/automation/log-query-contract.test.ts
           tests/automation/run-history-order.test.ts
@@ -41,6 +45,7 @@ jobs:
           tests/data/reference-read-isolation.test.ts
           tests/data/worker-lifecycle.test.ts
           tests/data/workflow-input-batch.test.ts
+          tests/library-migration.test.ts
           tests/main-db-migrations.test.ts
           tests/metadata-only-startup.test.ts
           tests/renderer/automation-history-order.test.tsx

@@ -1,14 +1,14 @@
-import { appContext } from '../../app/context';
-import { sendToRenderer } from '../../app/events';
+import { coreContext } from '../../core/context';
+import { routeEvent } from '../../core/events';
 import { configStore } from '../../config/config-store';
 import { handleIpc } from '../../ipc-handle';
 
 export function registerMemoryIpc(): void {
   handleIpc('memory.getOverview', (_event, cwd?: string) => {
-    if (!appContext.memoryService) {
+    if (!coreContext.memoryService) {
       throw new Error('Memory service not initialized');
     }
-    return appContext.memoryService.getOverview(cwd);
+    return coreContext.memoryService.getOverview(cwd);
   });
 
   handleIpc(
@@ -23,25 +23,25 @@ export function registerMemoryIpc(): void {
         limit?: number;
       }
     ) => {
-      if (!appContext.memoryService) {
+      if (!coreContext.memoryService) {
         throw new Error('Memory service not initialized');
       }
-      return appContext.memoryService.search(payload);
+      return coreContext.memoryService.search(payload);
     }
   );
 
   handleIpc('memory.read', (_event, id: string) => {
-    if (!appContext.memoryService) {
+    if (!coreContext.memoryService) {
       throw new Error('Memory service not initialized');
     }
-    return appContext.memoryService.read(id);
+    return coreContext.memoryService.read(id);
   });
 
   handleIpc('memory.listCoreEntries', () => {
-    if (!appContext.memoryService) {
+    if (!coreContext.memoryService) {
       throw new Error('Memory service not initialized');
     }
-    return appContext.memoryService.listCoreEntries();
+    return coreContext.memoryService.listCoreEntries();
   });
 
   handleIpc(
@@ -56,25 +56,25 @@ export function registerMemoryIpc(): void {
         status?: 'active' | 'pending' | 'rejected' | 'archived';
       }
     ) => {
-      if (!appContext.memoryService) {
+      if (!coreContext.memoryService) {
         throw new Error('Memory service not initialized');
       }
-      return appContext.memoryService.updateCoreEntry(combinedKey, updates);
+      return coreContext.memoryService.updateCoreEntry(combinedKey, updates);
     }
   );
 
   handleIpc('memory.deleteCoreEntry', (_event, combinedKey: string) => {
-    if (!appContext.memoryService) {
+    if (!coreContext.memoryService) {
       throw new Error('Memory service not initialized');
     }
-    return appContext.memoryService.deleteCoreEntry(combinedKey);
+    return coreContext.memoryService.deleteCoreEntry(combinedKey);
   });
 
   handleIpc('memory.listProjectEntries', (_event, workspaceKey?: string | null) => {
-    if (!appContext.memoryService) {
+    if (!coreContext.memoryService) {
       throw new Error('Memory service not initialized');
     }
-    return appContext.memoryService.listProjectEntries(workspaceKey);
+    return coreContext.memoryService.listProjectEntries(workspaceKey);
   });
 
   handleIpc(
@@ -89,83 +89,83 @@ export function registerMemoryIpc(): void {
         status?: 'active' | 'pending' | 'rejected' | 'archived';
       }
     ) => {
-      if (!appContext.memoryService) {
+      if (!coreContext.memoryService) {
         throw new Error('Memory service not initialized');
       }
-      return appContext.memoryService.updateProjectEntry(id, updates);
+      return coreContext.memoryService.updateProjectEntry(id, updates);
     }
   );
 
   handleIpc('memory.deleteProjectEntry', (_event, id: string) => {
-    if (!appContext.memoryService) {
+    if (!coreContext.memoryService) {
       throw new Error('Memory service not initialized');
     }
-    return appContext.memoryService.deleteProjectEntry(id);
+    return coreContext.memoryService.deleteProjectEntry(id);
   });
 
   handleIpc('memory.rebuildWorkspace', async (_event, cwd: string) => {
-    if (!appContext.memoryService) {
+    if (!coreContext.memoryService) {
       throw new Error('Memory service not initialized');
     }
-    return appContext.memoryService.rebuildWorkspace(cwd);
+    return coreContext.memoryService.rebuildWorkspace(cwd);
   });
 
   handleIpc('memory.clearWorkspace', (_event, cwd: string) => {
-    if (!appContext.memoryService) {
+    if (!coreContext.memoryService) {
       throw new Error('Memory service not initialized');
     }
-    return appContext.memoryService.clearWorkspace(cwd);
+    return coreContext.memoryService.clearWorkspace(cwd);
   });
 
   handleIpc('memory.clearCoreMemory', () => {
-    if (!appContext.memoryService) {
+    if (!coreContext.memoryService) {
       throw new Error('Memory service not initialized');
     }
-    return appContext.memoryService.clearCoreMemory();
+    return coreContext.memoryService.clearCoreMemory();
   });
 
   handleIpc('memory.rebuildAll', async () => {
-    if (!appContext.memoryService) {
+    if (!coreContext.memoryService) {
       throw new Error('Memory service not initialized');
     }
-    return appContext.memoryService.rebuildAll();
+    return coreContext.memoryService.rebuildAll();
   });
 
   handleIpc('memory.listFiles', () => {
-    if (!appContext.memoryService) {
+    if (!coreContext.memoryService) {
       throw new Error('Memory service not initialized');
     }
-    return appContext.memoryService.listFiles();
+    return coreContext.memoryService.listFiles();
   });
 
   handleIpc('memory.readFile', (_event, filePath: string) => {
-    if (!appContext.memoryService) {
+    if (!coreContext.memoryService) {
       throw new Error('Memory service not initialized');
     }
-    return appContext.memoryService.readFile(filePath);
+    return coreContext.memoryService.readFile(filePath);
   });
 
   handleIpc('memory.inspectSession', (_event, sessionId: string, workspaceKey?: string) => {
-    if (!appContext.memoryService) {
+    if (!coreContext.memoryService) {
       throw new Error('Memory service not initialized');
     }
-    return appContext.memoryService.inspectSession(sessionId, workspaceKey);
+    return coreContext.memoryService.inspectSession(sessionId, workspaceKey);
   });
 
   handleIpc('memory.listInjections', (_event, limit?: number) => {
-    if (!appContext.memoryService) {
+    if (!coreContext.memoryService) {
       throw new Error('Memory service not initialized');
     }
-    return appContext.memoryService.listInjections(limit);
+    return coreContext.memoryService.listInjections(limit);
   });
 
   handleIpc('memory.setEnabled', (_event, enabled: boolean) => {
-    if (!appContext.memoryService) {
+    if (!coreContext.memoryService) {
       throw new Error('Memory service not initialized');
     }
-    const result = appContext.memoryService.setEnabled(enabled);
-    appContext.sessionManager?.clearAllCachedAgentSessions();
-    sendToRenderer({
+    const result = coreContext.memoryService.setEnabled(enabled);
+    coreContext.sessionManager?.clearAllCachedAgentSessions();
+    routeEvent({
       type: 'config.status',
       payload: {
         isConfigured: configStore.isConfigured(),

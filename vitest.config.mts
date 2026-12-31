@@ -8,6 +8,7 @@ export default defineConfig({
     // Resolve Electron to a stable test double so CI does not depend on the
     // postinstall-generated `node_modules/electron/path.txt` file.
     alias: {
+      '#sophorn-host': path.resolve(import.meta.dirname, './src/main/desktop/host.ts'),
       electron: path.resolve(import.meta.dirname, './tests/mocks/electron.ts'),
     },
     server: {
@@ -15,10 +16,7 @@ export default defineConfig({
         inline: ['electron-store'],
       },
     },
-    include: [
-      'src/**/*.{test,spec}.{js,ts,tsx}',
-      'tests/**/*.{test,spec}.{js,ts,tsx}',
-    ],
+    include: ['src/**/*.{test,spec}.{js,ts,tsx}', 'tests/**/*.{test,spec}.{js,ts,tsx}'],
     exclude: ['node_modules', 'dist', 'dist-electron', '.claude'],
     coverage: {
       provider: 'v8',

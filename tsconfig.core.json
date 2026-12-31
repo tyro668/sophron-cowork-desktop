@@ -1,0 +1,18 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "paths": {
+      "#sophorn-host": ["./src/main/headless/host.ts"],
+      "@/*": ["./src/*"],
+      "@main/*": ["./src/main/*"]
+    }
+  },
+  "files": [
+    "src/main/vite-env.d.ts",
+    "src/main/headless/stdio.ts",
+    "src/main/cli/index.ts",
+    "src/main/session/session-search-worker.ts",
+    "src/main/data/xlsx-worker.ts"
+  ]
+}

@@ -124,9 +124,15 @@ it('keeps queue_once coalescing and the same UUID through a clock rollback durin
   const merged = await runner.run(store.get(a.id)!, 'manual');
   expect(merged.id).toBe(queued.id);
   expect(store.listRuns(a.id)[0].id).toBe(queued.id);
+  const idle = vi.fn();
+  const drained = runner.waitForIdle().then(idle);
+  await Promise.resolve();
+  expect(idle).not.toHaveBeenCalled();
   tick = 6000;
   release();
   const result = await first;
+  await drained;
+  expect(idle).toHaveBeenCalledOnce();
   await vi.waitFor(() => expect(store.get(a.id)?.lockedRunId).toBeNull());
   expect(execute).toHaveBeenCalledTimes(2);
   expect(store.listRuns(a.id).map((r) => [r.id, r.status])).toEqual([
@@ -184,4 +190,46 @@ it('only combines queued with running on explicit request, before slicing', () =
   expect(store.listRuns(a.id, { ...combined, offset: 2 }).map((r) => r.id)).toEqual([first.id]);
   expect(store.listRuns(a.id, { status: 'running' }).map((r) => r.id)).toEqual([second.id]);
   expect(store.listRuns(a.id, { status: 'queued' }).map((r) => r.id)).toEqual([third.id, first.id]);
+});
+
+it('unblocks every idle waiter when the last queued plan is invalidated before dispatch', async () => {
+  const { store, a, b } = fixture();
+  const registry = new AutomationActionRegistry();
+  let release!: () => void;
+  const gate = new Promise<void>((done) => {
+    release = done;
+  });
+  const execute = vi.fn(async () => {
+    await gate;
+    return { ok: true };
+  });
+  registry.register({
+    type: 'test',
+    title: 'test',
+    icon: 'table',
+    category: 'data',
+    version: 1,
+    defaultConfig: {},
+    configSchema: { type: 'object', properties: {} },
+    execute,
+  });
+  const runner = new AutomationRunner({ store, registry, maxConcurrentRuns: 1 });
+  const running = runner.run(a, 'manual');
+  const queued = await runner.run(b, 'manual');
+  expect(queued.status).toBe('queued');
+  const idle = vi.fn();
+  const waiting = Promise.all([runner.waitForIdle(), runner.waitForIdle()]).then(idle);
+  store.update(b.id, {
+    actionGraph: {
+      ...b.actionGraph,
+      nodes: b.actionGraph.nodes.map((n) => ({ ...n, config: { edited: true } })),
+    },
+  });
+  await Promise.resolve();
+  expect(idle).not.toHaveBeenCalled();
+  release();
+  await running;
+  await waiting;
+  expect(execute).toHaveBeenCalledOnce();
+  expect(store.listRuns(b.id)[0]).toMatchObject({ id: queued.id, status: 'cancelled' });
 });

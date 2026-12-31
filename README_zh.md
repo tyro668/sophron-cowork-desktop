@@ -161,7 +161,7 @@
 
 - React 工作台通过 [Electron 预加载桥接层](src/preload/index.ts) 调用主进程。[会话管理器](src/main/session/session-manager.ts) 协调对话和工具权限。
 - 可视化画布与 [jflow](src/shared/jflow/) 都可以描述加工逻辑。[数据命令](src/main/data/data-command-service.ts)和[自动化动作](src/main/automation/default-actions.ts)都能执行已保存的加工。[DuckDB](src/main/data/store/data-store-context.ts) 处理本地表和查询，SQLite 保存元数据与应用记录。
-- [分析空间同步动作](src/main/automation/cloud-sync-action.ts)调用[分析空间服务](src/main/data/analysis-space-command-service.ts)下载云表快照或写入网盘 CSV。[云数据源](src/main/features/cloud-datasource/referenced-source.ts)则通过表引用读取本地数据，无需先导出网盘文件。
+- [分析空间同步动作](src/main/automation/cloud-sync-action.ts)调用[分析空间服务](src/main/data/analysis-space-command-service.ts)下载云表快照或写入网盘 CSV。[云数据源](src/main/core/cloud-datasource/referenced-source.ts)则通过表引用读取本地数据，无需先导出网盘文件。
 - **本地运行不等于完全离线。** 模型请求可能包含提示词、文件内容或工具结果。登录、更新、云端传输、远程消息与 MCP 工具也可能联网。请缩小工作目录范围，核对工具权限，写入前备份重要文件。可选的 WSL2 或 Lima 隔离只作用于支持的命令，并不覆盖整个应用。
 
 ## 从源码启动
@@ -174,6 +174,12 @@ npm run dev
 ```
 
 安装阶段会准备 Electron 并重建原生模块。开发启动时还会准备 Node 运行时、代理程序和 MCP 工具。需要打包的 Python 环境来处理文档时，使用 `npm run dev:with-python`。
+
+### 不启动桌面也能运行
+
+**Sophorn Core** 提供会话、数据加工和自动化等业务能力。**Sophorn Desktop** 仍在 Electron 主进程中使用 Core，负责窗口、托盘及系统交互；**Sophorn CLI** 启动独立的 Node.js 引擎。两者共享代码，但 CLI 使用独立数据目录，不会自动读取现有桌面库。
+
+完成依赖安装后，运行 `npm run build:cli`，再执行 `node dist-sophorn/cli.mjs --help`。参见[命令行示例、进程协议和开发边界](docs/development/sophorn.md)。
 
 ### 连接分析空间（可选）
 

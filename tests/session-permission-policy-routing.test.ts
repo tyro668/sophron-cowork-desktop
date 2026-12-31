@@ -6,7 +6,7 @@ import type { AppConfig } from '../src/shared/contracts';
 const mocks = vi.hoisted(() => ({
   handlers: new Map<string, (...args: unknown[]) => unknown>(),
   workspaceError: vi.fn(),
-  sendToRenderer: vi.fn(),
+  routeEvent: vi.fn(),
   startSession: vi.fn(),
   continueSession: vi.fn(),
   updateConfig: vi.fn(),
@@ -31,20 +31,24 @@ vi.mock('../src/main/ipc-handle', () => ({
     mocks.handlers.set(channel, handler);
   },
 }));
-vi.mock('../src/main/app/context', () => ({
-  appContext: {
+vi.mock('../src/main/core/context', () => ({
+  coreContext: {
     sessionManager: {
       startSession: mocks.startSession,
       continueSession: mocks.continueSession,
     },
+  },
+}));
+vi.mock('../src/main/app/context', () => ({
+  appContext: {
     mainWindow: null,
     tray: { setImage: mocks.setTrayImage },
   },
 }));
-vi.mock('../src/main/app/events', () => ({ sendToRenderer: mocks.sendToRenderer }));
-vi.mock('../src/main/app/projects', () => ({
+vi.mock('../src/main/core/events', () => ({ routeEvent: mocks.routeEvent }));
+vi.mock('../src/main/core/projects', () => ({
   mapProjectRow: vi.fn(),
-  listProjectsForRenderer: vi.fn(),
+  listProjects: vi.fn(),
 }));
 vi.mock('../src/main/app/theme', () => ({
   DARK_BG: '#000',
@@ -52,7 +56,8 @@ vi.mock('../src/main/app/theme', () => ({
   resolveEffectiveTheme: vi.fn(),
   applyNativeThemePreference: vi.fn(),
 }));
-vi.mock('../src/main/app/workdir', () => ({
+vi.mock('../src/main/core/workdir', () => ({
+  createProjectWorkspace: vi.fn(),
   getWorkingDir: vi.fn(),
   getSessionWorkspaceError: mocks.workspaceError,
   setWorkingDir: vi.fn(),
@@ -112,7 +117,7 @@ describe('session settings and permission policy routing', () => {
     expect(mocks.workspaceError).toHaveBeenCalledWith(cwd);
     expect(result).toBeNull();
     expect(mocks.startSession).not.toHaveBeenCalled();
-    expect(mocks.sendToRenderer).toHaveBeenCalledWith({
+    expect(mocks.routeEvent).toHaveBeenCalledWith({
       type: 'error',
       payload: { message: 'Unavailable' },
     });

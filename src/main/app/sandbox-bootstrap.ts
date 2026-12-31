@@ -1,7 +1,7 @@
 import { configStore } from '../config/config-store';
 import { getSandboxBootstrap } from '../sandbox/sandbox-bootstrap';
 import { log, logError } from '../utils/logger';
-import { sendToRenderer } from './events';
+import { routeEvent } from '../core/events';
 
 /**
  * Start sandbox bootstrap in the background
@@ -25,7 +25,7 @@ export async function startSandboxBootstrap(): Promise<void> {
 
   // Set up progress callback to notify renderer
   bootstrap.setProgressCallback((progress) => {
-    sendToRenderer({
+    routeEvent({
       type: 'sandbox.progress',
       payload: progress,
     });

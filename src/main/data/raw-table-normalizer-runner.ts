@@ -1,3 +1,4 @@
+import { host } from '#sophorn-host';
 import * as fs from 'fs';
 import * as os from 'os';
 import { runProcess } from '../automation/script-packages/process';
@@ -385,7 +386,7 @@ export function resolveNormalizerPythonExecutable(): string {
 
 function resolveBundledRuntimeBinDirs(): string[] {
   const candidates: Array<string | null> = [];
-  const resourcesPath = process.resourcesPath;
+  const resourcesPath = host.resources;
   if (resourcesPath) {
     candidates.push(resolveBundledNodeBinDir(join(resourcesPath, 'node')));
     candidates.push(resolveBundledPythonBinDir(join(resourcesPath, 'python')));

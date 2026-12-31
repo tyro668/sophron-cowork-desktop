@@ -94,7 +94,9 @@ export function parseRawTableConfig(
 ): DataRawTableConfig {
   if (value) {
     try {
-      const parsed = JSON.parse(value) as DataRawTableConfig;
+      const parsed = JSON.parse(value) as DataRawTableConfig & { importRevision?: unknown };
+      // The materialization stamp must never travel as editable import settings.
+      delete parsed.importRevision;
       return normalizeStoredRawTableConfig(parsed, sourceKind, sourcePath);
     } catch {
       return normalizeStoredRawTableConfig(undefined, sourceKind, sourcePath);

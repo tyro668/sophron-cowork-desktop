@@ -1,3 +1,5 @@
+import { publish } from '../core/outputs';
+import { host } from '#sophorn-host';
 /**
  * @module main/mcp/mcp-manager
  *
@@ -19,7 +21,6 @@ import { SSEClientTransport } from '@modelcontextprotocol/sdk/client/sse.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import type { OAuthClientProvider } from '@modelcontextprotocol/sdk/client/auth.js';
 import { createHash } from 'crypto';
-import { app, BrowserWindow } from 'electron';
 
 import path from 'path';
 import { log, logError, logWarn } from '../utils/logger';
@@ -245,7 +246,7 @@ export class MCPManager {
     // In production, resources are in app.asar.unpacked or extraResources
     let resourcesPath: string;
 
-    if (!app.isPackaged) {
+    if (!host.packaged) {
       // Development: use downloaded node in resources/node
       // __dirname is dist-electron/main, so go up to project root
       log('[MCPManager] Development mode, using downloaded node in resources/node');
@@ -254,7 +255,8 @@ export class MCPManager {
     } else {
       // Production: use bundled node in extraResources
       log('[MCPManager] Production mode, using bundled node in extraResources');
-      resourcesPath = path.join(process.resourcesPath, 'node');
+      if (!host.resources) return null;
+      resourcesPath = path.join(host.resources, 'node');
     }
 
     log(`[MCPManager] Looking for bundled Node.js at: ${resourcesPath}`);
@@ -660,11 +662,11 @@ export class MCPManager {
 
     // In development: __dirname points to dist-electron/main
     // In production: appPath points to the app.asar or unpacked app
-    if (app.isPackaged) {
+    if (host.packaged) {
       // Production: use compiled JavaScript files from extraResources/mcp
       // Convert .ts extension to .js
       const jsFilename = filename.replace(/\.ts$/, '.js');
-      const mcpPath = path.join(process.resourcesPath || '', 'mcp', jsFilename);
+      const mcpPath = path.join(host.resources || '', 'mcp', jsFilename);
 
       // Check if compiled JS file exists in resources
       try {
@@ -793,7 +795,7 @@ export class MCPManager {
         args.includes('-y') &&
         args.includes('tsx');
 
-      if (isBuiltinServer && isOldConfig && app.isPackaged) {
+      if (isBuiltinServer && isOldConfig && host.packaged) {
         log(`[MCPManager] Auto-migrating ${config.name} from npx/tsx to node (production mode)`);
 
         // Get bundled node path
@@ -820,7 +822,7 @@ export class MCPManager {
 
       // Dev guard: running TypeScript directly with `node` will fail (no TS loader).
       // We expect built-in servers to be bundled into dist-mcp/*.js in development.
-      if (!app.isPackaged && isBuiltinServer) {
+      if (!host.packaged && isBuiltinServer) {
         const cmdBase = path.basename(command).toLowerCase();
         const isNodeCmd = cmdBase === 'node' || cmdBase === 'node.exe';
         const tsScript = args.find((a) => typeof a === 'string' && a.endsWith('.ts'));
@@ -880,13 +882,13 @@ export class MCPManager {
       });
 
       // In production, set NODE_PATH to include unpacked node_modules
-      if (app.isPackaged && isBuiltinServer) {
+      if (host.packaged && isBuiltinServer) {
         const unpackedNodeModules = path.join(
-          process.resourcesPath || '',
+          host.resources || '',
           'app.asar.unpacked',
           'node_modules'
         );
-        const asarNodeModules = path.join(process.resourcesPath || '', 'app.asar', 'node_modules');
+        const asarNodeModules = path.join(host.resources || '', 'app.asar', 'node_modules');
 
         // Add both paths to NODE_PATH (unpacked takes priority)
         const nodePaths = [unpackedNodeModules, asarNodeModules];
@@ -895,8 +897,8 @@ export class MCPManager {
         log(`[MCPManager] Set NODE_PATH for MCP server: ${env.NODE_PATH}`);
 
         // Pass resourcesPath to MCP servers so they can reliably locate bundled tools/resources
-        // (Node processes spawned from bundled Node.js do not have process.resourcesPath)
-        env.SOPHRON_RESOURCES_PATH = process.resourcesPath || '';
+        // (Node processes spawned from bundled Node.js do not have host.resources)
+        env.SOPHRON_RESOURCES_PATH = host.resources || '';
       }
 
       log(`[MCPManager] Creating STDIO transport: ${command} ${args.join(' ')}`);
@@ -1369,7 +1371,7 @@ export class MCPManager {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const path = require('path');
     // Use userData so the debug profile survives reboots and isn't wiped by OS temp-dir cleanup
-    return path.join(app.getPath('userData'), 'chrome-mcp-debug');
+    return path.join(host.userData, 'chrome-mcp-debug');
   }
 
   /**
@@ -1581,13 +1583,10 @@ export class MCPManager {
       logError(`[MCPManager] ❌ Error listing tools from ${result.serverId}:`, errMsg);
 
       try {
-        const win = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed());
-        if (win) {
-          win.webContents.send('server-event', {
-            type: 'mcp:tools-refresh-error',
-            payload: { serverId: result.serverId, error: errMsg },
-          });
-        }
+        publish('server-event', {
+          type: 'mcp:tools-refresh-error',
+          payload: { serverId: result.serverId, error: errMsg },
+        });
       } catch {
         // Best-effort notification; logging already happened above
       }

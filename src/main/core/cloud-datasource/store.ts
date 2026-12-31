@@ -2,7 +2,7 @@ import { importedLibraryId } from '../../migration/libraries';
 import { settingsStore } from '../../config/settings-store';
 import type { CloudDatasourcePersisted, CloudDatasourceStorePort } from './service';
 
-export class ElectronCloudDatasourceStore implements CloudDatasourceStorePort {
+export class ProfileCloudDatasourceStore implements CloudDatasourceStorePort {
   read(): CloudDatasourcePersisted {
     const saved = settingsStore.read('cloudDatasource');
     const library = importedLibraryId();

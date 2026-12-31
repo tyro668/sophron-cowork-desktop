@@ -20,14 +20,14 @@ vi.mock('../../src/main/utils/logger', () => ({
 }));
 
 const { MemoryCloudDatasourceStore, CloudDatasourceService } =
-  await import('../../src/main/features/cloud-datasource/service');
+  await import('../../src/main/core/cloud-datasource/service');
 const { silentLocalAgentLogger } = await import('../../src/main/local-agent/logger');
 const service = new CloudDatasourceService({
   store: new MemoryCloudDatasourceStore(),
   logger: silentLocalAgentLogger,
 });
 const importFile = vi.fn(async (_path: string) => {});
-vi.mock('../../src/main/features/cloud-datasource/runtime', () => ({
+vi.mock('../../src/main/core/cloud-datasource/runtime', () => ({
   getCloudDatasourceService: () => service,
   importCloudDatasourceConfigFile: (p: string) => importFile(p),
 }));

@@ -1,3 +1,4 @@
+import { coreContext } from '../core/context';
 import { BrowserWindow, shell } from 'electron';
 import { join } from 'path';
 import { localPathFromAppUrlPathname, localPathFromFileUrl } from '../../shared/local-file-path';
@@ -6,7 +7,7 @@ import { getWindowIconPath } from './brand-icons';
 import { log, logWarn, logError } from '../utils/logger';
 import { appContext } from './context';
 import { hideOnClose } from './window-close';
-import { sendToRenderer } from './events';
+import { routeEvent } from '../core/events';
 import { revealFileInFolder } from './file-open';
 import { startSandboxBootstrap } from './sandbox-bootstrap';
 import {
@@ -198,7 +199,7 @@ export function createWindow() {
   appContext.mainWindow.webContents.on('did-finish-load', () => {
     const isConfigured = configStore.isConfigured();
     log('[Config] Notifying renderer, isConfigured:', isConfigured);
-    sendToRenderer({
+    routeEvent({
       type: 'config.status',
       payload: {
         isConfigured,
@@ -207,9 +208,9 @@ export function createWindow() {
     });
 
     // Send current working directory to renderer
-    sendToRenderer({
+    routeEvent({
       type: 'workdir.changed',
-      payload: { path: appContext.currentWorkingDir || '' },
+      payload: { path: coreContext.currentWorkingDir || '' },
     });
 
     // Start sandbox bootstrap after window is loaded

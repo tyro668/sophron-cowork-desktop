@@ -1,3 +1,4 @@
+import { host } from '#sophorn-host';
 /**
  * @module main/network/system-proxy
  *
@@ -8,7 +9,6 @@
  * the same proxy rules as Chromium and local CLI tools.
  */
 import { EventEmitter } from 'node:events';
-import { app, session } from 'electron';
 import {
   Agent,
   Client,
@@ -292,16 +292,9 @@ export function resolveEnvProxyForUrl(
   return { matched: true, proxy: parsedProxy };
 }
 
-function getElectronSystemProxyResolver(): ((url: string) => Promise<string>) | null {
+function getHostProxyResolver(): ((url: string) => Promise<string>) | null {
   try {
-    if (typeof app?.isReady !== 'function' || !app.isReady()) {
-      return null;
-    }
-    const defaultSession = session?.defaultSession;
-    if (typeof defaultSession?.resolveProxy !== 'function') {
-      return null;
-    }
-    return (url: string) => defaultSession.resolveProxy(url);
+    return host.systemProxy;
   } catch {
     return null;
   }
@@ -325,7 +318,7 @@ export async function resolveProxyForUrl(
     return envResolution.proxy;
   }
 
-  const resolver = options.resolveSystemProxy ?? getElectronSystemProxyResolver();
+  const resolver = options.resolveSystemProxy ?? getHostProxyResolver();
   if (!resolver) {
     return null;
   }
@@ -482,7 +475,7 @@ export class SystemProxyDispatcher extends Dispatcher {
       return target.dispatch(opts, handler);
     }
 
-    const resolver = this.systemProxyResolverOverride ?? getElectronSystemProxyResolver();
+    const resolver = this.systemProxyResolverOverride ?? getHostProxyResolver();
     if (!resolver) {
       return this.directAgent.dispatch(opts, handler);
     }

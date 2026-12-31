@@ -1,3 +1,4 @@
+import { host } from '#sophorn-host';
 import { isMigrationPaused } from '../migration/libraries';
 /**
  * @module main/session/session-manager
@@ -134,7 +135,7 @@ export class SessionManager {
   private readonly turnStore: SessionTurnStore;
   private recovered = false;
   private readonly mcpReady: Promise<void>;
-  private sendToRenderer: (event: ServerEvent) => void;
+  private emitEvent: (event: ServerEvent) => void;
   private pathResolver: PathResolver;
   private sandboxAdapter: SandboxAdapter;
   private agentRunner!: AgentRunnerLike;
@@ -162,23 +163,24 @@ export class SessionManager {
 
   constructor(
     db: DatabaseInstance,
-    sendToRenderer: (event: ServerEvent) => void,
+    emitEvent: (event: ServerEvent) => void,
     pluginRuntimeService?: PluginRuntimeService,
     extensionManager?: AgentRuntimeExtensionManager,
     onSessionCompleted?: (session: Session) => void,
     resolveRuntimeConfig?: RuntimeConfigResolver,
-    private readonly resolveConfigSet?: (id: string) => Promise<AgentRuntimeConfig | null>
+    private readonly resolveConfigSet?: (id: string) => Promise<AgentRuntimeConfig | null>,
+    connectMcp = true
   ) {
     this.db = db;
     this.turnStore = new SessionTurnStore(db.raw);
-    this.sendToRenderer = (event) => {
+    this.emitEvent = (event) => {
       if (event.type === 'trace.step') {
         this.saveTraceStep(event.payload.sessionId, event.payload.step);
       }
       if (event.type === 'trace.update') {
         this.updateTraceStep(event.payload.sessionId, event.payload.stepId, event.payload.updates);
       }
-      sendToRenderer(event);
+      emitEvent(event);
     };
     this.pathResolver = new PathResolver();
     this.sandboxAdapter = getSandboxAdapter();
@@ -189,7 +191,7 @@ export class SessionManager {
 
     // Initialize MCP Manager
     this.mcpManager = new MCPManager();
-    this.mcpReady = this.initializeMCP();
+    this.mcpReady = connectMcp ? this.initializeMCP() : Promise.resolve();
 
     // Create agent runner based on current config
     this.createAgentRunner();
@@ -204,7 +206,7 @@ export class SessionManager {
   private createAgentRunner(): void {
     this.agentRunner = new AgentRunner(
       {
-        sendToRenderer: this.sendToRenderer,
+        sendToRenderer: this.emitEvent,
         saveMessage: (message: Message) => this.saveMessage(message),
         database: this.db,
         sessionExists: (sessionId) => Boolean(this.db.sessions.get(sessionId)),
@@ -284,7 +286,7 @@ export class SessionManager {
       log(`[SessionManager] Initialized ${servers.length} MCP servers`);
     } catch (error) {
       logError('[SessionManager] Failed to initialize MCP servers:', error);
-      this.sendToRenderer({
+      this.emitEvent({
         type: 'error',
         payload: {
           message: `Failed to initialize MCP servers: ${error instanceof Error ? error.message : String(error)}`,
@@ -305,6 +307,15 @@ export class SessionManager {
    */
   getSandboxAdapter(): SandboxAdapter {
     return this.sandboxAdapter;
+  }
+
+  /** Persist a draft without enqueuing a model turn or granting tool access. */
+  createDraft(title: string, projectId: string): Session {
+    const project = this.db.projects?.get(projectId);
+    if (!project) throw new Error('Project not found');
+    const session = this.createSession(title, project.cwd, []);
+    this.saveSession(session);
+    return session;
   }
 
   // Create and start a new session
@@ -551,7 +562,7 @@ export class SessionManager {
   }
 
   private broadcastQueue(sessionId: string): void {
-    this.sendToRenderer({
+    this.emitEvent({
       type: 'session.queue.updated',
       payload: {
         sessionId,
@@ -645,7 +656,7 @@ export class SessionManager {
           }
           this.messageCache.delete(sessionId);
           item.finish({ status: 'succeeded' });
-          this.sendToRenderer({
+          this.emitEvent({
             type: 'stream.message',
             payload: {
               sessionId,
@@ -831,7 +842,7 @@ export class SessionManager {
     // Initialize sandbox with workspace
     const initPromise = initializeSandbox({
       workspacePath: session.cwd,
-      mainWindow: null, // Will show dialogs globally
+      autoInstall: host.autoInstallSandboxTools,
     }).then(() => {
       /* void */
     });
@@ -844,7 +855,7 @@ export class SessionManager {
       log('[SessionManager] Sandbox mode:', this.sandboxAdapter.mode);
     } catch (error) {
       logError('[SessionManager] Failed to initialize sandbox:', error);
-      this.sendToRenderer({
+      this.emitEvent({
         type: 'error',
         payload: {
           message: `Failed to initialize sandbox: ${error instanceof Error ? error.message : String(error)}`,
@@ -965,7 +976,7 @@ export class SessionManager {
           });
         } catch (error) {
           logError('[SessionManager] Error copying file:', error);
-          this.sendToRenderer({
+          this.emitEvent({
             type: 'error',
             payload: {
               message: `Failed to process file attachment: ${error instanceof Error ? error.message : String(error)}`,
@@ -1098,7 +1109,7 @@ export class SessionManager {
         if (currentModel && currentModel !== session.model) {
           session.model = currentModel;
           this.db.sessions.update(session.id, { model: currentModel });
-          this.sendToRenderer({
+          this.emitEvent({
             type: 'session.update',
             payload: { sessionId: session.id, updates: { model: currentModel } },
           });
@@ -1155,11 +1166,11 @@ export class SessionManager {
           timestamp: Date.now(),
         };
         this.saveMessage(assistantMessage);
-        this.sendToRenderer({
+        this.emitEvent({
           type: 'stream.message',
           payload: { sessionId: session.id, message: assistantMessage },
         });
-        this.sendToRenderer({
+        this.emitEvent({
           type: 'error',
           payload: { message: errorText },
         });
@@ -1405,7 +1416,7 @@ export class SessionManager {
           };
           this.settleTurn(item, failure);
           logError('[SessionManager] Queue processing error:', error);
-          this.sendToRenderer({
+          this.emitEvent({
             type: 'error',
             payload: {
               message: `Failed to process message: ${error instanceof Error ? error.message : String(error)}`,
@@ -1461,7 +1472,7 @@ export class SessionManager {
       if (entry.sessionId === sessionId) {
         entry.resolve(null);
         this.pendingSudoPasswords.delete(toolUseId);
-        this.sendToRenderer({ type: 'sudo.password.dismiss', payload: { toolUseId } });
+        this.emitEvent({ type: 'sudo.password.dismiss', payload: { toolUseId } });
       }
     }
     if (!queue) this.updateSessionStatus(sessionId, 'idle');
@@ -1546,7 +1557,7 @@ export class SessionManager {
   private updateSessionStatus(sessionId: string, status: Session['status']): void {
     this.db.sessions.update(sessionId, { status, updated_at: Date.now() });
 
-    this.sendToRenderer({
+    this.emitEvent({
       type: 'session.status',
       payload: { sessionId, status },
     });
@@ -1605,7 +1616,7 @@ export class SessionManager {
       return false;
     }
     this.db.sessions.update(sessionId, { title });
-    this.sendToRenderer({
+    this.emitEvent({
       type: 'session.update',
       payload: { sessionId, updates: { title } },
     });
@@ -1641,7 +1652,7 @@ export class SessionManager {
       this.agentRunner.clearSdkSession(sessionId);
     }
 
-    this.sendToRenderer({
+    this.emitEvent({
       type: 'session.update',
       payload: {
         sessionId,
@@ -1817,12 +1828,12 @@ export class SessionManager {
         this.pendingPermissions.delete(toolUseId);
         signal?.removeEventListener('abort', onAbort);
         resolve(result);
-        this.sendToRenderer({ type: 'permission.dismiss', payload: { toolUseId } });
+        this.emitEvent({ type: 'permission.dismiss', payload: { toolUseId } });
       };
       const onAbort = () => settle('deny');
       this.pendingPermissions.set(toolUseId, { sessionId, toolName, resolve: settle });
       signal?.addEventListener('abort', onAbort, { once: true });
-      this.sendToRenderer({
+      this.emitEvent({
         type: 'permission.request',
         payload: { toolUseId, toolName, input, sessionId },
       });
@@ -1839,7 +1850,7 @@ export class SessionManager {
       const timeout = setTimeout(() => {
         this.pendingSudoPasswords.delete(toolUseId);
         resolve(null);
-        this.sendToRenderer({ type: 'sudo.password.dismiss', payload: { toolUseId } });
+        this.emitEvent({ type: 'sudo.password.dismiss', payload: { toolUseId } });
       }, 60_000);
       this.pendingSudoPasswords.set(toolUseId, {
         sessionId,
@@ -1848,7 +1859,7 @@ export class SessionManager {
           resolve(password);
         },
       });
-      this.sendToRenderer({
+      this.emitEvent({
         type: 'sudo.password.request',
         payload: { toolUseId, command, sessionId },
       });

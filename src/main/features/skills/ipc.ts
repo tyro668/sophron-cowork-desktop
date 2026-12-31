@@ -1,7 +1,7 @@
+import { coreContext } from '../../core/context';
 import { shell } from 'electron';
 import { countSkillInvocationsSince } from '../../skills/skill-usage';
-import { appContext } from '../../app/context';
-import { sendToRenderer } from '../../app/events';
+import { routeEvent } from '../../core/events';
 import { configStore } from '../../config/config-store';
 import { handleIpc } from '../../ipc-handle';
 import { logError } from '../../utils/logger';
@@ -10,10 +10,10 @@ export function registerSkillsIpc(): void {
   // Skills API handlers
   handleIpc('skills.getAll', async () => {
     try {
-      if (!appContext.skillsManager) {
+      if (!coreContext.skillsManager) {
         throw new Error('Skills manager is still starting');
       }
-      return await appContext.skillsManager.listSkills();
+      return await coreContext.skillsManager.listSkills();
     } catch (error) {
       logError('[Skills] Error getting skills:', error);
       throw error;
@@ -27,11 +27,11 @@ export function registerSkillsIpc(): void {
 
   handleIpc('skills.install', async (_event, skillPath: string) => {
     try {
-      if (!appContext.skillsManager) {
+      if (!coreContext.skillsManager) {
         throw new Error('SkillsManager not initialized');
       }
-      const skill = await appContext.skillsManager.installSkill(skillPath);
-      appContext.sessionManager?.invalidateSkillsSetup();
+      const skill = await coreContext.skillsManager.installSkill(skillPath);
+      coreContext.sessionManager?.invalidateSkillsSetup();
       return { success: true, skill };
     } catch (error) {
       logError('[Skills] Error installing skill:', error);
@@ -41,11 +41,11 @@ export function registerSkillsIpc(): void {
 
   handleIpc('skills.installFromSkillHub', async (_event, slug: string) => {
     try {
-      if (!appContext.skillsManager) {
+      if (!coreContext.skillsManager) {
         throw new Error('SkillsManager not initialized');
       }
-      const skill = await appContext.skillsManager.installSkillHubSkill(slug);
-      appContext.sessionManager?.invalidateSkillsSetup();
+      const skill = await coreContext.skillsManager.installSkillHubSkill(slug);
+      coreContext.sessionManager?.invalidateSkillsSetup();
       return { success: true, skill };
     } catch (error) {
       logError('[Skills] Error installing SkillHub skill:', error);
@@ -55,11 +55,11 @@ export function registerSkillsIpc(): void {
 
   handleIpc('skills.delete', async (_event, skillId: string) => {
     try {
-      if (!appContext.skillsManager) {
+      if (!coreContext.skillsManager) {
         throw new Error('SkillsManager not initialized');
       }
-      await appContext.skillsManager.uninstallSkill(skillId);
-      appContext.sessionManager?.invalidateSkillsSetup();
+      await coreContext.skillsManager.uninstallSkill(skillId);
+      coreContext.sessionManager?.invalidateSkillsSetup();
       return { success: true };
     } catch (error) {
       logError('[Skills] Error deleting skill:', error);
@@ -69,11 +69,11 @@ export function registerSkillsIpc(): void {
 
   handleIpc('skills.setEnabled', async (_event, skillId: string, enabled: boolean) => {
     try {
-      if (!appContext.skillsManager) {
+      if (!coreContext.skillsManager) {
         throw new Error('SkillsManager not initialized');
       }
-      appContext.skillsManager.setSkillEnabled(skillId, enabled);
-      appContext.sessionManager?.invalidateSkillsSetup();
+      coreContext.skillsManager.setSkillEnabled(skillId, enabled);
+      coreContext.sessionManager?.invalidateSkillsSetup();
       return { success: true };
     } catch (error) {
       logError('[Skills] Error toggling skill:', error);
@@ -83,10 +83,10 @@ export function registerSkillsIpc(): void {
 
   handleIpc('skills.validate', async (_event, skillPath: string) => {
     try {
-      if (!appContext.skillsManager) {
+      if (!coreContext.skillsManager) {
         return { valid: false, errors: ['SkillsManager not initialized'] };
       }
-      const result = await appContext.skillsManager.validateSkillFolder(skillPath);
+      const result = await coreContext.skillsManager.validateSkillFolder(skillPath);
       return result;
     } catch (error) {
       logError('[Skills] Error validating skill:', error);
@@ -96,10 +96,10 @@ export function registerSkillsIpc(): void {
 
   handleIpc('skills.getStoragePath', async () => {
     try {
-      if (!appContext.skillsManager) {
+      if (!coreContext.skillsManager) {
         return null;
       }
-      return appContext.skillsManager.getGlobalSkillsPath();
+      return coreContext.skillsManager.getGlobalSkillsPath();
     } catch (error) {
       logError('[Skills] Error getting storage path:', error);
       return null;
@@ -107,14 +107,14 @@ export function registerSkillsIpc(): void {
   });
 
   handleIpc('skills.setStoragePath', async (_event, targetPath: string, migrate = true) => {
-    if (!appContext.skillsManager) {
+    if (!coreContext.skillsManager) {
       throw new Error('SkillsManager not initialized');
     }
-    const result = await appContext.skillsManager.setGlobalSkillsPath(
+    const result = await coreContext.skillsManager.setGlobalSkillsPath(
       targetPath,
       migrate !== false
     );
-    sendToRenderer({
+    routeEvent({
       type: 'config.status',
       payload: {
         isConfigured: configStore.isConfigured(),
@@ -125,10 +125,10 @@ export function registerSkillsIpc(): void {
   });
 
   handleIpc('skills.openStoragePath', async () => {
-    if (!appContext.skillsManager) {
+    if (!coreContext.skillsManager) {
       throw new Error('SkillsManager not initialized');
     }
-    const storagePath = appContext.skillsManager.getGlobalSkillsPath();
+    const storagePath = coreContext.skillsManager.getGlobalSkillsPath();
     const openResult = await shell.openPath(storagePath);
     if (openResult) {
       return { success: false, path: storagePath, error: openResult };
@@ -137,11 +137,11 @@ export function registerSkillsIpc(): void {
   });
 
   handleIpc('skills.openSkillPath', async (_event, skillId: string) => {
-    if (!appContext.skillsManager) {
+    if (!coreContext.skillsManager) {
       throw new Error('SkillsManager not initialized');
     }
-    await appContext.skillsManager.listSkills();
-    const skillPath = appContext.skillsManager.getSkillPath(skillId);
+    await coreContext.skillsManager.listSkills();
+    const skillPath = coreContext.skillsManager.getSkillPath(skillId);
     if (!skillPath) {
       return { success: false, path: '', error: 'Skill path unavailable' };
     }

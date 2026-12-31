@@ -1,3 +1,4 @@
+import { host } from '#sophorn-host';
 import { assertScriptSourceAllowed, createScriptSourceGuard } from './source-policy';
 import { dataOperationMessage } from '../../utils/harness-messages';
 import { RepairDraftError, ScriptPackageError } from './errors';
@@ -1427,11 +1428,10 @@ export class ScriptPackageService {
   }
 
   private nodeCommand(): { command: string; env?: NodeJS.ProcessEnv } {
-    // Electron's own binary runs plain Node scripts — no system Node required.
+    // Preserve the host's explicit runtime flags through the child env allowlist.
     const node = this.options.node ?? { command: process.execPath };
-    // The exec env is an allowlist, so Electron's run-as-node flag must be set explicitly.
-    return node.command === process.execPath && process.versions.electron
-      ? { ...node, env: { ELECTRON_RUN_AS_NODE: '1', ...node.env } }
+    return node.command === process.execPath && host.nodeEnv
+      ? { ...node, env: { ...host.nodeEnv, ...node.env } }
       : node;
   }
 

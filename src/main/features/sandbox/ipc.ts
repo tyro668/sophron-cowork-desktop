@@ -1,4 +1,4 @@
-import { sendToRenderer } from '../../app/events';
+import { routeEvent } from '../../core/events';
 import { handleIpc } from '../../ipc-handle';
 import { LimaBridge } from '../../sandbox/lima-bridge';
 import { getSandboxAdapter } from '../../sandbox/sandbox-adapter';
@@ -142,7 +142,7 @@ export function registerSandboxIpc(): void {
     try {
       const bootstrap = getSandboxBootstrap();
       bootstrap.setProgressCallback((progress) => {
-        sendToRenderer({
+        routeEvent({
           type: 'sandbox.progress',
           payload: progress,
         });
@@ -169,7 +169,7 @@ export function registerSandboxIpc(): void {
     try {
       const bootstrap = getSandboxBootstrap();
       bootstrap.setProgressCallback((progress) => {
-        sendToRenderer({
+        routeEvent({
           type: 'sandbox.progress',
           payload: progress,
         });

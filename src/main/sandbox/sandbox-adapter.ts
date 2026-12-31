@@ -11,7 +11,7 @@
  * - Path resolution
  */
 
-import { dialog, BrowserWindow } from 'electron';
+import type { CoreHost } from '../core/ports';
 import { log, logWarn, logError } from '../utils/logger';
 import { WSLBridge, pathConverter } from './wsl-bridge';
 import { LimaBridge, limaPathConverter } from './lima-bridge';
@@ -36,8 +36,9 @@ export interface SandboxAdapterConfig extends SandboxConfig {
   forceNative?: boolean;
   /** Skip WSL installation prompts */
   skipInstallPrompts?: boolean;
-  /** Main window for dialogs */
-  mainWindow?: BrowserWindow | null;
+  /** Optional interactive prompt */
+  prompt?: CoreHost['confirm'];
+  autoInstall?: boolean;
 }
 
 interface SandboxState {
@@ -338,12 +339,12 @@ export class SandboxAdapter implements SandboxExecutor {
   // ==================== Warning Dialogs ====================
 
   private async showWSLNotAvailableWarning(config: SandboxAdapterConfig): Promise<void> {
-    if (!config.mainWindow) {
+    if (!config.prompt) {
       logWarn('[SandboxAdapter] WSL2 not available, no window to show dialog');
       return;
     }
 
-    await dialog.showMessageBox(config.mainWindow, {
+    await config.prompt({
       type: 'warning',
       title: 'WSL2 Not Available',
       message: 'Windows Subsystem for Linux (WSL2) is not installed on this system.',
@@ -361,11 +362,11 @@ export class SandboxAdapter implements SandboxExecutor {
     config: SandboxAdapterConfig,
     distro: string
   ): Promise<boolean> {
-    if (!config.mainWindow) {
-      return true; // Auto-install if no window
+    if (!config.prompt) {
+      return config.autoInstall === true;
     }
 
-    const result = await dialog.showMessageBox(config.mainWindow, {
+    const result = await config.prompt({
       type: 'question',
       title: 'Install Node.js in WSL',
       message: `Node.js is not installed in ${distro}.`,
@@ -384,11 +385,11 @@ export class SandboxAdapter implements SandboxExecutor {
     config: SandboxAdapterConfig,
     distro: string
   ): Promise<boolean> {
-    if (!config.mainWindow) {
-      return true; // Auto-install if no window
+    if (!config.prompt) {
+      return config.autoInstall === true;
     }
 
-    const result = await dialog.showMessageBox(config.mainWindow, {
+    const result = await config.prompt({
       type: 'question',
       title: 'Install claude-code in WSL',
       message: `Claude Code is not installed in ${distro}.`,
@@ -406,12 +407,12 @@ export class SandboxAdapter implements SandboxExecutor {
     config: SandboxAdapterConfig,
     packageName: string
   ): Promise<void> {
-    if (!config.mainWindow) {
+    if (!config.prompt) {
       logWarn(`[SandboxAdapter] ${packageName} installation failed, no window to show dialog`);
       return;
     }
 
-    await dialog.showMessageBox(config.mainWindow, {
+    await config.prompt({
       type: 'warning',
       title: 'Installation Failed',
       message: `Failed to install ${packageName} in WSL.`,
@@ -426,14 +427,14 @@ export class SandboxAdapter implements SandboxExecutor {
     config: SandboxAdapterConfig,
     error: unknown
   ): Promise<void> {
-    if (!config.mainWindow) {
+    if (!config.prompt) {
       logWarn('[SandboxAdapter] WSL init failed, no window to show dialog');
       return;
     }
 
     const errorMessage = error instanceof Error ? error.message : String(error);
 
-    await dialog.showMessageBox(config.mainWindow, {
+    await config.prompt({
       type: 'warning',
       title: 'WSL Initialization Failed',
       message: 'Failed to initialize WSL sandbox.',
@@ -445,12 +446,12 @@ export class SandboxAdapter implements SandboxExecutor {
   }
 
   private async showNativeFallbackWarning(config: SandboxAdapterConfig): Promise<void> {
-    if (!config.mainWindow) {
+    if (!config.prompt) {
       logWarn('[SandboxAdapter] Falling back to native execution, no window to show dialog');
       return;
     }
 
-    await dialog.showMessageBox(config.mainWindow, {
+    await config.prompt({
       type: 'warning',
       title: 'Security Warning',
       message: 'Running without sandbox isolation.',
@@ -463,12 +464,12 @@ export class SandboxAdapter implements SandboxExecutor {
   }
 
   private async showLimaNotAvailableWarning(config: SandboxAdapterConfig): Promise<void> {
-    if (!config.mainWindow) {
+    if (!config.prompt) {
       logWarn('[SandboxAdapter] Lima not available, no window to show dialog');
       return;
     }
 
-    await dialog.showMessageBox(config.mainWindow, {
+    await config.prompt({
       type: 'warning',
       title: 'Lima Not Available',
       message: 'Lima is not installed on this system.',
@@ -485,14 +486,14 @@ export class SandboxAdapter implements SandboxExecutor {
     config: SandboxAdapterConfig,
     error: unknown
   ): Promise<void> {
-    if (!config.mainWindow) {
+    if (!config.prompt) {
       logWarn('[SandboxAdapter] Lima init failed, no window to show dialog');
       return;
     }
 
     const errorMessage = error instanceof Error ? error.message : String(error);
 
-    await dialog.showMessageBox(config.mainWindow, {
+    await config.prompt({
       type: 'warning',
       title: 'Lima Initialization Failed',
       message: 'Failed to initialize Lima sandbox.',

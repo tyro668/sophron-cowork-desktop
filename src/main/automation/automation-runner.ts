@@ -60,6 +60,19 @@ export class AutomationRunner {
   private readonly notifyRunFinished?: AutomationRunnerOptions['notifyRunFinished'];
   private runningCount = 0;
   private readonly queued: QueuedAutomationRun[] = [];
+  private readonly idleWaiters = new Set<() => void>();
+
+  /** Hosts stop scheduling before awaiting work already admitted by a timer. */
+  async waitForIdle(): Promise<void> {
+    if (this.runningCount || this.queued.length)
+      await new Promise<void>((resolve) => this.idleWaiters.add(resolve));
+  }
+
+  private notifyIdleIfDrained(): void {
+    if (this.runningCount || this.queued.length) return;
+    for (const resolve of this.idleWaiters) resolve();
+    this.idleWaiters.clear();
+  }
 
   constructor(options: AutomationRunnerOptions) {
     this.store = options.store;
@@ -147,6 +160,7 @@ export class AutomationRunner {
       entry.untrack?.();
       this.store.updateRun(entry.run.id, { status: 'cancelled', finishedAt: this.now() });
     }
+    this.notifyIdleIfDrained();
   }
 
   private retainQueuedRequest(entry: QueuedAutomationRun, current: Automation): boolean {
@@ -203,22 +217,30 @@ export class AutomationRunner {
     ];
   }
 
-  private execute(
+  private async execute(
     automation: Automation,
     reason: AutomationTriggerReason,
     existingRunId?: string,
     context?: AutomationTableTriggerContext
   ): Promise<AutomationRun> {
-    return automationRunScope.run([...(automationRunScope.getStore() ?? []), automation.id], () =>
-      automationTableChangeScope.run({ tables: [...(context?.tables ?? [])] }, () =>
-        this.executeInScope(
-          automation,
-          reason,
-          existingRunId,
-          automationTableChangeScope.getStore()
-        )
-      )
-    );
+    this.runningCount += 1;
+    try {
+      return await automationRunScope.run(
+        [...(automationRunScope.getStore() ?? []), automation.id],
+        () =>
+          automationTableChangeScope.run({ tables: [...(context?.tables ?? [])] }, () =>
+            this.executeInScope(
+              automation,
+              reason,
+              existingRunId,
+              automationTableChangeScope.getStore()
+            )
+          )
+      );
+    } finally {
+      this.runningCount = Math.max(0, this.runningCount - 1);
+      void this.drainQueue().finally(() => this.notifyIdleIfDrained());
+    }
   }
 
   private async executeInScope(
@@ -227,7 +249,6 @@ export class AutomationRunner {
     existingRunId?: string,
     context?: AutomationTableTriggerContext
   ): Promise<AutomationRun> {
-    this.runningCount += 1;
     const startedAt = this.now();
     // When draining a queued entry, advance its existing run record to `running`
     // instead of orphaning it as a stale `queued` row (which recovery would later
@@ -461,9 +482,6 @@ export class AutomationRunner {
       });
       this.notifyRunFinished?.(automation, run);
       return run;
-    } finally {
-      this.runningCount = Math.max(0, this.runningCount - 1);
-      void this.drainQueue();
     }
   }
 

@@ -1,3 +1,4 @@
+import { host } from '#sophorn-host';
 /**
  * Lima Bridge - Communication bridge between macOS and Lima VM
  *
@@ -13,7 +14,6 @@ import { promisify } from 'util';
 import { v4 as uuidv4 } from 'uuid';
 import * as path from 'path';
 import * as fs from 'fs';
-import { app } from 'electron';
 import { log, logError } from '../utils/logger';
 import {
   LIMA_INSTANCE_NAME,
@@ -600,9 +600,9 @@ export class LimaBridge implements SandboxExecutor {
    * Get path to Lima agent script
    */
   private getAgentScriptPath(): string {
-    const isPackaged = app.isPackaged;
+    const isPackaged = host.packaged;
     if (isPackaged) {
-      return path.join(process.resourcesPath || '', 'lima-agent', 'index.js');
+      return path.join(host.resources || '', 'lima-agent', 'index.js');
     } else {
       // Development: __dirname = dist-electron/main, need to go up 2 levels to project root
       return path.join(__dirname, '..', '..', 'dist-lima-agent', 'index.js');

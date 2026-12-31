@@ -8,8 +8,8 @@ import type {
   DiagnosticInput,
   ProviderModelInfo,
 } from '../../../shared/contracts';
-import { desktopAuthService } from '../../app/context';
-import { resolveApiTestInputForAuth } from '../../app/runtime-config';
+import { desktopAuthService } from '../../core/context';
+import { resolveApiTestInputForAuth } from '../../core/runtime-config';
 import { getLmbpModelOptions } from '../../../shared/model-display';
 import { getLmbpGateway } from '../../config/lmbp-gateway';
 import {

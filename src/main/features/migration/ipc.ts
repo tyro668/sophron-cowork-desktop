@@ -1,3 +1,4 @@
+import { coreContext } from '../../core/context';
 import { app, dialog, type IpcMainInvokeEvent } from 'electron';
 import { isDeepStrictEqual } from 'node:util';
 import { matchSources, applySourceMapping } from '../../migration/source-mapping';
@@ -87,13 +88,13 @@ async function action<T>(
 }
 
 async function withIdleLibrary<T>(work: () => Promise<T>) {
-  const store = appContext.dataPipelineStore;
+  const store = coreContext.dataPipelineStore;
   verify(store, 'busy');
-  const scheduler = appContext.automationScheduler;
+  const scheduler = coreContext.automationScheduler;
   scheduler?.stop();
   try {
     return await store.withMigrationLock(async () => {
-      verify(!hasActiveAiRuns() && !appContext.sessionManager?.hasPendingPrompts(), 'busy');
+      verify(!hasActiveAiRuns() && !coreContext.sessionManager?.hasPendingPrompts(), 'busy');
       checkIdle(getDatabase().raw);
       return work();
     });

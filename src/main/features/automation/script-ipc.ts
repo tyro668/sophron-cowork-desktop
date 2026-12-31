@@ -1,19 +1,19 @@
+import { coreContext } from '../../core/context';
 import { shell } from 'electron';
 import { asCancelled } from '../../../shared/cancel';
 import { cancelAiRun, startAiRun } from '../../agent/ai-runs';
 import { handleIpc } from '../../ipc-handle';
-import { appContext } from '../../app/context';
 import { configStore } from '../../config/config-store';
 import {
   resolveAppConfigForAuth,
   resolveModelRuntimeConfigForAutomation,
-} from '../../app/runtime-config';
+} from '../../core/runtime-config';
 import { runPiAiOneShot } from '../../agent/pi-ai-one-shot';
 import {
   buildChatScriptProposal,
   verifiedTurnSources,
 } from '../../automation/script-packages/chat-proposal';
-import { scriptFilesGenerator as generator } from './script-generator';
+import { scriptFilesGenerator as generator } from '../../core/automation/script-generator';
 import {
   CHAT_SCRIPT_ATTACHMENTS_LIMIT,
   CHAT_SCRIPT_CODE_LIMIT,
@@ -34,14 +34,14 @@ import type {
 import type { ScriptRunTarget } from '../../automation/script-packages/service';
 
 function requireScripts() {
-  if (!appContext.scriptPackages) throw new Error('Script packages are not initialized');
-  return appContext.scriptPackages;
+  if (!coreContext.scriptPackages) throw new Error('Script packages are not initialized');
+  return coreContext.scriptPackages;
 }
 
 /** Names of the automations whose 执行脚本 nodes run the package. */
 export function scriptPackageUsers(packageId: string): string[] {
   const automations =
-    appContext.automationStore?.list({ status: 'all', limit: 100_000 }).automations ?? [];
+    coreContext.automationStore?.list({ status: 'all', limit: 100_000 }).automations ?? [];
   return automations
     .filter((automation) =>
       automation.actionGraph.nodes.some(
@@ -52,7 +52,7 @@ export function scriptPackageUsers(packageId: string): string[] {
 }
 
 function requireSession(sessionId: string) {
-  const sessions = appContext.sessionManager;
+  const sessions = coreContext.sessionManager;
   if (!sessions) throw new Error('Sessions are not initialized');
   const session = sessions.listSessions().find((item) => item.id === sessionId);
   if (!session) throw new Error('对话不存在或已删除');

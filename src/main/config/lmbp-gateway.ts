@@ -1,5 +1,5 @@
+import { host as runtimeHost } from '#sophorn-host';
 import { isMigrationPaused } from '../migration/libraries';
-import { app } from 'electron';
 import type { LMBPServer as GatewaySdk } from '../../../vendor/lmbp/src';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo, Socket } from 'node:net';
@@ -103,7 +103,7 @@ export async function startLmbpGateway(storage: LmbpStorage) {
           id: TENANT,
           apiKey,
           profile: {
-            display_name: getAppNameForLanguage(app.getLocale()),
+            display_name: getAppNameForLanguage(runtimeHost.locale),
             requested_scopes: ['lmbp.chat', 'lmbp.tools', 'lmbp.vision'],
           },
         },

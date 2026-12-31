@@ -1,10 +1,11 @@
+import { publish } from './outputs';
 import type { ServerEvent } from '../../shared/contracts';
 import { remoteManager } from '../remote/remote-manager';
 import { log, logError } from '../utils/logger';
-import { appContext } from './context';
+import { coreContext } from './context';
 
-// 发送事件到渲染进程（含远程会话拦截）
-export function sendToRenderer(event: ServerEvent) {
+// 路由业务事件（含远程会话拦截）
+export function routeEvent(event: ServerEvent) {
   const payload =
     'payload' in event
       ? (event.payload as { sessionId?: string; [key: string]: unknown })
@@ -89,14 +90,14 @@ export function sendToRenderer(event: ServerEvent) {
           (payload.input as Record<string, unknown> | undefined) ?? {}
         )
         .then((result) => {
-          if (result !== null && appContext.sessionManager) {
+          if (result !== null && coreContext.sessionManager) {
             let permissionResult: 'allow' | 'deny' | 'allow_always';
             if (result.allow) {
               permissionResult = result.remember ? 'allow_always' : 'allow';
             } else {
               permissionResult = 'deny';
             }
-            appContext.sessionManager.handlePermissionResponse(
+            coreContext.sessionManager.handlePermissionResponse(
               payload.toolUseId as string,
               permissionResult
             );
@@ -109,8 +110,5 @@ export function sendToRenderer(event: ServerEvent) {
     }
   }
 
-  // 发送到本地 UI
-  if (appContext.mainWindow && !appContext.mainWindow.isDestroyed()) {
-    appContext.mainWindow.webContents.send('server-event', event);
-  }
+  publish('server-event', event);
 }

@@ -20,6 +20,7 @@
     "allowSyntheticDefaultImports": true,
     "forceConsistentCasingInFileNames": true,
     "paths": {
+      "#sophorn-host": ["./src/main/desktop/host.ts"],
       "@/*": ["./src/*"],
       "@main/*": ["./src/main/*"],
       "@renderer/*": ["./src/renderer/*"]

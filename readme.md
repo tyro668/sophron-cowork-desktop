@@ -161,7 +161,7 @@ The model wrote the sentence; it did not calculate the totals or send the note. 
 
 - The React workspace calls the main process through the [Electron preload bridge](src/preload/index.ts). [Sessions](src/main/session/session-manager.ts) coordinate conversations and tool permissions.
 - The visual editor and [jflow](src/shared/jflow/) describe data operations. [Data commands](src/main/data/data-command-service.ts) and [automation actions](src/main/automation/default-actions.ts) can run the saved pipeline. [DuckDB](src/main/data/store/data-store-context.ts) handles local tables and queries; SQLite stores metadata and application records.
-- The [Cloud sync action](src/main/automation/cloud-sync-action.ts) uses the [Analysis Space service](src/main/data/analysis-space-command-service.ts) to download table snapshots or write drive CSVs. [Cloud Data Source](src/main/features/cloud-datasource/referenced-source.ts) reads linked local tables without requiring a drive export.
+- The [Cloud sync action](src/main/automation/cloud-sync-action.ts) uses the [Analysis Space service](src/main/data/analysis-space-command-service.ts) to download table snapshots or write drive CSVs. [Cloud Data Source](src/main/core/cloud-datasource/referenced-source.ts) reads linked local tables without requiring a drive export.
 - **Local execution does not guarantee offline use.** Model requests may include prompts, file contents or tool results. Accounts, updates, cloud transfers, remote channels and MCP tools can contact other services. Use a narrow working folder, review permissions and back up files before allowing writes. Optional WSL2 or Lima isolation applies to supported commands, not the whole app.
 
 ## Run from source
@@ -174,6 +174,12 @@ npm run dev
 ```
 
 Installation prepares Electron and native modules. Development startup prepares the Node runtime, agent bundles and MCP tools. Use `npm run dev:with-python` if your document workflow needs the bundled Python environment.
+
+### Run without the desktop
+
+**Sophorn Core** provides shared session, data and automation services. **Sophorn Desktop** hosts Core in the Electron main process and owns native interactions. **Sophorn CLI** starts a standalone Node.js engine with a separate profile (`SOPHORN_HOME`, default `~/.sophorn`). It does not open the desktop database. Use a private local directory, not a project folder or shared drive.
+
+After installing dependencies, run `npm run build:cli`, then `node dist-sophorn/cli.mjs --help`. Try `node dist-sophorn/cli.mjs project list`. Run `npm run test:core` to check the boundary and built executables. See the [local protocol](src/shared/contracts/sophorn.ts) and [development guide (Chinese)](docs/development/sophorn.md).
 
 ### Connect to Analysis Space (optional)
 

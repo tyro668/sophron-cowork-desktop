@@ -18,9 +18,9 @@ import {
   maskAgentId,
   migrateConfirmedRefNames,
   resolveAutoConnect,
-} from '../../src/main/features/cloud-datasource/service';
+} from '../../src/main/core/cloud-datasource/service';
 import type { ReferenceRead } from '../../src/main/data/store/services/raw-table-service';
-import { ReferencedTableSource } from '../../src/main/features/cloud-datasource/referenced-source';
+import { ReferencedTableSource } from '../../src/main/core/cloud-datasource/referenced-source';
 import type { LocalAgent } from '../../src/main/local-agent/local-agent';
 import { HttpEvent } from '../../src/main/local-agent/constants';
 import { silentLocalAgentLogger, type LocalAgentLogger } from '../../src/main/local-agent/logger';

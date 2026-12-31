@@ -1,7 +1,7 @@
 import type { Project } from '../../shared/contracts';
 import type { ProjectRow } from '../db/database';
-import { appContext } from './context';
-import { sendToRenderer } from './events';
+import { coreContext } from './context';
+import { routeEvent } from './events';
 
 export function parseProjectFolders(
   foldersJson: string | null | undefined,
@@ -47,15 +47,15 @@ export function mapProjectRow(row: ProjectRow): Project {
   };
 }
 
-export function listProjectsForRenderer(): Project[] {
-  return appContext.appDatabase?.projects?.getAll().map(mapProjectRow) ?? [];
+export function listProjects(): Project[] {
+  return coreContext.appDatabase?.projects?.getAll().map(mapProjectRow) ?? [];
 }
 
 export function ensureProjectIdForLegacyCwd(cwd?: string | null): string | null {
   const trimmedCwd = cwd?.trim();
-  if (!trimmedCwd || !appContext.appDatabase?.projects) return null;
-  const project = appContext.appDatabase.projects.ensureForCwd(trimmedCwd);
-  sendToRenderer({
+  if (!trimmedCwd || !coreContext.appDatabase?.projects) return null;
+  const project = coreContext.appDatabase.projects.ensureForCwd(trimmedCwd);
+  routeEvent({
     type: 'project.update',
     payload: { project: mapProjectRow(project) },
   });
@@ -64,5 +64,5 @@ export function ensureProjectIdForLegacyCwd(cwd?: string | null): string | null 
 
 export function resolveAutomationProjectCwd(projectId?: string | null): string {
   if (!projectId) return '';
-  return appContext.appDatabase?.projects?.get(projectId)?.cwd ?? '';
+  return coreContext.appDatabase?.projects?.get(projectId)?.cwd ?? '';
 }

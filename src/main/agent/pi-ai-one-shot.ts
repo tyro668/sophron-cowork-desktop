@@ -284,8 +284,6 @@ export async function runPiAiOneShot(
     '[OneShot] Calling completeSimple:',
     resolvedModel.provider,
     resolvedModel.id,
-    'baseUrl:',
-    resolvedModel.baseUrl,
     'api:',
     resolvedModel.api
   );
@@ -326,7 +324,7 @@ export async function runPiAiOneShot(
   // live in stopReason/errorMessage on the response object.  Surface them
   // so callers (probe, title-gen) get a meaningful error via mapPiAiError.
   if (response.stopReason === 'error' || response.stopReason === 'aborted') {
-    logWarn('[OneShot] Provider error-as-resolve:', response.stopReason, response.errorMessage);
+    logWarn('[OneShot] Provider error-as-resolve:', response.stopReason);
     throw new Error(response.errorMessage || 'Provider returned an error');
   }
 
@@ -342,7 +340,8 @@ export async function runPiAiOneShot(
   );
   log(
     '[OneShot] Response:',
-    text ? text.substring(0, 200) : '(empty)',
+    text.length,
+    'characters',
     'blocks:',
     response.content.length,
     'textBlocks:',
@@ -401,11 +400,7 @@ async function streamPiAiOneShotResponse(
         callbacks.onThinkingDelta?.(delta);
       }
     } else if (event.type === 'error') {
-      logWarn(
-        '[OneShot] Streaming provider error-as-event:',
-        event.reason,
-        event.error.errorMessage
-      );
+      logWarn('[OneShot] Streaming provider error-as-event:', event.reason);
     }
   }
   signal?.removeEventListener('abort', onAbort);

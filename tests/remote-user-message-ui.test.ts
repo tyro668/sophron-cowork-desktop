@@ -28,12 +28,12 @@ describe('remote user message ui', () => {
     const manager = new RemoteManager();
     const events: ServerEvent[] = [];
 
-    manager.setRendererCallback((event) => {
+    manager.setEventSink((event) => {
       events.push(event);
     });
 
     manager.setAgentExecutor({
-      startSession: async () => ({ id: 'session-1' } as any),
+      startSession: async () => ({ id: 'session-1' }) as any,
       continueSession: async () => {},
       stopSession: async () => {},
     });
@@ -41,10 +41,11 @@ describe('remote user message ui', () => {
     const router = (manager as any).messageRouter;
     await router.routeMessage(buildMessage());
 
-    const hasUserStream = events.some((event) =>
-      event.type === 'stream.message'
-      && event.payload?.sessionId === 'session-1'
-      && event.payload?.message?.role === 'user'
+    const hasUserStream = events.some(
+      (event) =>
+        event.type === 'stream.message' &&
+        event.payload?.sessionId === 'session-1' &&
+        event.payload?.message?.role === 'user'
     );
 
     expect(hasUserStream).toBe(true);

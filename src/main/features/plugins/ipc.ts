@@ -1,4 +1,4 @@
-import { appContext } from '../../app/context';
+import { coreContext } from '../../core/context';
 import { handleIpc } from '../../ipc-handle';
 import { logError } from '../../utils/logger';
 
@@ -15,10 +15,10 @@ export function registerPluginsIpc(): void {
       }
     ) => {
       try {
-        if (!appContext.pluginRuntimeService) {
+        if (!coreContext.pluginRuntimeService) {
           throw new Error('PluginRuntimeService not initialized');
         }
-        return await appContext.pluginRuntimeService.listCatalog(options);
+        return await coreContext.pluginRuntimeService.listCatalog(options);
       } catch (error) {
         logError('[Plugins] Error listing catalog:', error);
         throw error;
@@ -28,10 +28,10 @@ export function registerPluginsIpc(): void {
 
   handleIpc('plugins.listInstalled', async () => {
     try {
-      if (!appContext.pluginRuntimeService) {
+      if (!coreContext.pluginRuntimeService) {
         throw new Error('PluginRuntimeService not initialized');
       }
-      return appContext.pluginRuntimeService.listInstalled();
+      return coreContext.pluginRuntimeService.listInstalled();
     } catch (error) {
       logError('[Plugins] Error listing installed plugins:', error);
       throw error;
@@ -40,11 +40,11 @@ export function registerPluginsIpc(): void {
 
   handleIpc('plugins.install', async (_event, pluginName: string) => {
     try {
-      if (!appContext.pluginRuntimeService) {
+      if (!coreContext.pluginRuntimeService) {
         throw new Error('PluginRuntimeService not initialized');
       }
-      const result = await appContext.pluginRuntimeService.install(pluginName);
-      appContext.sessionManager?.invalidateSkillsSetup();
+      const result = await coreContext.pluginRuntimeService.install(pluginName);
+      coreContext.sessionManager?.invalidateSkillsSetup();
       return result;
     } catch (error) {
       logError('[Plugins] Error installing plugin:', error);
@@ -54,11 +54,11 @@ export function registerPluginsIpc(): void {
 
   handleIpc('plugins.setEnabled', async (_event, pluginId: string, enabled: boolean) => {
     try {
-      if (!appContext.pluginRuntimeService) {
+      if (!coreContext.pluginRuntimeService) {
         throw new Error('PluginRuntimeService not initialized');
       }
-      const result = await appContext.pluginRuntimeService.setEnabled(pluginId, enabled);
-      appContext.sessionManager?.invalidateSkillsSetup();
+      const result = await coreContext.pluginRuntimeService.setEnabled(pluginId, enabled);
+      coreContext.sessionManager?.invalidateSkillsSetup();
       return result;
     } catch (error) {
       logError('[Plugins] Error toggling plugin:', error);
@@ -75,16 +75,16 @@ export function registerPluginsIpc(): void {
       enabled: boolean
     ) => {
       try {
-        if (!appContext.pluginRuntimeService) {
+        if (!coreContext.pluginRuntimeService) {
           throw new Error('PluginRuntimeService not initialized');
         }
-        const result = await appContext.pluginRuntimeService.setComponentEnabled(
+        const result = await coreContext.pluginRuntimeService.setComponentEnabled(
           pluginId,
           component,
           enabled
         );
         if (component === 'skills') {
-          appContext.sessionManager?.invalidateSkillsSetup();
+          coreContext.sessionManager?.invalidateSkillsSetup();
         }
         return result;
       } catch (error) {
@@ -96,11 +96,11 @@ export function registerPluginsIpc(): void {
 
   handleIpc('plugins.uninstall', async (_event, pluginId: string) => {
     try {
-      if (!appContext.pluginRuntimeService) {
+      if (!coreContext.pluginRuntimeService) {
         throw new Error('PluginRuntimeService not initialized');
       }
-      const result = await appContext.pluginRuntimeService.uninstall(pluginId);
-      appContext.sessionManager?.invalidateSkillsSetup();
+      const result = await coreContext.pluginRuntimeService.uninstall(pluginId);
+      coreContext.sessionManager?.invalidateSkillsSetup();
       return result;
     } catch (error) {
       logError('[Plugins] Error uninstalling plugin:', error);

@@ -351,6 +351,10 @@ export class AutomationService {
     }
   }
 
+  waitForIdle(): Promise<void> {
+    return this.runner.waitForIdle();
+  }
+
   async runDueAutomations(): Promise<void> {
     const now = this.now();
     for (const automation of this.store.listRunnable(now)) {

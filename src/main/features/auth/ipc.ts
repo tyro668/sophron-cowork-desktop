@@ -1,4 +1,5 @@
-import { appContext, desktopAuthService } from '../../app/context';
+import { appContext } from '../../app/context';
+import { desktopAuthService } from '../../core/context';
 import { handleIpc } from '../../ipc-handle';
 
 export function registerAuthIpc(): void {

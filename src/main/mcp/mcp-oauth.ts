@@ -1,3 +1,4 @@
+import { host } from '#sophorn-host';
 /**
  * MCP OAuth 2.0 authorization-code + PKCE for remote HTTP and SSE connectors.
  *
@@ -7,7 +8,6 @@
  */
 import * as http from 'http';
 import * as crypto from 'crypto';
-import { app, safeStorage, shell } from 'electron';
 import path from 'path';
 import type {
   OAuthClientProvider,
@@ -33,14 +33,14 @@ export type McpOAuthOpenExternal = (url: string) => Promise<void>;
 
 let store: McpOAuthStore | null = null;
 let openExternalFn: McpOAuthOpenExternal = async (url: string) => {
-  await shell.openExternal(url);
+  await host.openExternal(url);
 };
 
 const defaultCodec: SecretCodec = {
   encrypt(value: string) {
     try {
-      if (safeStorage.isEncryptionAvailable()) {
-        return `v1:${safeStorage.encryptString(value).toString('base64')}`;
+      if (host.credentials.isEncryptionAvailable()) {
+        return `v1:${host.credentials.encryptString(value).toString('base64')}`;
       }
     } catch {
       // Fall through to obfuscated storage when the keychain is unavailable.
@@ -49,7 +49,7 @@ const defaultCodec: SecretCodec = {
   },
   decrypt(value: string) {
     if (value.startsWith('v1:')) {
-      return safeStorage.decryptString(Buffer.from(value.slice(3), 'base64'));
+      return host.credentials.decryptString(Buffer.from(value.slice(3), 'base64'));
     }
     if (value.startsWith('b64:')) {
       return Buffer.from(value.slice(4), 'base64').toString('utf8');
@@ -71,7 +71,7 @@ export function getMcpOAuthStore(): McpOAuthStore {
   store =
     process.platform === 'darwin'
       ? new McpOAuthStore()
-      : new McpOAuthStore(path.join(app.getPath('userData'), 'mcp-oauth.json'), defaultCodec);
+      : new McpOAuthStore(path.join(host.userData, 'mcp-oauth.json'), defaultCodec);
   return store;
 }
 

@@ -1,3 +1,4 @@
+import { commands } from '../../core/commands';
 import { rawTableIssue } from '../store/csv-encoding';
 import { cancelledError } from '../../../shared/cancel';
 import { cancelAiRun, startAiRun } from '../../agent/ai-runs';
@@ -30,7 +31,7 @@ export function registerRawTablesIpc({
 }: DataIpcContext): void {
   handleIpc('data.importRawTable', async (_event, payload: DataImportRawTableInput) => {
     try {
-      const table = await requireDataPipelineStore().importRawTable(payload);
+      const table = await commands.data.import(payload);
       return sanitizeRawTableForIpc(table);
     } catch (error) {
       logError('[Data] Error importing rawTable:', error);
@@ -178,7 +179,7 @@ export function registerRawTablesIpc({
 
   handleIpc('data.previewRawTable', async (_event, payload: DataPreviewRawTableInput) => {
     try {
-      return await requireDataPipelineStore().previewRawTable(payload);
+      return await commands.data.preview(payload);
     } catch (error) {
       logError('[Data] Error previewing stored input table:', error);
       throw error;

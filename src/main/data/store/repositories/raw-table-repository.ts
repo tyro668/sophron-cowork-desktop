@@ -220,6 +220,22 @@ export class RawTableRepository {
     return rawTable;
   }
   async requireInputRawTable(id: string): Promise<DataRawTable> {
+    return mapRawTableRow(await this.requireInputRow(id));
+  }
+  // The stamp belongs to this materialization, not editable import options.
+  // Keep it private and read it together with the table in one query.
+  async requireReferenceInput(id: string) {
+    const row = await this.requireInputRow(id);
+    let importRevision: string | undefined;
+    try {
+      const stamp: unknown = JSON.parse(row.config_json ?? '{}')?.importRevision;
+      if (typeof stamp === 'string') importRevision = stamp;
+    } catch {
+      // Preserve the existing fallback for invalid legacy configuration.
+    }
+    return { table: mapRawTableRow(row), importRevision };
+  }
+  private async requireInputRow(id: string) {
     const rows = await this.ctx.metaQueryRows<DataRawTableRow>(
       `
           SELECT *
@@ -233,7 +249,7 @@ export class RawTableRepository {
     if (!rows[0]) {
       throw new Error(`Input table not found: ${id}`);
     }
-    return mapRawTableRow(rows[0]);
+    return rows[0];
   }
   async getResultTable(id: string): Promise<DataResultTable | null> {
     const rows = await this.ctx.metaQueryRows<DataRawTableRow>(

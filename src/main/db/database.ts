@@ -1,3 +1,4 @@
+import { host } from '#sophorn-host';
 import { isImportedLibrary } from '../migration/libraries';
 import {
   installMessageSearchIndex,
@@ -17,7 +18,6 @@ import type { AutomationTableBinding } from '../../shared/automation/types';
  */
 
 import Database from 'better-sqlite3';
-import { app } from 'electron';
 import { tmpdir } from 'os';
 import { join, resolve } from 'path';
 import {
@@ -420,8 +420,8 @@ function migrateLegacySessionProjects(database: Database.Database): void {
  * Get the database file path
  */
 function getDatabasePath(): string {
-  // Use electron's userData path for persistent storage
-  const userDataPath = app.getPath('userData');
+  // The active host owns profile selection.
+  const userDataPath = host.userData;
   const dbDir = prepareDatabaseDirectory(userDataPath);
   const dbPath = join(dbDir, 'cowork.db');
 

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EventEmitter } from 'node:events';
 import { app } from 'electron';
-import { registerAppLifecycle } from '../src/main/app/lifecycle';
+import { registerAppLifecycle, prepareForUpdateInstall } from '../src/main/app/lifecycle';
 import { appContext } from '../src/main/app/context';
 import { closeDatabase } from '../src/main/db/database';
 import { closeLogFile } from '../src/main/utils/logger';
@@ -21,7 +21,7 @@ vi.mock('../src/main/agent/ai-runs', () => ({ abortAllAiRuns: () => 0 }));
 vi.mock('../src/main/automation/script-packages/background-repairs', () => ({
   backgroundRepairs: { stop: vi.fn() },
 }));
-vi.mock('../src/main/features/cloud-datasource/runtime', () => ({ stopCloudDatasource: vi.fn() }));
+vi.mock('../src/main/core/cloud-datasource/runtime', () => ({ stopCloudDatasource: vi.fn() }));
 vi.mock('../src/main/remote/remote-manager', () => ({ remoteManager: { stop: vi.fn() } }));
 vi.mock('../src/main/sandbox/lima-sync', () => ({
   LimaSync: { cleanupAllSessions: vi.fn(async () => {}) },
@@ -129,6 +129,25 @@ describe('app quit cleanup', () => {
     expect(appContext.isQuitting).toBe(false);
     finish();
     await vi.waitFor(() => expect(app.quit).toHaveBeenCalledOnce());
+  });
+
+  it('hands off storage shutdown before installation without re-entering normal quit', async () => {
+    await prepareForUpdateInstall();
+    expect(closeDatabase).toHaveBeenCalledOnce();
+    const quit = { preventDefault: vi.fn() };
+    events.emit('before-quit', quit);
+    expect(quit.preventDefault).not.toHaveBeenCalled();
+    expect(closeDatabase).toHaveBeenCalledOnce();
+    expect(remoteManager.stop).not.toHaveBeenCalled();
+  });
+
+  it('closes storage synchronously for a dev restart', () => {
+    vi.stubEnv('VITE_DEV_SERVER_URL', 'http://localhost:5000');
+    const quit = { preventDefault: vi.fn() };
+    events.emit('before-quit', quit);
+    expect(quit.preventDefault).not.toHaveBeenCalled();
+    expect(closeDatabase).toHaveBeenCalledOnce();
+    expect(closeLogFile).toHaveBeenCalledOnce();
   });
 
   it('allows an update installer to quit after its own preparation', () => {

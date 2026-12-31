@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { shell } from 'electron';
 import { openLocalFile } from '../src/main/app/file-open';
 
-vi.mock('../src/main/app/workdir', () => ({
+vi.mock('../src/main/core/workdir', () => ({
   DEFAULT_WORKING_DIR_NAME: 'default_working_dir',
   LEGACY_DEFAULT_WORKING_DIR_NAME: 'legacy_working_dir',
   getWorkingDir: () => '',

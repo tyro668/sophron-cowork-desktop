@@ -28,12 +28,14 @@ describe('windows installer process handling', () => {
       'utf8'
     );
 
-    expect(source).toContain('closeDatabase();');
-    expect(source).toContain('closeLogFile();');
     expect(source).toContain('stopNavServer();');
-    expect(source).toContain(
+    expect(source).toContain('await stopCore();');
+    const core = fs.readFileSync(path.resolve(process.cwd(), 'src/main/core/stop.ts'), 'utf8');
+    expect(core).toContain('closeDatabase();');
+    expect(core).toContain('closeLogFile();');
+    expect(core).toContain(
       "await withTimeout(remoteManager.stop(), 5000, 'Remote control shutdown');"
     );
-    expect(source).toContain("await withTimeout(mcpManager.shutdown(), 5000, 'MCP shutdown');");
+    expect(core).toContain("await withTimeout(mcpManager.shutdown(), 5000, 'MCP shutdown');");
   });
 });

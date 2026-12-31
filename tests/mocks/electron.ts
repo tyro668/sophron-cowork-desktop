@@ -133,6 +133,9 @@ export const session = {
 };
 
 const electron = {
+  get safeStorage() {
+    return safeStorage;
+  },
   app,
   ipcMain,
   ipcRenderer,

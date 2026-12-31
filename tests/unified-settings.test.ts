@@ -39,8 +39,7 @@ async function openSettings() {
   const { remoteConfigStore } = await import('../src/main/remote/remote-config-store');
   const { mcpConfigStore } = await import('../src/main/mcp/mcp-config-store');
   const { pluginRegistryStore } = await import('../src/main/skills/plugin-registry-store');
-  const { ElectronCloudDatasourceStore } =
-    await import('../src/main/features/cloud-datasource/store');
+  const { ProfileCloudDatasourceStore } = await import('../src/main/core/cloud-datasource/store');
   configStore.getAll();
   return {
     db,
@@ -49,7 +48,7 @@ async function openSettings() {
     remoteConfigStore,
     mcpConfigStore,
     pluginRegistryStore,
-    cloud: new ElectronCloudDatasourceStore(),
+    cloud: new ProfileCloudDatasourceStore(),
   };
 }
 

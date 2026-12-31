@@ -1,7 +1,7 @@
+import { host } from '#sophorn-host';
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import electron from 'electron';
 
 const OS_KEY_PREFIX = 'v1:os:';
 const LOCAL_KEY = 'v1:local';
@@ -9,11 +9,11 @@ const KEY_LENGTH = 32;
 const NONCE_LENGTH = 12;
 const TAG_LENGTH = 16;
 
-export function createSettingsKey(userData = electron.app.getPath('userData')): {
+export function createSettingsKey(userData = host.userData): {
   key: Buffer;
   descriptor: string;
 } {
-  const { safeStorage } = electron;
+  const safeStorage = host.credentials;
   if (
     safeStorage?.isEncryptionAvailable() &&
     (process.platform !== 'linux' || safeStorage.getSelectedStorageBackend() !== 'basic_text')
@@ -30,15 +30,12 @@ export function createSettingsKey(userData = electron.app.getPath('userData')): 
   return { key: loadSettingsKey(LOCAL_KEY, userData), descriptor: LOCAL_KEY };
 }
 
-export function loadSettingsKey(
-  descriptor: string,
-  userData = electron.app.getPath('userData')
-): Buffer {
+export function loadSettingsKey(descriptor: string, userData = host.userData): Buffer {
   try {
     let key: Buffer;
     if (descriptor.startsWith(OS_KEY_PREFIX)) {
       const sealed = Buffer.from(descriptor.slice(OS_KEY_PREFIX.length), 'base64');
-      key = Buffer.from(electron.safeStorage.decryptString(sealed), 'base64');
+      key = Buffer.from(host.credentials.decryptString(sealed), 'base64');
     } else if (descriptor === LOCAL_KEY) {
       key = readFileSync(join(userData, 'settings.key'));
     } else {

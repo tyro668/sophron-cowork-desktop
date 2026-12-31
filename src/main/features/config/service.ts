@@ -1,6 +1,6 @@
-import { appContext } from '../../app/context';
+import { coreContext } from '../../core/context';
 import { applyRuntimeLogo } from '../../app/brand-icons';
-import { sendToRenderer } from '../../app/events';
+import { routeEvent } from '../../core/events';
 import { startSandboxBootstrap } from '../../app/sandbox-bootstrap';
 import { configStore, type AppConfig } from '../../config/config-store';
 import { setPermissionRules } from '../../config/permission-rules-store';
@@ -44,12 +44,12 @@ export const syncConfigAfterMutation = async (previousConfig: AppConfig) => {
     getSandboxBootstrap().reset();
   }
 
-  if (appContext.sessionManager) {
+  if (coreContext.sessionManager) {
     if (shouldReloadRunner) {
-      appContext.sessionManager.reloadConfig();
+      coreContext.sessionManager.reloadConfig();
     }
     if (shouldReloadSandbox) {
-      await appContext.sessionManager
+      await coreContext.sessionManager
         .reloadSandbox()
         .catch((err) => logError('[Config] Sandbox reload failed:', err));
     }
@@ -63,7 +63,7 @@ export const syncConfigAfterMutation = async (previousConfig: AppConfig) => {
 
   // Notify renderer of config update
   const isConfigured = configStore.isConfigured();
-  sendToRenderer({
+  routeEvent({
     type: 'config.status',
     payload: {
       isConfigured,

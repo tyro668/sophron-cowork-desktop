@@ -1,8 +1,8 @@
+import { host } from '#sophorn-host';
 /**
  * App wiring of the exec guard: the runtime secret store, redaction
  * sources and the unsandboxed-run consent dialog.
  */
-import { BrowserWindow, dialog, safeStorage } from 'electron';
 import { existsSync, readFileSync, writeFileSync } from 'fs';
 import path from 'path';
 import { collectSecretValues } from '../../shared/fix-error';
@@ -13,14 +13,14 @@ import { SecretStore, setSecretStore } from './secret-store';
 
 const safeStorageCodec: SecretCodec = {
   encrypt(value) {
-    if (safeStorage.isEncryptionAvailable())
-      return `v1:${safeStorage.encryptString(value).toString('base64')}`;
+    if (host.credentials.isEncryptionAvailable())
+      return `v1:${host.credentials.encryptString(value).toString('base64')}`;
     // No keychain (e.g. Linux without a secret service): obfuscated only, still never in git.
     return `b64:${Buffer.from(value, 'utf8').toString('base64')}`;
   },
   decrypt(value) {
     if (value.startsWith('v1:'))
-      return safeStorage.decryptString(Buffer.from(value.slice(3), 'base64'));
+      return host.credentials.decryptString(Buffer.from(value.slice(3), 'base64'));
     if (value.startsWith('b64:')) return Buffer.from(value.slice(4), 'base64').toString('utf8');
     throw new Error('unknown secret encoding');
   },
@@ -31,7 +31,7 @@ export function setupExecGuard(options: {
   appConfig: () => unknown;
 }): SecretStore {
   const store =
-    process.platform === 'darwin'
+    !host.interactive || process.platform === 'darwin'
       ? new SecretStore()
       : new SecretStore(path.join(options.userData, 'secrets.json'), safeStorageCodec);
   setSecretStore(store);
@@ -41,10 +41,11 @@ export function setupExecGuard(options: {
   const consentFile = path.join(options.userData, 'exec-consent.json');
   let remembered: boolean;
   try {
-    remembered = existsSync(consentFile)
-      ? (JSON.parse(readFileSync(consentFile, 'utf8')) as { allowUnsandboxed?: boolean })
-          .allowUnsandboxed === true
-      : false;
+    remembered =
+      host.interactive && existsSync(consentFile)
+        ? (JSON.parse(readFileSync(consentFile, 'utf8')) as { allowUnsandboxed?: boolean })
+            .allowUnsandboxed === true
+        : false;
   } catch {
     remembered = false;
   }
@@ -54,7 +55,6 @@ export function setupExecGuard(options: {
     unsandboxedAllowed: remembered,
     confirmUnsandboxed: () => {
       pending ??= (async () => {
-        const window = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0];
         const dialogOptions = {
           type: 'warning' as const,
           title: '无法隔离运行',
@@ -64,9 +64,7 @@ export function setupExecGuard(options: {
           defaultId: 1,
           cancelId: 1,
         };
-        const result = window
-          ? await dialog.showMessageBox(window, dialogOptions)
-          : await dialog.showMessageBox(dialogOptions);
+        const result = await host.confirm(dialogOptions);
         const allowed = result.response === 0;
         if (allowed) writeFileSync(consentFile, JSON.stringify({ allowUnsandboxed: true }), 'utf8');
         return allowed;

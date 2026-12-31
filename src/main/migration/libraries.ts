@@ -12,6 +12,7 @@ import {
 import { join } from 'node:path';
 import { z } from 'zod';
 import type { LibraryProfile, MigrationService } from '../../shared/contracts/migration';
+import { CORE_PROFILE_MARKER } from '../core/profile-marker';
 import { verify } from './errors';
 
 const local = 'local';
@@ -45,6 +46,9 @@ export class LibraryRegistry {
   private readonly imported: ImportedLibrary[] = [];
 
   constructor(readonly base: string) {
+    if (existsSync(join(base, CORE_PROFILE_MARKER))) {
+      throw new Error('Desktop cannot open a Sophorn Core profile');
+    }
     this.root = join(base, 'libraries');
     mkdirSync(this.root, { recursive: true, mode: 0o700 });
     for (const entry of readdirSync(this.root, { withFileTypes: true })) {
@@ -54,7 +58,8 @@ export class LibraryRegistry {
         rmSync(path, { recursive: true, force: true });
         continue;
       }
-      if (!z.uuid().safeParse(entry.name).success) continue;
+      if (!z.uuid().safeParse(entry.name).success || existsSync(join(path, CORE_PROFILE_MARKER)))
+        continue;
       try {
         const item = librarySchema.parse(
           JSON.parse(readFileSync(join(path, 'library.json'), 'utf8'))

@@ -16,7 +16,7 @@ function registerStoreMocks(userDataPath: string): void {
     },
   }));
 
-  vi.doMock('electron-store', () => {
+  vi.doMock('../src/main/core/profile-store', () => {
     class MockStore {
       public path: string;
       private internalStore: Record<string, unknown>;
@@ -88,7 +88,7 @@ describe('createEncryptedStoreWithKeyRotation', () => {
     fs.rmSync(tempDir, { recursive: true, force: true });
     vi.resetModules();
     vi.doUnmock('electron');
-    vi.doUnmock('electron-store');
+    vi.doUnmock('../src/main/core/profile-store');
   });
 
   it('backs up unreadable encrypted stores and recreates defaults', async () => {

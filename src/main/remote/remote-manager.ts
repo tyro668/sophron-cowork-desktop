@@ -110,7 +110,7 @@ export class RemoteManager extends EventEmitter {
   private gateway?: RemoteGateway;
   private messageRouter: MessageRouter;
   private agentExecutor?: AgentExecutor;
-  private sendToRenderer?: (event: ServerEvent) => void;
+  private eventSink?: (event: ServerEvent) => void;
 
   // Mapping: actual session ID -> remote session ID
   private sessionIdMapping: Map<string, string> = new Map();
@@ -157,7 +157,7 @@ export class RemoteManager extends EventEmitter {
 
   constructor() {
     super();
-    this.messageRouter = new MessageRouter();
+    this.messageRouter = new MessageRouter(false);
     this.messageRouter.onSessionExpired((remoteSessionId) => {
       this.clearRemoteSession(remoteSessionId);
     });
@@ -213,8 +213,8 @@ export class RemoteManager extends EventEmitter {
   /**
    * Set renderer callback (for UI updates)
    */
-  setRendererCallback(callback: (event: ServerEvent) => void): void {
-    this.sendToRenderer = callback;
+  setEventSink(callback: (event: ServerEvent) => void): void {
+    this.eventSink = callback;
   }
 
   /**
@@ -288,6 +288,7 @@ export class RemoteManager extends EventEmitter {
         }
       }
 
+      this.messageRouter.startPeriodicCleanup();
       log('[RemoteManager] Remote control system started');
       this.emitStatusUpdate();
     } catch (error) {
@@ -310,6 +311,7 @@ export class RemoteManager extends EventEmitter {
    * Stop remote control
    */
   async stop(options: StopOptions = {}): Promise<void> {
+    this.messageRouter.stopPeriodicCleanup();
     if (!options.preserveInteractions) {
       const cancelled = await this.cancelPendingInteractions();
       await this.notifyCancelledInteractions(cancelled, 'remoteServiceStoppedCancellation');
@@ -1728,7 +1730,7 @@ export class RemoteManager extends EventEmitter {
     }
 
     // Responses are emitted by the session manager and intercepted once in
-    // sendToRenderer(), which is the single outbound response pipeline.
+    // eventSink(), which is the single outbound response pipeline.
   }
 
   private detectRemoteMessageLanguage(content: string): RemoteMessageLanguage {
@@ -1753,8 +1755,8 @@ export class RemoteManager extends EventEmitter {
    * Emit event to renderer
    */
   private emitToRenderer(event: ServerEvent): void {
-    if (this.sendToRenderer) {
-      this.sendToRenderer(event);
+    if (this.eventSink) {
+      this.eventSink(event);
     }
     this.emit('renderer-event', event);
   }
@@ -1767,7 +1769,7 @@ export class RemoteManager extends EventEmitter {
     content: ContentBlock[],
     prompt: string
   ): void {
-    if (!this.sendToRenderer) return;
+    if (!this.eventSink) return;
 
     const messageContent: ContentBlock[] =
       content && content.length > 0 ? content : [{ type: 'text', text: prompt }];
@@ -1780,7 +1782,7 @@ export class RemoteManager extends EventEmitter {
       timestamp: Date.now(),
     };
 
-    this.sendToRenderer({
+    this.eventSink({
       type: 'stream.message',
       payload: { sessionId: actualSessionId, message: userMessage },
     });

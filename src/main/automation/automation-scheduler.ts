@@ -63,6 +63,7 @@ export class AutomationScheduler {
   private ticking = false;
   private readonly fileWatchers = new Map<string, WatcherRecord & FileWatchTarget>();
   private readonly tableWatchers = new Map<string, TableWatcherRecord>();
+  private readonly pending = new Set<Promise<void>>();
   private tableWatchSyncing = false;
   private tableWatchPending = false;
 
@@ -88,12 +89,13 @@ export class AutomationScheduler {
     if (this.running) return;
     this.running = true;
     this.syncFileWatchers();
-    void this.syncTableWatchers();
+    this.track(this.syncTableWatchers());
     this.scheduleNextTick();
   }
 
   stop(): void {
     this.running = false;
+    this.tableWatchPending = false;
     if (this.timer) {
       clearTimeout(this.timer);
       this.timer = null;
@@ -111,6 +113,20 @@ export class AutomationScheduler {
     this.tableWatchers.clear();
   }
 
+  // A committed reimport can itself admit another run. First drain the producers,
+  // then the queue. No new callbacks can be admitted after stop.
+  async stopAndDrain(): Promise<void> {
+    this.stop();
+    await Promise.allSettled(this.pending);
+    await this.service.waitForIdle();
+  }
+
+  private track(task: Promise<void>): void {
+    this.pending.add(task);
+    const done = () => this.pending.delete(task);
+    void task.then(done, done);
+  }
+
   reschedule(): void {
     if (!this.running) return;
     if (this.timer) {
@@ -118,14 +134,14 @@ export class AutomationScheduler {
       this.timer = null;
     }
     this.syncFileWatchers();
-    void this.syncTableWatchers();
+    this.track(this.syncTableWatchers());
     this.scheduleNextTick();
   }
 
   /** Re-resolves which raw tables need file watching (e.g. after a source path changes). */
   refreshTableWatchers(): void {
     if (!this.running) return;
-    void this.syncTableWatchers();
+    this.track(this.syncTableWatchers());
   }
 
   // File-backed raw tables linked via table-change conditions get a
@@ -176,22 +192,27 @@ export class AutomationScheduler {
       console.warn('[Automation] Raw table watcher sync failed:', error);
     } finally {
       this.tableWatchSyncing = false;
-      if (this.tableWatchPending) {
+      if (this.running && this.tableWatchPending) {
         this.tableWatchPending = false;
-        void this.syncTableWatchers();
+        this.track(this.syncTableWatchers());
       }
     }
   }
 
   private createTableWatcher(target: RawTableWatchTarget, signature: string): TableWatcherRecord {
     const record: TableWatcherRecord = { signature, watcher: null as never, timer: null };
+    const active = () => this.running && this.tableWatchers.get(target.rawTableId) === record;
     const fire = () => {
+      if (!active()) return;
       if (record.timer) clearTimeout(record.timer);
       record.timer = setTimeout(() => {
         record.timer = null;
-        void this.reimportRawTable?.(target.rawTableId).catch((error) => {
-          console.warn('[Automation] Raw table reimport failed:', target.rawTableId, error);
-        });
+        if (!active() || !this.reimportRawTable) return;
+        this.track(
+          this.reimportRawTable(target.rawTableId).catch((error) => {
+            console.warn('[Automation] Raw table reimport failed:', target.rawTableId, error);
+          })
+        );
       }, TABLE_WATCH_DEBOUNCE_MS);
     };
     record.watcher =
@@ -205,7 +226,7 @@ export class AutomationScheduler {
     record.watcher.on('error', (error) => {
       if (record.timer) clearTimeout(record.timer);
       record.watcher.close();
-      this.tableWatchers.delete(target.rawTableId);
+      if (active()) this.tableWatchers.delete(target.rawTableId);
       console.warn('[Automation] Raw table watcher failed:', target.rawTableId, error);
     });
     return record;
@@ -223,7 +244,7 @@ export class AutomationScheduler {
     const delay = nextRunAt === undefined ? 60_000 : Math.max(0, nextRunAt - this.now());
     this.timer = setTimeout(
       () => {
-        void this.tick();
+        this.track(this.tick());
       },
       Math.min(delay, MAX_TIMER_DELAY_MS)
     );
@@ -300,7 +321,7 @@ export class AutomationScheduler {
       this.ticking = false;
       if (failed && this.running) {
         this.timer = setTimeout(() => {
-          void this.tick();
+          this.track(this.tick());
         }, 5000);
       } else {
         this.scheduleNextTick();

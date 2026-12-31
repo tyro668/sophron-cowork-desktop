@@ -1,8 +1,8 @@
 import { notifyDataPipelineCompleted } from '../../app/notifications';
-import { resolveModelRuntimeConfigForAutomation } from '../../app/runtime-config';
+import { resolveModelRuntimeConfigForAutomation } from '../../core/runtime-config';
 import { registerDataIpcHandlers } from '../../data/ipc/register-data-ipc';
 import { logError } from '../../utils/logger';
-import { requireDataPipelineStore, requireDataCommandService } from './service';
+import { requireDataPipelineStore, requireDataCommandService } from '../../core/data/service';
 
 export function registerDataIpc(): void {
   registerDataIpcHandlers({

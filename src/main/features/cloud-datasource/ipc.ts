@@ -8,7 +8,10 @@ import type {
 import { appContext } from '../../app/context';
 import { handleIpc } from '../../ipc-handle';
 import { logError } from '../../utils/logger';
-import { getCloudDatasourceService, importCloudDatasourceConfigFile } from './runtime';
+import {
+  getCloudDatasourceService,
+  importCloudDatasourceConfigFile,
+} from '../../core/cloud-datasource/runtime';
 
 async function run(action: () => unknown | Promise<unknown>): Promise<CloudDatasourceActionResult> {
   const service = getCloudDatasourceService();
