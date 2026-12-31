@@ -34,7 +34,10 @@ export function claimProfile(): () => void {
   }
   const db = new Database(file, { timeout: 0 });
   try {
-    db.exec('BEGIN EXCLUSIVE');
+    // Only reserve the writer slot on this dedicated file. EXCLUSIVE also
+    // needs competing readers to leave; two simultaneous opens can both fail
+    // that upgrade with timeout 0. We never modify or commit the lock file.
+    db.exec('BEGIN IMMEDIATE');
   } catch (error) {
     db.close();
     if (error instanceof Database.SqliteError && error.code === 'SQLITE_BUSY') {

@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { test } from 'node:test';
+import Database from 'better-sqlite3';
 import xlsx from 'xlsx';
 
 const cli = resolve('dist-sophorn/cli.mjs');
@@ -206,6 +207,22 @@ test('Interrupting an active model request aborts fetch, drains and immediately 
   run(['--require', mock, engine], call('ai.ask', { prompt: 'test' }));
   assert.equal(readFileSync(join(cwd, 'aborted'), 'utf8'), 'yes');
   assert.deepEqual(invoke('session', 'list'), []);
+});
+
+test('a shared read lock during startup does not block the single writer slot', (t) => {
+  const { profile, invoke } = fixture(t);
+  assert.deepEqual(invoke('project', 'list'), []);
+  // Hold the shared lock that another SQLite opener briefly acquires.
+  const reader = new Database(join(profile, '.sophorn-core-v1', 'writer.sqlite'), {
+    readonly: true,
+    fileMustExist: true,
+  });
+  try {
+    reader.exec('BEGIN; SELECT count(*) FROM sqlite_schema');
+    assert.deepEqual(invoke('project', 'list'), []);
+  } finally {
+    reader.close();
+  }
 });
 
 test('two first launches admit exactly one writer; the loser can retry after EOF', async (t) => {
